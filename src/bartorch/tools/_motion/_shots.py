@@ -170,21 +170,11 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
     )
 
 
-def _joint(single, jacobian, owner, count, grid, reads, *, exact=False):
-    r"""``[A, J Re]`` of the image and the real pose steps, with its normal in closed form.
-
-    The normal is :math:`A^H A` as ``single`` applies it, :math:`A^H J`
-    from one adjoint transform per pose column, and :math:`\mathrm{Re}(J^H J)`,
-    block diagonal over the shots, so a conjugate-gradient iteration costs one
-    application of the image normal and no transform of the pose columns.
-    The Toeplitz image normal differs from the transforms it embeds by their
-    gridding error, enough to bias a pose by a tenth of a voxel; ``exact``
-    chains the transforms instead.
-    """
+def _joint(single, jacobian, owner, count, grid):
+    """``[A, J Re]`` of the image and the real pose steps."""
     from bartorch import linop
 
     size, unknowns = math.prod(grid), 6 * (count - 1)
-    joint = (tuple(jacobian.shape[:3]), (size + unknowns,))
 
     def along(steps_):
         full = torch.zeros((count, 6), dtype=steps_.dtype, device=steps_.device)
@@ -200,30 +190,12 @@ def _joint(single, jacobian, owner, count, grid, reads, *, exact=False):
     def forward(v):
         return single(v[:size].reshape(grid)) + along(v[size:].real.to(v.dtype))
 
-    def adjoint_(y):
+    def adjoint(y):
         return torch.cat([single.H(y).reshape(-1), against(y).real.to(y.dtype)])
 
-    if exact:
-        return linop.LinearOperator.from_callbacks(*joint, forward, adjoint_)
-    adjoint, _ = reads(6)
-    cross, gram = [], torch.zeros((unknowns, unknowns), dtype=torch.float32, device=owner.device)
-    for shot in range(1, count):
-        mine = owner == shot
-        columns = torch.zeros((6, *jacobian.shape[:3]), dtype=jacobian.dtype, device=owner.device)
-        columns[:, :, mine] = jacobian[:, mine].permute(3, 0, 1, 2)
-        cross.append(adjoint.H(columns).reshape(6, size))
-        part = jacobian[:, mine].reshape(-1, 6)
-        at = slice(6 * (shot - 1), 6 * shot)
-        gram[at, at] = (part.conj().T @ part).real
-    cross = torch.cat(cross)
-
-    def normal(v):
-        image, steps_ = v[:size], v[size:].real
-        top = single.normal(image.reshape(grid)).reshape(-1) + steps_.to(v.dtype) @ cross
-        bottom = (cross.conj() @ image).real + gram @ steps_
-        return torch.cat([top, bottom.to(v.dtype)])
-
-    return linop.LinearOperator.from_callbacks(*joint, forward, adjoint_, normal)
+    return linop.LinearOperator.from_callbacks(
+        tuple(jacobian.shape[:3]), (size + unknowns,), forward, adjoint
+    )
 
 
 def estimate_rigid_motion(
@@ -255,10 +227,10 @@ def estimate_rigid_motion(
     derivative along it is :math:`2\pi i\, k' \times \mathcal{F}[S x\, r]`,
     which one transform of the image weighted by its position :math:`r` gives
     for every shot at once; a shift multiplies a sample by
-    :math:`-2\pi i\, k`. Each step but the last applies the image block of
-    the normal as the encoding's Toeplitz normal; the last chains the
-    transforms, so the poses returned are those of the encoding itself. The
-    first shot stays at rest. Data are scaled to a
+    :math:`-2\pi i\, k`. The normal chains the transforms rather than
+    applying the encoding's Toeplitz normal, whose gridding error biases the
+    poses of a thin slab by a few hundredths of a voxel. The first shot stays
+    at rest. Data are scaled to a
     peak of one for the solve. With ``centre`` below one, the fit runs on the
     central fraction of k-space along each axis, on the coarser grid of the
     same field of view, the maps and the starting image resampled onto it.
@@ -340,7 +312,7 @@ def estimate_rigid_motion(
         )
         return operator, rotated.to(on, torch.float32)
 
-    for done in range(steps):
+    for _ in range(steps):
         transform, rotated = reads(4)
         weighted = torch.stack(
             [
@@ -364,7 +336,7 @@ def estimate_rigid_motion(
         norms = norms.sqrt().clamp_min(1e-30)
         jacobian = jacobian / norms[owner][None, :, None, :]
         single, _ = reads(None)
-        joint = _joint(single, jacobian, owner, count, grid, reads, exact=done == steps - 1)
+        joint = _joint(single, jacobian, owner, count, grid)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
         solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
         image = solved[:size].reshape(grid).to(on)
