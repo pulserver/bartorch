@@ -531,7 +531,10 @@ wavenumber <span class="math notranslate nohighlight">\(k'\)</span> by <span cla
 derivative along it is <span class="math notranslate nohighlight">\(2\pi i\, k' \times \mathcal{F}[S x\, r]\)</span>,
 which one transform of the image weighted by its position <span class="math notranslate nohighlight">\(r\)</span> gives
 for every shot at once; a shift multiplies a sample by
-<span class="math notranslate nohighlight">\(-2\pi i\, k\)</span>. The first shot stays at rest. Data are scaled to a
+<span class="math notranslate nohighlight">\(-2\pi i\, k\)</span>. Each step but the last applies the image block of
+the normal as the encoding’s Toeplitz normal; the last chains the
+transforms, so the poses returned are those of the encoding itself. The
+first shot stays at rest. Data are scaled to a
 peak of one for the solve. With <code class="docutils literal notranslate"><span class="pre">centre</span></code> below one, the fit runs on the
 central fraction of k-space along each axis, on the coarser grid of the
 same field of view, the maps and the starting image resampled onto it.</p>
