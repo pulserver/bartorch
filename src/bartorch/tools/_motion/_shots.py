@@ -170,6 +170,57 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
     )
 
 
+def _joint(single, jacobian, owner, count, grid, reads):
+    r"""``[A, J Re]`` of the image and the real pose steps, with its normal in closed form.
+
+    The normal is :math:`A^H A` as ``single`` applies it, :math:`A^H J`
+    from one adjoint transform per pose column, and :math:`\mathrm{Re}(J^H J)`,
+    block diagonal over the shots, so a conjugate-gradient iteration costs one
+    application of the image normal and no transform of the pose columns.
+    """
+    from bartorch import linop
+
+    size, unknowns = math.prod(grid), 6 * (count - 1)
+    adjoint, _ = reads(6)
+    cross, gram = [], torch.zeros((unknowns, unknowns), dtype=torch.float32, device=owner.device)
+    for shot in range(1, count):
+        mine = owner == shot
+        columns = torch.zeros((6, *jacobian.shape[:3]), dtype=jacobian.dtype, device=owner.device)
+        columns[:, :, mine] = jacobian[:, mine].permute(3, 0, 1, 2)
+        cross.append(adjoint.H(columns).reshape(6, size))
+        part = jacobian[:, mine].reshape(-1, 6)
+        at = slice(6 * (shot - 1), 6 * shot)
+        gram[at, at] = (part.conj().T @ part).real
+    cross = torch.cat(cross)
+
+    def along(steps_):
+        full = torch.zeros((count, 6), dtype=steps_.dtype, device=steps_.device)
+        full[1:] = steps_.reshape(count - 1, 6)
+        return (jacobian * full[owner][None, :, None, :]).sum(-1)
+
+    def against(samples):
+        per_line = (jacobian.conj() * samples[..., None]).sum(dim=(0, 2))
+        full = torch.zeros((count, 6), dtype=samples.dtype, device=samples.device)
+        full.index_add_(0, owner, per_line)
+        return full[1:].reshape(-1)
+
+    def forward(v):
+        return single(v[:size].reshape(grid)) + along(v[size:].real.to(v.dtype))
+
+    def adjoint_(y):
+        return torch.cat([single.H(y).reshape(-1), against(y).real.to(y.dtype)])
+
+    def normal(v):
+        image, steps_ = v[:size], v[size:].real
+        top = single.normal(image.reshape(grid)).reshape(-1) + steps_.to(v.dtype) @ cross
+        bottom = (cross.conj() @ image).real + gram @ steps_
+        return torch.cat([top, bottom.to(v.dtype)])
+
+    return linop.LinearOperator.from_callbacks(
+        tuple(jacobian.shape[:3]), (size + unknowns,), forward, adjoint_, normal
+    )
+
+
 def estimate_rigid_motion(
     kspace: torch.Tensor,
     maps: torch.Tensor,
@@ -304,24 +355,8 @@ def estimate_rigid_motion(
         norms.index_add_(0, owner, jacobian.abs().square().sum(dim=(0, 2)))
         norms = norms.sqrt().clamp_min(1e-30)
         jacobian = jacobian / norms[owner][None, :, None, :]
-        coefficient_shape = (count, 6)
-
-        def along(steps_, jacobian=jacobian):
-            full = torch.zeros(coefficient_shape, dtype=steps_.dtype, device=steps_.device)
-            full[1:] = steps_.reshape(count - 1, 6)
-            return (jacobian * full[owner.to(steps_.device)][None, :, None, :]).sum(-1)
-
-        def against(samples, jacobian=jacobian):
-            per_line = (jacobian.conj() * samples[..., None]).sum(dim=(0, 2))
-            full = torch.zeros(coefficient_shape, dtype=samples.dtype, device=samples.device)
-            full.index_add_(0, owner.to(samples.device), per_line)
-            return full[1:].reshape(-1)
-
-        poses = linop.LinearOperator.from_callbacks(tuple(data.shape), (unknowns,), along, against)
         single, _ = reads(None)
-        joint = linop.hstack(
-            [single @ linop.Reshape(grid, (size,)), poses @ linop.Real((unknowns,))]
-        )
+        joint = _joint(single, jacobian, owner, count, grid, reads)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
         solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
         image = solved[:size].reshape(grid).to(on)
