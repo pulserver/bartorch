@@ -135,3 +135,20 @@ def test_shot_poses_fitted_on_the_central_half_of_k_space_are_the_true_poses(dev
     assert solved.shape == (8, 16, 16) or solved.shape == (8, 17, 17)
     assert float(angle.max()) < 3e-3
     assert float((moved - shifts).abs().max()) < 0.1 * min(VOXEL)
+
+
+def test_shot_poses_of_a_thin_slab_are_those_of_the_encoding_not_of_its_toeplitz_normal(device):
+    image, maps, masks = _scan(shape=(8, 32, 32), coils=8, shots=2)
+    masks = torch.zeros_like(masks)
+    masks[0, :, 0::4], masks[1, :, 2::4] = True, True
+    turns = torch.stack([_turn(0, 0.0), _turn(0, 0.04)])
+    shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
+    kspace = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
+        image.to(device)
+    ).cpu()
+    at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
+    start = optim.CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
+    _, moved, _, _ = tools.estimate_rigid_motion(
+        kspace, maps, masks, start, VOXEL, steps=4, iterations=60, device=device
+    )
+    assert float((moved - shifts).abs().max()) < 0.02 * min(VOXEL)
