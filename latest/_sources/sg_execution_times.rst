@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**22:14.333** total execution time for 27 files **from all galleries**:
+**14:42.527** total execution time for 27 files **from all galleries**:
 
 .. container::
 
@@ -33,83 +33,83 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_09-learning-workflows_01-networks-for-complex-volumes.py` (``examples/09-learning-workflows/01-networks-for-complex-volumes.py``)
-     - 05:52.642
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_09-learning-workflows_03-self-supervised-training.py` (``examples/09-learning-workflows/03-self-supervised-training.py``)
-     - 04:14.239
+     - 04:38.070
      - 0.0
    * - :ref:`sphx_glr_auto_examples_06-learning_02-modl-with-admm.py` (``examples/06-learning/02-modl-with-admm.py``)
-     - 04:05.177
+     - 02:34.083
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_09-learning-workflows_03-self-supervised-training.py` (``examples/09-learning-workflows/03-self-supervised-training.py``)
+     - 02:24.726
      - 0.0
    * - :ref:`sphx_glr_auto_examples_09-learning-workflows_02-staged-training.py` (``examples/09-learning-workflows/02-staged-training.py``)
-     - 02:24.664
+     - 01:26.394
      - 0.0
    * - :ref:`sphx_glr_auto_examples_09-learning-workflows_05-uncertainty.py` (``examples/09-learning-workflows/05-uncertainty.py``)
-     - 01:48.444
+     - 01:00.969
      - 0.0
    * - :ref:`sphx_glr_auto_examples_09-learning-workflows_04-annealed-plug-and-play.py` (``examples/09-learning-workflows/04-annealed-plug-and-play.py``)
-     - 00:46.744
+     - 00:26.999
      - 0.0
    * - :ref:`sphx_glr_auto_examples_06-learning_01-plug-and-play.py` (``examples/06-learning/01-plug-and-play.py``)
-     - 00:35.233
+     - 00:24.455
      - 0.0
    * - :ref:`sphx_glr_auto_examples_05-model-based_01-quantitative-models.py` (``examples/05-model-based/01-quantitative-models.py``)
-     - 00:34.361
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_03-regularization_01-regularized-reconstruction.py` (``examples/03-regularization/01-regularized-reconstruction.py``)
-     - 00:15.881
+     - 00:21.431
      - 0.0
    * - :ref:`sphx_glr_auto_examples_08-workflows_02-subspace-t1-mapping.py` (``examples/08-workflows/02-subspace-t1-mapping.py``)
-     - 00:15.736
+     - 00:12.018
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_03-regularization_01-regularized-reconstruction.py` (``examples/03-regularization/01-regularized-reconstruction.py``)
+     - 00:11.801
      - 0.0
    * - :ref:`sphx_glr_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py` (``examples/02-parallel-imaging/02-nonlinear-inversion.py``)
-     - 00:13.238
+     - 00:11.081
      - 0.0
    * - :ref:`sphx_glr_auto_examples_02-parallel-imaging_01-coil-calibration.py` (``examples/02-parallel-imaging/01-coil-calibration.py``)
-     - 00:08.245
+     - 00:06.575
      - 0.0
    * - :ref:`sphx_glr_auto_examples_04-non-cartesian_02-radial-sense.py` (``examples/04-non-cartesian/02-radial-sense.py``)
-     - 00:08.055
+     - 00:05.266
      - 0.0
    * - :ref:`sphx_glr_auto_examples_08-workflows_01-dynamic-golden-angle.py` (``examples/08-workflows/01-dynamic-golden-angle.py``)
-     - 00:06.561
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_03-regularization_02-operators-and-solvers.py` (``examples/03-regularization/02-operators-and-solvers.py``)
-     - 00:05.996
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_01-basics_02-from-kspace-to-image.py` (``examples/01-basics/02-from-kspace-to-image.py``)
-     - 00:05.936
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_06-navigator-motion.py` (``examples/07-tours/06-navigator-motion.py``)
-     - 00:05.832
+     - 00:04.806
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_05-spiral-deblurring.py` (``examples/07-tours/05-spiral-deblurring.py``)
-     - 00:05.268
+     - 00:04.755
      - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_07-epi-susceptibility-distortion.py` (``examples/07-tours/07-epi-susceptibility-distortion.py``)
-     - 00:04.723
+   * - :ref:`sphx_glr_auto_examples_01-basics_02-from-kspace-to-image.py` (``examples/01-basics/02-from-kspace-to-image.py``)
+     - 00:04.657
      - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_03-bias-field.py` (``examples/07-tours/03-bias-field.py``)
-     - 00:04.353
+   * - :ref:`sphx_glr_auto_examples_07-tours_06-navigator-motion.py` (``examples/07-tours/06-navigator-motion.py``)
+     - 00:04.574
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_03-regularization_02-operators-and-solvers.py` (``examples/03-regularization/02-operators-and-solvers.py``)
+     - 00:04.488
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_08-noise-prewhitening.py` (``examples/07-tours/08-noise-prewhitening.py``)
-     - 00:04.234
+     - 00:03.247
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_07-tours_03-bias-field.py` (``examples/07-tours/03-bias-field.py``)
+     - 00:03.237
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_07-tours_07-epi-susceptibility-distortion.py` (``examples/07-tours/07-epi-susceptibility-distortion.py``)
+     - 00:02.525
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_02-epi-ghost-and-ramp-sampling.py` (``examples/07-tours/02-epi-ghost-and-ramp-sampling.py``)
-     - 00:02.390
+     - 00:01.686
      - 0.0
    * - :ref:`sphx_glr_auto_examples_04-non-cartesian_01-trajectories-and-transforms.py` (``examples/04-non-cartesian/01-trajectories-and-transforms.py``)
-     - 00:01.703
+     - 00:01.310
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_04-gradient-nonlinearity.py` (``examples/07-tours/04-gradient-nonlinearity.py``)
-     - 00:01.437
+     - 00:01.068
      - 0.0
    * - :ref:`sphx_glr_auto_examples_01-basics_01-tensors-and-commands.py` (``examples/01-basics/01-tensors-and-commands.py``)
-     - 00:01.117
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_08-workflows_03-maps-from-scanner-images.py` (``examples/08-workflows/03-maps-from-scanner-images.py``)
-     - 00:01.115
+     - 00:00.845
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_01-readout-oversampling-and-apodization.py` (``examples/07-tours/01-readout-oversampling-and-apodization.py``)
-     - 00:01.010
+     - 00:00.743
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_08-workflows_03-maps-from-scanner-images.py` (``examples/08-workflows/03-maps-from-scanner-images.py``)
+     - 00:00.718
      - 0.0

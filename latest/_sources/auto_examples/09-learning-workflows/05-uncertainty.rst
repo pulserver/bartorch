@@ -430,7 +430,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 48.444 seconds)
+   **Total running time of the script:** (1 minutes 0.969 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:

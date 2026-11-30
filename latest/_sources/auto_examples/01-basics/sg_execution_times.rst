@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:07.052** total execution time for 2 files **from auto_examples/01-basics**:
+**00:05.502** total execution time for 2 files **from auto_examples/01-basics**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_01-basics_02-from-kspace-to-image.py` (``02-from-kspace-to-image.py``)
-     - 00:05.936
+     - 00:04.657
      - 0.0
    * - :ref:`sphx_glr_auto_examples_01-basics_01-tensors-and-commands.py` (``01-tensors-and-commands.py``)
-     - 00:01.117
+     - 00:00.845
      - 0.0

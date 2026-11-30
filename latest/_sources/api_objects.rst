@@ -335,6 +335,8 @@ bartorch.tools
    RigidMotionEstimate
    RigidMotionEKF
    NavigatorMotionTracker
+   rigid_encoding
+   estimate_rigid_motion
 
 bartorch.io
 -----------

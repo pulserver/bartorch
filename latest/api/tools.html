@@ -508,6 +508,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#low-rank-completion">Low-rank completion</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corrections">Corrections</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rigid-motion-from-navigators">Rigid motion from navigators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rigid-motion-between-shots">Rigid motion between shots</a></li>
 </ul>
             </nav>
         </div>
@@ -531,7 +532,7 @@ hand-written signature; the others are generated from BART’s declaration of th
 command and take its options under their long names.  Reconstructions are
 <code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.apps</span></code>, or an encoding from <code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code> under a solver
 from <code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code>; <a class="reference internal" href="../explanation/execution-model.html"><span class="doc">Execution model</span></a> compares the
-two routes.  The last two sections, corrections and rigid motion, hold
+two routes.  The last three sections, corrections and rigid motion, hold
 functions and classes with no BART command behind them.</p>
 <section id="simulation">
 <h2>Simulation<a class="headerlink" href="#simulation" title="Link to this heading">#</a></h2>
@@ -870,6 +871,28 @@ constant-velocity extended Kalman filter over the registered poses.</p>
 </table>
 </div>
 </section>
+<section id="rigid-motion-between-shots">
+<h2>Rigid motion between shots<a class="headerlink" href="#rigid-motion-between-shots" title="Link to this heading">#</a></h2>
+<p>The shots of a segmented 3D Cartesian acquisition, each read with the object
+in its own rigid pose, encoded through the non-uniform transform, and those
+poses fitted to the data against an image.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rigid_encoding</span></code></a></p></td>
+<td><p>SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.estimate_rigid_motion.html#bartorch.tools.estimate_rigid_motion" title="bartorch.tools.estimate_rigid_motion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_rigid_motion</span></code></a></p></td>
+<td><p>Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 
 
@@ -926,6 +949,7 @@ constant-velocity extended Kalman filter over the registered poses.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#low-rank-completion">Low-rank completion</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#corrections">Corrections</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rigid-motion-from-navigators">Rigid motion from navigators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#rigid-motion-between-shots">Rigid motion between shots</a></li>
 </ul>
   </nav></div>
 
