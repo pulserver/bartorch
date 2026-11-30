@@ -137,7 +137,7 @@ def test_shot_poses_fitted_on_the_central_half_of_k_space_are_the_true_poses(dev
     assert float((moved - shifts).abs().max()) < 0.1 * min(VOXEL)
 
 
-def test_shot_poses_of_a_thin_slab_are_those_of_the_encoding_not_of_its_toeplitz_normal(device):
+def test_shot_poses_of_a_thin_slab_are_true_to_a_fiftieth_of_a_voxel(device):
     image, maps, masks = _scan(shape=(8, 32, 32), coils=8, shots=2)
     masks = torch.zeros_like(masks)
     masks[0, :, 0::4], masks[1, :, 2::4] = True, True
