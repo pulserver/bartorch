@@ -216,3 +216,24 @@ def test_shot_pose_steps_stop_once_a_step_moves_no_voxel_by_the_tolerance(device
     assert torch.equal(loose[0], one[0]) and torch.equal(loose[1], one[1])
     assert float(_turn_errors_deg(tight[0], rotations).max()) < 0.002
     assert float((tight[1] - shifts).norm(dim=1).max()) < 1e-3 * min(VOXEL)
+
+
+def test_the_motion_operators_apply_the_transform_pair_and_build_no_toeplitz_kernel(
+    monkeypatch,
+):
+    from bartorch import linop
+
+    built = []
+    plain = linop.NoncartesianSense
+
+    def recorded(*args, **kwargs):
+        built.append(kwargs.get("toeplitz", True))
+        return plain(*args, **kwargs)
+
+    monkeypatch.setattr(linop, "NoncartesianSense", recorded)
+    image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
+    kspace = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts)(image)
+    tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, steps=1)
+    tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, steps=1, iterations=2)
+
+    assert built and not any(built)
