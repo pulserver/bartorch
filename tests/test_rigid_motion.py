@@ -198,3 +198,21 @@ def test_a_complex_gain_of_the_template_leaves_the_shot_poses_as_they_are(device
 
     assert float(_turn_errors_deg(scaled[0], plain[0]).max()) < 1e-3
     assert float((scaled[1] - plain[1]).abs().max()) < 1e-3 * min(VOXEL)
+
+
+def test_shot_pose_steps_stop_once_a_step_moves_no_voxel_by_the_tolerance(device):
+    image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    kspace = encoding(image.to(device)).cpu()
+
+    one = tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, steps=1, device=device)
+    loose = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=5, tolerance=1e9, device=device
+    )
+    tight = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=20, tolerance=1e-3, device=device
+    )
+
+    assert torch.equal(loose[0], one[0]) and torch.equal(loose[1], one[1])
+    assert float(_turn_errors_deg(tight[0], rotations).max()) < 0.002
+    assert float((tight[1] - shifts).norm(dim=1).max()) < 1e-3 * min(VOXEL)

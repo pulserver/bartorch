@@ -170,6 +170,15 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
     )
 
 
+def _largest_displacement(step, grid, voxel_size) -> float:
+    """Largest displacement, in voxels, of a voxel of ``grid`` by the pose steps ``(shots, >= 6)``, turn then shift."""
+    voxel = torch.tensor(voxel_size, dtype=torch.float64)
+    radius = float((torch.tensor(grid, dtype=torch.float64) * voxel).norm() / 2)
+    turn = float(step[:, :3].norm(dim=1).max()) * radius
+    shift = float(step[:, 3:6].norm(dim=1).max())
+    return (turn + shift) / float(voxel.min())
+
+
 def _positions(grid, voxel_size, device):
     """Position of each voxel along ``x``, ``y`` and ``z``, about the centre of the grid."""
     nz, ny, nx = grid
@@ -375,6 +384,7 @@ def estimate_shot_poses(
     steps: int = 5,
     damping: float = 1e-3,
     centre: float = 1.0,
+    tolerance: float = 0.0,
     device=None,
 ) -> tuple[torch.Tensor, torch.Tensor, float]:
     r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
@@ -394,7 +404,9 @@ def estimate_shot_poses(
     series. Each step solves one ``8 x 8`` system per shot, with Marquardt
     damping ``damping`` times its diagonal. With
     ``centre`` below one, the fit runs on the central fraction of k-space
-    along each axis, on the coarser grid of the same field of view.
+    along each axis, on the coarser grid of the same field of view. The
+    steps stop early once no shot's step moves any voxel of the grid by
+    more than ``tolerance`` voxels.
 
     Parameters
     ----------
@@ -416,6 +428,9 @@ def estimate_shot_poses(
         parameter of each shot.
     centre : float, default=1.0
         Fraction of k-space, along each axis, the fit reads.
+    tolerance : float, default=0.0
+        Largest displacement of a voxel by a step, in voxels of the fit's
+        grid, below which the steps stop; ``0`` runs every step.
     device : torch.device or str, default=None
         Where the transforms run.
 
@@ -488,6 +503,8 @@ def estimate_shot_poses(
         move = move + step[:, 3:6]
         gain = gain + torch.complex(step[:, 6], step[:, 7]).to(on, torch.complex64)
         signal, jacobian = read()
+        if _largest_displacement(step, grid, voxel_size) < tolerance:
+            break
     error = signal * gain[owner][None, :, None] - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
     return turn, move, residual
