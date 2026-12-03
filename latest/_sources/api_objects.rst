@@ -337,6 +337,7 @@ bartorch.tools
    NavigatorMotionTracker
    rigid_encoding
    estimate_rigid_motion
+   estimate_shot_poses
 
 bartorch.io
 -----------
