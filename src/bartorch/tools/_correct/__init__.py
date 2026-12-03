@@ -2,7 +2,8 @@
 
 EPI readout corrections, the shot-to-shot phase of segmented acquisitions
 (MUSE), receive-field (bias) correction, gradient
-nonlinearity correction, off-resonance field maps and spiral deblurring, and
+nonlinearity correction, off-resonance field maps, spatial phase unwrapping
+and spiral deblurring, and
 susceptibility correction from a reversed phase-encoding pair.  SimpleITK
 resamples; Triton and PyHySCO (``pip install 'bartorch[pyhysco]'``) are
 optional.  Each is imported by the functions that use it.
@@ -17,7 +18,7 @@ from bartorch.tools._correct._epi import (
     estimate_epi_echo_phase,
     estimate_epi_phase,
 )
-from bartorch.tools._correct._fieldmap import field_map_from_phase
+from bartorch.tools._correct._fieldmap import field_map_from_phase, laplacian_unwrap
 from bartorch.tools._correct._gradunwarp import (
     CoefficientAccessor,
     GradientCoefficients,
@@ -55,6 +56,7 @@ __all__ = [
     "estimate_shot_phases",
     "field_map_from_phase",
     "fit_transfer",
+    "laplacian_unwrap",
     "reslice",
     "shot_encoding",
     "shot_phase_basis",

@@ -79,3 +79,38 @@ def test_rejects_a_missing_coil_axis() -> None:
 def test_rejects_a_nonpositive_echo_time() -> None:
     with pytest.raises(ValueError, match="echo_time"):
         field_map_from_phase(torch.zeros(2, 8, 8, 8, dtype=torch.complex64), echo_time=0.0)
+
+
+def _bump(shape, peak, width, device):
+    grids = torch.meshgrid(
+        *[torch.arange(n, dtype=torch.float64, device=device) - n // 2 for n in shape],
+        indexing="ij",
+    )
+    return peak * torch.exp(-sum(g**2 for g in grids) / (2 * width**2))
+
+
+@pytest.mark.parametrize("shape", [(64, 64), (24, 48, 48)], ids=["2D", "3D"])
+def test_laplacian_unwrapping_recovers_a_slowly_changing_phase_up_to_whole_turns(shape, device):
+    from bartorch.tools import laplacian_unwrap
+
+    true = _bump(shape, 6 * math.pi, 8.0, device)  # at most 1.4 rad per sample
+    unwrapped = laplacian_unwrap(
+        torch.remainder(true + math.pi, 2 * math.pi) - math.pi, ndim=len(shape)
+    )
+    difference = unwrapped - true
+
+    assert torch.allclose(difference, difference.flatten()[0].expand_as(difference), atol=1e-6)
+    assert float(difference.flatten()[0]) / (2 * math.pi) == pytest.approx(
+        round(float(difference.flatten()[0]) / (2 * math.pi)), abs=1e-6
+    )
+
+
+def test_laplacian_unwrapping_only_adds_whole_turns_and_batches_leading_axes(device):
+    from bartorch.tools import laplacian_unwrap
+
+    wrapped = torch.remainder(_bump((2, 40, 40), 30.0, 3.0, device), 2 * math.pi) - math.pi
+    unwrapped = laplacian_unwrap(wrapped)
+    turns = (unwrapped - wrapped) / (2 * math.pi)
+
+    assert torch.allclose(turns, torch.round(turns), atol=1e-6)
+    assert torch.equal(unwrapped[0], laplacian_unwrap(wrapped[:1])[0])
