@@ -152,3 +152,49 @@ def test_shot_poses_of_a_thin_slab_are_true_to_a_fiftieth_of_a_voxel(device):
         kspace, maps, masks, start, VOXEL, steps=4, iterations=60, device=device
     )
     assert float((moved - shifts).abs().max()) < 0.02 * min(VOXEL)
+
+
+def _undersampled_slab_with_moving_shots():
+    image, maps, masks = _scan(shape=(12, 64, 32), coils=6, shots=4)
+    masks = torch.zeros(4, 12, 64, dtype=torch.bool)
+    for j in range(32):
+        masks[j % 4, 0::2, 2 * j] = True
+    rotations = torch.stack([_turn(0, math.radians(a)) for a in (0.0, 0.05, 0.5, 0.4)])
+    shifts = torch.tensor(
+        [[0, 0, 0], [0, 2e-5, 0], [0, 1.5e-4, -1e-4], [0, 1.2e-4, -8e-5]], dtype=torch.float64
+    )
+    return image, maps, masks, rotations, shifts
+
+
+def _turn_errors_deg(fitted, true):
+    relative = fitted.transpose(-1, -2) @ true
+    cosine = ((torch.diagonal(relative, dim1=-2, dim2=-1).sum(-1) - 1) / 2).clamp(-1, 1)
+    return torch.rad2deg(torch.arccos(cosine))
+
+
+def test_shot_poses_of_an_eightfold_undersampled_slab_are_exact_against_its_image(device):
+    image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    kspace = encoding(image.to(device)).cpu()
+
+    turns, moves, residual = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.002
+    assert float((moves - shifts).norm(dim=1).max()) < 1e-3 * min(VOXEL)
+    assert residual < 1e-4
+
+
+def test_a_complex_gain_of_the_template_leaves_the_shot_poses_as_they_are(device):
+    image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    kspace = encoding(image.to(device)).cpu()
+
+    plain = tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, device=device)
+    scaled = tools.estimate_shot_poses(
+        kspace, maps, masks, 0.7 * math.e ** (0.4j) * image, VOXEL, device=device
+    )
+
+    assert float(_turn_errors_deg(scaled[0], plain[0]).max()) < 1e-3
+    assert float((scaled[1] - plain[1]).abs().max()) < 1e-3 * min(VOXEL)
