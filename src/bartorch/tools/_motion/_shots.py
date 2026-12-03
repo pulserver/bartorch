@@ -171,7 +171,7 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
 
 
 def _largest_displacement(step, grid, voxel_size) -> float:
-    """Largest displacement, in voxels, of a voxel of ``grid`` by the pose steps ``(shots, >= 6)``, turn then shift."""
+    """Largest displacement, in voxels, of any voxel of ``grid`` by pose steps ``(shots, >= 6)``."""
     voxel = torch.tensor(voxel_size, dtype=torch.float64)
     radius = float((torch.tensor(grid, dtype=torch.float64) * voxel).norm() / 2)
     turn = float(step[:, :3].norm(dim=1).max()) * radius
