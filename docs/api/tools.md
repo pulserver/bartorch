@@ -152,3 +152,4 @@ poses fitted to the data against an image.
 | --- | --- |
 | {obj}`~bartorch.tools.rigid_encoding` | SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose |
 | {obj}`~bartorch.tools.estimate_rigid_motion` | Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian |
+| {obj}`~bartorch.tools.estimate_shot_poses` | Rigid pose of each shot against a reference image, fitted shot by shot with a closed-form Jacobian |

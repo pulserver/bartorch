@@ -6,7 +6,7 @@ import math
 
 import torch
 
-__all__ = ["estimate_rigid_motion", "rigid_encoding"]
+__all__ = ["estimate_rigid_motion", "estimate_shot_poses", "rigid_encoding"]
 
 
 def _lines(masks: torch.Tensor):
@@ -170,6 +170,41 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
     )
 
 
+def _positions(grid, voxel_size, device):
+    """Position of each voxel along ``x``, ``y`` and ``z``, about the centre of the grid."""
+    nz, ny, nx = grid
+    vz, vy, vx = voxel_size
+    return [
+        (torch.arange(n, dtype=torch.float32, device=device) - n // 2) * v
+        for n, v in ((nx, vx), (ny, vy), (nz, vz))
+    ]
+
+
+def _read_with_jacobian(transform, image, axes, rotated, lab):
+    """The samples of ``image`` and their derivatives along the three turns and three shifts.
+
+    ``transform`` reads a batch of four images: the image and the image weighted
+    by its ``x``, ``y`` and ``z`` positions. Returns ``(coils, lines, x)``
+    samples and their ``(coils, lines, x, 6)`` Jacobian, turns first.
+    """
+    weighted = torch.stack(
+        [
+            image,
+            image * axes[0][None, None, :],
+            image * axes[1][None, :, None],
+            image * axes[2][:, None, None],
+        ]
+    )
+    read = transform(weighted)
+    signal, moments = read[0], read[1:].permute(1, 2, 3, 0)
+    turned = rotated[None].expand_as(moments.real)
+    cross = torch.linalg.cross(turned, moments.real) + 1j * torch.linalg.cross(turned, moments.imag)
+    jacobian = torch.cat(
+        [2j * math.pi * cross, -2j * math.pi * lab[None] * signal[..., None]], dim=-1
+    )
+    return signal, jacobian
+
+
 def _joint(single, jacobian, owner, count, grid):
     """``[A, J Re]`` of the image and the real pose steps."""
     from bartorch import linop
@@ -291,12 +326,7 @@ def estimate_rigid_motion(
     scale = float(data.abs().max()) or 1.0
     data = data / scale
     image = image.reshape(grid).to(on, torch.complex64) / scale
-    nz, ny, nx = grid
-    vz, vy, vx = voxel_size
-    axes = [
-        (torch.arange(n, dtype=torch.float32, device=on) - n // 2) * v
-        for n, v in ((nx, vx), (ny, vy), (nz, vz))
-    ]
+    axes = _positions(grid, voxel_size, on)
     owner = shot.to(on)
     lab = wavenumbers.to(on, torch.float32)
     size, unknowns = math.prod(grid), 6 * (count - 1)
@@ -314,23 +344,7 @@ def estimate_rigid_motion(
 
     for _ in range(steps):
         transform, rotated = reads(4)
-        weighted = torch.stack(
-            [
-                image,
-                image * axes[0][None, None, :],
-                image * axes[1][None, :, None],
-                image * axes[2][:, None, None],
-            ]
-        )
-        read = transform(weighted)
-        signal, moments = read[0], read[1:].permute(1, 2, 3, 0)
-        turned = rotated[None].expand_as(moments.real)
-        cross = torch.linalg.cross(turned, moments.real) + 1j * torch.linalg.cross(
-            turned, moments.imag
-        )
-        jacobian = torch.cat(
-            [2j * math.pi * cross, -2j * math.pi * lab[None] * signal[..., None]], dim=-1
-        )
+        _, jacobian = _read_with_jacobian(transform, image, axes, rotated, lab)
         norms = torch.zeros((count, 6), dtype=torch.float32, device=on)
         norms.index_add_(0, owner, jacobian.abs().square().sum(dim=(0, 2)))
         norms = norms.sqrt().clamp_min(1e-30)
@@ -347,3 +361,133 @@ def estimate_rigid_motion(
     error = single(image) - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
     return turn, move, (image * scale).to(home), residual
+
+
+def estimate_shot_poses(
+    kspace: torch.Tensor,
+    maps: torch.Tensor,
+    masks: torch.Tensor,
+    template: torch.Tensor,
+    voxel_size: tuple[float, float, float],
+    rotations: torch.Tensor | None = None,
+    shifts: torch.Tensor | None = None,
+    *,
+    steps: int = 5,
+    damping: float = 1e-3,
+    centre: float = 1.0,
+    device=None,
+) -> tuple[torch.Tensor, torch.Tensor, float]:
+    r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
+
+    Each shot's lines are fitted, under :func:`rigid_encoding`, as the
+    ``template`` in that shot's pose times a complex gain of the shot, by
+    ``steps`` Gauss-Newton steps on the six pose parameters and the gain of
+    each shot, with the closed-form Jacobian of :func:`estimate_rigid_motion`,
+    from gains solved in closed form at the starting poses. The image is held, so the
+    poses are determined by the data of each shot alone, as SAMER fits them
+    against a scout (Polak et al., Magn Reson Med 2022); a joint fit of an
+    undersampled image and its poses is not, since the image absorbs what a
+    pose leaves in the data. The poses are relative to the template's, every
+    shot included, so images solved in them share the template's pose. The
+    template is an image of the same contrast at the resolution of the fit: a
+    fully sampled reference volume, or the previous corrected volume of a
+    series. Each step solves one ``8 x 8`` system per shot, with Marquardt
+    damping ``damping`` times its diagonal. With
+    ``centre`` below one, the fit runs on the central fraction of k-space
+    along each axis, on the coarser grid of the same field of view.
+
+    Parameters
+    ----------
+    kspace, maps : torch.Tensor
+        ``(coils, z, y, x)`` centred k-space and coil maps.
+    masks : torch.Tensor
+        ``(shots, z, y)`` booleans, the lines each shot placed.
+    template : torch.Tensor
+        ``(z, y, x)`` complex reference image.
+    voxel_size : tuple of float
+        ``(z, y, x)`` voxel size, in the length unit of the shifts.
+    rotations, shifts : torch.Tensor, default=None
+        ``(shots, 3, 3)`` and ``(shots, 3)`` starting poses, as
+        :func:`rigid_encoding` takes them; ``None`` starts at rest.
+    steps : int, default=5
+        Gauss-Newton steps.
+    damping : float, default=1e-3
+        Marquardt damping, a fraction of the curvature along each pose
+        parameter of each shot.
+    centre : float, default=1.0
+        Fraction of k-space, along each axis, the fit reads.
+    device : torch.device or str, default=None
+        Where the transforms run.
+
+    Returns
+    -------
+    rotations : torch.Tensor
+        ``(shots, 3, 3)`` float64 rotation matrices.
+    shifts : torch.Tensor
+        ``(shots, 3)`` float64 displacements.
+    residual : float
+        ``||g A x - M y|| / ||M y||`` of the template under the returned poses
+        and gains.
+    """
+    from bartorch import linop
+
+    if centre < 1.0:
+        kspace, maps, masks, template, voxel_size = _central(
+            kspace, maps, masks, template, voxel_size, centre
+        )
+    grid = tuple(int(n) for n in maps.shape[1:])
+    shot, partition, line = _lines(masks)
+    count = int(masks.shape[0])
+    turn, move = _poses(count, rotations, shifts)
+    wavenumbers = _wavenumbers(partition, line, grid, voxel_size)
+    on = torch.device(device) if device is not None else maps.device
+    maps = maps.to(on, torch.complex64)
+    data = kspace.to(on)[:, partition.to(on), line.to(on)].to(torch.complex64)
+    scale = float(data.abs().max()) or 1.0
+    data = data / scale
+    image = template.reshape(grid).to(on, torch.complex64)
+    image = image / (float(image.abs().max()) or 1.0)
+    axes = _positions(grid, voxel_size, on)
+    owner = shot.to(on)
+    lab = wavenumbers.to(on, torch.float32)
+
+    def read():
+        traj, rotated, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
+        transform = linop.NoncartesianSense(
+            maps, (4, *grid), traj=traj.to(on), weights=phase.to(on), device=device
+        )
+        return _read_with_jacobian(transform, image, axes, rotated.to(on, torch.float32), lab)
+
+    def per_shot(values):
+        total = torch.zeros(count, dtype=values.dtype, device=on)
+        return total.index_add_(0, owner, values.sum(dim=(0, 2)))
+
+    signal, jacobian = read()
+    gain = (
+        per_shot((signal.conj() * data).to(torch.complex128))
+        / per_shot(signal.abs().square().double()).clamp_min(1e-30)
+    ).to(torch.complex64)
+    for _ in range(steps):
+        scaled = gain[owner][None, :, None]
+        columns = torch.cat(
+            [jacobian * scaled[..., None], signal[..., None], 1j * signal[..., None]], dim=-1
+        )
+        error = data - signal * scaled
+        curvature = torch.zeros((count, 8, 8), dtype=torch.float64, device=on)
+        slope = torch.zeros((count, 8), dtype=torch.float64, device=on)
+        curvature.index_add_(
+            0, owner, torch.einsum("clxi,clxj->lij", columns.conj(), columns).real.double()
+        )
+        slope.index_add_(
+            0, owner, torch.einsum("clxi,clx->li", columns.conj(), error).real.double()
+        )
+        curvature, slope = curvature.cpu(), slope.cpu()
+        level = torch.diagonal(curvature, dim1=-2, dim2=-1).clamp_min(1e-30)
+        step = torch.linalg.solve(curvature + damping * torch.diag_embed(level), slope)
+        turn = turn @ torch.linalg.matrix_exp(_skew(step[:, :3]))
+        move = move + step[:, 3:6]
+        gain = gain + torch.complex(step[:, 6], step[:, 7]).to(on, torch.complex64)
+        signal, jacobian = read()
+    error = signal * gain[owner][None, :, None] - data
+    residual = float(error.norm() / data.norm().clamp_min(1e-30))
+    return turn, move, residual

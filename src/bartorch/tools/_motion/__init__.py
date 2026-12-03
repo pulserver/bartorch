@@ -12,7 +12,11 @@ from bartorch.tools._motion._registration import (
     RigidMotionEstimate,
     RigidRegistration,
 )
-from bartorch.tools._motion._shots import estimate_rigid_motion, rigid_encoding
+from bartorch.tools._motion._shots import (
+    estimate_rigid_motion,
+    estimate_shot_poses,
+    rigid_encoding,
+)
 
 __all__ = [
     "NavigatorMotionTracker",
@@ -20,6 +24,7 @@ __all__ = [
     "RigidMotionEstimate",
     "RigidRegistration",
     "estimate_rigid_motion",
+    "estimate_shot_poses",
     "reconstruct_navigator",
     "rigid_encoding",
 ]
