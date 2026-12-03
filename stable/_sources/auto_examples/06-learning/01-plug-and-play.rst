@@ -230,7 +230,7 @@ You run the same prior under ADMM and under FISTA.
  .. code-block:: none
 
     Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
-      0%|          | 0.00/125M [00:00<?, ?B/s]     19%|█▉        | 24.0M/125M [00:00<00:00, 251MB/s]     61%|██████    | 76.2M/125M [00:00<00:00, 425MB/s]     98%|█████████▊| 122M/125M [00:00<00:00, 450MB/s]     100%|██████████| 125M/125M [00:00<00:00, 427MB/s]
+      0%|          | 0.00/125M [00:00<?, ?B/s]      0%|          | 256k/125M [00:00<00:57, 2.25MB/s]      2%|▏         | 2.50M/125M [00:00<00:09, 14.0MB/s]     20%|█▉        | 24.4M/125M [00:00<00:00, 109MB/s]      60%|█████▉    | 74.2M/125M [00:00<00:00, 268MB/s]    100%|█████████▉| 124M/125M [00:00<00:00, 359MB/s]     100%|██████████| 125M/125M [00:00<00:00, 252MB/s]
 
 
 
@@ -387,7 +387,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 40.798 seconds)
+   **Total running time of the script:** (0 minutes 22.156 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_01-plug-and-play.py:
