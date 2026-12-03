@@ -127,7 +127,12 @@ def rigid_encoding(
     traj, _, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
     on = torch.device(device) if device is not None else maps.device
     reads = linop.NoncartesianSense(
-        maps.to(torch.complex64), grid, traj=traj.to(on), weights=phase.to(on), device=device
+        maps.to(torch.complex64),
+        grid,
+        traj=traj.to(on),
+        weights=phase.to(on),
+        toeplitz=False,
+        device=device,
     )
     count, nx = line.numel(), grid[-1]
     where = (partition.to(on), line.to(on))
@@ -347,6 +352,7 @@ def estimate_rigid_motion(
             grid if batch is None else (batch, *grid),
             traj=traj.to(on),
             weights=phase.to(on),
+            toeplitz=False,
             device=device,
         )
         return operator, rotated.to(on, torch.float32)
@@ -469,7 +475,7 @@ def estimate_shot_poses(
     def read():
         traj, rotated, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
         transform = linop.NoncartesianSense(
-            maps, (4, *grid), traj=traj.to(on), weights=phase.to(on), device=device
+            maps, (4, *grid), traj=traj.to(on), weights=phase.to(on), toeplitz=False, device=device
         )
         return _read_with_jacobian(transform, image, axes, rotated.to(on, torch.float32), lab)
 
