@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import torch
 
 __all__ = [
@@ -15,11 +16,37 @@ __all__ = [
 
 
 def _hybrid(rows: torch.Tensor, *, inverse: bool = True) -> torch.Tensor:
-    """Centred unitary transform along the readout, the last axis."""
-    from bartorch._fourier import fft
+    """Centred unitary transform along the readout (the last axis), as in :func:`bartorch.fft`.
 
+    These transforms run on a few lines at a time, once per readout as the
+    readouts stream in. Lines on the host are transformed by NumPy in the
+    calling thread: a BART call costs more than the transform of a line, and
+    ``torch.fft`` wakes torch's thread pool, which then competes for the cores
+    with the reconstruction's own threads.
+    """
     rows = torch.as_tensor(rows)
-    return fft(rows, -1, inverse=inverse, unitary=True).reshape(rows.shape)
+    if not rows.is_complex():
+        rows = rows.to(torch.complex64)
+    if rows.device.type == "cpu":
+        transform = np.fft.ifft if inverse else np.fft.fft
+        centred = np.fft.ifftshift(rows.resolve_conj().numpy(), axes=-1)
+        out = np.fft.fftshift(transform(centred, axis=-1, norm="ortho"), axes=-1)
+        return torch.from_numpy(out.astype(rows.numpy().dtype, copy=False))
+    return _device_hybrid(rows, inverse=inverse)
+
+
+def _device_hybrid(rows: torch.Tensor, *, inverse: bool) -> torch.Tensor:
+    transform = torch.fft.ifft if inverse else torch.fft.fft
+    centred = torch.fft.ifftshift(rows, dim=-1)
+    return torch.fft.fftshift(transform(centred, dim=-1, norm="ortho"), dim=-1)
+
+
+def _unwrap(phase: torch.Tensor) -> torch.Tensor:
+    """``phase`` unwrapped along its last axis, by the rule of :func:`bartorch.unwrap`."""
+    jumps = torch.diff(phase, dim=-1)
+    steps = -torch.sign(jumps) * torch.ceil(jumps.abs() / math.pi) * math.pi
+    steps = torch.where(jumps.abs() > math.pi, steps, torch.zeros_like(steps))
+    return torch.cat([phase[..., :1], phase[..., 1:] + torch.cumsum(steps, dim=-1)], dim=-1)
 
 
 def _readout_coordinate(size: int, device) -> torch.Tensor:
@@ -147,11 +174,9 @@ def estimate_epi_phase(
 
 def _fit_odd_even(forward: torch.Tensor, backward: torch.Tensor, order: int) -> torch.Tensor:
     """Weighted polynomial fit of the phase of ``forward * conj(backward)``, in hybrid space."""
-    from bartorch._util import unwrap
-
     cross = (forward * backward.conj()).sum(0)
     weights = cross.abs().to(torch.float64)
-    phase = unwrap(torch.angle(cross).to(torch.complex64), -1).real.to(torch.float64)
+    phase = _unwrap(torch.angle(cross).to(torch.float64))
     coordinate = _readout_coordinate(phase.shape[0], phase.device)
     keep = weights > 0.1 * weights.max()
     design = torch.stack([coordinate[keep] ** p for p in range(order + 1)], dim=-1)
@@ -258,15 +283,19 @@ def correct_lines(
     list of torch.Tensor
         Complex64 lines in forward readout order, each on its input's device.
     """
-    corrected = []
-    for data, backwards in lines:
-        row = torch.as_tensor(data)
+    rows = [torch.as_tensor(data) for data, _ in lines]
+    corrected = [row.to(torch.complex64) for row in rows]
+    groups = {}
+    for index, (row, (_, backwards)) in enumerate(zip(rows, lines, strict=True)):
         if backwards:
-            row = torch.flip(row, [-1])
-            if phase is not None:
-                hybrid = _hybrid(row)
-                coefficients = torch.as_tensor(phase, device=hybrid.device).to(torch.float64)
-                ramp = _polyval(_readout_coordinate(hybrid.shape[-1], hybrid.device), coefficients)
-                row = _hybrid(hybrid * torch.polar(torch.ones_like(ramp), ramp), inverse=False)
-        corrected.append(row.to(torch.complex64))
+            groups.setdefault((tuple(row.shape), row.device), []).append(index)
+    for (shape, device), indices in groups.items():
+        batch = torch.flip(torch.stack([corrected[i] for i in indices]), [-1])
+        if phase is not None:
+            coefficients = torch.as_tensor(phase, device=device).to(torch.float64)
+            ramp = _polyval(_readout_coordinate(shape[-1], device), coefficients)
+            rotation = torch.polar(torch.ones_like(ramp), ramp).to(torch.complex64)
+            batch = _hybrid(_hybrid(batch) * rotation, inverse=False)
+        for i, row in zip(indices, batch, strict=True):
+            corrected[i] = row
     return corrected
