@@ -18,7 +18,7 @@ from bartorch.tools._correct._epi import (
     estimate_epi_echo_phase,
     estimate_epi_phase,
 )
-from bartorch.tools._correct._fieldmap import field_map_from_phase, laplacian_unwrap
+from bartorch.tools._correct._fieldmap import field_map_from_phase
 from bartorch.tools._correct._gradunwarp import (
     CoefficientAccessor,
     GradientCoefficients,
@@ -37,6 +37,7 @@ from bartorch.tools._correct._susceptibility import (
     apply_susceptibility,
     correct_susceptibility,
 )
+from bartorch.tools._correct._unwrap import laplacian_unwrap, romeo_unwrap
 
 __all__ = [
     "CoefficientAccessor",
@@ -57,6 +58,7 @@ __all__ = [
     "field_map_from_phase",
     "fit_transfer",
     "laplacian_unwrap",
+    "romeo_unwrap",
     "reslice",
     "shot_encoding",
     "shot_phase_basis",
