@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import torch
 
 __all__ = [
@@ -17,13 +18,20 @@ __all__ = [
 def _hybrid(rows: torch.Tensor, *, inverse: bool = True) -> torch.Tensor:
     """Centred unitary transform along the readout (the last axis), as in :func:`bartorch.fft`.
 
-    The lines of one readout are transformed by ``torch.fft`` in the caller's
-    thread: BART's call costs several times the transform of a line, and these
-    transforms run once per readout as the readouts stream in.
+    These transforms run on a few lines at a time, once per readout as the
+    readouts stream in. Lines on the host are transformed by NumPy in the
+    calling thread: a BART call costs more than the transform of a line, and
+    ``torch.fft`` wakes torch's thread pool, which then competes for the cores
+    with the reconstruction's own threads.
     """
     rows = torch.as_tensor(rows)
     if not rows.is_complex():
         rows = rows.to(torch.complex64)
+    if rows.device.type == "cpu":
+        transform = np.fft.ifft if inverse else np.fft.fft
+        centred = np.fft.ifftshift(rows.resolve_conj().numpy(), axes=-1)
+        out = np.fft.fftshift(transform(centred, axis=-1, norm="ortho"), axes=-1)
+        return torch.from_numpy(out.astype(rows.numpy().dtype, copy=False))
     transform = torch.fft.ifft if inverse else torch.fft.fft
     centred = torch.fft.ifftshift(rows, dim=-1)
     return torch.fft.fftshift(transform(centred, dim=-1, norm="ortho"), dim=-1)
