@@ -295,7 +295,7 @@ def test_a_reference_without_both_polarities_is_refused():
 
 def test_the_readout_transform_is_the_centred_unitary_transform_bartorch_computes():
     import bartorch
-    from bartorch.tools._correct._epi import _hybrid
+    from bartorch.tools._correct._epi import _device_hybrid, _hybrid
 
     rng = np.random.default_rng(3)
     for samples in (63, 64):
@@ -306,9 +306,15 @@ def test_the_readout_transform_is_the_centred_unitary_transform_bartorch_compute
         )
         for inverse in (True, False):
             want = bartorch.fft(rows, -1, inverse=inverse, unitary=True)
-            np.testing.assert_allclose(
-                _numpy(_hybrid(rows, inverse=inverse)), _numpy(want), atol=1e-5
-            )
+            for transform in (_hybrid, _device_hybrid):
+                got = transform(rows, inverse=inverse)
+                np.testing.assert_allclose(_numpy(got), _numpy(want), atol=1e-5)
+    real = torch.as_tensor(rng.normal(size=(2, 16)).astype(np.float32))
+    np.testing.assert_allclose(
+        _numpy(_hybrid(real)),
+        _numpy(bartorch.fft(real.to(torch.complex64), -1, inverse=True, unitary=True)),
+        atol=1e-5,
+    )
 
 
 def test_the_odd_even_unwrap_is_bartorchs_unwrap():

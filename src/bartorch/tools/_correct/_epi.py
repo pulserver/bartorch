@@ -32,6 +32,10 @@ def _hybrid(rows: torch.Tensor, *, inverse: bool = True) -> torch.Tensor:
         centred = np.fft.ifftshift(rows.resolve_conj().numpy(), axes=-1)
         out = np.fft.fftshift(transform(centred, axis=-1, norm="ortho"), axes=-1)
         return torch.from_numpy(out.astype(rows.numpy().dtype, copy=False))
+    return _device_hybrid(rows, inverse=inverse)
+
+
+def _device_hybrid(rows: torch.Tensor, *, inverse: bool) -> torch.Tensor:
     transform = torch.fft.ifft if inverse else torch.fft.fft
     centred = torch.fft.ifftshift(rows, dim=-1)
     return torch.fft.fftshift(transform(centred, dim=-1, norm="ortho"), dim=-1)
