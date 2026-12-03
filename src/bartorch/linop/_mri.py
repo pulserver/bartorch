@@ -1283,6 +1283,8 @@ def _fit_coefficients(encoding, field_map, readout_time, mask, segments, method)
 
     # b arrives as (samples, L) and c as (L, voxels); both take the leading
     # segment axis and the shape they were fitted over.
-    b = torch.as_tensor(np.ascontiguousarray(np.asarray(b).T)).reshape(-1, *samples.shape)
-    c = torch.as_tensor(np.asarray(c)).reshape(-1, *voxels.shape)
+    # A fresh copy: a contiguous view of one segment can keep a negative
+    # stride on its unit axis, which torch refuses.
+    b = torch.from_numpy(np.asarray(b).T.copy(order="C")).reshape(-1, *samples.shape)
+    c = torch.from_numpy(np.asarray(c).copy(order="C")).reshape(-1, *voxels.shape)
     return b.to(torch.complex64), c.to(torch.complex64)
