@@ -347,7 +347,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 1.00 s
+    pics: 1.02 s
 
 
 
@@ -428,7 +428,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.98 s
+    operator and solver: 1.01 s
     relative difference from pics: 0.0e+00
 
 
@@ -598,7 +598,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 8.581 seconds)
+   **Total running time of the script:** (0 minutes 8.790 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:
