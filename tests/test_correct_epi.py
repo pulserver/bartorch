@@ -291,3 +291,53 @@ def test_a_reference_without_both_polarities_is_refused():
         bt.estimate_epi_echo_phase([line] * 3, [False] * 3)
     with pytest.raises(ValueError, match="polarities"):
         bt.estimate_epi_echo_phase([line] * 3, [False] * 2)
+
+
+def test_the_readout_transform_is_the_centred_unitary_transform_bartorch_computes():
+    import bartorch
+    from bartorch.tools._correct._epi import _hybrid
+
+    rng = np.random.default_rng(3)
+    for samples in (63, 64):
+        rows = torch.as_tensor(
+            (rng.normal(size=(4, samples)) + 1j * rng.normal(size=(4, samples))).astype(
+                np.complex64
+            )
+        )
+        for inverse in (True, False):
+            want = bartorch.fft(rows, -1, inverse=inverse, unitary=True)
+            np.testing.assert_allclose(
+                _numpy(_hybrid(rows, inverse=inverse)), _numpy(want), atol=1e-5
+            )
+
+
+def test_the_odd_even_unwrap_is_bartorchs_unwrap():
+    import bartorch
+    from bartorch.tools._correct._epi import _unwrap
+
+    rng = np.random.default_rng(4)
+    phase = np.angle(np.exp(1j * np.cumsum(rng.normal(scale=1.5, size=200))))
+    want = bartorch.unwrap(torch.as_tensor(phase.astype(np.complex64)), -1).real
+    got = _unwrap(torch.as_tensor(phase))
+    np.testing.assert_allclose(_numpy(got), _numpy(want), atol=1e-4)
+
+
+def test_correcting_lines_together_equals_correcting_each_alone():
+    rng = np.random.default_rng(5)
+    lines = [
+        (
+            torch.as_tensor(
+                (rng.normal(size=(3, 32)) + 1j * rng.normal(size=(3, 32))).astype(np.complex64)
+            ),
+            r,
+        )
+        for r in (False, True, True, False, True)
+    ]
+    phase = torch.tensor([0.4, -0.3], dtype=torch.float64)
+
+    together = bt.correct_lines(lines, phase)
+
+    for line, got in zip(lines, together, strict=True):
+        np.testing.assert_allclose(
+            _numpy(got), _numpy(bt.correct_lines([line], phase)[0]), atol=1e-6
+        )
