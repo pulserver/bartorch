@@ -532,7 +532,9 @@ fully sampled reference volume, or the previous corrected volume of a
 series. Each step solves one <code class="docutils literal notranslate"><span class="pre">8</span> <span class="pre">x</span> <span class="pre">8</span></code> system per shot, with Marquardt
 damping <code class="docutils literal notranslate"><span class="pre">damping</span></code> times its diagonal. With
 <code class="docutils literal notranslate"><span class="pre">centre</span></code> below one, the fit runs on the central fraction of k-space
-along each axis, on the coarser grid of the same field of view.</p>
+along each axis, on the coarser grid of the same field of view. The
+steps stop early once no shot’s step moves any voxel of the grid by
+more than <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> voxels.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -549,6 +551,8 @@ along each axis, on the coarser grid of the same field of view.</p>
 <li><p><strong>damping</strong> (<em>float</em><em>, </em><em>default=1e-3</em>) – Marquardt damping, a fraction of the curvature along each pose
 parameter of each shot.</p></li>
 <li><p><strong>centre</strong> (<em>float</em><em>, </em><em>default=1.0</em>) – Fraction of k-space, along each axis, the fit reads.</p></li>
+<li><p><strong>tolerance</strong> (<em>float</em><em>, </em><em>default=0.0</em>) – Largest displacement of a voxel by a step, in voxels of the fit’s
+grid, below which the steps stop; <code class="docutils literal notranslate"><span class="pre">0</span></code> runs every step.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Where the transforms run.</p></li>
 </ul>
 </dd>
