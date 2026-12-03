@@ -1247,6 +1247,12 @@ def FieldCorrected(  # noqa: N802  (it is a constructor)
     return plan.build(plan.Contract(encoding, samples, voxels))
 
 
+#: Histogram bins of the field map that the segment factors are fitted over.
+#: Fixed rather than left to mri-nufft, whose automatic choice bins coarsely
+#: enough to change exp(i w t) by up to 5 %.
+FIELD_MAP_BINS = 1024
+
+
 def _fit_coefficients(encoding, field_map, readout_time, mask, segments, method):
     """``mri-nufft``'s factorization, in the shapes this operator needs.
 
@@ -1279,7 +1285,9 @@ def _fit_coefficients(encoding, field_map, readout_time, mask, segments, method)
             "single phase, so demodulate the samples or chain one Diagonal instead"
         )
 
-    b, c, _ = get_orc_factorization(method)(flat_map, flat_times, support, L=segments)
+    b, c, _ = get_orc_factorization(method)(
+        flat_map, flat_times, support, L=segments, n_bins=FIELD_MAP_BINS
+    )
 
     # b arrives as (samples, L) and c as (L, voxels); both take the leading
     # segment axis and the shape they were fitted over.
