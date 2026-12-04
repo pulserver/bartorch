@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=249fc6a7"></script>
+    <script src="../_static/documentation_options.js?v=9f6344ba"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.38';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.39';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.38" />
+  <meta name="docsearch:version" content="v0.0.39" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -528,6 +528,11 @@ the same phase encoding and field, as FSL’s <code class="docutils literal notr
 does.  The image is interpolated linearly along the phase-encoding axis,
 wrapping around the field of view as the phase encoding does.  Nothing
 but torch is needed.</p>
+<p>An image read at the echo time of a gradient-echo pair whose field was
+fitted with a <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> (or <code class="docutils literal notranslate"><span class="pre">echo_time</span></code> and <code class="docutils literal notranslate"><span class="pre">t2star</span></code>) below
+1 piles up only <span class="math notranslate nohighlight">\(1 + \kappa\,\partial b / \partial x\)</span> of the
+displaced signal: the same weight here multiplies its intensity by that
+instead of the full Jacobian.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -540,6 +545,12 @@ that axis and of its size along the others, as
 <li><p><strong>phase_encoding_axis</strong> (<em>int</em><em>, </em><em>default=0</em>) – Phase-encoding axis of <code class="docutils literal notranslate"><span class="pre">image</span></code> and <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
 <li><p><strong>blip</strong> (<em>{&quot;up&quot;</em><em>, </em><em>&quot;down&quot;}</em><em>, </em><em>default='up'</em>) – Phase-encoding polarity of <code class="docutils literal notranslate"><span class="pre">image</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;up&quot;</span></code> for the image passed as
 <code class="docutils literal notranslate"><span class="pre">blip_up</span></code> to <a class="reference internal" href="bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>.</p></li>
+<li><p><strong>jacobian_weight</strong> (<em>float</em><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Weight <span class="math notranslate nohighlight">\(\kappa\)</span> in <span class="math notranslate nohighlight">\((0, 1]\)</span> of the intensity term, as in
+<a class="reference internal" href="bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">None</span></code> is 1, the full Jacobian.</p></li>
+<li><p><strong>echo_time</strong> (<em>float</em><em>, </em><em>default=None</em>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
+<code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
+<li><p><strong>t2star</strong> (<em>float</em><em>, </em><em>default=None</em>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
+<code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -551,7 +562,8 @@ that axis and of its size along the others, as
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">field_map</span></code> is not one sample longer than <code class="docutils literal notranslate"><span class="pre">image</span></code> along the
     phase-encoding axis and of its size along the others, <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>
-    does not give one value per axis, or <code class="docutils literal notranslate"><span class="pre">blip</span></code> is unknown.</p>
+    does not give one value per axis, <code class="docutils literal notranslate"><span class="pre">blip</span></code> is unknown, or the
+    Jacobian weight options are out of range or combined wrongly.</p>
 </dd>
 </dl>
 </dd></dl>
