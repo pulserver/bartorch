@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=d5c5c544"></script>
+    <script src="../_static/documentation_options.js?v=6e394759"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.36';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.37';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.36" />
+  <meta name="docsearch:version" content="v0.0.37" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -537,7 +537,19 @@ poses of a thin slab by a few hundredths of a voxel. The first shot stays
 at rest. Data are scaled to a
 peak of one for the solve. With <code class="docutils literal notranslate"><span class="pre">centre</span></code> below one, the fit runs on the
 central fraction of k-space along each axis, on the coarser grid of the
-same field of view, the maps and the starting image resampled onto it.</p>
+same field of view, the maps and the starting image resampled onto it.
+The steps stop early once two successive steps each move no voxel of the
+grid by more than <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> voxels.</p>
+<p>At high acceleration the joint system is ill-conditioned and the
+conjugate gradients of a step are truncated well short of its solution,
+so each step recovers a fraction of the remaining pose and the recovered
+fraction grows with the total number of iterations rather than with the
+number of steps; a fixed small number of steps stops short, and a
+<code class="docutils literal notranslate"><span class="pre">tolerance</span></code> with <code class="docutils literal notranslate"><span class="pre">steps</span></code> as an upper bound runs until the poses
+settle. Two steps rather than one, unlike <a class="reference internal" href="bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a>:
+from an image solved at the starting poses the first step is small
+however far the poses are from the solution, and truncated steps
+alternate between short and long.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -550,12 +562,15 @@ same field of view, the maps and the starting image resampled onto it.</p>
 <a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> takes them; <code class="docutils literal notranslate"><span class="pre">None</span></code> starts at rest.</p></li>
 <li><p><strong>shifts</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> and <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> starting poses, as
 <a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> takes them; <code class="docutils literal notranslate"><span class="pre">None</span></code> starts at rest.</p></li>
-<li><p><strong>steps</strong> (<em>int</em><em>, </em><em>default=3</em>) – Gauss-Newton steps.</p></li>
+<li><p><strong>steps</strong> (<em>int</em><em>, </em><em>default=3</em>) – Gauss-Newton steps, at most.</p></li>
 <li><p><strong>iterations</strong> (<em>int</em><em>, </em><em>default=40</em>) – Conjugate-gradient iterations of each step.</p></li>
 <li><p><strong>lambda</strong> (<em>float</em><em>, </em><em>default=1e-5</em>) – Tikhonov weight of the joint solve, on the image and on the scaled
 pose steps alike; a larger weight damps the pose steps enough to
 stall them.</p></li>
 <li><p><strong>centre</strong> (<em>float</em><em>, </em><em>default=1.0</em>) – Fraction of k-space, along each axis, the fit reads.</p></li>
+<li><p><strong>tolerance</strong> (<em>float</em><em>, </em><em>default=0.0</em>) – Largest displacement of a voxel by each of two successive steps, in
+voxels of the fit’s grid, below which the steps stop; <code class="docutils literal notranslate"><span class="pre">0</span></code> runs
+every step.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Where the transforms run.</p></li>
 </ul>
 </dd>

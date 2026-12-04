@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=d5c5c544"></script>
+    <script src="_static/documentation_options.js?v=6e394759"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.36';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.37';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.36" />
+  <meta name="docsearch:version" content="v0.0.37" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -966,10 +966,12 @@
 </li>
       <li><a href="generated/bartorch.priors.Laplace.html#bartorch.priors.Laplace">Laplace (class in bartorch.priors)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.linearize">linearize() (bartorch.nlop.NonlinearOperator method)</a>
+      <li><a href="generated/bartorch.tools.laplacian_unwrap.html#bartorch.tools.laplacian_unwrap">laplacian_unwrap() (in module bartorch.tools)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.linearize">linearize() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator">LinearOperator (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.priors.LocallyLowRank.html#bartorch.priors.LocallyLowRank">LocallyLowRank (class in bartorch.priors)</a>
@@ -1112,7 +1114,13 @@
 </li>
       <li><a href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier">partial_fourier() (in module bartorch.apps)</a>
 </li>
+      <li><a href="generated/bartorch.apps.partial_fourier_acquired.html#bartorch.apps.partial_fourier_acquired">partial_fourier_acquired() (in module bartorch.apps)</a>
+</li>
+      <li><a href="generated/bartorch.apps.partial_fourier_merge.html#bartorch.apps.partial_fourier_merge">partial_fourier_merge() (in module bartorch.apps)</a>
+</li>
       <li><a href="generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase">partial_fourier_phase() (in module bartorch.apps)</a>
+</li>
+      <li><a href="generated/bartorch.apps.partial_fourier_pocs.html#bartorch.apps.partial_fourier_pocs">partial_fourier_pocs() (in module bartorch.apps)</a>
 </li>
       <li><a href="generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range">partial_fourier_range() (in module bartorch.apps)</a>
 </li>
@@ -1138,10 +1146,10 @@
 </li>
       <li><a href="generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.plan">plan() (bartorch.nlop.IRGNMBlock method)</a>
 </li>
-      <li><a href="generated/bartorch.optim.POCS.html#bartorch.optim.POCS">POCS (class in bartorch.optim)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.optim.POCS.html#bartorch.optim.POCS">POCS (class in bartorch.optim)</a>
+</li>
       <li><a href="generated/bartorch.optim.pocs.html#bartorch.optim.pocs">pocs() (in module bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.POCSBlock.html#bartorch.optim.POCSBlock">POCSBlock (class in bartorch.optim)</a>
@@ -1232,10 +1240,10 @@
 </li>
       <li><a href="generated/bartorch.linop.Repeat.html#bartorch.linop.Repeat">Repeat (class in bartorch.linop)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.resample">resample() (bartorch.tools.RigidRegistration method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.reset">reset() (bartorch.tools.NavigatorMotionTracker method)</a>
 
       <ul>
@@ -1271,6 +1279,8 @@
       <li><a href="generated/bartorch.tools.roi_stat.html#bartorch.tools.roi_stat">roi_stat() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.linop.Roll.html#bartorch.linop.Roll">Roll (class in bartorch.linop)</a>
+</li>
+      <li><a href="generated/bartorch.tools.romeo_unwrap.html#bartorch.tools.romeo_unwrap">romeo_unwrap() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.nlop.RootSumOfSquares.html#bartorch.nlop.RootSumOfSquares">RootSumOfSquares (class in bartorch.nlop)</a>
 </li>

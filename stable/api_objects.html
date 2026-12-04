@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=d5c5c544"></script>
+    <script src="_static/documentation_options.js?v=6e394759"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.36';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.37';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.36" />
+  <meta name="docsearch:version" content="v0.0.37" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1085,13 +1085,22 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_phase</span></code></a></p></td>
 <td><p>Homodyne phase of <code class="docutils literal notranslate"><span class="pre">image</span></code>: its k-space where a sample and its conjugate were both acquired.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_acquired.html#bartorch.apps.partial_fourier_acquired" title="bartorch.apps.partial_fourier_acquired"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_acquired</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">image</span></code> with its k-space outside the acquired range of every partial-Fourier axis removed.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_merge.html#bartorch.apps.partial_fourier_merge" title="bartorch.apps.partial_fourier_merge"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_merge</span></code></a></p></td>
+<td><p>Margosian fill: <code class="docutils literal notranslate"><span class="pre">image</span></code>'s k-space within the acquired range, <code class="docutils literal notranslate"><span class="pre">constrained</span></code>'s outside it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_pocs.html#bartorch.apps.partial_fourier_pocs" title="bartorch.apps.partial_fourier_pocs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_pocs</span></code></a></p></td>
+<td><p>POCS completion of a partial-Fourier image against a known phase.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
 <td><p>POCSENSE reconstruction by projections onto convex sets.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
 <td><p>Fit a signal model to reconstructed contrast images, voxel by voxel.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
 <td><p>Fit a signal model to k-space: model-based reconstruction of parameter maps.</p></td>
 </tr>
 </tbody>
@@ -1302,6 +1311,12 @@ the same objects in tables; this page generates the page of each.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.field_map_from_phase.html#bartorch.tools.field_map_from_phase" title="bartorch.tools.field_map_from_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">field_map_from_phase</span></code></a></p></td>
 <td><p>Off-resonance frequency from the phase of single-echo coil images.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.laplacian_unwrap.html#bartorch.tools.laplacian_unwrap" title="bartorch.tools.laplacian_unwrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">laplacian_unwrap</span></code></a></p></td>
+<td><p>Spatially unwrapped phase by the Laplacian method.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.romeo_unwrap.html#bartorch.tools.romeo_unwrap" title="bartorch.tools.romeo_unwrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">romeo_unwrap</span></code></a></p></td>
+<td><p>Spatially unwrapped phase by ROMEO's quality-guided region growing.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a></p></td>
 <td><p>Readout time of a spiral arm as a function of the squared k-space radius.</p></td>
