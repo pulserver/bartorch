@@ -243,6 +243,9 @@ bartorch.apps
    partial_fourier
    partial_fourier_range
    partial_fourier_phase
+   partial_fourier_acquired
+   partial_fourier_merge
+   partial_fourier_pocs
    pocsense
    mobafit
    moba
@@ -323,6 +326,8 @@ bartorch.tools
    CoefficientAccessor
    Gradunwarp
    field_map_from_phase
+   laplacian_unwrap
+   romeo_unwrap
    ReadoutTiming
    SpiralTransfer
    fit_transfer

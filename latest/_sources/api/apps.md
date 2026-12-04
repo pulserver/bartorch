@@ -24,6 +24,9 @@ interface they are assembled from.
 | {obj}`~bartorch.apps.partial_fourier` | `homodyne` | `homodyne -I -C` along each axis acquired on one side of k-space only, the side and the acquired fraction read from the sampling mask |
 | {obj}`~bartorch.apps.partial_fourier_range` | none | The acquired range of a partial-Fourier axis, read from the sampling mask |
 | {obj}`~bartorch.apps.partial_fourier_phase` | none | The homodyne phase of an image: its k-space where a sample and its conjugate were both acquired |
+| {obj}`~bartorch.apps.partial_fourier_acquired` | none | An image with its k-space outside the acquired partial-Fourier range removed |
+| {obj}`~bartorch.apps.partial_fourier_merge` | none | Margosian fill: the acquired range from one image, the missing lines from a phase-constrained one |
+| {obj}`~bartorch.apps.partial_fourier_pocs` | none | POCS completion against a known phase, such as a fully sampled reference's, keeping the acquired range |
 | {obj}`~bartorch.apps.pocsense` | none | The POCSENSE projections swept by BART's `pocs` iteration |
 | {obj}`~bartorch.apps.mobafit` | `mobafit` | Per-voxel Levenberg-Marquardt over a BlochSim model; returns named parameter maps in physical units |
 | {obj}`~bartorch.apps.moba` | `moba` | Same Gauss-Newton method over a BlochSim model inside the encoding, with the coils known or estimated jointly under Sobolev weighting; returns named parameter maps in physical units, not held to the command's output |
