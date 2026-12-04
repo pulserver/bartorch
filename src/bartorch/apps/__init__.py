@@ -19,7 +19,10 @@ from bartorch.apps._mobafit import mobafit
 from bartorch.apps._nlinv_pics import nlinv_pics
 from bartorch.apps._partial_fourier import (
     partial_fourier,
+    partial_fourier_acquired,
+    partial_fourier_merge,
     partial_fourier_phase,
+    partial_fourier_pocs,
     partial_fourier_range,
 )
 from bartorch.apps._pics import pics
@@ -31,7 +34,10 @@ __all__ = [
     "nlinv_maps",
     "nlinv_pics",
     "partial_fourier",
+    "partial_fourier_acquired",
+    "partial_fourier_merge",
     "partial_fourier_phase",
+    "partial_fourier_pocs",
     "partial_fourier_range",
     "pics",
     "pocsense",

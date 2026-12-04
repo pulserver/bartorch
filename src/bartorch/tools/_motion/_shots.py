@@ -260,6 +260,7 @@ def estimate_rigid_motion(
     iterations: int = 40,
     lambda_: float = 1e-5,
     centre: float = 1.0,
+    tolerance: float = 0.0,
     device=None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, float]:
     r"""Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.
@@ -283,6 +284,19 @@ def estimate_rigid_motion(
     peak of one for the solve. With ``centre`` below one, the fit runs on the
     central fraction of k-space along each axis, on the coarser grid of the
     same field of view, the maps and the starting image resampled onto it.
+    The steps stop early once two successive steps each move no voxel of the
+    grid by more than ``tolerance`` voxels.
+
+    At high acceleration the joint system is ill-conditioned and the
+    conjugate gradients of a step are truncated well short of its solution,
+    so each step recovers a fraction of the remaining pose and the recovered
+    fraction grows with the total number of iterations rather than with the
+    number of steps; a fixed small number of steps stops short, and a
+    ``tolerance`` with ``steps`` as an upper bound runs until the poses
+    settle. Two steps rather than one, unlike :func:`estimate_shot_poses`:
+    from an image solved at the starting poses the first step is small
+    however far the poses are from the solution, and truncated steps
+    alternate between short and long.
 
     Parameters
     ----------
@@ -298,7 +312,7 @@ def estimate_rigid_motion(
         ``(shots, 3, 3)`` and ``(shots, 3)`` starting poses, as
         :func:`rigid_encoding` takes them; ``None`` starts at rest.
     steps : int, default=3
-        Gauss-Newton steps.
+        Gauss-Newton steps, at most.
     iterations : int, default=40
         Conjugate-gradient iterations of each step.
     lambda_ : float, default=1e-5
@@ -307,6 +321,10 @@ def estimate_rigid_motion(
         stall them.
     centre : float, default=1.0
         Fraction of k-space, along each axis, the fit reads.
+    tolerance : float, default=0.0
+        Largest displacement of a voxel by each of two successive steps, in
+        voxels of the fit's grid, below which the steps stop; ``0`` runs
+        every step.
     device : torch.device or str, default=None
         Where the transforms run.
 
@@ -357,6 +375,7 @@ def estimate_rigid_motion(
         )
         return operator, rotated.to(on, torch.float32)
 
+    settled = 0
     for _ in range(steps):
         transform, rotated = reads(4)
         _, jacobian = _read_with_jacobian(transform, image, axes, rotated, lab)
@@ -372,6 +391,9 @@ def estimate_rigid_motion(
         step = (solved[size:].real.reshape(count - 1, 6) / norms[1:]).double().cpu()
         turn[1:] = turn[1:] @ torch.linalg.matrix_exp(_skew(step[:, :3]))
         move[1:] = move[1:] + step[:, 3:]
+        settled = settled + 1 if _largest_displacement(step, grid, voxel_size) < tolerance else 0
+        if settled == 2:
+            break
     single, _ = reads(None)
     error = single(image) - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
