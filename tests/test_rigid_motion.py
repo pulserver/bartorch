@@ -237,3 +237,87 @@ def test_the_motion_operators_apply_the_transform_pair_and_build_no_toeplitz_ker
     tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, steps=1, iterations=2)
 
     assert built and not any(built)
+
+
+def _r8_caipi_slab(coils=16, shape=(10, 40, 40)):
+    """A slab read at R 8 in y with a CAIPI shift per partition, its lines dealt to three shots."""
+    nz, ny, nx = shape
+    g = torch.Generator().manual_seed(0)
+    z = torch.linspace(-1, 1, nz)[:, None, None]
+    y = torch.linspace(-1, 1, ny)[None, :, None]
+    x = torch.linspace(-1, 1, nx)[None, None, :]
+    head = ((x / 0.8) ** 2 + (y / 0.85) ** 2 + (z / 1.2) ** 2) <= 1
+    image = 0.5 * head.float()
+    for _ in range(12):
+        c = torch.rand(3, generator=g) - 0.5
+        r = torch.rand(3, generator=g) * 0.25 + 0.08
+        a = torch.rand(1, generator=g) + 0.3
+        blob = ((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / (2 * r[2])) ** 2
+        image = image + a * (blob <= 1) * head
+    image = (image * torch.exp(1j * 0.4 * x)).to(torch.complex64)
+    maps = torch.stack(
+        [
+            torch.exp(
+                -(
+                    (y - 1.2 * math.cos(2 * math.pi * c / coils)) ** 2
+                    + (x - 1.2 * math.sin(2 * math.pi * c / coils)) ** 2
+                    + (z - (0.6 if c % 2 else -0.6)) ** 2
+                )
+                / 0.5
+            )
+            * torch.exp(1j * torch.tensor(0.7 * c))
+            for c in range(coils)
+        ]
+    ).to(torch.complex64)
+    maps = maps / maps.abs().square().sum(0).sqrt()
+    masks = torch.zeros(3, nz, ny, dtype=torch.bool)
+    for p in range(nz):
+        for j, line in enumerate(range((3 * p) % 8, ny, 8)):
+            masks[j % 3, p, line] = True
+    deg = math.radians
+    turns = torch.stack(
+        [
+            _turn(0, 0.0),
+            _turn(0, deg(0.2)) @ _turn(1, deg(-0.2)) @ _turn(2, deg(0.1)),
+            _turn(1, deg(0.15)) @ _turn(2, deg(-0.25)),
+        ]
+    )
+    shifts = torch.tensor(
+        [[0, 0, 0], [0.25e-3, -0.2e-3, 0.15e-3], [-0.2e-3, 0.3e-3, -0.1e-3]], dtype=torch.float64
+    )
+    return image.contiguous(), maps.contiguous(), masks, turns, shifts
+
+
+def _recovered(found, moved, turns, shifts):
+    """Fraction of the true relative poses found: turns in radians, shifts in mm read as degrees."""
+
+    def vector(rotations, displacements):
+        r = rotations
+        w = (
+            torch.stack(
+                [r[:, 2, 1] - r[:, 1, 2], r[:, 0, 2] - r[:, 2, 0], r[:, 1, 0] - r[:, 0, 1]], -1
+            )
+            / 2
+        )
+        return torch.cat([w, displacements / 1e-3 * math.radians(1)], -1)[1:]
+
+    f, t = vector(found, moved), vector(turns, shifts)
+    return float((f * t).sum() / (t * t).sum())
+
+
+def test_joint_poses_at_r8_from_rest_run_until_the_steps_stop_moving_a_voxel(device):
+    # Truncated conjugate gradients recover a fraction of the pose per step at R 8: three
+    # steps of forty iterations recover about 0.8 of it here, the steps to a fiftieth of a
+    # voxel more than 0.95. Sixteen coils: with eight, R 8 reads as many samples as the
+    # image has unknowns and the image absorbs the motion.
+    image, maps, masks, turns, shifts = _r8_caipi_slab()
+    voxel = (1.6e-3, 1e-3, 1e-3)
+    kspace = tools.rigid_encoding(maps, masks, voxel, turns, shifts, device=device)(
+        image.to(device)
+    ).cpu()
+    at_rest = tools.rigid_encoding(maps, masks, voxel, device=device)
+    start = optim.CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
+    found, moved, _, _ = tools.estimate_rigid_motion(
+        kspace, maps, masks, start, voxel, steps=20, tolerance=0.02, device=device
+    )
+    assert _recovered(found, moved, turns, shifts) > 0.95
