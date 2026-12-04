@@ -383,6 +383,9 @@ def apply_susceptibility(
     voxel_size: tuple[float, ...],
     phase_encoding_axis: int = 0,
     blip: Literal["up", "down"] = "up",
+    jacobian_weight: float | None = None,
+    echo_time: float | None = None,
+    t2star: float | None = None,
 ) -> torch.Tensor:
     """Correct an image for susceptibility distortion with a known displacement field.
 
@@ -395,6 +398,12 @@ def apply_susceptibility(
     does.  The image is interpolated linearly along the phase-encoding axis,
     wrapping around the field of view as the phase encoding does.  Nothing
     but torch is needed.
+
+    An image read at the echo time of a gradient-echo pair whose field was
+    fitted with a ``jacobian_weight`` (or ``echo_time`` and ``t2star``) below
+    1 piles up only :math:`1 + \\kappa\\,\\partial b / \\partial x` of the
+    displaced signal: the same weight here multiplies its intensity by that
+    instead of the full Jacobian.
 
     Parameters
     ----------
@@ -412,6 +421,12 @@ def apply_susceptibility(
     blip : {"up", "down"}, default='up'
         Phase-encoding polarity of ``image``: ``"up"`` for the image passed as
         ``blip_up`` to :func:`correct_susceptibility`.
+    jacobian_weight : float | None, default=None
+        Weight :math:`\\kappa` in :math:`(0, 1]` of the intensity term, as in
+        :func:`correct_susceptibility`; ``None`` is 1, the full Jacobian.
+    echo_time, t2star : float, default=None
+        Given together instead of ``jacobian_weight``: :math:`\\kappa = 1 -`
+        ``echo_time / t2star``, clipped to ``[JACOBIAN_WEIGHT_FLOOR, 1]``.
 
     Returns
     -------
@@ -423,8 +438,10 @@ def apply_susceptibility(
     ValueError
         If ``field_map`` is not one sample longer than ``image`` along the
         phase-encoding axis and of its size along the others, ``voxel_size``
-        does not give one value per axis, or ``blip`` is unknown.
+        does not give one value per axis, ``blip`` is unknown, or the
+        Jacobian weight options are out of range or combined wrongly.
     """
+    kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):
         raise ValueError(f"blip is 'up' or 'down', got {blip!r}")
     if len(voxel_size) != image.ndim:
@@ -448,7 +465,7 @@ def apply_susceptibility(
     position = torch.arange(count, device=image.device, dtype=dtype) + sign * 0.5 * (
         edges[..., :-1] + edges[..., 1:]
     )
-    jacobian = 1.0 + sign * (edges[..., 1:] - edges[..., :-1])
+    jacobian = 1.0 + sign * kappa * (edges[..., 1:] - edges[..., :-1])
     left = torch.floor(position)
     weight = position - left
     left = left.to(torch.long)
