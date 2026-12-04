@@ -7,7 +7,7 @@ import importlib.util
 import pytest
 import torch
 
-from bartorch.tools import correct_susceptibility
+from bartorch.tools import apply_susceptibility, correct_susceptibility
 from bartorch.tools._correct._susceptibility import JACOBIAN_WEIGHT_FLOOR
 
 needs_pyhysco = pytest.mark.skipif(
@@ -119,4 +119,48 @@ def test_jacobian_weight_options_are_checked(options, match) -> None:
     with pytest.raises(ValueError, match=match):
         correct_susceptibility(
             torch.zeros(4, 4, 4), torch.zeros(4, 4, 4), voxel_size=(1.0, 1.0, 1.0), **options
+        )
+
+
+def _on_edges(shift):
+    """The cell-centre displacement ``shift`` on the cell edges along axis 0."""
+    return torch.cat([shift[:1], 0.5 * (shift[1:] + shift[:-1]), shift[-1:]])
+
+
+@pytest.mark.parametrize("device", DEVICES)
+def test_jacobian_weight_unwarps_a_t2star_weighted_image_to_its_phantom(device) -> None:
+    up, _, shift = weighted_pair(0.4)
+    phantom, _, _ = weighted_pair(0.4, amplitude=0.0)
+    field = _on_edges(shift)
+    options = dict(voxel_size=(1.0, 1.0, 1.0))
+    full = apply_susceptibility(up.to(device), field.to(device), **options).cpu()
+    weighted = apply_susceptibility(
+        up.to(device), field.to(device), jacobian_weight=0.4, **options
+    ).cpu()
+    # Away from the phantom's edges, which linear interpolation blurs whatever the weight.
+    inside = phantom > 0
+    for step in (1, 2, 3):
+        inside &= (phantom.roll(step, 0) > 0) & (phantom.roll(-step, 0) > 0)
+    error = lambda image: float((image - phantom)[inside].norm() / phantom[inside].norm())  # noqa: E731
+    assert error(weighted) < 0.005
+    assert error(full) > 10 * error(weighted)
+
+
+def test_default_jacobian_weight_leaves_the_unwarp_unchanged() -> None:
+    up, _, shift = weighted_pair(1.0)
+    field = _on_edges(shift)
+    default = apply_susceptibility(up, field, voxel_size=(1.0, 1.0, 1.0))
+    one = apply_susceptibility(up, field, voxel_size=(1.0, 1.0, 1.0), jacobian_weight=1.0)
+    derived = apply_susceptibility(
+        up, field, voxel_size=(1.0, 1.0, 1.0), echo_time=15.0, t2star=30.0
+    )
+    half = apply_susceptibility(up, field, voxel_size=(1.0, 1.0, 1.0), jacobian_weight=0.5)
+    assert torch.equal(default, one)
+    assert torch.equal(derived, half)
+
+
+def test_unwarp_jacobian_weight_options_are_checked() -> None:
+    with pytest.raises(ValueError, match="together"):
+        apply_susceptibility(
+            torch.zeros(4, 4), torch.zeros(5, 4), voxel_size=(1.0, 1.0), t2star=30.0
         )
