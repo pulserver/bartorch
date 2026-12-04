@@ -281,9 +281,9 @@ def laplacian_unwrap(
         any leading axes are batched.
     ndim : int, default=2
         Number of trailing spatial axes, 2 or 3.
-    voxel_size : sequence of float, optional
+    voxel_size : sequence of float, default=None
         Sample spacing along each spatial axis; equal spacing by default.
-    weight : torch.Tensor, optional
+    weight : torch.Tensor, default=None
         Non-negative weight of each sample in the free constant (a mask or a
         reliability), broadcast against ``phase``; uniform by default.
 
@@ -344,9 +344,9 @@ def romeo_unwrap(
     phase : torch.Tensor
         ``(z, y, x)`` wrapped phase in radians, real. A 2D phase is passed
         with a leading axis of length 1.
-    magnitude : torch.Tensor, optional
+    magnitude : torch.Tensor, default=None
         Magnitude of the same shape; it sharpens the edge weights.
-    mask : torch.Tensor, optional
+    mask : torch.Tensor, default=None
         Voxels to unwrap; the others are returned unchanged.
     return_reliability : bool, default=False
         Also return, per voxel, the weakest edge weight in ``[0, 1]`` on the
