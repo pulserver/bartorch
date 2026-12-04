@@ -45,18 +45,20 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=6e394759"></script>
+    <script src="../_static/documentation_options.js?v=249fc6a7"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/bartorch.tools.correct_susceptibility';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.37';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.38';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.37" />
+  <meta name="docsearch:version" content="v0.0.38" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -546,6 +548,25 @@ sample’s resonance, displaces the pair in opposite directions by
 many voxels when the phase-encode bandwidth per voxel is low, more
 than the field PyHySCO estimates from zero can recover. The removed
 displacement is part of the returned <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
+<li><p><strong>jacobian_weight</strong> (<em>float</em><em>, </em><em>default=None</em>) – Weight <span class="math notranslate nohighlight">\(\kappa\)</span> of the displacement’s derivative in the
+intensity model: the corrected image is the distorted one times
+<span class="math notranslate nohighlight">\(1 + \kappa\,\partial b / \partial x\)</span> rather than the
+mass-preserving <span class="math notranslate nohighlight">\(1 + \partial b / \partial x\)</span>. Along an
+echo-planar train a field gradient also moves the echo, by
+<span class="math notranslate nohighlight">\(TE\,\partial b / \partial x\)</span>, in opposite directions in the
+two images, so T2* decay weakens their intensity contrast to
+<span class="math notranslate nohighlight">\((1 + \partial b)\,e^{-TE\,\partial b / T_2^*} \approx 1 +
+(1 - TE / T_2^*)\,\partial b\)</span>, which PyHySCO, fitting the full
+Jacobian, answers with a field too small. In <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">1]</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> is
+1 unless <code class="docutils literal notranslate"><span class="pre">echo_time</span></code> and <code class="docutils literal notranslate"><span class="pre">t2star</span></code> give it.</p></li>
+<li><p><strong>echo_time</strong> (<em>float</em><em>, </em><em>default=None</em>) – Echo time of the pair and a T2* of the tissue, in one unit; given
+together, and without <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>, they set
+<span class="math notranslate nohighlight">\(\kappa = 1 - TE / T_2^*\)</span>, clipped to
+<code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
+<li><p><strong>t2star</strong> (<em>float</em><em>, </em><em>default=None</em>) – Echo time of the pair and a T2* of the tissue, in one unit; given
+together, and without <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>, they set
+<span class="math notranslate nohighlight">\(\kappa = 1 - TE / T_2^*\)</span>, clipped to
+<code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -558,8 +579,10 @@ displacement is part of the returned <code class="docutils literal notranslate">
 <dd class="field-even"><ul class="simple">
 <li><p><strong>ImportError</strong> – If PyHySCO is not installed.</p></li>
 <li><p><strong>ValueError</strong> – If the images differ in shape, <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code> does not give one value
-    per axis, the phase-encoding axis is not one of the first two, or the
-    optimizer is unknown.</p></li>
+    per axis, the phase-encoding axis is not one of the first two, the
+    optimizer is unknown, <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> is outside <code class="docutils literal notranslate"><span class="pre">(0,</span> <span class="pre">1]</span></code>, only
+    one of <code class="docutils literal notranslate"><span class="pre">echo_time</span></code> and <code class="docutils literal notranslate"><span class="pre">t2star</span></code> is given, or they are given with
+    <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>.</p></li>
 </ul>
 </dd>
 </dl>

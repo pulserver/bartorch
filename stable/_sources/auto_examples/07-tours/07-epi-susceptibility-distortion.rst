@@ -226,7 +226,7 @@ displacement it predicts for the blip-up image is
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-280
+.. GENERATED FROM PYTHON SOURCE LINES 263-291
 
 Reversed-gradient correction
 ----------------------------
@@ -246,7 +246,18 @@ millimetres along the voxel axis ``y``, that is towards anterior, on the
 faces between voxels, and average neighbouring faces to put it at the
 voxel centres.
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-303
+In a gradient-echo pair the field gradient also moves each voxel's echo
+along the train, by
+:math:`TE\,\partial b / \partial y` and in opposite directions in the two
+images, so T2* decay weakens their contrast to about
+:math:`1 \pm (1 - TE/T_2^*)\,\partial b / \partial y`. Fitting the full
+Jacobian then returns a field that is too small. ``jacobian_weight`` sets
+that factor :math:`\kappa`, or ``echo_time`` and ``t2star`` derive it. A
+simulated 7 T gradient-echo pair at 14 ms echo time recovers 0.82 of the
+field slope at :math:`\kappa = 0.4` against 0.63 at the default of 1. For
+a pair whose T2* is well above its echo time the default stands.
+
+.. GENERATED FROM PYTHON SOURCE LINES 291-314
 
 .. code-block:: Python
 
@@ -269,7 +280,7 @@ voxel centres.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 304-311
+.. GENERATED FROM PYTHON SOURCE LINES 315-322
 
 The corrected pair
 ------------------
@@ -279,7 +290,7 @@ You measure their agreement over the brain, where the corrected EPI and
 the field map's magnitude both have signal, as the correlation coefficient
 and as the root-mean-square difference relative to the mean image.
 
-.. GENERATED FROM PYTHON SOURCE LINES 311-326
+.. GENERATED FROM PYTHON SOURCE LINES 322-337
 
 
 
@@ -312,7 +323,7 @@ and as the root-mean-square difference relative to the mean image.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 327-340
+.. GENERATED FROM PYTHON SOURCE LINES 338-351
 
 Slice 21 passes through the orbitofrontal cortex and slice 14 through the
 temporal poles and the cerebellum. The lower row of each figure enlarges
@@ -328,7 +339,7 @@ poles anteriorly into streaks, and the blip-up image compresses them into
 a few dark voxels. The corrected image, the mean of the two corrected
 images, puts the cortex between the two and restores its intensity.
 
-.. GENERATED FROM PYTHON SOURCE LINES 340-353
+.. GENERATED FROM PYTHON SOURCE LINES 351-364
 
 
 
@@ -342,7 +353,7 @@ images, puts the cortex between the two and restores its intensity.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 354-373
+.. GENERATED FROM PYTHON SOURCE LINES 365-384
 
 In these overlays the blip-up image is magenta and the blip-down image
 green, so tissue where the two agree is grey. Before correction the
@@ -364,7 +375,7 @@ correlation there measures mostly noise. The field map was acquired with
 its own shim, so the two fields may also differ by a smooth field of first
 and second order.
 
-.. GENERATED FROM PYTHON SOURCE LINES 373-434
+.. GENERATED FROM PYTHON SOURCE LINES 384-445
 
 .. code-block:: Python
 
@@ -406,7 +417,7 @@ and second order.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 435-469
+.. GENERATED FROM PYTHON SOURCE LINES 446-480
 
 The estimate follows the pattern of the field-map prediction: anterior
 displacement above the frontal sinus and in the cerebellum, posterior
@@ -443,7 +454,7 @@ What this tour built, stated the way you would ask an agent for it:
    compare the displacement with the one a dual-echo GRE field map
    predicts (correlation and slope).
 
-.. GENERATED FROM PYTHON SOURCE LINES 471-485
+.. GENERATED FROM PYTHON SOURCE LINES 482-496
 
 References
 ----------
@@ -463,7 +474,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.122 seconds)
+   **Total running time of the script:** (0 minutes 4.213 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_07-epi-susceptibility-distortion.py:

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=6e394759"></script>
+    <script src="../../_static/documentation_options.js?v=249fc6a7"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.37';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.38';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Rigid head motion from navigators" href="06-navigator-motion.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.37" />
+  <meta name="docsearch:version" content="v0.0.38" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -529,7 +529,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="susceptibility-distortion-in-epi">
 <span id="sphx-glr-auto-examples-07-tours-07-epi-susceptibility-distortion-py"></span><h1>Susceptibility distortion in EPI<a class="headerlink" href="#susceptibility-distortion-in-epi" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.37/_colab/07-tours/07-epi-susceptibility-distortion.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.38/_colab/07-tours/07-epi-susceptibility-distortion.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>In this tour you correct the susceptibility distortion of a measured EPI
 pair. In an echo-planar image, the phase-encoding
@@ -679,6 +679,16 @@ size and the phase-encoding axis <code class="docutils literal notranslate"><spa
 millimetres along the voxel axis <code class="docutils literal notranslate"><span class="pre">y</span></code>, that is towards anterior, on the
 faces between voxels, and average neighbouring faces to put it at the
 voxel centres.</p>
+<p>In a gradient-echo pair the field gradient also moves each voxel’s echo
+along the train, by
+<span class="math notranslate nohighlight">\(TE\,\partial b / \partial y\)</span> and in opposite directions in the two
+images, so T2* decay weakens their contrast to about
+<span class="math notranslate nohighlight">\(1 \pm (1 - TE/T_2^*)\,\partial b / \partial y\)</span>. Fitting the full
+Jacobian then returns a field that is too small. <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> sets
+that factor <span class="math notranslate nohighlight">\(\kappa\)</span>, or <code class="docutils literal notranslate"><span class="pre">echo_time</span></code> and <code class="docutils literal notranslate"><span class="pre">t2star</span></code> derive it. A
+simulated 7 T gradient-echo pair at 14 ms echo time recovers 0.82 of the
+field slope at <span class="math notranslate nohighlight">\(\kappa = 0.4\)</span> against 0.63 at the default of 1. For
+a pair whose T2* is well above its echo time the default stands.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><span class="n">result</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><span class="n">bt</span><span class="o">.</span><span class="n">correct_susceptibility</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">up</span><span class="p">,</span><span class="w">
 </span>    <span class="n">down</span><span class="p">,</span><span class="w">
@@ -803,7 +813,7 @@ OpenNeuro, accession ds001600. <a class="reference external" href="https://openn
 Licensed under CC-BY-SA.</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.122 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.213 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-07-epi-susceptibility-distortion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/0fab285c8eb755f9fa83ffeffac3370a/07-epi-susceptibility-distortion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">07-epi-susceptibility-distortion.ipynb</span></code></a></p>
