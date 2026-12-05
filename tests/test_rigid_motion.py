@@ -89,6 +89,78 @@ def test_the_rigid_encoding_adjoint_matches_its_forward(device):
     assert abs(forward - adjoint) < 1e-3 * abs(forward)
 
 
+def _exact_normal(maps, masks, turns, image):
+    """``A^H A x`` in double precision, from the definition rather than a transform.
+
+    Each coil image is convolved with ``h(m) = sum_j exp(2 pi i k_j . m / n) / N``
+    over every offset ``m`` it reaches; the shifts are phases of modulus one and
+    do not enter.
+    """
+    from bartorch.tools._motion import _shots
+
+    grid = tuple(image.shape)
+    shot, partition, line = _shots._lines(masks)
+    turn, move = _shots._poses(int(masks.shape[0]), turns, None)
+    wavenumbers = _shots._wavenumbers(partition, line, grid, VOXEL)
+    traj, _, _ = _shots._sampling(wavenumbers, shot, turn, move, grid, VOXEL)
+    k = traj.double().reshape(-1, 3).flip(-1) / torch.tensor(grid, dtype=torch.float64)
+    offsets = [torch.arange(1 - n, n, dtype=torch.float64) for n in grid]
+    m = torch.stack(torch.meshgrid(*offsets, indexing="ij"), -1).reshape(-1, 3)
+    h = torch.exp(2j * math.pi * (m @ k.T)).sum(-1) / math.prod(grid)
+    doubled = tuple(2 * n for n in grid)
+    kernel = torch.zeros(doubled, dtype=torch.complex128)
+    kernel[tuple(slice(0, 2 * n - 1) for n in grid)] = h.reshape(*(2 * n - 1 for n in grid))
+    kernel = torch.roll(kernel, shifts=tuple(1 - n for n in grid), dims=(0, 1, 2))
+    coils = maps.to(torch.complex128) * image.to(torch.complex128)
+    spectrum = torch.fft.fftn(coils, s=doubled, dim=(1, 2, 3)) * torch.fft.fftn(kernel)
+    convolved = torch.fft.ifftn(spectrum, dim=(1, 2, 3))[:, : grid[0], : grid[1], : grid[2]]
+    return (maps.to(torch.complex128).conj() * convolved).sum(0)
+
+
+def _posed():
+    turns = torch.stack([_turn(0, 0.0), _turn(0, 0.05), _turn(1, -0.04)])
+    shifts = torch.tensor([[0, 0, 0], [1e-3, -2e-3, 0.5e-3], [0, 1e-3, -1e-3]], dtype=torch.float64)
+    return turns, shifts
+
+
+@pytest.mark.parametrize("toeplitz, error", [(False, 5e-3), (True, 2e-3)])
+def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(
+    device, toeplitz, error
+):
+    # Measured against the double-precision normal: the two transforms 2e-4 on
+    # the host and 1.7e-3 on an A40, the point spread function 1.2e-4 and
+    # 6.6e-4.
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    encoding = tools.rigid_encoding(
+        maps, masks, VOXEL, turns, shifts, toeplitz=toeplitz, device=device
+    )
+    exact = _exact_normal(maps, masks, turns, image)
+    normal = encoding.normal(image.to(device)).cpu().to(torch.complex128)
+    assert _relative(normal, exact) < error
+    assert encoding.plan.normal == ("kernel" if toeplitz else "applications")
+
+
+def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
+    image, maps, masks = _scan()
+    turns, shifts = _posed()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    x = image.to(device)
+    assert _relative(encoding.normal(x).cpu(), encoding.H(encoding(x)).cpu()) < 1e-5
+
+
+@pytest.mark.parametrize("toeplitz", [False, True])
+def test_a_shift_leaves_the_rigid_encoding_normal_as_it_is(device, toeplitz):
+    image, maps, masks = _scan()
+    turns, shifts = _posed()
+    moved = tools.rigid_encoding(
+        maps, masks, VOXEL, turns, shifts, toeplitz=toeplitz, device=device
+    )
+    still = tools.rigid_encoding(maps, masks, VOXEL, turns, toeplitz=toeplitz, device=device)
+    x = image.to(device)
+    assert _relative(moved.normal(x).cpu(), still.normal(x).cpu()) < 1e-5
+
+
 def test_shot_poses_fitted_from_the_image_solved_at_rest_are_the_true_poses(device):
     image, maps, masks = _scan()
     turns = torch.stack([_turn(0, 0.0), _turn(0, 0.03) @ _turn(1, -0.02), _turn(2, 0.025)])

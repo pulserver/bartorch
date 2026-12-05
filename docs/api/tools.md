@@ -148,7 +148,10 @@ constant-velocity extended Kalman filter over the registered poses.
 
 The shots of a segmented 3D Cartesian acquisition, each read with the object
 in its own rigid pose, encoded through the non-uniform transform, and those
-poses fitted to the data against an image.
+poses fitted to the data against an image.  The encoding's normal is that of
+the non-uniform transform over every shot's samples, the shifts cancelling in
+it; `toeplitz=True` applies it as a convolution with their point spread
+function.  The pose fits chain the two transforms.
 
 | Object | Description |
 | --- | --- |
