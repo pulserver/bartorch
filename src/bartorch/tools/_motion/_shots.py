@@ -14,8 +14,20 @@ def _lines(masks: torch.Tensor):
         raise ValueError(f"masks must be (shots, z, y), got shape {tuple(masks.shape)}")
     if int(masks.sum(dim=0).max()) > 1:
         raise ValueError("a line is placed by more than one shot")
+    # In lexicographic order, so shot by shot: `_per_shot` relies on it.
     shot, partition, line = torch.nonzero(masks, as_tuple=True)
     return shot, partition, line
+
+
+def _per_shot(values: torch.Tensor, sizes: list[int]) -> torch.Tensor:
+    """Sums of ``values`` over each shot's lines, along its first axis.
+
+    ``sizes`` counts each shot's lines. The lines come shot by shot, so a
+    shot's sum is a reduction over one slice, which repeats to the bit on a
+    card; an ``index_add_`` adds atomically there, and in a different order
+    from one call to the next.
+    """
+    return torch.stack([part.sum(0) for part in values.split(sizes)])
 
 
 def _poses(count: int, rotations, shifts) -> tuple[torch.Tensor, torch.Tensor]:
@@ -241,10 +253,11 @@ def _read_with_jacobian(transform, image, axes, rotated, lab):
     return signal, jacobian
 
 
-def _joint(single, jacobian, owner, count, grid):
+def _joint(single, jacobian, owner, sizes, grid):
     """``[A, J Re]`` of the image and the real pose steps."""
     from bartorch import linop
 
+    count = len(sizes)
     size, unknowns = math.prod(grid), 6 * (count - 1)
 
     def along(steps_):
@@ -254,9 +267,7 @@ def _joint(single, jacobian, owner, count, grid):
 
     def against(samples):
         per_line = (jacobian.conj() * samples[..., None]).sum(dim=(0, 2))
-        full = torch.zeros((count, 6), dtype=samples.dtype, device=samples.device)
-        full.index_add_(0, owner, per_line)
-        return full[1:].reshape(-1)
+        return _per_shot(per_line, sizes)[1:].reshape(-1)
 
     def forward(v):
         return single(v[:size].reshape(grid)) + along(v[size:].real.to(v.dtype))
@@ -382,6 +393,7 @@ def estimate_rigid_motion(
     image = image.reshape(grid).to(on, torch.complex64) / scale
     axes = _positions(grid, voxel_size, on)
     owner = shot.to(on)
+    sizes = torch.bincount(shot, minlength=count).tolist()
     lab = wavenumbers.to(on, torch.float32)
     size, unknowns = math.prod(grid), 6 * (count - 1)
 
@@ -401,12 +413,11 @@ def estimate_rigid_motion(
     for _ in range(steps):
         transform, rotated = reads(4)
         _, jacobian = _read_with_jacobian(transform, image, axes, rotated, lab)
-        norms = torch.zeros((count, 6), dtype=torch.float32, device=on)
-        norms.index_add_(0, owner, jacobian.abs().square().sum(dim=(0, 2)))
+        norms = _per_shot(jacobian.abs().square().sum(dim=(0, 2)), sizes)
         norms = norms.sqrt().clamp_min(1e-30)
         jacobian = jacobian / norms[owner][None, :, None, :]
         single, _ = reads(None)
-        joint = _joint(single, jacobian, owner, count, grid)
+        joint = _joint(single, jacobian, owner, sizes, grid)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
         solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
         image = solved[:size].reshape(grid).to(on)
@@ -514,6 +525,7 @@ def estimate_shot_poses(
     image = image / (float(image.abs().max()) or 1.0)
     axes = _positions(grid, voxel_size, on)
     owner = shot.to(on)
+    sizes = torch.bincount(shot, minlength=count).tolist()
     lab = wavenumbers.to(on, torch.float32)
 
     def read():
@@ -524,8 +536,7 @@ def estimate_shot_poses(
         return _read_with_jacobian(transform, image, axes, rotated.to(on, torch.float32), lab)
 
     def per_shot(values):
-        total = torch.zeros(count, dtype=values.dtype, device=on)
-        return total.index_add_(0, owner, values.sum(dim=(0, 2)))
+        return _per_shot(values.sum(dim=(0, 2)), sizes)
 
     signal, jacobian = read()
     gain = (
@@ -538,14 +549,10 @@ def estimate_shot_poses(
             [jacobian * scaled[..., None], signal[..., None], 1j * signal[..., None]], dim=-1
         )
         error = data - signal * scaled
-        curvature = torch.zeros((count, 8, 8), dtype=torch.float64, device=on)
-        slope = torch.zeros((count, 8), dtype=torch.float64, device=on)
-        curvature.index_add_(
-            0, owner, torch.einsum("clxi,clxj->lij", columns.conj(), columns).real.double()
+        curvature = _per_shot(
+            torch.einsum("clxi,clxj->lij", columns.conj(), columns).real.double(), sizes
         )
-        slope.index_add_(
-            0, owner, torch.einsum("clxi,clx->li", columns.conj(), error).real.double()
-        )
+        slope = _per_shot(torch.einsum("clxi,clx->li", columns.conj(), error).real.double(), sizes)
         curvature, slope = curvature.cpu(), slope.cpu()
         level = torch.diagonal(curvature, dim1=-2, dim2=-1).clamp_min(1e-30)
         step = torch.linalg.solve(curvature + damping * torch.diag_embed(level), slope)
