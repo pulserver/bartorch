@@ -32,27 +32,34 @@ def test_a_fractional_uniform_field_at_order_one_is_the_linear_shift():
     image = _image()
     field = _uniform(image, -7.3, 1.5)
 
-    # tools.warp interpolates in single precision.
     torch.testing.assert_close(
         apply_susceptibility(image, field, voxel_size=(1.5, 1.0), order=1),
         _sampled(image, -7.3, 0),
-        rtol=1e-6,
-        atol=1e-6,
     )
 
 
 @pytest.mark.parametrize("order", [0, 1, 3])
-def test_a_uniform_field_is_tools_warp_of_the_same_order_away_from_the_ends(order, device):
-    image = _image(40, 6).to(device)
-    voxels = 2.37
-    field = _uniform(image, voxels, 1.0).to(device)
+def test_each_order_is_tools_warp_of_the_image_repeated_around_the_field_of_view(order, device):
+    generator = torch.Generator().manual_seed(6)
+    image = torch.randn(3, 40, 5, dtype=torch.complex64, generator=generator)
+    field = 4 * torch.randn(3, 41, 5, generator=generator)
+    centre = 0.5 * (field[:, 1:] + field[:, :-1])
 
-    corrected = apply_susceptibility(image, field, voxel_size=(1.0, 1.0), order=order)
-    displacement = torch.full((6, 40, 1), voxels, dtype=torch.float64, device=device)
-    warped = warp(image.T.contiguous(), displacement, axes=-1, order=order).real.T
+    corrected = apply_susceptibility(
+        image.to(device),
+        field.to(device),
+        voxel_size=(1.0, 1.0, 1.0),
+        phase_encoding_axis=1,
+        order=order,
+    ).cpu()
 
-    # Positions within reach of the end wrap here and read zeros in tools.warp.
-    torch.testing.assert_close(corrected[:30], warped[:30].double(), rtol=0, atol=1e-6)
+    # Three copies along phase encoding: tools.warp of the middle one wraps.
+    repeated = image.movedim(1, -1).repeat(1, 1, 3)
+    displacement = torch.zeros(*repeated.shape, 1)
+    displacement[..., 40:80, 0] = centre.movedim(1, -1)
+    warped = warp(repeated, displacement, axes=-1, order=order)[..., 40:80].movedim(-1, 1)
+    jacobian = 1 + field[:, 1:] - field[:, :-1]
+    torch.testing.assert_close(corrected, warped * jacobian, rtol=1e-5, atol=1e-5)
 
 
 def test_a_field_wraps_around_the_field_of_view_at_every_order(device):
@@ -70,8 +77,19 @@ def test_a_field_wraps_around_the_field_of_view_at_every_order(device):
             voxel_size=(1.0, 1.0),
             order=order,
         )
-        torch.testing.assert_close(across, corrected, rtol=0, atol=1e-5)
-        torch.testing.assert_close(rolled, corrected.roll(5, 0), rtol=0, atol=1e-5)
+        torch.testing.assert_close(across, corrected)
+        torch.testing.assert_close(rolled, corrected.roll(5, 0))
+
+
+def test_a_nan_stays_in_its_own_phase_encoding_line():
+    image = _image()
+    image[10, 3] = float("nan")
+    field = torch.randn(33, 12, dtype=torch.float64, generator=torch.Generator().manual_seed(7))
+
+    corrected = apply_susceptibility(image, field, voxel_size=(1.0, 1.0))
+
+    assert torch.isnan(corrected[:, 3]).any()
+    assert torch.isfinite(corrected[:, [c for c in range(12) if c != 3]]).all()
 
 
 def _transfer(after: torch.Tensor, before: torch.Tensor, frequency: float) -> float:
