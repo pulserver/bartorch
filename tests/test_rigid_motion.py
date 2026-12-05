@@ -397,3 +397,137 @@ def test_joint_poses_at_r8_from_rest_run_until_the_steps_stop_moving_a_voxel(dev
         kspace, maps, masks, start, voxel, steps=20, tolerance=0.02, device=device
     )
     assert _recovered(found, moved, turns, shifts) > 0.95
+
+
+def _shot_poses(shots=3):
+    turns = torch.stack(
+        [
+            _turn(0, 0.03) @ _turn(1, -0.02) @ _turn(2, 0.04),
+            _turn(2, -0.05) @ _turn(0, 0.01),
+            _turn(1, 0.02),
+        ]
+    )[:shots]
+    shifts = torch.tensor(
+        [[1e-3, -0.5e-3, 0.7e-3], [-0.6e-3, 1.1e-3, -0.4e-3], [0.2e-3, 0.3e-3, -0.1e-3]],
+        dtype=torch.float64,
+    )[:shots]
+    return turns, shifts
+
+
+def _dot_test(encoding, image, device):
+    generator = torch.Generator().manual_seed(3)
+    kspace = torch.randn(encoding.oshape, dtype=torch.complex64, generator=generator).to(device)
+    left = torch.vdot(encoding(image).flatten(), kspace.flatten())
+    right = torch.vdot(image.flatten(), encoding.adjoint(kspace).flatten())
+    return float(abs(left - right) / abs(left))
+
+
+def test_a_shot_sense_at_rest_is_cartesian_sense_over_the_placed_lines(device):
+    image, maps, masks = _scan()
+    encoding = tools.shot_sense(maps, masks, VOXEL, device=device).posed()
+    assert (
+        _relative(encoding(image.to(device)).cpu(), _cartesian(maps, masks, image, device)) < 1e-5
+    )
+
+
+def test_with_even_sensitivities_a_posed_shot_sense_reads_what_the_rigid_encoding_reads(device):
+    image, _, masks = _scan()
+    even = torch.ones((1, *image.shape), dtype=torch.complex64)
+    turns, shifts = _shot_poses()
+    shear = tools.shot_sense(even, masks, VOXEL, device=device).posed(turns, shifts)
+    nufft = tools.rigid_encoding(even, masks, VOXEL, turns, shifts, device=device)
+    read = shear(image.to(device)).cpu()
+    assert _relative(read, nufft(image.to(device)).cpu()) < 2e-3
+    assert _relative(read, _cartesian(even, masks, image, device)) > 2e-2
+
+
+def test_a_phase_the_object_carries_reads_what_the_rigid_encoding_reads_where_it_moves(device):
+    image, _, masks = _scan()
+    nz, ny, nx = image.shape
+    z = torch.linspace(-1, 1, nz)[:, None, None]
+    y = torch.linspace(-1, 1, ny)[None, :, None]
+    x = torch.linspace(-1, 1, nx)[None, None, :]
+    carried = torch.exp(1j * (2.0 * x - 1.5 * y * z + z)).to(torch.complex64)[None]
+    turns, shifts = _shot_poses()
+    nufft = tools.rigid_encoding(carried, masks, VOXEL, turns, shifts, device=device)
+    expected = nufft(image.to(device)).cpu()
+    moving = tools.shot_sense(carried, masks, VOXEL, device=device, moving_phase=carried[0])
+    fixed = tools.shot_sense(carried, masks, VOXEL, device=device)
+    assert _relative(moving.posed(turns, shifts)(image.to(device)).cpu(), expected) < 2e-3
+    assert _relative(fixed.posed(turns, shifts)(image.to(device)).cpu(), expected) > 2e-2
+    at_rest = moving.posed()(image.to(device)).cpu()
+    assert _relative(at_rest, fixed.posed()(image.to(device)).cpu()) < 1e-5
+
+
+def test_the_shot_sense_adjoint_matches_its_forward_and_its_normal_is_their_product(device):
+    image, maps, masks = _scan()
+    image = image.to(device)
+    turns, shifts = _shot_poses()
+    base = tools.shot_sense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
+    for encoding in (base.posed(turns, shifts), base.posed(turns, shifts, phase=1j * image.sgn())):
+        assert _dot_test(encoding, image, device) < 1e-5
+        assert _relative(encoding.normal(image), encoding.adjoint(encoding(image))) < 1e-5
+
+
+def test_a_phase_posed_with_the_shots_multiplies_the_image_before_the_turn(device):
+    image, maps, masks = _scan()
+    image = image.to(device)
+    phase = torch.exp(1j * image.abs() * 3)
+    turns, shifts = _shot_poses()
+    base = tools.shot_sense(maps, masks, VOXEL, device=device)
+    plain, phased = base.posed(turns, shifts), base.posed(turns, shifts, phase=phase)
+    assert _relative(phased(image), plain(phase * image)) < 1e-6
+    assert _relative(phased.normal(image), phase.conj() * plain.normal(phase * image)) < 1e-6
+    composed = plain @ linop.Diagonal(phase, tuple(image.shape))
+    assert _relative(phased.normal(image), composed.normal(image)) < 1e-6
+
+
+def test_posing_a_shot_sense_again_builds_nothing_at_rest(device, monkeypatch):
+    from bartorch.tools._motion import _shots
+
+    image, maps, masks = _scan()
+    made = []
+    original = _shots._ShotLines.__init__
+
+    def counted(self, *args, **kwargs):
+        made.append(1)
+        original(self, *args, **kwargs)
+
+    monkeypatch.setattr(_shots._ShotLines, "__init__", counted)
+    base = tools.shot_sense(maps, masks, VOXEL, device=device)
+    held = (base.maps.data_ptr(), [id(lines) for lines in base.shots])
+    turns, shifts = _shot_poses()
+    first = base.posed(turns, shifts)(image.to(device)).cpu()
+    second = base.posed(turns.flip(0), -shifts)(image.to(device)).cpu()
+    base.posed(turns, shifts).normal(image.to(device))
+    assert len(made) == masks.shape[0]
+    assert held == (base.maps.data_ptr(), [id(lines) for lines in base.shots])
+    assert _relative(first, second) > 1e-2
+
+
+@pytest.mark.skipif(
+    not torch.cuda.is_available() or linop._rigid.card_kernels("cuda") is None,
+    reason="no card, or a library without the shot kernels",
+)
+@pytest.mark.parametrize("shape, shots", [((12, 21, 21), 3), ((7, 50, 37), 1)])
+def test_the_card_passes_of_a_shot_sense_are_its_torch_passes(monkeypatch, shape, shots):
+    image, maps, masks = _scan(shape=shape, coils=5, shots=shots)
+    if shots == 1:
+        # More rows than a pass of the card makes.
+        masks[0] = False
+        masks[0, :, 3:43] = True
+    image = image.cuda()
+    turns, shifts = _shot_poses(shots)
+    encoding = tools.shot_sense(maps, masks, VOXEL, device="cuda").posed(turns, shifts)
+    kspace = encoding(image)
+    card = (kspace, encoding.adjoint(kspace), encoding.normal(image))
+    monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: None)
+    plain = (encoding(image), encoding.adjoint(kspace), encoding.normal(image))
+    for a, b in zip(card, plain, strict=True):
+        assert _relative(a, b) < 1e-5
+
+
+def test_a_shot_sense_refuses_masks_off_the_grid_of_its_maps():
+    _, maps, masks = _scan()
+    with pytest.raises(ValueError, match="over the maps' grid"):
+        tools.shot_sense(maps, masks[:, :, :-1], VOXEL)
