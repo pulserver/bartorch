@@ -758,3 +758,51 @@ int64_t bartorch_finufft_live_plans(void)
 {
 	return fi_live_plans;
 }
+
+/* A three-dimensional type 1 transform in double precision on the card, planned,
+ * run and let go in one call: f(k) = sum_j c_j exp(+i (x_j k0 + y_j k1 + z_j k2))
+ * over the modes n_modes, centred and with k0 fastest.  Every array is on the
+ * card and the call returns once the card is done with them.
+ *
+ * It is how the octet kernels make their point spread function (ops/octet.cu):
+ * made once and read by every normal, in single precision it is as accurate as
+ * the positions' rounding to floats lets it be, which at a few hundred points
+ * along an axis is 1e-4. */
+int bartorch_finufft_spread_double(const int64_t n_modes[3], int64_t M, double* x, double* y, double* z,
+		double complex* c, double eps, double upsampling, double complex* f)
+{
+#ifdef USE_CUDA
+	cufinufft_opts opts;
+	cufinufft_default_opts(&opts);
+
+	int which = bartorch_cuda_device();
+	opts.gpu_device_id = (which > 0) ? which : 0;
+
+	if (0. != upsampling)
+		opts.upsampfac = upsampling;
+
+	int64_t modes[3] = { n_modes[0], n_modes[1], n_modes[2] };
+	cufinufft_plan q = NULL;
+
+	pthread_mutex_lock(&fi_lock);
+	int ret = cufinufft_makeplan(1, 3, modes, +1, 1, eps, &q, &opts);
+	pthread_mutex_unlock(&fi_lock);
+
+	if (0 != ret)
+		return -1;
+
+	ret = cufinufft_setpts(q, M, x, y, z, 0, NULL, NULL, NULL);
+
+	if (0 == ret)
+		ret = cufinufft_execute(q, (cuDoubleComplex*)c, (cuDoubleComplex*)f);
+
+	pthread_mutex_lock(&fi_lock);
+	cufinufft_destroy(q);
+	pthread_mutex_unlock(&fi_lock);
+
+	return (0 == ret) ? 0 : -1;
+#else
+	(void)n_modes; (void)M; (void)x; (void)y; (void)z; (void)c; (void)eps; (void)upsampling; (void)f;
+	return -1;
+#endif
+}

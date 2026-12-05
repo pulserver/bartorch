@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from bartorch import linop, optim, tools
+from bartorch import _finufft, linop, optim, tools
 
 VOXEL = (2.5e-3, 2e-3, 2e-3)
 
@@ -123,13 +123,12 @@ def _posed():
     return turns, shifts
 
 
-@pytest.mark.parametrize("toeplitz, error", [(False, 5e-3), (True, 2e-3)])
-def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(
-    device, toeplitz, error
-):
+@pytest.mark.parametrize("toeplitz", [False, True, None])
+def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(device, toeplitz):
     # Measured against the double-precision normal: the two transforms 2e-4 on
-    # the host and 1.7e-3 on an A40, the point spread function 1.2e-4 and
-    # 6.6e-4.
+    # the host and 1.7e-3 on an A40, the point spread function's sets 1.2e-4
+    # and 6.6e-4, the octet kernels' function, made in double precision,
+    # 2e-7 on an A40.
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
     encoding = tools.rigid_encoding(
@@ -137,8 +136,22 @@ def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_toleranc
     )
     exact = _exact_normal(maps, masks, turns, image)
     normal = encoding.normal(image.to(device)).cpu().to(torch.complex128)
+    octets = _octets(device)
+    kernel = octets if toeplitz is None else toeplitz
+    error = (1e-5 if octets else 2e-3) if kernel else 5e-3
     assert _relative(normal, exact) < error
-    assert encoding.plan.normal == ("kernel" if toeplitz else "applications")
+    assert encoding.plan.normal == ("kernel" if kernel else "applications")
+
+
+def _octets(device) -> bool:
+    return device == "cuda" and _finufft.paired_built() and _finufft.using_octet_kernels()
+
+
+def test_the_rigid_encoding_applies_the_transforms_unless_asked(device):
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    assert encoding.plan.normal == "applications"
 
 
 def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
@@ -147,6 +160,54 @@ def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
     encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
     x = image.to(device)
     assert _relative(encoding.normal(x).cpu(), encoding.H(encoding(x)).cpu()) < 1e-5
+
+
+def test_a_toeplitz_rigid_encoding_has_the_adjoint_of_its_normal(device):
+    # The octet normal is the exact transforms' normal, so a solve's right-hand
+    # side, the encoding's adjoint of the data, is planned to match: the
+    # transforms are planned at the Toeplitz tolerance rather than the
+    # library's, which is left as it was.
+    if not _octets(device):
+        pytest.skip("the octet kernels need a CUDA build with MathDx")
+    from bartorch.tools._motion import _shots
+
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    before = _finufft.tolerance()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device)
+    assert _finufft.tolerance() == before
+    with _finufft.planned_at(1e-6, 2.0):
+        accurate = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    kspace = accurate(image.to(device))
+    error = _relative(encoding.H(kspace).cpu(), accurate.H(kspace).cpu())
+    assert error < 10 * _shots.TOEPLITZ_TOLERANCE
+
+
+def test_rigid_encodings_over_the_same_poses_share_one_octet_function(device):
+    # The function depends on the samples alone: an encoding over the same
+    # poses with other maps takes over the last one made, also once the
+    # encodings holding it are gone, and other poses make their own.
+    if not _octets(device):
+        pytest.skip("the octet kernels need a CUDA build with MathDx")
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    x = image.to(device)
+    _finufft.drop_octet()
+    _finufft.reset_counters()
+    first = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device)
+    normal = first.normal(x).cpu()
+    del first
+    again = tools.rigid_encoding(
+        2 * maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device
+    )
+    assert _finufft.octets_kept() == 1
+    assert _relative(again.normal(x).cpu(), 4 * normal) < 1e-6
+    others = torch.stack([_turn(0, 0.0), _turn(0, 0.06), _turn(1, -0.04)])
+    other = tools.rigid_encoding(maps, masks, VOXEL, others, shifts, toeplitz=True, device=device)
+    assert _finufft.octets_kept() == 1
+    exact = _exact_normal(maps, masks, others, image)
+    assert _relative(other.normal(x).cpu().to(torch.complex128), exact) < 1e-5
+    _finufft.drop_octet()
 
 
 @pytest.mark.parametrize("toeplitz", [False, True])
