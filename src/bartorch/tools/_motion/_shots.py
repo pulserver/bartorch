@@ -6,7 +6,13 @@ import math
 
 import torch
 
-__all__ = ["estimate_rigid_motion", "estimate_shot_poses", "rigid_encoding"]
+__all__ = [
+    "ShotSense",
+    "estimate_rigid_motion",
+    "estimate_shot_poses",
+    "rigid_encoding",
+    "shot_sense",
+]
 
 
 def _lines(masks: torch.Tensor):
@@ -95,8 +101,9 @@ def rigid_encoding(
     :math:`y_s(k) = e^{-2\pi i\, k \cdot d_s}\, \mathcal{F}[S x](R_s^{T} k)`,
     with :math:`k` the wavenumber of the sample in the scanner frame. The
     coil sensitivities turn and shift with the object, which holds for the
-    small turns of a head between shots. The samples a turn moves off the
-    grid are read by :class:`~bartorch.linop.NoncartesianSense`; at rest the
+    small turns of a head between shots; :class:`ShotSense` keeps them
+    fixed. The samples a turn moves off the grid are read by
+    :class:`~bartorch.linop.NoncartesianSense`; at rest the
     operator is :func:`~bartorch.linop.CartesianSense` over the placed lines,
     to the accuracy of the non-uniform transform.
 
@@ -181,6 +188,334 @@ def rigid_encoding(
     # the reads' own: the chain's would place every coil's samples on the
     # grid and take them back at each application.
     return _WithNormal(scatter @ reads, reads.gram())
+
+
+#: Most partitions the card's pass of :meth:`ShotSense.normal` folds along ``z``
+#: in shared memory; a thicker slab is transformed along ``z`` instead.
+FOLD_PARTITIONS = 63
+
+
+def _row_transform(rows: torch.Tensor, size: int) -> torch.Tensor:
+    """Rows ``rows`` of the centred unitary DFT of ``size`` points, ``(rows, size)``."""
+    centre = size // 2
+    wavenumber = rows.to(torch.int64).cpu() - centre
+    position = torch.arange(size, dtype=torch.int64) - centre
+    # Whole turns are dropped in integers, so the phase is exact for any size.
+    turns = torch.remainder(wavenumber[:, None] * position[None, :], size).double() / size
+    gain = torch.full_like(turns, size**-0.5)
+    return torch.polar(gain, (-2 * math.pi) * turns).to(torch.complex64)
+
+
+class _ShotLines:
+    """One shot's lines at rest: its rows of ``k_y``, the transform onto them, what each reads."""
+
+    def __init__(self, mask: torch.Tensor, grid, device):
+        rows = torch.nonzero(mask.any(0)).flatten()
+        read = mask[:, rows].to(torch.complex64)[..., None]
+        self.rows = rows.to(device)
+        self.transform = _row_transform(rows, grid[1]).to(device)
+        # Centred along z for the forward transform; for the normal, whose
+        # transform along z is a circular convolution, in the order of the
+        # plain transform, which a shift of the grid leaves as it is.
+        self.read = read.to(device)
+        self.folded = torch.fft.ifftshift(read, dim=0).to(device)
+        # The same, as one (z, z) matrix per row: F^H diag(read) F.
+        partitions = _row_transform(torch.arange(grid[0]), grid[0])
+        self.kernels = torch.einsum(
+            "kz,kj,kw->jzw", partitions.conj(), read[..., 0], partitions
+        ).to(device)
+
+
+def _centred(values: torch.Tensor, dims: tuple[int, ...], inverse: bool = False) -> torch.Tensor:
+    transform = torch.fft.ifftn if inverse else torch.fft.fftn
+    shifted = torch.fft.ifftshift(values, dim=dims)
+    return torch.fft.fftshift(transform(shifted, dim=dims, norm="ortho"), dim=dims)
+
+
+class ShotSense:
+    r"""SENSE encoding of a segmented 3D acquisition, built once at rest and posed per volume.
+
+    Shot :math:`s` reads its lines of the image moved into its pose,
+    :math:`A_s = M_s F S\, T_s`, with :math:`T_s` the rigid transform of
+    :func:`~bartorch.linop.RigidTransform`: the object turned by
+    :math:`R_s` about the centre of the grid and shifted by :math:`d_s`,
+    :math:`(T_s x)(r) = x(R_s^T (r - d_s))`. The coil sensitivities
+    :math:`S` stay where they are, as a receive array fixed to the scanner
+    does; :func:`rigid_encoding` instead moves them with the object. The
+    poses are those of :func:`rigid_encoding`, and with sensitivities that do
+    not vary the two encodings read the same samples.
+
+    Sensitivities estimated from the data carry a phase common to the coils,
+    which may belong to the object, as the phase of the field it sets up
+    does. ``moving_phase`` names a phase that moves with the object instead:
+    it is taken out of the sensitivities and applied to the image before the
+    turn, :math:`A_s x = M_s F (S e^{-i\phi})\, T_s (e^{i\phi} x)`, which at
+    rest is the encoding of ``maps`` as given. ``maps[0]`` moves the phase of
+    the first coil.
+
+    What does not change from volume to volume is made here, once: the
+    sensitivities on the device and, for each shot, the rows of :math:`k_y`
+    it reads, the transform onto them and the partitions each row reads.
+    :meth:`posed` adds a volume's poses, the shears and their phase ramps, and
+    shares the rest. A shot's transform along :math:`y` is onto its own rows
+    only, a product with a ``(rows, y)`` matrix; the readout is never
+    transformed in the normal, and :math:`z` is transformed in full, the
+    shot's partitions differing from row to row. On a card the coil images
+    are made, transformed and summed in the library's passes, without being
+    written out; on a 36 x 440 x 440 slab of twelve coils in three shots of 28
+    rows on an A40 the posed normal takes a third of the time of
+    :func:`rigid_encoding`'s, and at rest less than
+    :func:`~bartorch.linop.CartesianSense`'s.
+
+    Parameters
+    ----------
+    maps : torch.Tensor
+        ``(coils, z, y, x)`` coil sensitivities.
+    masks : torch.Tensor
+        ``(shots, z, y)`` booleans, the lines each shot placed; a line belongs
+        to one shot at most.
+    voxel_size : tuple of float
+        ``(z, y, x)`` voxel size, in the length unit of the shifts.
+    device : torch.device or str, default=None
+        Where the encoding is kept and runs; ``None`` takes the maps'.
+    moving_phase : torch.Tensor, default=None
+        ``(z, y, x)`` complex image whose phase :math:`\phi` moves with the
+        object rather than with the coils; ``None`` keeps the sensitivities
+        whole. Where it is zero, nothing moves.
+
+    Raises
+    ------
+    ValueError
+        If ``maps`` is not ``(coils, z, y, x)``, ``masks`` not ``(shots, z,
+        y)`` over the same grid, or two shots place one line.
+    """
+
+    def __init__(
+        self,
+        maps: torch.Tensor,
+        masks: torch.Tensor,
+        voxel_size,
+        *,
+        device=None,
+        moving_phase: torch.Tensor | None = None,
+    ):
+        coils, *grid = maps.shape
+        if len(grid) != 3:
+            raise ValueError(f"maps must be (coils, z, y, x), got shape {tuple(maps.shape)}")
+        _lines(masks)
+        if tuple(masks.shape[1:]) != tuple(grid[:2]):
+            raise ValueError(
+                f"masks must be (shots, z, y) over the maps' grid {tuple(grid)}, "
+                f"got shape {tuple(masks.shape)}"
+            )
+        self.device = torch.device(device) if device is not None else maps.device
+        self.grid = tuple(int(n) for n in grid)
+        self.voxel_size = tuple(float(v) for v in voxel_size)
+        self.maps = maps.to(device=self.device, dtype=torch.complex64).contiguous()
+        self.phase = None
+        if moving_phase is not None:
+            phase = moving_phase.to(device=self.device, dtype=torch.complex64).reshape(self.grid)
+            self.phase = torch.where(phase.abs() > 0, phase.sgn(), torch.ones_like(phase))
+            self.maps = self.maps * self.phase.conj()
+        self.shots = [
+            _ShotLines(mask.to(torch.bool).cpu(), self.grid, self.device) for mask in masks
+        ]
+
+    def posed(self, rotations=None, shifts=None, phase=None):
+        r"""The encoding with each shot in its pose, sharing what this one holds.
+
+        Parameters
+        ----------
+        rotations : torch.Tensor, default=None
+            ``(shots, 3, 3)`` rotation matrices acting on ``(x, y, z)`` column
+            vectors; ``None`` is the identity for every shot.
+        shifts : torch.Tensor, default=None
+            ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
+        phase : torch.Tensor, default=None
+            ``(z, y, x)`` complex image :math:`p` the image is multiplied by
+            before the turn, so that it moves with the object: the encoding is
+            :math:`A\,\mathrm{diag}(p)` and its normal
+            :math:`\mathrm{diag}(\bar p)\, A^H A\, \mathrm{diag}(p)`, one
+            pass still. The same as composing with
+            :class:`~bartorch.linop.Diagonal`, without its two passes through
+            BART; ``None`` is one.
+
+        Returns
+        -------
+        bartorch.linop.LinearOperator
+            From the ``(z, y, x)`` image to ``(coils, z, y, x)`` k-space,
+            centred, zero off the placed lines. Its normal is applied in one
+            pass over the shots, never forming k-space.
+        """
+        from bartorch.linop import LinearOperator
+        from bartorch.linop._rigid import _Shears
+
+        turn, move = _poses(len(self.shots), rotations, shifts)
+        shears = [
+            _Shears(self.grid, self.voxel_size, turn[at], move[at]) for at in range(len(self.shots))
+        ]
+        for shear in shears:
+            shear.prepare(self.device)
+        weight = self.phase
+        if phase is not None:
+            phase = phase.to(device=self.device, dtype=torch.complex64).reshape(self.grid)
+            weight = phase if weight is None else weight * phase
+        coils = self.maps.shape[0]
+        return LinearOperator.from_callbacks(
+            (coils, *self.grid),
+            self.grid,
+            lambda x: self._forward(shears, weight, x),
+            lambda y: self._adjoint(shears, weight, y),
+            lambda x: self._normal(shears, weight, x),
+        )
+
+    def _read(self, lines: _ShotLines, image: torch.Tensor) -> torch.Tensor:
+        """Each coil's image along ``y`` onto the shot's rows, ``(coils, z, rows, x)``."""
+        from bartorch.linop._rigid import card_kernels, on_card
+
+        coils, (nz, ny, nx), rows = self.maps.shape[0], self.grid, lines.rows.numel()
+        if card_kernels(self.device) is not None:
+            image = image.to(torch.complex64).contiguous()
+            read = torch.empty((coils, nz, rows, nx), dtype=torch.complex64, device=self.device)
+            on_card(
+                "bartorch_rows_read",
+                self.device,
+                self.maps.data_ptr(),
+                image.data_ptr(),
+                lines.transform.data_ptr(),
+                read.data_ptr(),
+                coils,
+                nz,
+                ny,
+                nx,
+                rows,
+            )
+            return read
+        coil = (self.maps * image).view(coils * nz, ny, nx)
+        return torch.matmul(lines.transform, coil).view(coils, nz, rows, nx)
+
+    def _spread(self, lines: _ShotLines, read: torch.Tensor) -> torch.Tensor:
+        """The adjoint of :meth:`_read`: rows back onto ``y``, summed over the coils."""
+        from bartorch.linop._rigid import card_kernels, on_card
+
+        coils, (nz, ny, nx), rows = self.maps.shape[0], self.grid, lines.rows.numel()
+        if card_kernels(self.device) is not None:
+            read = read.to(torch.complex64).contiguous()
+            image = torch.empty(self.grid, dtype=torch.complex64, device=self.device)
+            on_card(
+                "bartorch_rows_spread",
+                self.device,
+                self.maps.data_ptr(),
+                read.data_ptr(),
+                lines.transform.data_ptr(),
+                image.data_ptr(),
+                coils,
+                nz,
+                ny,
+                nx,
+                rows,
+            )
+            return image
+        coil = torch.matmul(lines.transform.mH, read.reshape(coils * nz, rows, nx))
+        return torch.linalg.vecdot(self.maps, coil.view(coils, nz, ny, nx), dim=0)
+
+    def _fold(self, lines: _ShotLines, read: torch.Tensor) -> torch.Tensor:
+        """The shot's sampling along ``z``, each row's partitions read and put back."""
+        from bartorch.linop._rigid import card_kernels, on_card
+
+        coils, nz, rows, nx = read.shape
+        if card_kernels(self.device) is not None and nz <= FOLD_PARTITIONS:
+            read = read.contiguous()
+            on_card(
+                "bartorch_rows_fold",
+                self.device,
+                read.data_ptr(),
+                lines.kernels.data_ptr(),
+                coils,
+                nz,
+                rows,
+                nx,
+            )
+            return read
+        read = torch.fft.fft(read, dim=1, norm="ortho")
+        return torch.fft.ifft(read * lines.folded, dim=1, norm="ortho")
+
+    def _image(self, x: torch.Tensor, weight) -> torch.Tensor:
+        x = x.to(device=self.device, dtype=torch.complex64).reshape(self.grid)
+        return x if weight is None else x * weight
+
+    @staticmethod
+    def _back(image: torch.Tensor, weight, source) -> torch.Tensor:
+        return (image if weight is None else image * weight.conj()).to(source)
+
+    def _forward(self, shears, weight, x):
+        source, x = x.device, self._image(x, weight)
+        coils = self.maps.shape[0]
+        kspace = torch.zeros((coils, *self.grid), dtype=torch.complex64, device=self.device)
+        for lines, shear in zip(self.shots, shears, strict=True):
+            if lines.rows.numel() == 0:
+                continue
+            read = _centred(self._read(lines, shear.apply(x)), (1, 3)) * lines.read
+            kspace[:, :, lines.rows] += read
+        return kspace.to(source)
+
+    def _adjoint(self, shears, weight, y):
+        source = y.device
+        y = y.to(device=self.device, dtype=torch.complex64).reshape(self.maps.shape)
+        image = torch.zeros(self.grid, dtype=torch.complex64, device=self.device)
+        for lines, shear in zip(self.shots, shears, strict=True):
+            if lines.rows.numel() == 0:
+                continue
+            read = _centred(y[:, :, lines.rows] * lines.read, (1, 3), inverse=True)
+            image += shear.apply(self._spread(lines, read), adjoint=True)
+        return self._back(image, weight, source)
+
+    def _normal(self, shears, weight, x):
+        source, x = x.device, self._image(x, weight)
+        image = torch.zeros(self.grid, dtype=torch.complex64, device=self.device)
+        for lines, shear in zip(self.shots, shears, strict=True):
+            if lines.rows.numel() == 0:
+                continue
+            read = self._fold(lines, self._read(lines, shear.apply(x)))
+            image += shear.apply(self._spread(lines, read), adjoint=True)
+        return self._back(image, weight, source)
+
+
+def shot_sense(
+    maps: torch.Tensor,
+    masks: torch.Tensor,
+    voxel_size,
+    *,
+    device=None,
+    moving_phase: torch.Tensor | None = None,
+) -> ShotSense:
+    r"""The at-rest part of the SENSE encoding of a segmented 3D acquisition, to pose per volume.
+
+    ``shot_sense(maps, masks, voxel_size).posed(rotations, shifts)`` is the
+    encoding of :class:`ShotSense`, the sensitivities fixed and the image
+    moved into each shot's pose by Fourier shears. Built once per scan, it is
+    posed once per volume, each pose sharing the sensitivities on the device
+    and the shots' transforms.
+
+    Parameters
+    ----------
+    maps : torch.Tensor
+        ``(coils, z, y, x)`` coil sensitivities.
+    masks : torch.Tensor
+        ``(shots, z, y)`` booleans, the lines each shot placed.
+    voxel_size : tuple of float
+        ``(z, y, x)`` voxel size, in the length unit of the shifts.
+    device : torch.device or str, default=None
+        Where the encoding is kept and runs; ``None`` takes the maps'.
+    moving_phase : torch.Tensor, default=None
+        ``(z, y, x)`` complex image whose phase moves with the object rather
+        than with the coils (:class:`ShotSense`).
+
+    Returns
+    -------
+    ShotSense
+    """
+    return ShotSense(maps, masks, voxel_size, device=device, moving_phase=moving_phase)
 
 
 def _central(kspace, maps, masks, image, voxel_size, fraction):
