@@ -390,6 +390,13 @@ endif()
 set(BARTORCH_MATHDX_DIR "" CACHE PATH "MathDx's nvidia/mathdx directory, for the paired Toeplitz kernels")
 set(BARTORCH_PAIRED_SIZES "32;192;200;224;240;256;288;300;320;360;384;400;448;480;512" CACHE STRING "Cubic grid sizes the paired Toeplitz kernels are compiled for")
 set(BARTORCH_PAIRED_RANKS "1;4;5;6;7;8;9;10" CACHE STRING "Numbers of coefficients the paired Toeplitz kernels are compiled for")
+# The octet Toeplitz kernels (src/csrc/ops/octet.cu) take the whole function at
+# once, for a function without a subspace on a grid of any shape: the image is
+# zero-filled along each axis to the shortest length in BARTORCH_OCTET_SIZES of
+# at least twice its own less one.  The default is the lengths cuFFTDx
+# transforms without Bluestein's algorithm that serve images of 16 to 512
+# along an axis.
+set(BARTORCH_OCTET_SIZES "32;64;72;128;192;256;384;400;441;480;512;576;676;729;784;841;900;961;1000;1024" CACHE STRING "Transform lengths the octet Toeplitz kernels are compiled for")
 if(BARTORCH_CUDA AND BARTORCH_MATHDX_DIR)
     if(NOT EXISTS "${BARTORCH_MATHDX_DIR}/include/cufftdx.hpp")
         message(FATAL_ERROR "BARTORCH_MATHDX_DIR=${BARTORCH_MATHDX_DIR} has no include/cufftdx.hpp")
@@ -413,6 +420,16 @@ if(BARTORCH_CUDA AND BARTORCH_MATHDX_DIR)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/paired_sizes.h.in"
         "/* Generated from BARTORCH_PAIRED_SIZES and BARTORCH_PAIRED_RANKS; see CMakeLists.txt. */\n#define BARTORCH_PAIRED_SIZES(X)${_sizes}\n#define BARTORCH_PAIRED_RANKS(X)${_ranks}\n")
     configure_file("${CMAKE_CURRENT_BINARY_DIR}/paired_sizes.h.in" "${CMAKE_CURRENT_BINARY_DIR}/paired_sizes.h" COPYONLY)
+    set(_octet "")
+    foreach(_n ${BARTORCH_OCTET_SIZES})
+        if(NOT _n MATCHES "^[1-9][0-9]*$")
+            message(FATAL_ERROR "BARTORCH_OCTET_SIZES: ${_n} is not a length")
+        endif()
+        string(APPEND _octet " X(${_n})")
+    endforeach()
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/octet_sizes.h.in"
+        "/* Generated from BARTORCH_OCTET_SIZES; see CMakeLists.txt. */\n#define BARTORCH_OCTET_SIZES(X)${_octet}\n")
+    configure_file("${CMAKE_CURRENT_BINARY_DIR}/octet_sizes.h.in" "${CMAKE_CURRENT_BINARY_DIR}/octet_sizes.h" COPYONLY)
     list(GET BARTORCH_CUDA_ARCHITECTURES -1 _paired_arch)
     set(_paired_archs "")
     foreach(_a ${BARTORCH_CUDA_ARCHITECTURES})
@@ -421,7 +438,7 @@ if(BARTORCH_CUDA AND BARTORCH_MATHDX_DIR)
     # Compiled on their own and for the listed architectures only: PTX of a
     # template instantiated once per grid size is megabytes, and a card newer
     # than the list is served by the transforms the library has otherwise.
-    add_library(bartorch_paired OBJECT src/csrc/ops/paired.cu ${_rank_sources})
+    add_library(bartorch_paired OBJECT src/csrc/ops/paired.cu src/csrc/ops/octet.cu ${_rank_sources})
     set_target_properties(bartorch_paired PROPERTIES
         CUDA_ARCHITECTURES "${_paired_archs}"
         POSITION_INDEPENDENT_CODE ON)
@@ -437,7 +454,7 @@ if(BARTORCH_CUDA AND BARTORCH_MATHDX_DIR)
         BARTORCH_PAIRED_SM=${_paired_arch}0)
     target_compile_options(bartorch_paired PRIVATE -Xcompiler=-fPIC -Xfatbin=-compress-all)
     list(APPEND BART_C_DEFS BARTORCH_PAIRED)
-    message(STATUS "Paired Toeplitz kernels: cuFFTDx from ${BARTORCH_MATHDX_DIR}, sizes ${BARTORCH_PAIRED_SIZES}, ranks ${BARTORCH_PAIRED_RANKS}")
+    message(STATUS "Paired Toeplitz kernels: cuFFTDx from ${BARTORCH_MATHDX_DIR}, sizes ${BARTORCH_PAIRED_SIZES}, ranks ${BARTORCH_PAIRED_RANKS}; octet lengths ${BARTORCH_OCTET_SIZES}")
 endif()
 
 add_library(bartorch SHARED ${BART_SOURCES} ${BARTORCH_SOURCES})

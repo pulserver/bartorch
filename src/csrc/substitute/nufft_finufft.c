@@ -85,6 +85,16 @@ extern void bartorch_paired_fused(const struct bartorch_paired* p, int k, comple
 		const void* psf0, const void* psf1, int bf16, const unsigned int* mask, const int* prefix, bart_dim_t L);
 extern void bartorch_paired_back(const struct bartorch_paired* p, int k,
 		complex float* dst, bart_dim_t step, const complex float* map, complex float* scratch);
+
+/* csrc/ops/octet.cu: a coil against the whole function at once, on a grid of compiled lengths. */
+struct bartorch_octet;
+extern struct bartorch_octet* bartorch_octet_create(const bart_dim_t dims[3], const float* sets, const float (*shifts)[3]);
+extern struct bartorch_octet* bartorch_octet_create_exact(const bart_dim_t dims[3], int64_t M, const double* radians,
+		const double* weights, double eps, double upsampling);
+extern void bartorch_octet_free(struct bartorch_octet* o);
+extern bart_dim_t bartorch_octet_scratch(const struct bartorch_octet* o);
+extern void bartorch_octet_normal(const struct bartorch_octet* o, complex float* dst, const complex float* src,
+		const complex float* map, complex float* scratch);
 #endif
 
 #include "include/bartorch.h"
@@ -123,9 +133,10 @@ extern double bartorch_finufft_upsampling(void);
  * solve ran on a point spread function rather than on the transform pair;
  * the functions among them that were compressed; the sets convolved with
  * the passes run inside cuFFT's transforms; the functions stored real; the
- * pairs of sets convolved together by the pair kernels; and the functions
- * kept in bfloat16. */
-enum { TP_PSF, TP_PAIR, TP_COMPRESSED, TP_CALLBACKS, TP_REAL, TP_PAIRED, TP_BF16, TP_COUNTERS };
+ * pairs of sets convolved together by the pair kernels; the functions
+ * kept in bfloat16; and the coil slabs convolved with the whole function by
+ * the octet kernels. */
+enum { TP_PSF, TP_PAIR, TP_COMPRESSED, TP_CALLBACKS, TP_REAL, TP_PAIRED, TP_BF16, TP_OCTET, TP_COUNTERS };
 static bart_dim_t toeplitz_counters[TP_COUNTERS];
 
 /* Building a point spread function needs a transform of its own, and that
@@ -285,6 +296,11 @@ struct nufft_fi_s {
 	 * then a slot holds the two sets that differ only along x, and a coil is
 	 * convolved against both at once. */
 	struct bartorch_paired* paired;
+
+	/* The octet kernels, where the pair kernels are not and every axis has
+	 * kernels long enough: then the function lives on the card whole, made
+	 * once from the samples or the eight sets, and no set is streamed. */
+	struct bartorch_octet* octet;
 };
 
 static DEF_TYPEID(nufft_fi_s);
@@ -778,6 +794,10 @@ static void fetch_coset(struct nufft_fi_s* d, int i)
 	d->coset = i;
 	d->set = i * d->unit;
 
+	/* The octet kernels hold the function on the card already. */
+	if (NULL != d->octet)
+		return;
+
 	if (NULL == d->stage) {
 
 		issue_coset(d, i, 0);
@@ -1083,6 +1103,21 @@ void bartorch_nufft_set_paired(int enable)
 int bartorch_nufft_paired(void)
 {
 	return paired_enabled;
+}
+
+/* Whether all eight sets are convolved at once, where the pair kernels do not
+ * take the grid and the octet kernels do.  Read when a function is streamed,
+ * so it applies to operators built afterwards. */
+static int octets_enabled = 1;
+
+void bartorch_nufft_set_octets(int enable)
+{
+	octets_enabled = (0 != enable);
+}
+
+int bartorch_nufft_octets(void)
+{
+	return octets_enabled;
 }
 
 /* Whether a function whose sets are paired is kept in bfloat16: half the host
@@ -1410,6 +1445,44 @@ static void paired_unit(struct nufft_fi_s* d, complex float* dst, const complex 
 #endif
 }
 
+/* The whole function convolved with `src` and added to `dst`.
+ *
+ * A coil is zero-filled along each axis to a length the octet kernels
+ * transform, multiplied by the function there and cropped back, which is
+ * the eight sets' convolution taken at once.  With the sensitivity folded in,
+ * what is read and written is the image and every coil accumulates into it;
+ * without, each coil's image lies a coil image apart. */
+static void octet_unit(struct nufft_fi_s* d, complex float* dst, const complex float* src,
+		const bart_stride_t map_strs[], const complex float* map)
+{
+#ifdef BARTORCH_PAIRED
+	struct nufft_data* t = d->toeplitz_data;
+
+	bart_dim_t coils = t->cim_dims[3];
+	bart_dim_t vol = md_calc_size(3, t->cim_dims);
+
+	bart_dim_t coil_step = (NULL == map) ? vol : 0;
+	bart_dim_t map_coil_step = (NULL == map) ? 0 : map_strs[3] / (bart_stride_t)CFL_SIZE;
+
+	bart_dim_t sdims[1] = { bartorch_octet_scratch(d->octet) };
+	complex float* scratch = md_alloc_sameplace(1, sdims, CFL_SIZE, dst);
+
+	for (bart_dim_t c = 0; c < coils; c++) {
+
+		const complex float* m = (NULL == map) ? NULL : map + c * map_coil_step;
+
+		bartorch_octet_normal(d->octet, dst + c * coil_step, src + c * coil_step, m, scratch);
+	}
+
+	md_free(scratch);
+
+	toeplitz_counters[TP_OCTET]++;
+#else
+	(void)d; (void)dst; (void)src; (void)map_strs; (void)map;
+	error("bartorch: the whole function at once without the octet kernels\n");
+#endif
+}
+
 /* One set of frequencies, convolved and added to what is there.
  *
  * This is `toeplitz_mult_lowmem` without the two things that cost a pass over
@@ -1425,6 +1498,12 @@ static bool fused_coset(struct nufft_fi_s* d, complex float* dst, const complex 
 	if (2 == d->unit) {
 
 		paired_unit(d, dst, src, map_strs, map, last);
+		return true;
+	}
+
+	if (8 == d->unit) {
+
+		octet_unit(d, dst, src, map_strs, map);
 		return true;
 	}
 
@@ -1500,7 +1579,7 @@ static void coset_begin(struct nufft_fi_s* d, const void* ref)
 
 	release_device_side(d);
 
-	if (NULL == d->psf_slot[0])
+	if ((NULL == d->psf_slot[0]) && (NULL == d->octet))
 		open_slots(d, ref);
 }
 
@@ -1543,7 +1622,7 @@ int bartorch_nufft_coset_folds(const struct linop_s* op)
 	if ((NULL == d->psf_host) || (NULL == d->toeplitz_data))
 		return 0;
 
-	return ((NULL != d->kept_mask) || (2 == d->unit)) ? 1 : 0;
+	return ((NULL != d->kept_mask) || (2 == d->unit) || (8 == d->unit)) ? 1 : 0;
 }
 
 /* The set convolved with a coil's image, added to the caller's image, with the
@@ -1631,6 +1710,7 @@ static void nufft_fi_del(const linop_data_t* _d)
 #endif
 #ifdef BARTORCH_PAIRED
 	bartorch_paired_free(d->paired);
+	bartorch_octet_free(d->octet);
 #endif
 
 	xfree(d->cim_dims);
@@ -2361,6 +2441,83 @@ static bool pairs_fit(const struct nufft_data* t, bool compressed)
 	return t->conf.upper_triag && (coeffs * (coeffs + 1) / 2 == entries);
 }
 
+#ifdef BARTORCH_PAIRED
+/* The octet kernels with their function made in double precision from the
+ * samples rather than from the sets, which single precision leaves accurate
+ * to 1e-4 at a few hundred points along an axis.  Where BART's operator holds
+ * the samples: a trajectory, weights that vary along it alone, and no basis.
+ * NULL otherwise.
+ *
+ * The positions are BART's, in radians as `install_traj` makes them but in
+ * double precision, and the strengths the weights times their conjugate, as
+ * the sets have them (psf.c).  A tolerance of 1e-6 leaves the normal as
+ * accurate as its single-precision convolution, 3e-7 of the double-precision
+ * normal at 36 x 440 x 440, and costs 0.9 s there on an A40 next to the
+ * sets' 1.1 s; 1e-9 costs 5.8 s for no more accuracy. */
+static struct bartorch_octet* exact_octet(const struct nufft_fi_s* d, struct nufft_data* t)
+{
+	int N = t->N;
+	const bart_dim_t* trj_dims = t->trj_dims;
+
+	if ((NULL == t->traj) || (NULL != t->basis) || (3 != trj_dims[0]))
+		return NULL;
+
+	if (NULL != t->weights)
+		for (int i = 0; i < N; i++)
+			if ((1 != t->wgh_dims[i]) && ((0 == i) || (t->wgh_dims[i] != trj_dims[i])))
+				return NULL;
+
+	bart_dim_t one_dims[N];
+	md_select_dims(N, ~UINT64_C(1), one_dims, trj_dims);
+
+	bart_dim_t M = md_calc_size(N, one_dims);
+
+	/* On the host, where the host copy of the function is. */
+	const complex float* traj = multiplace_read(t->traj, d->psf_host);
+
+	double* radians = xmalloc(3 * (size_t)M * sizeof(double));
+
+	for (int a = 0; a < 3; a++) {
+
+		double scale = 2. * M_PI / (double)t->img_dims[a];
+
+		for (bart_dim_t j = 0; j < M; j++)
+			radians[a * M + j] = scale * (double)crealf(traj[3 * j + a]);
+	}
+
+	double* strengths = NULL;
+
+	if (NULL != t->weights) {
+
+		const complex float* weights = multiplace_read(t->weights, d->psf_host);
+
+		bart_stride_t one_strs[N];
+		bart_stride_t wgh_strs[N];
+
+		md_calc_strides(N, one_strs, one_dims, CFL_SIZE);
+		md_calc_strides(N, wgh_strs, t->wgh_dims, CFL_SIZE);
+
+		complex float* squares = md_alloc(N, one_dims, CFL_SIZE);
+		md_zmulc2(N, one_dims, one_strs, squares, wgh_strs, weights, wgh_strs, weights);
+
+		strengths = xmalloc((size_t)M * sizeof(double));
+
+		for (bart_dim_t j = 0; j < M; j++)
+			strengths[j] = crealf(squares[j]);
+
+		md_free(squares);
+	}
+
+	struct bartorch_octet* o = bartorch_octet_create_exact(t->img_dims, M, radians, strengths,
+			1.e-6, bartorch_finufft_upsampling());
+
+	xfree(radians);
+	xfree(strengths);
+
+	return o;
+}
+#endif
+
 /* Take the function off the card.
  *
  * What is left behind is BART's operator believing it has a single set of
@@ -2458,6 +2615,33 @@ static void stream_psf(struct nufft_fi_s* d)
 		if (NULL != d->paired)
 			d->unit = 2;
 	}
+
+	/* Otherwise all eight at once, where the octet kernels allow it: a real
+	 * function over eight sets, kept whole, one coefficient, and a compiled
+	 * length at least twice each axis less one.  The function is then made
+	 * once on the card at those lengths, and nothing is streamed. */
+	if ((1 == d->unit) && octets_enabled && t->conf.real && (8 == cosets) && (NULL == d->kept_mask)
+	    && (md_calc_size(t->N, t->cim_dims) == md_calc_size(4, t->cim_dims))
+	    && (md_calc_size(t->N, t->psf_dims) == md_calc_size(3, t->img_dims))
+	    && (md_calc_size(3, t->psf_dims) == md_calc_size(3, t->img_dims))) {
+
+		if (NULL == d->octet)
+			d->octet = exact_octet(d, t);
+
+		/* Otherwise from the sets, as accurate as they are. */
+		if (NULL == d->octet) {
+
+			float shifts[8][3];
+
+			for (int i = 0; i < 8; i++)
+				coset_shift(d, i, shifts[i]);
+
+			d->octet = bartorch_octet_create(t->img_dims, (const float*)d->psf_host, (const float (*)[3])shifts);
+		}
+
+		if (NULL != d->octet)
+			d->unit = 8;
+	}
 #endif
 
 	d->units = cosets / d->unit;
@@ -2484,9 +2668,11 @@ static void stream_psf(struct nufft_fi_s* d)
 	}
 
 	/* Page-locked, so a set's crossing runs behind the convolution rather
-	 * than holding up the host that issued it. */
-	d->psf_registered = (0 == bartorch_cuda_host_register(d->psf_host,
-				(bart_dim_t)cosets * d->psf_coset * (bart_dim_t)d->psf_size));
+	 * than holding up the host that issued it.  Nothing crosses once the
+	 * octet kernels hold the function. */
+	if (NULL == d->octet)
+		d->psf_registered = (0 == bartorch_cuda_host_register(d->psf_host,
+					(bart_dim_t)cosets * d->psf_coset * (bart_dim_t)d->psf_size));
 
 	/* One set is all BART is told it has, so its own loop runs once. */
 	t->lph_dims[t->N] = 1;
@@ -2864,6 +3050,7 @@ static struct linop_s* try_create(int N, const bart_dim_t ksp_dims[N], const bar
 	d->cb_fft = NULL;
 	d->cb_tried = false;
 	d->paired = NULL;
+	d->octet = NULL;
 	d->unit = 1;
 	d->units = 0;
 	d->set = 0;

@@ -73,7 +73,7 @@ def rigid_encoding(
     rotations: torch.Tensor | None = None,
     shifts: torch.Tensor | None = None,
     *,
-    toeplitz: bool = False,
+    toeplitz: bool | None = None,
     device=None,
 ):
     r"""SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.
@@ -110,15 +110,18 @@ def rigid_encoding(
         vectors; ``None`` is the identity for every shot.
     shifts : torch.Tensor, default=None
         ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
-    toeplitz : bool, default=False
+    toeplitz : bool, default=None
         Apply the normal as a convolution with the point spread function of
-        the posed samples, on the grid doubled along each axis, rather than as
-        the two transforms. Each encoding builds its own function, so a new
-        set of poses is a new encoding. The function is closer to the exact
-        normal than the two transforms are, but on a 36 x 440 x 440 slab of
-        twelve coils on an A40 the convolution takes almost three times as
-        long: its grid is doubled along each axis, the transforms' only
-        oversampled by 1.25.
+        the posed samples rather than as the two transforms; ``None`` does so
+        on a card when the library has the octet Toeplitz kernels (a CUDA
+        build with MathDx), and not otherwise. Each encoding builds its own
+        function, so a new set of poses is a new encoding. With the kernels
+        the function is made in double precision from the samples and
+        convolved whole: on a 36 x 440 x 440 slab of twelve coils on an A40
+        the normal takes half the transforms' time and is within 1e-6 of the
+        double-precision normal, where the transforms' is within a few 1e-3.
+        Without them the function's eight sets are convolved one at a time,
+        which takes almost three times the transforms' time.
     device : torch.device or str, default=None
         Where the transform runs.
 
@@ -145,6 +148,10 @@ def rigid_encoding(
     wavenumbers = _wavenumbers(partition, line, grid, voxel_size)
     traj, _, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
     on = torch.device(device) if device is not None else maps.device
+    if toeplitz is None:
+        from bartorch import _finufft
+
+        toeplitz = on.type == "cuda" and _finufft.paired_built()
     reads = linop.NoncartesianSense(
         maps.to(torch.complex64),
         grid,

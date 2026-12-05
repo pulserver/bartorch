@@ -68,6 +68,22 @@ spreads with is measured by spreading one sample, not computed from the
 formula above.  The Toeplitz normal applies no roll-off: the deapodization is
 inside the function FINUFFT computed.
 
+On a card the decomposed function is moved to the host and its sets are
+convolved one at a time; the pair kernels (`src/csrc/ops/paired.cu`) take two
+at a time on a cubic grid of a size in `BARTORCH_PAIRED_SIZES`.  Where they do
+not, the octet kernels (`src/csrc/ops/octet.cu`) take a real scalar function
+kept whole on a grid of any shape: each axis is zero-filled to the shortest
+length in `BARTORCH_OCTET_SIZES` of at least twice its own less one, and a
+coil is transformed along z, then y, then along x with the multiplication by
+the function and the transform back in one kernel, then back along y and z.
+The function lives on the card at those lengths and nothing is streamed.  It is
+made once: where the operator has its trajectory and no basis, by a cuFINUFFT
+type 1 transform in double precision from the positions in radians and
+$\lvert w_j \rvert^2$ (`bartorch_finufft_spread_double`), otherwise from the
+eight sets put back together on the doubled grid.  `_finufft.octet_kernels`
+turns them off for operators built afterwards and `_finufft.octets_convolved`
+counts the coil slabs they convolved.
+
 ## Backends
 
 | Path | Backend | Device |
@@ -75,6 +91,7 @@ inside the function FINUFFT computed.
 | Forward and adjoint transform, point spread function | FINUFFT, compiled into every build | CPU |
 | Forward and adjoint transform, point spread function | cuFINUFFT, compiled into the CUDA build | CUDA |
 | Multiplication by the transfer function | BART, with MKL or pocketfft on the host and cuFFT on a card | Either |
+| Multiplication by a whole scalar function, and its making | cuFFTDx octet kernels in a build with MathDx; the function by cuFINUFFT in double precision | CUDA |
 | A configuration the substitution cannot serve | None: {class}`~bartorch.BartError` naming the reason, for example an image that varies along an axis the trajectory indexes in a BART command | Either |
 
 Which backend serves a transform is decided by where its arguments are, not by

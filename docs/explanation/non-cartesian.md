@@ -122,6 +122,17 @@ whichever form `--nufft-conf` selects. `toeplitz=False`, or
 storage forms and the compressed function's mask are in
 {doc}`../guides/developer/internals/nufft`.
 
+On a card, in a build with MathDx, a scalar function kept whole on a grid the
+pair kernels do not take, unequal axes included, is convolved whole by the
+octet kernels: each axis is zero-filled to the shortest compiled length of at
+least twice its own less one, and $h$ is computed there once, in double
+precision, from the samples. Computed in single precision, from positions
+rounded to floats, a function a few hundred points along an axis comes no
+closer to $h$ than $10^{-4}$ however small the tolerance; in double precision
+the normal is within a few $10^{-7}$ of the double-precision one, the rounding
+of its single-precision convolution. Other functions are convolved one set of
+frequencies at a time, or two at a time by the pair kernels on a cubic grid.
+
 ### Samples on the grid
 
 Samples moved onto the grid beforehand, by GROG-type gridding for example,

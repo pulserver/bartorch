@@ -236,6 +236,30 @@ def pairing_sets() -> bool:
     return bool(library().bartorch_nufft_paired())
 
 
+def octet_kernels(enable: bool = True) -> None:
+    """Convolve a coil with the whole Toeplitz function at once, on a grid of any shape.
+
+    Uses the cuFFTDx octet kernels, compiled for fixed transform lengths
+    (``BARTORCH_OCTET_SIZES``): each axis of the image is zero-filled to the
+    shortest compiled length of at least twice its own less one, and the
+    function, made once from its eight sets, stays on the card at those
+    lengths.  Applies to a real scalar function kept whole on a grid the pair
+    kernels do not take; other functions are convolved as before.  Read when a
+    function is streamed, so it affects operators built afterwards.  On by
+    default.
+    """
+    from bartorch._lib import library
+
+    library().bartorch_nufft_set_octets(int(bool(enable)))
+
+
+def using_octet_kernels() -> bool:
+    """Whether a coil is convolved with the whole Toeplitz function where it can be."""
+    from bartorch._lib import library
+
+    return bool(library().bartorch_nufft_octets())
+
+
 def bfloat16_function(enable: bool = True) -> None:
     """Store paired Toeplitz functions in bfloat16.
 
@@ -328,6 +352,13 @@ def pairs_convolved() -> int:
     from bartorch._lib import library
 
     return int(library().bartorch_toeplitz_counter(5))
+
+
+def octets_convolved() -> int:
+    """Coil slabs convolved with the whole function by the octet kernels since the last reset."""
+    from bartorch._lib import library
+
+    return int(library().bartorch_toeplitz_counter(7))
 
 
 def sets_through_callbacks() -> int:

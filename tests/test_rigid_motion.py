@@ -3,7 +3,7 @@ import math
 import pytest
 import torch
 
-from bartorch import linop, optim, tools
+from bartorch import _finufft, linop, optim, tools
 
 VOXEL = (2.5e-3, 2e-3, 2e-3)
 
@@ -123,13 +123,12 @@ def _posed():
     return turns, shifts
 
 
-@pytest.mark.parametrize("toeplitz, error", [(False, 5e-3), (True, 2e-3)])
-def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(
-    device, toeplitz, error
-):
+@pytest.mark.parametrize("toeplitz", [False, True, None])
+def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(device, toeplitz):
     # Measured against the double-precision normal: the two transforms 2e-4 on
-    # the host and 1.7e-3 on an A40, the point spread function 1.2e-4 and
-    # 6.6e-4.
+    # the host and 1.7e-3 on an A40, the point spread function's sets 1.2e-4
+    # and 6.6e-4, the octet kernels' function, made in double precision,
+    # 2e-7 on an A40.
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
     encoding = tools.rigid_encoding(
@@ -137,14 +136,19 @@ def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_toleranc
     )
     exact = _exact_normal(maps, masks, turns, image)
     normal = encoding.normal(image.to(device)).cpu().to(torch.complex128)
+    octets = device == "cuda" and _finufft.paired_built()
+    kernel = octets if toeplitz is None else toeplitz
+    error = (1e-5 if octets else 2e-3) if kernel else 5e-3
     assert _relative(normal, exact) < error
-    assert encoding.plan.normal == ("kernel" if toeplitz else "applications")
+    assert encoding.plan.normal == ("kernel" if kernel else "applications")
 
 
 def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
     image, maps, masks = _scan()
     turns, shifts = _posed()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    encoding = tools.rigid_encoding(
+        maps, masks, VOXEL, turns, shifts, toeplitz=False, device=device
+    )
     x = image.to(device)
     assert _relative(encoding.normal(x).cpu(), encoding.H(encoding(x)).cpu()) < 1e-5
 
