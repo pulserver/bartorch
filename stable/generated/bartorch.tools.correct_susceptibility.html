@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=9f6344ba"></script>
+    <script src="../_static/documentation_options.js?v=0a6d3248"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.39';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.40';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.39" />
+  <meta name="docsearch:version" content="v0.0.40" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -540,14 +540,18 @@ in which the pair’s <code class="docutils literal notranslate"><span class="pr
 <li><p><strong>max_iter</strong> (<em>int</em><em>, </em><em>default=10</em>) – Optimizer iterations.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Device of the computation, which runs in float64; that of <code class="docutils literal notranslate"><span class="pre">blip_up</span></code>
 if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
-<li><p><strong>prealign</strong> (<em>bool</em><em>, </em><em>default=True</em>) – Remove the uniform displacement first: the pair’s profiles along the
+<li><p><strong>prealign</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Remove a uniform displacement first: the pair’s profiles along the
 phase-encoding axis are cross-correlated, each image is moved half
-of the lag, in whole voxels, towards the other, and PyHySCO estimates the remaining
-field. A uniform off-resonance, such as a centre frequency off the
-sample’s resonance, displaces the pair in opposite directions by
-many voxels when the phase-encode bandwidth per voxel is low, more
-than the field PyHySCO estimates from zero can recover. The removed
-displacement is part of the returned <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
+of the lag, in whole voxels, towards the other, and PyHySCO estimates
+the remaining field. For a uniform off-resonance many voxels wide,
+such as a centre frequency far off the sample’s resonance at a low
+phase-encode bandwidth per voxel, which PyHySCO cannot recover from
+zero. Off by default: the profiles are summed over the whole image,
+so anything displaced otherwise than the tissue of interest, such as
+fat moved the other way or signal wrapped across the field of view,
+draws the lag and puts its constant into the field (a 7T head pair
+with fat: about 2 voxels, -90 Hz, against a true median of -16 Hz).
+The removed displacement is part of the returned <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
 <li><p><strong>jacobian_weight</strong> (<em>float</em><em>, </em><em>default=None</em>) – Weight <span class="math notranslate nohighlight">\(\kappa\)</span> of the displacement’s derivative in the
 intensity model: the corrected image is the distorted one times
 <span class="math notranslate nohighlight">\(1 + \kappa\,\partial b / \partial x\)</span> rather than the

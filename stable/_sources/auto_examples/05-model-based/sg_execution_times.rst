@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:17.708** total execution time for 1 file **from auto_examples/05-model-based**:
+**00:24.014** total execution time for 1 file **from auto_examples/05-model-based**:
 
 .. container::
 
@@ -33,5 +33,5 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_05-model-based_01-quantitative-models.py` (``01-quantitative-models.py``)
-     - 00:17.708
+     - 00:24.014
      - 0.0
