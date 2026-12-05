@@ -116,7 +116,7 @@ data already in one of them, as you do below.
  .. code-block:: none
 
     (192, 192) -> (8, 192, 192)
-    Plan(transform=fft, image=sensitivities, normal=transform, coil_batch=1, streamed=coils, executor=slab)
+    Plan(transform=fft, image=sensitivities, normal=transform, coil_batch=1, streamed=coils, executor=slab, centring=maps)
     fused: True
 
 
@@ -159,7 +159,7 @@ any pair of vectors, random ones included:
 
  .. code-block:: none
 
-    relative difference 2.41e-07
+    relative difference 8.52e-08
 
 
 
@@ -429,7 +429,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.089 seconds)
+   **Total running time of the script:** (0 minutes 6.304 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_02-operators-and-solvers.py:

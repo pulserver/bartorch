@@ -31,6 +31,9 @@ CUDA device and how they are ordered against PyTorch's stream.
 - **Executes BART's FFT with MKL's DFTI where a source has it, and with the transform compiled into the library otherwise.**
 
   Code: `src/csrc/substitute/fft.cpp`. Tests: *mkl and the built in transform agree*; *every plan a reconstruction makes goes to mkl*; *the fft reports where it came from* (`test_fft.py`).
+- **Computes a centred FFT as BART's plain transform between two modulations: {func}`bartorch.fft` puts them in one pass either side of an out-of-place transform, and the Cartesian SENSE operator puts them on the image once and into the pattern wherever every transformed axis is even.**
+
+  Code: `bartorch_fft` in `src/csrc/ops/ops.c`, `bartorch_grid_fold` in `src/csrc/ops/grid.c`. Tests: *the fft is the command to round off*; *the centred fft is torchs shifted transform*; *the folded encoding is the centred one* (`test_centring.py`).
 - **Runs FINUFFT at the newest x86-64 instruction-set level the processor supports, or the one `BARTORCH_FINUFFT_SIMD` names.**
 
   Code: `_finufft.py`. Tests: *the newest level the processor runs is the default*; *the environment names the level plans start at*; *every simd level matches an explicit dft*; *a plan keeps the level it was made at* (`test_finufft.py`).
