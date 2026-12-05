@@ -10,6 +10,7 @@
  * process.
  */
 #include <complex.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,7 +20,9 @@
 #include "misc/mri.h"
 #include "misc/types.h"
 
+#include "num/fft.h"
 #include "num/flpmath.h"
+#include "num/gpuops.h"
 #include "num/iovec.h"
 #include "num/multind.h"
 
@@ -247,6 +250,99 @@ bartorch_linop* bartorch_linop_fft(int N, const int64_t* dims, uint64_t flags, i
 {
 	struct linop_fft_args a = { N, dims, flags, inverse, centered, NULL };
 	return (0 == guarded(linop_fft_worker, &a)) ? a.result : NULL;
+}
+
+
+/* --- the transform on an array ---------------------------------------------- */
+
+#ifdef USE_CUDA
+/* kernels.cu: BART's fftmod, or its inverse, and a scale, along the first
+ * three axes, out of place. */
+extern void bartorch_cuda_fftmod(const bart_dim_t dims[3], bart_dim_t rest, uint64_t flags, int inverse,
+		float scale, complex float* dst, const complex float* src);
+#endif
+
+/* `src` times BART's fftmod along `flags` -- ifftmod with `inverse` -- and
+ * `scale`, into `dst`, which may be `src`.  On a card, along the first three
+ * axes, that is one pass of kernels.cu; elsewhere BART's own and a scale.
+ * sense.c modulates an image with it too. */
+void bartorch_fftmod_scaled(int N, const bart_dim_t dims[N], bart_flags_t flags, bool inverse, float scale,
+		complex float* dst, const complex float* src)
+{
+#ifdef USE_CUDA
+	bart_dim_t d3[3] = { 1, 1, 1 };
+
+	for (int a = 0; a < MIN(N, 3); a++)
+		d3[a] = dims[a];
+
+	bart_dim_t vol = d3[0] * d3[1] * d3[2];
+
+	if (cuda_ondevice(dst) && cuda_ondevice(src) && (0 == (flags & ~UINT64_C(7))) && (vol < (INT64_C(1) << 31))) {
+
+		bartorch_cuda_fftmod(d3, md_calc_size(N, dims) / vol, flags, inverse ? 1 : 0, scale, dst, src);
+		return;
+	}
+#endif
+	(inverse ? ifftmod : fftmod)(N, dims, flags, dst, src);
+
+	if (1.f != scale)
+		md_zsmul(N, dims, dst, dst, scale);
+}
+
+struct fft_args { int N; const bart_dim_t* dims; bart_flags_t flags; int inverse; int unitary; int centred; void* dst; const void* src; };
+
+/* BART's fft command on an array, out of place: what the command does after
+ * copying its input into its output -- the transform in place, and a pass
+ * each side for the centring -- is here the transform from the input into
+ * the output, and the centring, where asked for, one pass before it that
+ * also makes the copy and one after it that also scales. */
+static int fft_worker(void* p)
+{
+	struct fft_args* a = p;
+	int N = a->N;
+	const bart_dim_t* dims = a->dims;
+	bart_flags_t flags = a->flags & md_nontriv_dims(N, dims);
+	complex float* dst = a->dst;
+	const complex float* src = a->src;
+
+	bart_dim_t n = 1;
+
+	for (int i = 0; i < N; i++)
+		if (MD_IS_SET(flags, i))
+			n *= dims[i];
+
+	float scale = a->unitary ? (float)(1. / sqrt((double)n)) : 1.f;
+
+	if (0 == flags) {
+
+		md_copy(N, dims, dst, src, CFL_SIZE);
+		return 0;
+	}
+
+	if (a->centred) {
+
+		bartorch_fftmod_scaled(N, dims, flags, a->inverse, 1.f, dst, src);
+		(a->inverse ? ifft : fft)(N, dims, flags, dst, dst);
+		bartorch_fftmod_scaled(N, dims, flags, a->inverse, scale, dst, dst);
+
+	} else {
+
+		(a->inverse ? ifft : fft)(N, dims, flags, dst, src);
+
+		if (1.f != scale)
+			md_zsmul(N, dims, dst, dst, scale);
+	}
+
+	return 0;
+}
+
+int bartorch_fft(int N, const int64_t* dims, uint64_t flags, int inverse, int unitary, int centred, void* dst, const void* src)
+{
+	if ((N < 1) || (N > DIMS))
+		return -1;
+
+	struct fft_args a = { N, dims, flags, inverse, unitary, centred, dst, src };
+	return guarded(fft_worker, &a);
 }
 
 struct linop_cdiag_args { int N; const bart_dim_t* dims; bart_flags_t flags; const void* diag; bartorch_linop* result; };

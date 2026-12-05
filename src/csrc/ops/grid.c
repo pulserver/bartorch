@@ -29,12 +29,21 @@
  * Where cuFFT cannot link the callbacks in, or off a card, the normal is
  * BART's chain of the same operators.
  *
+ * The forward and the adjoint the coil loop applies can leave the centring
+ * out of the transform (bartorch_grid_fold): the centred transform is a
+ * modulation, BART's plain transform and the same modulation, so the loop
+ * modulates the image once, the pattern carries the other modulation and the
+ * scale, and a slab is the plain transform run out of place and one multiply
+ * -- where the centred one is two modulations, a copy, the transform and the
+ * pattern.
+ *
  * The wave encoding is this grid over (oversampled readout, y, z): the coil
  * images are zero-filled along the readout, transformed along it and
  * multiplied by the point spread function, which the callbacks take where a
  * sensitivity would go.  That transform may be BART's uncentred one, as
  * `wave.c` uses, which is unnormalized with its adjoint as the inverse.
  */
+#include <assert.h>
 #include <complex.h>
 #include <math.h>
 #include <stdbool.h>
@@ -48,6 +57,7 @@
 #include "num/flpmath.h"
 #include "num/fft.h"
 #include "num/gpuops.h"
+#include "num/multiplace.h"
 
 #include "linops/fmac.h"
 #include "linops/linop.h"
@@ -184,6 +194,14 @@ struct grid_s {
 	int* d_csr;
 	complex float* d_bt;
 	complex float* d_entry_w;
+
+	/* The centring taken out of the transform (bartorch_grid_fold): the
+	 * pattern times the k-space half of the centring and the unitary scale,
+	 * over the spatial axes and the frames, and the basis alone, NULL
+	 * without one.  `fold` is NULL where the transform keeps its centring. */
+	struct multiplace_array_s* fold;
+	bart_dim_t fold_dims[DIMS];
+	const struct linop_s* fold_basis;
 };
 
 static DEF_TYPEID(grid_s);
@@ -1133,6 +1151,11 @@ static void grid_del(const linop_data_t* _d)
 	md_free(d->d_entry_w);
 	md_free(d->dpsf);
 
+	multiplace_free(d->fold);
+
+	if (NULL != d->fold_basis)
+		linop_free(d->fold_basis);
+
 	xfree(d->entry_u);
 	xfree(d->u_coord);
 	xfree(d->csr_start);
@@ -1205,6 +1228,130 @@ void bartorch_grid_adjoint_sense(const struct linop_s* op, complex float* dst, c
 	(void)d; (void)dst; (void)src; (void)map_strs; (void)map;
 	error("bartorch: the Cartesian callbacks run on a card\n");
 #endif
+}
+
+/* Take the centring out of the transform of `op`, a Cartesian slab built by
+ * grid_transform_create from `pattern` and `basis` (either may be NULL).
+ *
+ * BART's centred unitary transform is a modulation, its plain transform, the
+ * same modulation again and a scale: fftuc = s fftmod fft fftmod.  Both
+ * modulations are diagonal.  The one on the k-space side commutes with the
+ * basis, which mixes coefficients at one place, and with the pattern, so it
+ * goes into the pattern together with the scale; the one on the image side
+ * commutes with the sensitivities, so the coil loop puts it on the image once
+ * before the slabs and takes it off once after them, instead of making two
+ * passes over every slab of coil images.  What is left in the slab is BART's
+ * plain transform, run out of place.
+ *
+ * It is taken where every transformed axis has an even length, where the
+ * modulation is a sign and a constant phase; elsewhere the transform keeps
+ * it.  Returns 1 where it was taken. */
+int bartorch_grid_fold(const struct linop_s* op, const bart_dim_t pat_dims[DIMS], const complex float* pattern,
+		const bart_dim_t bas_dims[DIMS], const complex float* basis)
+{
+	struct grid_s* d = CAST_MAYBE(grid_s, linop_get_data(op));
+
+	if ((NULL == d) || !d->centred || d->wave || d->sampled || (NULL != d->fold))
+		return 0;
+
+	for (int a = 0; a < 3; a++)
+		if ((1 < d->cim_dims[a]) && (0 != d->cim_dims[a] % 2))
+			return 0;
+
+	bart_dim_t fdims[DIMS];
+	md_select_dims(DIMS, FFT_FLAGS, fdims, d->cim_dims);
+
+	if (NULL != pattern)
+		fdims[TE_DIM] = pat_dims[TE_DIM];
+
+	complex float* pk = md_alloc(DIMS, fdims, CFL_SIZE);
+
+	md_zfill(DIMS, fdims, pk, (complex float)(1. / sqrt((double)md_calc_size(3, d->cim_dims))));
+	fftmod(DIMS, fdims, FFT_FLAGS, pk, pk);
+
+	if (NULL != pattern) {
+
+		complex float* host = md_alloc(DIMS, pat_dims, CFL_SIZE);
+		md_copy(DIMS, pat_dims, host, pattern, CFL_SIZE);
+
+		md_zmul2(DIMS, fdims, MD_STRIDES(DIMS, fdims, CFL_SIZE), pk,
+				MD_STRIDES(DIMS, fdims, CFL_SIZE), pk, MD_STRIDES(DIMS, pat_dims, CFL_SIZE), host);
+
+		md_free(host);
+	}
+
+	md_copy_dims(DIMS, d->fold_dims, fdims);
+	d->fold = multiplace_move_F(DIMS, fdims, CFL_SIZE, pk);
+
+	if (NULL != basis)
+		d->fold_basis = linop_fmac_dims_create(DIMS, d->out_dims, d->cim_dims, bas_dims, basis);
+
+	debug_printf(DP_DEBUG1, "Cartesian slab: centring folded into the image and the pattern\n");
+
+	return 1;
+}
+
+/* The axes BART's plain transform runs along in a folded slab. */
+static bart_flags_t fold_flags(const struct grid_s* d)
+{
+	return FFT_FLAGS & md_nontriv_dims(DIMS, d->cim_dims);
+}
+
+/* The folded forward of a slab: the coil images `src`, modulated already,
+ * through BART's plain transform out of place, the basis, and the pattern
+ * with the k-space modulation and the scale in it, into the samples `dst`.
+ * `src` is not written. */
+void bartorch_grid_forward_folded(const struct linop_s* op, complex float* dst, const complex float* src)
+{
+	struct grid_s* d = CAST_DOWN(grid_s, linop_get_data(op));
+
+	assert(NULL != d->fold);
+
+	bart_flags_t flags = fold_flags(d);
+	complex float* k = (NULL == d->fold_basis) ? dst : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, dst);
+
+	if (0 != flags)
+		fft(DIMS, d->cim_dims, flags, k, src);
+	else
+		md_copy(DIMS, d->cim_dims, k, src, CFL_SIZE);
+
+	if (NULL != d->fold_basis) {
+
+		linop_forward(d->fold_basis, DIMS, d->out_dims, dst, DIMS, d->cim_dims, k);
+		md_free(k);
+	}
+
+	md_zmul2(DIMS, d->out_dims, MD_STRIDES(DIMS, d->out_dims, CFL_SIZE), dst,
+			MD_STRIDES(DIMS, d->out_dims, CFL_SIZE), dst,
+			MD_STRIDES(DIMS, d->fold_dims, CFL_SIZE), multiplace_read(d->fold, dst));
+}
+
+/* Its adjoint: the samples `src` times the conjugate of the folded pattern,
+ * the basis's adjoint and BART's plain inverse, into the coil images `dst`,
+ * which the caller demodulates.  `src` is not written. */
+void bartorch_grid_adjoint_folded(const struct linop_s* op, complex float* dst, const complex float* src)
+{
+	struct grid_s* d = CAST_DOWN(grid_s, linop_get_data(op));
+
+	assert(NULL != d->fold);
+
+	const complex float* pk = multiplace_read(d->fold, dst);
+	complex float* k = (NULL == d->fold_basis) ? dst : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst);
+
+	md_zmulc2(DIMS, d->out_dims, MD_STRIDES(DIMS, d->out_dims, CFL_SIZE), k,
+			MD_STRIDES(DIMS, d->out_dims, CFL_SIZE), src,
+			MD_STRIDES(DIMS, d->fold_dims, CFL_SIZE), pk);
+
+	if (NULL != d->fold_basis) {
+
+		linop_adjoint(d->fold_basis, DIMS, d->cim_dims, dst, DIMS, d->out_dims, k);
+		md_free(k);
+	}
+
+	bart_flags_t flags = fold_flags(d);
+
+	if (0 != flags)
+		ifft(DIMS, d->cim_dims, flags, dst, dst);
 }
 
 /* What a Cartesian slab transform holds over coil images of `cim_dims`: the
@@ -1420,6 +1567,9 @@ static struct grid_s* grid_state(const bart_dim_t cim_dims[DIMS],
 	d->d_csr = NULL;
 	d->d_bt = NULL;
 	d->d_entry_w = NULL;
+
+	d->fold = NULL;
+	d->fold_basis = NULL;
 
 	debug_printf(DP_DEBUG1, "Cartesian slab: %" PRId64 " coefficients, normal transforms axes %" PRIx64 " of %" PRIx64 ", %" PRId64 " of %" PRId64 " places kept\n",
 			R, d->flags, fft_flags, d->kept, d->plane);

@@ -133,6 +133,16 @@ class Plan:
     items : int
         Items along encoding axes the trajectory varies along, each its own
         transform and normal kernel under the coil loop; one without them.
+    centring : str or None
+        Where a Cartesian transform's centring is applied: ``"folded"`` where
+        the slab loop modulates the image once per application and the
+        pattern carries the k-space modulation and the scale, so that a slab
+        runs BART's plain transform (every transformed axis of even length);
+        ``"transform"`` where the centred transform applies it itself;
+        ``"maps"`` for BART's modulated convention, which folds it into the
+        sensitivities; ``None`` without a Cartesian transform.  Read back from
+        the library like ``executor``.  The forward, the adjoint and the
+        normal are the centred operator whichever it is.
     """
 
     transform: str
@@ -146,6 +156,7 @@ class Plan:
     executor: str = "slab"
     cartesian: tuple[str, ...] = ()
     items: int = 1
+    centring: str | None = None
 
     @property
     def fused(self) -> bool:
@@ -174,6 +185,8 @@ class Plan:
         if self.streamed:
             parts.append("streamed=" + ",".join(self.streamed))
         parts.append(f"executor={self.executor}")
+        if self.centring is not None:
+            parts.append(f"centring={self.centring}")
         return f"Plan({', '.join(parts)})"
 
 
@@ -329,8 +342,15 @@ class Form:
             )
         return tuple(out)
 
-    def plan(self, executor: str = "slab") -> Plan:
-        """The plan this form stands for, with the executor path that ran it."""
+    def plan(self, executor: str = "slab", folded: bool = False) -> Plan:
+        """The plan this form stands for, with the executor path that ran it.
+
+        ``folded`` says the library took the centring out of the Cartesian
+        transform (:attr:`Plan.centring`).
+        """
+        centring = None
+        if self.transform == "fft":
+            centring = "maps" if self.modulated else "folded" if folded else "transform"
         contraction, terms = None, 1
         if self.contraction is not None:
             contraction, terms = "segments", self.contraction.count
@@ -355,6 +375,7 @@ class Form:
             executor=executor,
             cartesian=("z",) if self.stacked else (),
             items=1 if self.item_vector is None else math.prod(self.item_vector),
+            centring=centring,
         )
 
     # --- building ------------------------------------------------------------
@@ -417,21 +438,24 @@ class Form:
         s.fold_maps = int(self.fold_maps)
         return s, held
 
-    def build(self, owner, device) -> tuple[int, str]:
-        """``(operator, executor)`` for one batch item.
+    def build(self, owner, device) -> tuple[int, str, bool]:
+        """``(operator, executor, folded)`` for one batch item.
 
-        The executor is read back from the library's counters rather than
-        worked out again here, so it is the path that was taken.
+        The executor, and whether the centring was folded out of a Cartesian
+        transform, are read back from the library's counters rather than
+        worked out again here, so they are the path that was taken.
         """
         lib = library()
         structure, held = self._structure()
-        before = lib.bartorch_encoding_counter(_abi.BARTORCH_ENCODING_BUILT)
+        counters = (_abi.BARTORCH_ENCODING_BUILT, _abi.BARTORCH_ENCODING_UNCENTRED)
+        before = [lib.bartorch_encoding_counter(c) for c in counters]
         item = owner._under_lock(
             lib.bartorch_linop_encoding, _marshal.by_reference(structure), device=device
         )
-        after = lib.bartorch_encoding_counter(_abi.BARTORCH_ENCODING_BUILT)
+        after = [lib.bartorch_encoding_counter(c) for c in counters]
         del held
-        return item, ("slab" if after > before else "chain")
+        built, folded = (a > b for a, b in zip(after, before))
+        return item, ("slab" if built else "chain"), folded
 
     def keep(self) -> tuple:
         """Every tensor the operator holds by pointer, so it outlives the handle."""

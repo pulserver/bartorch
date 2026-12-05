@@ -6,8 +6,10 @@ import math
 
 import torch
 
+from bartorch import _cuda, _marshal
 from bartorch._call import curated
-from bartorch._dispatch import dispatch
+from bartorch._dispatch import BartError, _as_input, _ensure_ready, _lock, _on_device, dispatch
+from bartorch._lib import library
 from bartorch._operator import axes_flags
 
 __all__ = [
@@ -54,19 +56,47 @@ def fft(
     torch.Tensor
         The shape of ``input``.
 
+    Notes
+    -----
+    BART's command copies its input into its output and transforms that in
+    place, with a pass for the centring on either side.  This runs the
+    library's own entry instead, which transforms the input straight into the
+    output and puts the centring on in the passes either side of the
+    transform: nothing is copied first, the output is not cleared, and the
+    plan is kept from one call to the next.  The numbers are the command's.
+
     Examples
     --------
     >>> spectrum = fft(image, axes=(-2, -1), unitary=True)
     """
-    return dispatch(
-        "fft",
-        [input],
-        None,
-        _pos=[axes_flags(axes, input.ndim)],
-        i=inverse,
-        u=unitary,
-        n=uncentred,
-    )
+    x = _as_input(input)
+    flags = axes_flags(axes, x.ndim)
+    if x.device.type == "cuda" and not _cuda.available():
+        raise ValueError(
+            "this library has no CUDA support built in, or no device is present; "
+            "move the tensors to the host with .cpu()"
+        )
+    _ensure_ready()
+    y = torch.empty_like(x, memory_format=torch.contiguous_format)
+    rank, dims = _marshal.dims(tuple(x.shape))
+    with _lock, _on_device(x.device):
+        code = library().bartorch_fft(
+            rank,
+            dims,
+            flags,
+            int(inverse),
+            int(unitary),
+            int(not uncentred),
+            y.data_ptr(),
+            x.data_ptr(),
+        )
+    if code != 0:
+        raise BartError("bart fft failed; see the log for BART's message")
+    # The command drops leading axes of one from what it writes; so does this.
+    shape = list(x.shape) or [1]
+    while len(shape) > 1 and shape[0] == 1:
+        shape.pop(0)
+    return y.reshape(shape)
 
 
 def ifft(

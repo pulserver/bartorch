@@ -82,6 +82,17 @@ extern void bartorch_grid_adjoint_sense(const struct linop_s* op, complex float*
 extern void bartorch_grid_normal_sense(const struct linop_s* op, complex float* dst, const complex float* src,
 		const bart_stride_t map_strs[DIMS], const complex float* map);
 
+/* Also grid.c: the centring taken out of a Cartesian slab's transform, and
+ * the forward and adjoint of a slab without it. */
+extern int bartorch_grid_fold(const struct linop_s* op, const bart_dim_t pat_dims[DIMS], const complex float* pattern,
+		const bart_dim_t bas_dims[DIMS], const complex float* basis);
+extern void bartorch_grid_forward_folded(const struct linop_s* op, complex float* dst, const complex float* src);
+extern void bartorch_grid_adjoint_folded(const struct linop_s* op, complex float* dst, const complex float* src);
+
+/* ops.c: BART's fftmod, or its inverse, and a scale, in one pass on a card. */
+extern void bartorch_fftmod_scaled(int N, const bart_dim_t dims[N], bart_flags_t flags, bool inverse, float scale,
+		complex float* dst, const complex float* src);
+
 #ifdef USE_CUDA
 /* csrc/kernels.cu: a volume times BART's inverse fftmod along its first three axes. */
 extern void bartorch_cuda_modulate(const bart_dim_t dims[3], bart_dim_t rest, const bart_dim_t grid[3], const bart_stride_t off[3],
@@ -121,7 +132,7 @@ int bartorch_sense_fold_maps(void)
 /* What the executor has built and run, by the header's own names
  * (bartorch_encoding_count).  bartorch_sense_counter is the first three of
  * them under the slab loop's own name. */
-enum { SN_COUNTS = BARTORCH_ENCODING_ITEMS + 1 };
+enum { SN_COUNTS = BARTORCH_ENCODING_UNCENTRED + 1 };
 static bart_dim_t sense_counters[SN_COUNTS];
 
 static void counted(int which)
@@ -257,6 +268,17 @@ struct sense_s {
 	bart_dim_t item_image_step;
 	bart_dim_t item_sample_step;
 	bart_dim_t whole_img_dims[DIMS];
+
+	/* The centring taken out of a Cartesian slab's transform (grid.c's
+	 * bartorch_grid_fold): the forward modulates the image once before the
+	 * slabs and the adjoint takes the modulation off once after them, and a
+	 * slab runs BART's plain transform. */
+	bool uncentred;
+
+	/* Whether a slab's samples lie in the whole exactly as the slab lays
+	 * them out, so that a slab is read and written where it lies rather
+	 * than copied through a buffer of its own. */
+	bool samples_in_place;
 };
 
 static DEF_TYPEID(sense_s);
@@ -626,6 +648,10 @@ struct slab_ctx {
 	slab_fn fn;
 	bart_dim_t src_step;
 	bart_dim_t dst_step;
+
+	/* A folded slab reads and writes its samples where they lie in the
+	 * whole rather than in `out`. */
+	bool direct;
 };
 
 /* The transform an item's slab function applies. */
@@ -790,6 +816,46 @@ static void adjoint_slab_gridded(const struct sense_s* d, bart_dim_t coil, const
 	take_samples(d, coil, c->out, c->src);
 
 	bartorch_grid_adjoint_sense(d->slab, c->dst, c->out, mstrs, map);
+}
+
+/* The same with the centring folded out of the transform: the image `src` is
+ * modulated already, the slab is BART's plain transform out of place from the
+ * coil images and one multiply by the folded pattern, and the samples land
+ * where they lie in the whole when they can. */
+static void forward_slab_folded(const struct sense_s* d, bart_dim_t coil, const complex float* map,
+		const bart_stride_t* mstrs, bool last, void* _c)
+{
+	(void)last;
+	struct slab_ctx* c = _c;
+
+	md_ztenmul2(DIMS, d->slab_dims, d->cim_strs, c->cim, d->img_strs, c->src, mstrs, map);
+
+	complex float* out = c->direct ? c->dst + slab_at(d->out_slab_offset, coil) : c->out;
+
+	bartorch_grid_forward_folded(d->slab, out, c->cim);
+
+	if (!c->direct)
+		put_samples(d, coil, c->dst, c->out);
+}
+
+/* Its adjoint, into an image the caller takes the modulation off. */
+static void adjoint_slab_folded(const struct sense_s* d, bart_dim_t coil, const complex float* map,
+		const bart_stride_t* mstrs, bool last, void* _c)
+{
+	(void)last;
+	struct slab_ctx* c = _c;
+
+	const complex float* samples = c->src + slab_at(d->out_slab_offset, coil);
+
+	if (!c->direct) {
+
+		take_samples(d, coil, c->out, c->src);
+		samples = c->out;
+	}
+
+	bartorch_grid_adjoint_folded(d->slab, c->cim, samples);
+
+	md_zfmacc2(DIMS, d->slab_dims, d->img_strs, c->dst, d->cim_strs, c->cim, mstrs, map);
 }
 
 static void normal_slab(const struct sense_s* d, bart_dim_t coil, const complex float* map,
@@ -957,6 +1023,14 @@ static void normal_slab_terms(const struct sense_s* d, bart_dim_t coil, const co
 	terms_adjoint(d, map, mstrs, c, c->acc);
 }
 
+/* Whether a slab of the caller's `samples` can be read or written where it
+ * lies: laid out as a slab is, and on the same side of the bus as the
+ * arithmetic working on `ref`. */
+static bool samples_here(const struct sense_s* d, const void* samples, const void* ref)
+{
+	return d->samples_in_place && ((0 != bartorch_on_device(samples)) == (0 != bartorch_on_device(ref)));
+}
+
 static void sense_forward(const linop_data_t* _d, complex float* dst, const complex float* src)
 {
 	const auto d = CAST_DOWN(sense_s, _d);
@@ -971,21 +1045,38 @@ static void sense_forward(const linop_data_t* _d, complex float* dst, const comp
 	bool gridded = !terms && d->fold && (1 == d->slab_dims[MAPS_DIM])
 			&& (0 != bartorch_grid_folds_samples(d->slab, src_on));
 
+	/* With the centring folded out of the transform the image is modulated
+	 * once here, rather than every slab of coil images inside it. */
+	bool folded = !terms && !gridded && d->uncentred;
+	bool direct = folded && samples_here(d, dst, src_on);
+
+	complex float* modulated = NULL;
+
+	if (folded) {
+
+		modulated = md_alloc_sameplace(DIMS, d->whole_img_dims, CFL_SIZE, src_on);
+		bartorch_fftmod_scaled(DIMS, d->whole_img_dims, FFT_FLAGS, false, 1.f, modulated, src_on);
+	}
+
 	struct slab_ctx c = {
 
-		.dst = dst, .src = src_on,
+		.dst = dst, .src = folded ? modulated : src_on,
 		.cim = gridded ? NULL : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, src_on),
-		.out = md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, src_on),
+		.out = direct ? NULL : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, src_on),
 		.img = terms ? md_alloc_sameplace(DIMS, d->img_dims, CFL_SIZE, src_on) : NULL,
 		.acc = terms ? md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, src_on) : NULL,
 		.sub = (NULL != d->stack_positions) ? md_alloc_sameplace(DIMS, d->sub_dims, CFL_SIZE, src_on) : NULL,
+		.direct = direct,
 	};
 
-	c.fn = terms ? forward_slab_terms : gridded ? forward_slab_gridded : forward_slab;
+	c.fn = terms ? forward_slab_terms : gridded ? forward_slab_gridded : folded ? forward_slab_folded : forward_slab;
 	c.src_step = d->item_image_step;
 	c.dst_step = d->item_sample_step;
 
 	drive_slabs(d, src_on, (1 < d->items) ? each_item : c.fn, &c, NULL);
+
+	if (NULL != modulated)
+		md_free(modulated);
 
 	md_free(c.out);
 	md_free(c.img);
@@ -1019,23 +1110,32 @@ static void sense_adjoint(const linop_data_t* _d, complex float* dst, const comp
 	bool gridded = !terms && d->fold && (1 == d->slab_dims[MAPS_DIM])
 			&& (0 != bartorch_grid_folds_samples(d->slab, dst_on));
 
+	bool folded = !terms && !gridded && d->uncentred;
+	bool direct = folded && samples_here(d, src, dst_on);
+
 	struct slab_ctx c = {
 
 		.dst = dst_on, .src = src,
 		.cim = gridded ? NULL : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, dst_on),
-		.out = md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst_on),
+		.out = direct ? NULL : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst_on),
 		.img = terms ? md_alloc_sameplace(DIMS, d->img_dims, CFL_SIZE, dst_on) : NULL,
 		.acc = terms ? md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst_on) : NULL,
 		.sub = (NULL != d->stack_positions) ? md_alloc_sameplace(DIMS, d->sub_dims, CFL_SIZE, dst_on) : NULL,
+		.direct = direct,
 	};
 
 	md_clear(DIMS, d->whole_img_dims, dst_on, CFL_SIZE);
 
-	c.fn = terms ? adjoint_slab_terms : gridded ? adjoint_slab_gridded : adjoint_slab;
+	c.fn = terms ? adjoint_slab_terms : gridded ? adjoint_slab_gridded : folded ? adjoint_slab_folded : adjoint_slab;
 	c.src_step = d->item_sample_step;
 	c.dst_step = d->item_image_step;
 
 	drive_slabs(d, dst_on, (1 < d->items) ? each_item : c.fn, &c, NULL);
+
+	/* The modulation the folded transform left on the image, taken off once
+	 * for every slab. */
+	if (folded)
+		bartorch_fftmod_scaled(DIMS, d->whole_img_dims, FFT_FLAGS, true, 1.f, dst_on, dst_on);
 
 	md_free(c.out);
 	md_free(c.img);
@@ -1279,6 +1379,8 @@ static struct sense_s* sense_slabs(bart_dim_t batch, bool fold, const bart_dim_t
 	d->kernels = NULL;
 	d->slab = NULL;
 	d->kern_slab_offset = 0;
+	d->uncentred = false;
+	d->samples_in_place = false;
 
 	md_copy_dims(DIMS, d->map_dims, map_dims);
 
@@ -1314,6 +1416,25 @@ static struct sense_s* sense_slabs(bart_dim_t batch, bool fold, const bart_dim_t
 	return PTR_PASS(d);
 }
 
+/* Whether a slab's samples lie in the whole as the slab lays them out: every
+ * axis a slab has steps the same in both, and the coils step by a slab's
+ * coil. */
+static bool samples_lie_in_place(const struct sense_s* d)
+{
+	for (int i = 0; i < DIMS; i++) {
+
+		if (1 == d->out_dims[i])
+			continue;
+
+		bart_stride_t whole = (COIL_DIM == i) ? d->out_slab_offset : d->full_out_strs[i];
+
+		if (d->out_strs[i] != whole)
+			return false;
+	}
+
+	return true;
+}
+
 /* What a slab answers with is the transform's to say, not this: a subspace
  * basis contracts its coefficients away on the k-space side, so the samples
  * that come back are not the dimensions the operator was asked for.  The
@@ -1340,6 +1461,7 @@ static void sense_output_from(struct sense_s* d, bool coils_slowest, bart_flags_
 		d->full_out_dims[COIL_DIM] = d->coils;
 		md_calc_strides(DIMS, d->full_out_strs, d->full_out_dims, CFL_SIZE);
 		d->out_slab_offset = d->full_out_strs[COIL_DIM];
+		d->samples_in_place = samples_lie_in_place(d);
 		return;
 	}
 
@@ -1385,6 +1507,7 @@ static void sense_output_from(struct sense_s* d, bool coils_slowest, bart_flags_
 	d->full_out_dims[coil_axis] = d->coils;
 	md_calc_strides(DIMS, d->full_out_strs, d->full_out_dims, CFL_SIZE);
 	d->out_slab_offset = d->full_out_strs[coil_axis];
+	d->samples_in_place = (1 == d->items) && samples_lie_in_place(d);
 }
 
 static struct linop_s* sense_operator(struct sense_s* d)
@@ -2050,6 +2173,20 @@ const struct linop_s* bartorch_encoding_operator(const struct bartorch_encoding*
 
 		if (before_maps)
 			hold_terms(d, f);
+
+		/* A Cartesian slab with nothing around its transform gives its
+		 * centring to the loop: the image-side modulation onto the image,
+		 * once an application, and the k-space side into the pattern.  The
+		 * centred transform it stands for is still what the forward, the
+		 * adjoint and the normal answer. */
+		if ((BARTORCH_ENCODING_FFT == f->transform) && (NULL == f->positions) && (0 == f->modulated)
+				&& ((NULL != f->pattern) || (NULL != f->basis))
+				&& (0 == f->segments) && (NULL == f->slice)
+				&& (0 != bartorch_grid_fold(d->slab, f->pat_dims, f->pattern, f->bas_dims, f->basis))) {
+
+			d->uncentred = true;
+			counted(BARTORCH_ENCODING_UNCENTRED);
+		}
 	}
 
 	sense_output_from(d, true, outer_flags, f->item_dims);
