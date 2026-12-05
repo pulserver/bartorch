@@ -7,7 +7,7 @@ import importlib.util
 import pytest
 import torch
 
-from bartorch.tools import correct_susceptibility
+from bartorch.tools import apply_susceptibility, correct_susceptibility
 
 needs_pyhysco = pytest.mark.skipif(
     importlib.util.find_spec("EPI_MRI") is None,
@@ -97,6 +97,25 @@ def test_corrected_pair_is_in_the_intensity_units_of_the_input() -> None:
     for corrected, distorted in ((result.blip_up, up), (result.blip_down, down)):
         assert corrected.mean().item() == pytest.approx(phantom.mean().item(), rel=0.02)
         assert (corrected - phantom).abs().mean() < 0.5 * (distorted - phantom).abs().mean()
+
+
+@needs_pyhysco
+@pytest.mark.parametrize("weight", [1.0, 0.5])
+def test_the_corrected_pair_is_the_field_applied_linearly(weight) -> None:
+    """PyHySCO's own resampling is apply_susceptibility's at order 1, inside the ends."""
+    up, down, _ = displaced_pair()
+    up, down = 7.0 * up + 3.0, 7.0 * down + 3.0
+    result = correct_susceptibility(
+        up, down, voxel_size=(2.0, 1.0, 1.0), max_iter=4, jacobian_weight=weight
+    )
+    options = dict(voxel_size=(2.0, 1.0, 1.0), jacobian_weight=weight, order=1)
+    pairs = (
+        (apply_susceptibility(up, result.field_map, **options), result.blip_up),
+        (apply_susceptibility(down, result.field_map, blip="down", **options), result.blip_down),
+    )
+    # PyHySCO clamps a position beyond the ends, which this wraps.
+    for applied, corrected in pairs:
+        torch.testing.assert_close(applied[5:-5], corrected[5:-5], rtol=1e-5, atol=1e-5)
 
 
 @needs_pyhysco

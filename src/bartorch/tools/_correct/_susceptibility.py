@@ -42,7 +42,10 @@ class SusceptibilityCorrection:
         :math:`x - b(x)`.
     blip_up, blip_down : torch.Tensor
         The two corrected images, in the intensity units of the input pair and
-        with the intensity modulation of the displacement removed.
+        with the intensity modulation of the displacement removed, as
+        PyHySCO resamples them: linearly, and clamped at the ends of the
+        phase-encoding axis.  :func:`apply_susceptibility` with ``field_map``
+        resamples the input pair with the cubic kernel instead.
     """
 
     field_map: torch.Tensor
