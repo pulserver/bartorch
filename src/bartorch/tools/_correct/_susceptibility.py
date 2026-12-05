@@ -167,7 +167,7 @@ def correct_susceptibility(
     optimizer: Optimizer = "gauss-newton",
     max_iter: int = 10,
     device: torch.device | str | None = None,
-    prealign: bool = True,
+    prealign: bool = False,
     jacobian_weight: float | None = None,
     echo_time: float | None = None,
     t2star: float | None = None,
@@ -201,15 +201,19 @@ def correct_susceptibility(
     device : torch.device or str, default=None
         Device of the computation, which runs in float64; that of ``blip_up``
         if ``None``.
-    prealign : bool, default=True
-        Remove the uniform displacement first: the pair's profiles along the
+    prealign : bool, default=False
+        Remove a uniform displacement first: the pair's profiles along the
         phase-encoding axis are cross-correlated, each image is moved half
-        of the lag, in whole voxels, towards the other, and PyHySCO estimates the remaining
-        field. A uniform off-resonance, such as a centre frequency off the
-        sample's resonance, displaces the pair in opposite directions by
-        many voxels when the phase-encode bandwidth per voxel is low, more
-        than the field PyHySCO estimates from zero can recover. The removed
-        displacement is part of the returned ``field_map``.
+        of the lag, in whole voxels, towards the other, and PyHySCO estimates
+        the remaining field. For a uniform off-resonance many voxels wide,
+        such as a centre frequency far off the sample's resonance at a low
+        phase-encode bandwidth per voxel, which PyHySCO cannot recover from
+        zero. Off by default: the profiles are summed over the whole image,
+        so anything displaced otherwise than the tissue of interest, such as
+        fat moved the other way or signal wrapped across the field of view,
+        draws the lag and puts its constant into the field (a 7T head pair
+        with fat: about 2 voxels, -90 Hz, against a true median of -16 Hz).
+        The removed displacement is part of the returned ``field_map``.
     jacobian_weight : float, default=None
         Weight :math:`\\kappa` of the displacement's derivative in the
         intensity model: the corrected image is the distorted one times
