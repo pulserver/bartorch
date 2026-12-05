@@ -1,5 +1,7 @@
 """A known displacement field applied to an image (no PyHySCO needed)."""
 
+import math
+
 import pytest
 import torch
 
@@ -63,7 +65,9 @@ def test_a_field_wraps_around_the_field_of_view_at_every_order(device):
             image, _uniform(image, 29.4, 1.0).to(device), voxel_size=(1.0, 1.0), order=order
         )
         rolled = apply_susceptibility(
-            image.roll(5, 0), _uniform(image, -2.6, 1.0).to(device), voxel_size=(1.0, 1.0),
+            image.roll(5, 0),
+            _uniform(image, -2.6, 1.0).to(device),
+            voxel_size=(1.0, 1.0),
             order=order,
         )
         torch.testing.assert_close(across, corrected, rtol=0, atol=1e-5)
@@ -89,10 +93,17 @@ def test_a_half_voxel_round_trip_keeps_the_phase_encoding_resolution(device):
     cubic = apply_susceptibility(distorted, field, voxel_size=(1.0, 1.0))
     linear = apply_susceptibility(distorted, field, voxel_size=(1.0, 1.0), order=1)
 
-    # Keys cubic passes 0.884 per half-voxel step at half Nyquist, linear 0.707.
-    assert _transfer(cubic, image, 0.5) > 0.77
-    assert _transfer(linear, image, 0.5) < 0.64
-    assert _transfer(cubic, image, 0.75) > 1.3 * _transfer(linear, image, 0.75)
+    # Half a voxel off the grid, Keys cubic (a = -1/2) passes
+    # 9/8 cos(w/2) - 1/8 cos(3w/2) of a frequency w and linear cos(w/2),
+    # 0.884 and 0.707 at half Nyquist; at Nyquist both pass nothing.
+    for frequency in (0.25, 0.5, 0.75):
+        w = math.pi * frequency
+        keys = 1.125 * math.cos(w / 2) - 0.125 * math.cos(3 * w / 2)
+        assert _transfer(cubic, image, frequency) == pytest.approx(keys**2, abs=1e-4)
+        assert _transfer(linear, image, frequency) == pytest.approx(
+            keys * math.cos(w / 2), abs=1e-4
+        )
+    assert _transfer(cubic, image, 0.5) > 0.77 > 0.64 > _transfer(linear, image, 0.5)
 
 
 def test_an_unknown_order_is_refused():

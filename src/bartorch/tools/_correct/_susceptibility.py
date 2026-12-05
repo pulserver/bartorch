@@ -16,7 +16,7 @@ import torch
 
 from bartorch.tools._process import warp
 
-__all__ =["SusceptibilityCorrection", "apply_susceptibility", "correct_susceptibility"]
+__all__ = ["SusceptibilityCorrection", "apply_susceptibility", "correct_susceptibility"]
 
 Optimizer = Literal["gauss-newton", "lbfgs", "admm"]
 
