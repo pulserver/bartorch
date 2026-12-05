@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
 
 import torch
 
 __all__ = ["estimate_rigid_motion", "estimate_shot_poses", "rigid_encoding"]
+
+#: Tolerance the transforms of an encoding whose normal the octet kernels apply
+#: are planned at. That normal is the exact transforms' to 1e-6, and a solve's
+#: right-hand side is the encoding's adjoint of the data: at the library's 1e-3
+#: it is not the adjoint of the operator whose normal is applied, and conjugate
+#: gradients amplify the difference. On a posed 36 x 440 x 440 slab of twelve
+#: coils, 20 steps from a start image land 5e-2 from the solve through
+#: transforms at 1e-6 with the adjoint at 1e-3, 4e-3 at 1e-4 and 5e-4 at 1e-5,
+#: where the transforms' own normal at 1e-3 lands 2e-3 from it. The adjoint,
+#: taken once a solve, takes 0.36 s at 1e-5 on an A40 against 0.07 s at 1e-3.
+TOEPLITZ_TOLERANCE = 1e-5
 
 
 def _lines(masks: torch.Tensor):
@@ -73,7 +85,7 @@ def rigid_encoding(
     rotations: torch.Tensor | None = None,
     shifts: torch.Tensor | None = None,
     *,
-    toeplitz: bool | None = None,
+    toeplitz: bool | None = False,
     device=None,
 ):
     r"""SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.
@@ -110,18 +122,23 @@ def rigid_encoding(
         vectors; ``None`` is the identity for every shot.
     shifts : torch.Tensor, default=None
         ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
-    toeplitz : bool, default=None
+    toeplitz : bool or None, default=False
         Apply the normal as a convolution with the point spread function of
         the posed samples rather than as the two transforms; ``None`` does so
-        on a card when the library has the octet Toeplitz kernels (a CUDA
-        build with MathDx), and not otherwise. Each encoding builds its own
-        function, so a new set of poses is a new encoding. With the kernels
-        the function is made in double precision from the samples and
-        convolved whole: on a 36 x 440 x 440 slab of twelve coils on an A40
-        the normal takes half the transforms' time and is within 1e-6 of the
-        double-precision normal, where the transforms' is within a few 1e-3.
-        Without them the function's eight sets are convolved one at a time,
-        which takes almost three times the transforms' time.
+        where the octet Toeplitz kernels apply it (on a card, in a CUDA build
+        with MathDx), and not otherwise. Only a solve that iterates the normal
+        gains: the function is made when the encoding is built, which a
+        forward or an adjoint alone pays for nothing. With the kernels the
+        function is made in double precision from the samples, once for a set
+        of poses -- an encoding over the same poses with other maps takes it
+        over -- and convolved whole: on a 36 x 440 x 440 slab of twelve coils
+        on an A40 the normal takes half the transforms' time and is within
+        1e-6 of the double-precision normal, where the transforms' is within a
+        few 1e-3. The encoding's transforms are then planned at
+        ``TOEPLITZ_TOLERANCE``, so that a solve's right-hand side is the
+        adjoint of the operator whose normal it applies. Without the kernels
+        the function's eight sets are convolved one at a time, which takes
+        almost three times the transforms' time.
     device : torch.device or str, default=None
         Where the transform runs.
 
@@ -136,7 +153,7 @@ def rigid_encoding(
     ValueError
         If ``masks`` is not ``(shots, z, y)`` or two shots place one line.
     """
-    from bartorch import linop
+    from bartorch import _finufft, linop
     from bartorch.linop._base import _WithNormal
 
     coils, *grid = maps.shape
@@ -148,18 +165,21 @@ def rigid_encoding(
     wavenumbers = _wavenumbers(partition, line, grid, voxel_size)
     traj, _, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
     on = torch.device(device) if device is not None else maps.device
+    octets = on.type == "cuda" and _finufft.paired_built() and _finufft.using_octet_kernels()
     if toeplitz is None:
-        from bartorch import _finufft
-
-        toeplitz = on.type == "cuda" and _finufft.paired_built()
-    reads = linop.NoncartesianSense(
-        maps.to(torch.complex64),
-        grid,
-        traj=traj.to(on),
-        weights=phase.to(on),
-        toeplitz=toeplitz,
-        device=device,
+        toeplitz = octets
+    planning = (
+        _finufft.planned_at(TOEPLITZ_TOLERANCE) if toeplitz and octets else contextlib.nullcontext()
     )
+    with planning:
+        reads = linop.NoncartesianSense(
+            maps.to(torch.complex64),
+            grid,
+            traj=traj.to(on),
+            weights=phase.to(on),
+            toeplitz=toeplitz,
+            device=device,
+        )
     count, nx = line.numel(), grid[-1]
     where = (partition.to(on), line.to(on))
 

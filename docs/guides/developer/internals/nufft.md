@@ -80,9 +80,25 @@ The function lives on the card at those lengths and nothing is streamed.  It is
 made once: where the operator has its trajectory and no basis, by a cuFINUFFT
 type 1 transform in double precision from the positions in radians and
 $\lvert w_j \rvert^2$ (`bartorch_finufft_spread_double`), otherwise from the
-eight sets put back together on the doubled grid.  `_finufft.octet_kernels`
-turns them off for operators built afterwards and `_finufft.octets_convolved`
-counts the coil slabs they convolved.
+eight sets put back together on the doubled grid.  In the first case BART's
+sets are never made: `toeplitz_for` decides before building them that the
+octet kernels will serve (`octet_serves`), so the operator costs the function
+alone.  The last function made from samples is kept, keyed by a hash of the
+positions and strengths, the grid, the device and the upsampling, and an
+operator over the same samples takes it over instead of making it again;
+encodings over the same poses with other coil sensitivities share one.  The
+cache holds a reference of its own, so the function stays on the card after
+its operators are freed until another replaces it or `_finufft.drop_octet`
+frees it.  A new trajectory (`nufft_update_traj`) lets the old function go.
+`_finufft.octet_kernels` turns the kernels off for operators built afterwards,
+`_finufft.octets_convolved` counts the coil slabs they convolved and
+`_finufft.octets_kept` the functions taken over.
+
+`_finufft.planned_at(tolerance)` plans the transforms of the operators built
+inside it at another tolerance, as the calibrating tools and a Toeplitz
+{func}`~bartorch.tools.rigid_encoding` do.  The tolerance is read when an
+operator is built; the library's first use sets it to bartorch's defaults,
+which `planned_at` triggers before setting its own.
 
 ## Backends
 

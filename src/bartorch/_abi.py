@@ -170,6 +170,7 @@ SYMBOLS = (
     "bartorch_nufft_paired_built",
     "bartorch_nufft_set_octets",
     "bartorch_nufft_octets",
+    "bartorch_nufft_drop_octet",
     "bartorch_nufft_set_bf16",
     "bartorch_nufft_bf16",
     "bartorch_host_alloc",
@@ -452,6 +453,8 @@ def bind(lib: ctypes.CDLL) -> ctypes.CDLL:
     lib.bartorch_nufft_set_octets.argtypes = [ctypes.c_int]
     lib.bartorch_nufft_octets.restype = ctypes.c_int
     lib.bartorch_nufft_octets.argtypes = []
+    lib.bartorch_nufft_drop_octet.restype = None
+    lib.bartorch_nufft_drop_octet.argtypes = []
     lib.bartorch_nufft_set_bf16.restype = None
     lib.bartorch_nufft_set_bf16.argtypes = [ctypes.c_int]
     lib.bartorch_nufft_bf16.restype = ctypes.c_int

@@ -133,6 +133,14 @@ the normal is within a few $10^{-7}$ of the double-precision one, the rounding
 of its single-precision convolution. Other functions are convolved one set of
 frequencies at a time, or two at a time by the pair kernels on a cubic grid.
 
+A normal more accurate than the transforms is not the normal of the operator
+whose adjoint makes a solve's right-hand side $A^H y$. Conjugate gradients
+amplify the difference: a posed rigid encoding solved through the octet normal
+with its transforms at the default tolerance lands more than an order of
+magnitude further from the accurate solve than the same solve through the
+transforms' own normal. {func}`~bartorch.tools.rigid_encoding` therefore plans
+its transforms at `TOEPLITZ_TOLERANCE` when the octet kernels apply its normal.
+
 ### Samples on the grid
 
 Samples moved onto the grid beforehand, by GROG-type gridding for example,

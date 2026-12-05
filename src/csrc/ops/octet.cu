@@ -538,6 +538,7 @@ struct bartorch_octet {
 	size_t nx, ny, nz;
 	float* K;			/* on the card: (Pz, Py, Px), real */
 	float scale;
+	int refs;			/* operators sharing the function, and the cache */
 };
 
 /* The kernels around a function made on the card, which they then own; NULL,
@@ -561,6 +562,7 @@ static struct bartorch_octet* octet(const bart_dim_t dims[3], const Entry* x, co
 	o->nz = (size_t)dims[2];
 	o->K = K;
 	o->scale = (float)(1. / ((double)x->n * y->n * z->n));
+	o->refs = 1;
 
 	debug_printf(DP_DEBUG1, "bartorch: octet kernels for %zu x %zu x %zu at %u x %u x %u\n",
 			o->nx, o->ny, o->nz, x->n, y->n, z->n);
@@ -748,9 +750,19 @@ extern "C" struct bartorch_octet* bartorch_octet_create_exact(const bart_dim_t d
 	return octet(dims, x, y, z, ok ? K : NULL);
 }
 
+/* One more holder of `o`, which an operator over the same samples shares. */
+extern "C" struct bartorch_octet* bartorch_octet_retain(struct bartorch_octet* o)
+{
+	if (NULL != o)
+		__atomic_add_fetch(&o->refs, 1, __ATOMIC_RELAXED);
+
+	return o;
+}
+
+/* One holder fewer; the last lets the function go. */
 extern "C" void bartorch_octet_free(struct bartorch_octet* o)
 {
-	if (NULL == o)
+	if ((NULL == o) || (0 != __atomic_sub_fetch(&o->refs, 1, __ATOMIC_ACQ_REL)))
 		return;
 
 	cudaFree(o->K);

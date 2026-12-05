@@ -151,8 +151,12 @@ in its own rigid pose, encoded through the non-uniform transform, and those
 poses fitted to the data against an image.  The encoding's normal is that of
 the non-uniform transform over every shot's samples, the shifts cancelling in
 it; `toeplitz=True` applies it as a convolution with their point spread
-function, which is the default on a card in a build with the octet Toeplitz
-kernels.  The pose fits chain the two transforms.
+function, and `toeplitz=None` does so where the octet Toeplitz kernels apply
+it.  The transforms are the default, since only a solve that iterates the
+normal pays back the function's build; with the kernels the function is made
+once for a set of poses, and the transforms are planned at the function's
+accuracy so that a solve's right-hand side matches its normal.  The pose fits
+chain the two transforms.
 
 | Object | Description |
 | --- | --- |
