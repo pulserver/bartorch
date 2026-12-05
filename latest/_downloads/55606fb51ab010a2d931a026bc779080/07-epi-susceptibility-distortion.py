@@ -288,6 +288,11 @@ print(
 # simulated 7 T gradient-echo pair at 14 ms echo time recovers 0.82 of the
 # field slope at :math:`\kappa = 0.4` against 0.63 at the default of 1. For
 # a pair whose T2* is well above its echo time the default stands.
+# A scan read at the pair's echo time piles up only that weighted Jacobian
+# too, so :func:`~bartorch.tools.apply_susceptibility` takes the same
+# ``jacobian_weight``: in a simulated 7 T 2D EPI stack at 22 ms, the field
+# weighted alone makes the unwarped images worse, and weighting both the
+# field and the unwarp makes them closer to a gradient echo than neither.
 result = bt.correct_susceptibility(
     up,
     down,
