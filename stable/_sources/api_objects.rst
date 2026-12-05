@@ -97,6 +97,7 @@ bartorch.linop
    Permute
    Flip
    Roll
+   RigidTransform
    Pad
    Resize
    Extract
@@ -341,6 +342,8 @@ bartorch.tools
    RigidMotionEKF
    NavigatorMotionTracker
    rigid_encoding
+   shot_sense
+   ShotSense
    estimate_rigid_motion
    estimate_shot_poses
 
