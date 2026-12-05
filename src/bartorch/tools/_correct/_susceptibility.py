@@ -14,7 +14,9 @@ from typing import Any, Literal
 
 import torch
 
-__all__ = ["SusceptibilityCorrection", "apply_susceptibility", "correct_susceptibility"]
+from bartorch.tools._process import warp
+
+__all__ =["SusceptibilityCorrection", "apply_susceptibility", "correct_susceptibility"]
 
 Optimizer = Literal["gauss-newton", "lbfgs", "admm"]
 
@@ -390,6 +392,7 @@ def apply_susceptibility(
     jacobian_weight: float | None = None,
     echo_time: float | None = None,
     t2star: float | None = None,
+    order: int = 3,
 ) -> torch.Tensor:
     """Correct an image for susceptibility distortion with a known displacement field.
 
@@ -399,9 +402,12 @@ def apply_susceptibility(
     :math:`x - b(x)` with :math:`1 - \\partial b / \\partial x`.  The field,
     estimated once from a pair, so corrects every later image acquired with
     the same phase encoding and field, as FSL's ``applytopup --method=jac``
-    does.  The image is interpolated linearly along the phase-encoding axis,
-    wrapping around the field of view as the phase encoding does.  Nothing
-    but torch is needed.
+    does.  The image is interpolated along the phase-encoding axis by
+    :func:`~bartorch.tools.warp`, Keys cubic by default, in single precision,
+    wrapping around the field of view as the phase encoding does.  Half a
+    voxel off the grid, at half the highest phase-encoding frequency, linear
+    interpolation keeps 0.71 of the amplitude and the cubic kernel 0.88.
+    PyHySCO is not needed.
 
     An image read at the echo time of a gradient-echo pair whose field was
     fitted with a ``jacobian_weight`` (or ``echo_time`` and ``t2star``) below
@@ -431,6 +437,9 @@ def apply_susceptibility(
     echo_time, t2star : float, default=None
         Given together instead of ``jacobian_weight``: :math:`\\kappa = 1 -`
         ``echo_time / t2star``, clipped to ``[JACOBIAN_WEIGHT_FLOOR, 1]``.
+    order : {0, 1, 3}, default=3
+        Interpolation along the phase-encoding axis: nearest neighbour,
+        linear, or Keys cubic, as :func:`~bartorch.tools.warp`.
 
     Returns
     -------
@@ -442,8 +451,8 @@ def apply_susceptibility(
     ValueError
         If ``field_map`` is not one sample longer than ``image`` along the
         phase-encoding axis and of its size along the others, ``voxel_size``
-        does not give one value per axis, ``blip`` is unknown, or the
-        Jacobian weight options are out of range or combined wrongly.
+        does not give one value per axis, ``blip`` or ``order`` is unknown,
+        or the Jacobian weight options are out of range or combined wrongly.
     """
     kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):
@@ -458,6 +467,8 @@ def apply_susceptibility(
             f"the field of a {tuple(image.shape)} image along axis {axis} is "
             f"{tuple(expected)}, got {tuple(field_map.shape)}"
         )
+    if order not in _REACH:
+        raise ValueError(f"order is one of {tuple(_REACH)}, got {order!r}")
     sign = 1.0 if blip == "up" else -1.0
     dtype = torch.promote_types(field_map.dtype, torch.float32)
     edges = field_map.to(device=image.device, dtype=dtype).movedim(axis, -1) / float(
@@ -470,13 +481,34 @@ def apply_susceptibility(
         edges[..., :-1] + edges[..., 1:]
     )
     jacobian = 1.0 + sign * kappa * (edges[..., 1:] - edges[..., :-1])
-    left = torch.floor(position)
-    weight = position - left
-    left = left.to(torch.long)
-    sampled = (1.0 - weight) * moved.gather(-1, left % count) + weight * moved.gather(
-        -1, (left + 1) % count
+    sampled = _circular_warp(moved, position, order)
+    if not image.is_complex():
+        sampled = sampled.real
+    return (sampled.to(torch.promote_types(image.dtype, dtype)) * jacobian).movedim(-1, axis)
+
+
+#: Voxels beyond its own that :func:`~bartorch.tools.warp` reads, by order.
+_REACH = {0: 1, 1: 1, 3: 2}
+
+
+def _circular_warp(image: torch.Tensor, position: torch.Tensor, order: int) -> torch.Tensor:
+    """Return ``image`` sampled at ``position`` voxels along its last axis, circularly.
+
+    :func:`~bartorch.tools.warp` reads zeros outside the grid, so the image is
+    padded with its own ends by the kernel's reach and every position is
+    brought into the grid modulo its length first.
+    """
+    count = image.shape[-1]
+    reach = _REACH[order]
+    ends = torch.arange(-reach, count + reach, device=image.device) % count
+    padded = image.index_select(-1, ends)
+    displacement = torch.zeros(
+        *position.shape[:-1], count + 2 * reach, 1, device=position.device, dtype=position.dtype
     )
-    return (sampled * jacobian).movedim(-1, axis)
+    origin = torch.arange(count, device=position.device, dtype=position.dtype)
+    displacement[..., reach : reach + count, 0] = torch.remainder(position, count) - origin
+    warped = warp(padded, displacement, axes=-1, order=order)
+    return warped[..., reach : reach + count]
 
 
 def _in_input_units(objective, holder, field: torch.Tensor):

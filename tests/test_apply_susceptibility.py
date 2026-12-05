@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from bartorch.tools import apply_susceptibility
+from bartorch.tools import apply_susceptibility, warp
 from bartorch.tools._correct._susceptibility import _sampled
 
 
@@ -26,13 +26,79 @@ def test_a_uniform_field_samples_blip_up_at_x_plus_b_and_blip_down_at_x_minus_b(
     torch.testing.assert_close(down, torch.roll(image, 3, dims=0))
 
 
-def test_a_fractional_uniform_field_is_the_pre_alignment_shift():
+def test_a_fractional_uniform_field_at_order_one_is_the_linear_shift():
     image = _image()
     field = _uniform(image, -7.3, 1.5)
 
+    # tools.warp interpolates in single precision.
     torch.testing.assert_close(
-        apply_susceptibility(image, field, voxel_size=(1.5, 1.0)), _sampled(image, -7.3, 0)
+        apply_susceptibility(image, field, voxel_size=(1.5, 1.0), order=1),
+        _sampled(image, -7.3, 0),
+        rtol=1e-6,
+        atol=1e-6,
     )
+
+
+@pytest.mark.parametrize("order", [0, 1, 3])
+def test_a_uniform_field_is_tools_warp_of_the_same_order_away_from_the_ends(order, device):
+    image = _image(40, 6).to(device)
+    voxels = 2.37
+    field = _uniform(image, voxels, 1.0).to(device)
+
+    corrected = apply_susceptibility(image, field, voxel_size=(1.0, 1.0), order=order)
+    displacement = torch.full((6, 40, 1), voxels, dtype=torch.float64, device=device)
+    warped = warp(image.T.contiguous(), displacement, axes=-1, order=order).real.T
+
+    # Positions within reach of the end wrap here and read zeros in tools.warp.
+    torch.testing.assert_close(corrected[:30], warped[:30].double(), rtol=0, atol=1e-6)
+
+
+def test_a_field_wraps_around_the_field_of_view_at_every_order(device):
+    image = _image().to(device)
+    for order in (0, 1, 3):
+        corrected = apply_susceptibility(
+            image, _uniform(image, -2.6, 1.0).to(device), voxel_size=(1.0, 1.0), order=order
+        )
+        across = apply_susceptibility(
+            image, _uniform(image, 29.4, 1.0).to(device), voxel_size=(1.0, 1.0), order=order
+        )
+        rolled = apply_susceptibility(
+            image.roll(5, 0), _uniform(image, -2.6, 1.0).to(device), voxel_size=(1.0, 1.0),
+            order=order,
+        )
+        torch.testing.assert_close(across, corrected, rtol=0, atol=1e-5)
+        torch.testing.assert_close(rolled, corrected.roll(5, 0), rtol=0, atol=1e-6)
+
+
+def _transfer(after: torch.Tensor, before: torch.Tensor, frequency: float) -> float:
+    """Amplitude ``after`` keeps of ``before`` along axis 0, at ``frequency`` of Nyquist."""
+    k = round(frequency * before.shape[0] / 2)
+    gain = torch.fft.fft(after.cpu(), dim=0)[k].abs().square().sum()
+    return float((gain / torch.fft.fft(before.cpu(), dim=0)[k].abs().square().sum()).sqrt())
+
+
+def test_a_half_voxel_round_trip_keeps_the_phase_encoding_resolution(device):
+    rows = 64
+    image = torch.rand(rows, 48, dtype=torch.float64, generator=torch.Generator().manual_seed(5))
+    image[:4] = image[-4:] = 0  # tools.warp reads zeros beyond the ends
+    image = image.to(device)
+    half = torch.full((48, rows, 1), -0.5, dtype=torch.float64, device=device)
+    # The blip-up image of ``image`` at a uniform half-voxel field, and back.
+    distorted = warp(image.T.contiguous(), half, axes=-1, order=3).real.T.double()
+    field = _uniform(image, 0.5, 1.0).to(device)
+    cubic = apply_susceptibility(distorted, field, voxel_size=(1.0, 1.0))
+    linear = apply_susceptibility(distorted, field, voxel_size=(1.0, 1.0), order=1)
+
+    # Keys cubic passes 0.884 per half-voxel step at half Nyquist, linear 0.707.
+    assert _transfer(cubic, image, 0.5) > 0.77
+    assert _transfer(linear, image, 0.5) < 0.64
+    assert _transfer(cubic, image, 0.75) > 1.3 * _transfer(linear, image, 0.75)
+
+
+def test_an_unknown_order_is_refused():
+    image = _image()
+    with pytest.raises(ValueError, match="order"):
+        apply_susceptibility(image, _uniform(image, 0.5, 1.0), voxel_size=(1.0, 1.0), order=2)
 
 
 def test_the_intensity_is_modulated_by_the_field_derivative_and_mass_is_kept():
