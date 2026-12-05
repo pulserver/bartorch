@@ -72,6 +72,18 @@ def test_a_reflection_is_refused():
         split_rotation(torch.diag(torch.tensor([1.0, 1.0, -1.0], dtype=torch.float64)))
 
 
+def test_a_half_turn_does_not_split():
+    with pytest.raises(ValueError, match="did not settle"):
+        split_rotation(torch.diag(torch.tensor([-1.0, -1.0, 1.0], dtype=torch.float64)))
+
+
+def test_a_rigid_transform_moves_a_grid_of_three_axes():
+    with pytest.raises(ValueError, match=r"\(\.\.\., z, y, x\) grid"):
+        linop.RigidTransform((21, 21), VOXEL)
+    with pytest.raises(ValueError, match=r"\(z, y, x\) grid"):
+        _rigid._Shears((21, 21), VOXEL)
+
+
 def test_a_rigid_transform_keeps_the_norm_and_its_adjoint_undoes_it(device):
     image = _image().to(device)
     transform = linop.RigidTransform(

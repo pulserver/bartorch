@@ -1,3 +1,4 @@
+import ctypes
 import math
 
 import pytest
@@ -531,3 +532,104 @@ def test_a_shot_sense_refuses_masks_off_the_grid_of_its_maps():
     _, maps, masks = _scan()
     with pytest.raises(ValueError, match="over the maps' grid"):
         tools.shot_sense(maps, masks[:, :, :-1], VOXEL)
+    with pytest.raises(ValueError, match=r"maps must be \(coils, z, y, x\)"):
+        tools.shot_sense(maps[0], masks, VOXEL)
+
+
+def test_a_shot_without_lines_reads_nothing(device):
+    image, maps, masks = _scan()
+    image = image.to(device)
+    turns, shifts = _shot_poses()
+    empty = torch.cat([masks, torch.zeros_like(masks[:1])])
+    many = tools.shot_sense(maps, empty, VOXEL, device=device).posed(
+        torch.cat([turns, turns[:1]]), torch.cat([shifts, shifts[:1]])
+    )
+    few = tools.shot_sense(maps, masks, VOXEL, device=device).posed(turns, shifts)
+    kspace = few(image)
+    assert _relative(many(image), kspace) < 1e-6
+    assert _relative(many.adjoint(kspace), few.adjoint(kspace)) < 1e-6
+    assert _relative(many.normal(image), few.normal(image)) < 1e-6
+
+
+def _host(pointer: int, *shape) -> torch.Tensor:
+    """The complex64 host memory at ``pointer`` as a tensor of ``shape``, without a copy."""
+    count = math.prod(shape)
+    array = (ctypes.c_float * (2 * count)).from_address(pointer)
+    return torch.frombuffer(array, dtype=torch.float32).view(torch.complex64).reshape(shape)
+
+
+class _HostRows:
+    """The shot kernels of ``rows.cu`` on host memory, as its header states them.
+
+    ``fail`` makes every pass report that CUDA error.
+    """
+
+    def __init__(self, fail=0):
+        self.fail = fail
+
+    def bartorch_rows_built(self):
+        return 1
+
+    def bartorch_rows_read(self, maps, image, transform, read, coils, nz, ny, nx, rows, stream):
+        assert stream is None
+        maps, image = _host(maps, coils, nz, ny, nx), _host(image, nz, ny, nx)
+        made = torch.einsum("jy,czyx,zyx->czjx", _host(transform, rows, ny), maps, image)
+        _host(read, coils, nz, rows, nx)[:] = made
+        return self.fail
+
+    def bartorch_rows_spread(self, maps, read, transform, image, coils, nz, ny, nx, rows, stream):
+        maps, read = _host(maps, coils, nz, ny, nx), _host(read, coils, nz, rows, nx)
+        transform = _host(transform, rows, ny)
+        made = torch.einsum("jy,czyx,czjx->zyx", transform.conj(), maps.conj(), read)
+        _host(image, nz, ny, nx)[:] = made
+        return self.fail
+
+    def bartorch_rows_fold(self, read, kernels, coils, nz, rows, nx, stream):
+        read = _host(read, coils, nz, rows, nx)
+        read[:] = torch.einsum("jzw,cwjx->czjx", _host(kernels, rows, nz, nz), read.clone())
+        return self.fail
+
+    def bartorch_shear_pass(
+        self, src, dst, batch, nz, ny, nx, axis, slope_lo, slope_hi, moved, conjugate, stream
+    ):
+        slopes = torch.zeros(3, dtype=torch.float64)
+        slopes[[other for other in range(3) if other != axis]] = torch.tensor(
+            [slope_lo, slope_hi], dtype=torch.float64
+        )
+        ramp = linop._rigid._ramp((nz, ny, nx), axis, slopes, moved, "cpu")
+        grid = _host(src, batch, nz, ny, nx).clone()
+        spectrum = torch.fft.fft(grid, dim=-1 - axis) * (ramp.conj() if conjugate else ramp)
+        _host(dst, batch, nz, ny, nx)[:] = torch.fft.ifft(spectrum, dim=-1 - axis)
+        return self.fail
+
+
+def test_the_shot_passes_called_through_the_abi_are_the_torch_passes(monkeypatch):
+    image, maps, masks = _scan(coils=3)
+    turns, shifts = _shot_poses()
+    encoding = tools.shot_sense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
+    kspace = encoding(image)
+    plain = (kspace, encoding.adjoint(kspace), encoding.normal(image))
+    batch = torch.stack([image, 1j * image])
+    moved = linop.RigidTransform(batch.shape, VOXEL, turns[0], shifts[0])
+    plain_moved = (moved(batch), moved.adjoint(batch))
+    monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: _HostRows())
+    called = tools.shot_sense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
+    host = (called(image), called.adjoint(kspace), called.normal(image))
+    for a, b in zip(host + (moved(batch), moved.adjoint(batch)), plain + plain_moved, strict=True):
+        assert _relative(a, b) < 1e-5
+
+
+def test_a_pass_that_fails_on_the_card_raises(monkeypatch):
+    image, maps, masks = _scan(coils=2)
+    monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: _HostRows(fail=700))
+    base = tools.shot_sense(maps, masks, VOXEL, device="cpu")
+    with pytest.raises(RuntimeError, match="bartorch_rows_read failed with CUDA error 700"):
+        base._read(base.shots[0], image)
+
+
+def test_the_shot_kernels_are_those_of_a_library_built_with_them():
+    from bartorch._lib import library
+
+    assert linop._rigid.card_kernels("cpu") is None
+    built = bool(library().bartorch_rows_built())
+    assert (linop._rigid.card_kernels("cuda") is not None) == built

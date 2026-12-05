@@ -35,7 +35,6 @@
 #include "include/bartorch.h"
 
 namespace {
-
 constexpr int TILE = 32;   /* x per block: a warp reads a row of x at once */
 constexpr int COILS = 4;   /* coils per block of the read */
 constexpr int ROWS = 32;   /* rows a pass over the sensitivities makes */
@@ -64,6 +63,45 @@ __device__ __forceinline__ void add_conj_times(float2& acc, float2 a, float2 b)
 	acc.y = fmaf(a.x, b.y, fmaf(-a.y, b.x, acc.y));
 }
 
+/* Stage chunk y0 of the transform's rows j0 .. j0 + ROWS and of the image's
+ * tile x0 of partition z, zero off the grid. */
+__device__ __forceinline__ void stage_read(float2 (*w)[SPAN], float2 (*im)[TILE], const float2* __restrict__ transform,
+		const float2* __restrict__ image, int tid, int j0, int y0, int x0, int z, int ny, int nx, int rows)
+{
+	for (int k = tid; k < ROWS * SPAN; k += TILE * COILS) {
+		int j = k / SPAN;
+		int y = k % SPAN;
+		w[j][y] = ((j0 + j < rows) && (y0 + y < ny)) ? transform[(int64_t)(j0 + j) * ny + y0 + y] : zero();
+	}
+
+	for (int k = tid; k < SPAN * TILE; k += TILE * COILS) {
+		int y = k / TILE;
+		int xx = k % TILE;
+		im[y][xx] = ((y0 + y < ny) && (x0 + xx < nx)) ? image[((int64_t)z * ny + y0 + y) * nx + x0 + xx] : zero();
+	}
+}
+
+/* acc[j] += sum_y w[j][y] s[y nx] im[y][tx], over the span values of y staged. */
+__device__ __forceinline__ void add_chunk(float2 (&acc)[ROWS], const float2 (*w)[SPAN], const float2 (*im)[TILE],
+		const float2* __restrict__ s, int tx, int span, int nx)
+{
+	for (int y = 0; y < span; y++) {
+		float2 v = times(s[(int64_t)y * nx], im[y][tx]);
+#pragma unroll
+		for (int j = 0; j < ROWS; j++)
+			add_times(acc[j], w[j][y], v);
+	}
+}
+
+/* out[j nx] = acc[j], for the left rows that remain. */
+__device__ __forceinline__ void store_rows(float2* out, const float2 (&acc)[ROWS], int left, int nx)
+{
+#pragma unroll
+	for (int j = 0; j < ROWS; j++)
+		if (j < left)
+			out[(int64_t)j * nx] = acc[j];
+}
+
 /* Block (TILE, COILS): a tile of x of one partition, for COILS coils; a
  * thread keeps ROWS sums, one per row, while y passes through in chunks the
  * block stages in shared memory with the transform's columns. */
@@ -81,65 +119,102 @@ __global__ void read_rows(const float2* __restrict__ maps, const float2* __restr
 	const int z = blockIdx.y;
 	const int c = blockIdx.z * COILS + threadIdx.y;
 	const bool live = (c < coils) && (x < nx);
+	const int64_t at = ((int64_t)c * nz + z) * ny * nx + x;
 
 	for (int j0 = 0; j0 < rows; j0 += ROWS) {
-
 		float2 acc[ROWS];
 #pragma unroll
 		for (int j = 0; j < ROWS; j++)
 			acc[j] = zero();
 
 		for (int y0 = 0; y0 < ny; y0 += SPAN) {
-
+			__syncthreads();
+			stage_read(w, im, transform, image, tid, j0, y0, x0, z, ny, nx, rows);
 			__syncthreads();
 
-			for (int k = tid; k < ROWS * SPAN; k += TILE * COILS) {
-
-				int j = k / SPAN;
-				int y = k % SPAN;
-				w[j][y] = ((j0 + j < rows) && (y0 + y < ny)) ? transform[(int64_t)(j0 + j) * ny + y0 + y] : zero();
-			}
-
-			for (int k = tid; k < SPAN * TILE; k += TILE * COILS) {
-
-				int y = k / TILE;
-				int xx = k % TILE;
-				im[y][xx] = ((y0 + y < ny) && (x0 + xx < nx)) ? image[((int64_t)z * ny + y0 + y) * nx + x0 + xx] : zero();
-			}
-
-			__syncthreads();
-
-			if (live) {
-
-				const int span = min(SPAN, ny - y0);
-				const float2* s = maps + (((int64_t)c * nz + z) * ny + y0) * nx + x;
-
-				for (int y = 0; y < span; y++) {
-
-					float2 v = times(s[(int64_t)y * nx], im[y][tx]);
-#pragma unroll
-					for (int j = 0; j < ROWS; j++)
-						add_times(acc[j], w[j][y], v);
-				}
-			}
+			if (live)
+				add_chunk(acc, w, im, maps + at + (int64_t)y0 * nx, tx, min(SPAN, ny - y0), nx);
 		}
 
-		if (live) {
+		if (live)
+			store_rows(read + (((int64_t)c * nz + z) * rows + j0) * nx + x, acc, rows - j0, nx);
+	}
+}
 
-			float2* out = read + (((int64_t)c * nz + z) * rows + j0) * nx + x;
+/* Stage the transform's rows j0 .. j0 + ROWS on the block's values of y, from
+ * y0, zero off the grid. */
+__device__ __forceinline__ void stage_transform(float2 (*w)[LANES * EACH], const float2* __restrict__ transform,
+		int tid, int j0, int y0, int ny, int rows)
+{
+	for (int k = tid; k < ROWS * LANES * EACH; k += TILE * LANES) {
+		int j = k / (LANES * EACH);
+		int y = k % (LANES * EACH);
+		w[j][y] = ((j0 + j < rows) && (y0 + y < ny)) ? transform[(int64_t)(j0 + j) * ny + y0 + y] : zero();
+	}
+}
+
+/* Stage rows j0 .. j0 + ROWS of the tile x0 of one coil's partition, whose
+ * row 0 at x = 0 is lines. */
+__device__ __forceinline__ void stage_coil(float2 (*t)[TILE], const float2* __restrict__ lines, int tid, int j0,
+		int x0, int nx, int rows)
+{
+	for (int k = tid; k < ROWS * TILE; k += TILE * LANES) {
+		int j = k / TILE;
+		int xx = k % TILE;
+		t[j][xx] = ((j0 + j < rows) && (x0 + xx < nx)) ? lines[(int64_t)(j0 + j) * nx + x0 + xx] : zero();
+	}
+}
+
+/* acc[k] += conj(s[y nx]) sum_j conj(w[j][y - y0]) t[j][tx], for the thread's
+ * values y = y0 + ty + LANES k in the grid, where x is (live). */
+__device__ __forceinline__ void add_coil(float2 (&acc)[EACH], const float2 (*w)[LANES * EACH],
+		const float2 (*t)[TILE], const float2* __restrict__ s, int tx, int ty, int y0, int ny, int nx, bool live)
+{
+	float2 g[EACH];
 #pragma unroll
-			for (int j = 0; j < ROWS; j++)
-				if (j0 + j < rows)
-					out[(int64_t)j * nx] = acc[j];
-		}
+	for (int k = 0; k < EACH; k++)
+		g[k] = zero();
+
+#pragma unroll 4
+	for (int j = 0; j < ROWS; j++) {
+		float2 v = t[j][tx];
+#pragma unroll
+		for (int k = 0; k < EACH; k++)
+			add_conj_times(g[k], w[j][ty + LANES * k], v);
+	}
+
+	if (!live)
+		return;
+
+#pragma unroll
+	for (int k = 0; k < EACH; k++) {
+		int y = y0 + ty + LANES * k;
+
+		if (y < ny)
+			add_conj_times(acc[k], s[(int64_t)y * nx], g[k]);
+	}
+}
+
+/* column[y nx] = acc[k], for the thread's values y = y0 + ty + LANES k in
+ * the grid. */
+__device__ __forceinline__ void store_column(float2* column, const float2 (&acc)[EACH], int ty, int y0, int ny,
+		int nx)
+{
+#pragma unroll
+	for (int k = 0; k < EACH; k++) {
+		int y = y0 + ty + LANES * k;
+
+		if (y < ny)
+			column[(int64_t)y * nx] = acc[k];
 	}
 }
 
 /* Block (TILE, LANES): a tile of x and LANES * EACH values of y of one
  * partition; coil by coil the block stages that coil's rows of the tile, each
  * thread transforms them back onto its EACH values of y and adds them times
- * the conjugate sensitivity. */
-__global__ void spread_rows(const float2* __restrict__ maps, const float2* __restrict__ read,
+ * the conjugate sensitivity.  Three blocks to a multiprocessor: left to
+ * itself the compiler takes a few registers more and fits two. */
+__global__ void __launch_bounds__(TILE * LANES, 3) spread_rows(const float2* __restrict__ maps, const float2* __restrict__ read,
 		const float2* __restrict__ transform, float2* __restrict__ image, int coils, int nz, int ny, int nx,
 		int rows)
 {
@@ -160,70 +235,20 @@ __global__ void spread_rows(const float2* __restrict__ maps, const float2* __res
 		acc[k] = zero();
 
 	for (int j0 = 0; j0 < rows; j0 += ROWS) {
-
 		__syncthreads();
-
-		for (int k = tid; k < ROWS * LANES * EACH; k += TILE * LANES) {
-
-			int j = k / (LANES * EACH);
-			int y = k % (LANES * EACH);
-			w[j][y] = ((j0 + j < rows) && (y0 + y < ny)) ? transform[(int64_t)(j0 + j) * ny + y0 + y] : zero();
-		}
+		stage_transform(w, transform, tid, j0, y0, ny, rows);
 
 		for (int c = 0; c < coils; c++) {
-
+			__syncthreads();
+			stage_coil(t, read + ((int64_t)c * nz + z) * rows * nx, tid, j0, x0, nx, rows);
 			__syncthreads();
 
-			for (int k = tid; k < ROWS * TILE; k += TILE * LANES) {
-
-				int j = k / TILE;
-				int xx = k % TILE;
-				t[j][xx] = ((j0 + j < rows) && (x0 + xx < nx))
-						? read[(((int64_t)c * nz + z) * rows + j0 + j) * nx + x0 + xx] : zero();
-			}
-
-			__syncthreads();
-
-			float2 g[EACH];
-#pragma unroll
-			for (int k = 0; k < EACH; k++)
-				g[k] = zero();
-
-#pragma unroll 4
-			for (int j = 0; j < ROWS; j++) {
-
-				float2 v = t[j][tx];
-#pragma unroll
-				for (int k = 0; k < EACH; k++)
-					add_conj_times(g[k], w[j][ty + LANES * k], v);
-			}
-
-			if (x < nx) {
-
-				const float2* s = maps + ((int64_t)c * nz + z) * ny * nx + x;
-#pragma unroll
-				for (int k = 0; k < EACH; k++) {
-
-					int y = y0 + ty + LANES * k;
-
-					if (y < ny)
-						add_conj_times(acc[k], s[(int64_t)y * nx], g[k]);
-				}
-			}
+			add_coil(acc, w, t, maps + ((int64_t)c * nz + z) * ny * nx + x, tx, ty, y0, ny, nx, x < nx);
 		}
 	}
 
-	if (x < nx) {
-
-#pragma unroll
-		for (int k = 0; k < EACH; k++) {
-
-			int y = y0 + ty + LANES * k;
-
-			if (y < ny)
-				image[((int64_t)z * ny + y) * nx + x] = acc[k];
-		}
-	}
+	if (x < nx)
+		store_column(image + (int64_t)z * ny * nx + x, acc, ty, y0, ny, nx);
 }
 
 /* Block (TILE, LANES): a tile of x and of y of one grid's partition, the
@@ -274,7 +299,6 @@ __global__ void fold_rows(float2* read, const float2* __restrict__ kernels, int 
 		kernel[i] = kernels[(int64_t)j * nz * nz + i];
 
 	for (int i = tid; i < nz * TILE; i += TILE * LANES) {
-
 		int z = i / TILE;
 		int xx = i % TILE;
 		column[i] = (x0 + xx < nx) ? read[((c * nz + z) * rows + j) * nx + x0 + xx] : zero();
@@ -286,7 +310,6 @@ __global__ void fold_rows(float2* read, const float2* __restrict__ kernels, int 
 		return;
 
 	for (int z = threadIdx.y; z < nz; z += LANES) {
-
 		float2 acc = zero();
 
 		for (int w = 0; w < nz; w++)
@@ -300,7 +323,6 @@ __global__ void fold_rows(float2* read, const float2* __restrict__ kernels, int 
  * the next: a plan transforms every line along x at once, along y the lines
  * of one partition, along z those of one grid. */
 struct pass_plan {
-
 	int64_t nz, ny, nx, lines;
 	int axis;
 	cufftHandle plan;
@@ -317,9 +339,7 @@ cufftResult plan_for(int64_t batch, int64_t nz, int64_t ny, int64_t nx, int axis
 	const int64_t lines = (0 == axis) ? batch * nz * ny : 0;
 
 	for (auto& p : plans) {
-
 		if (p.made && (p.nz == nz) && (p.ny == ny) && (p.nx == nx) && (p.lines == lines) && (p.axis == axis)) {
-
 			*out = p.plan;
 			return CUFFT_SUCCESS;
 		}
@@ -361,7 +381,6 @@ cufftResult transform_lines(cufftHandle plan, cufftComplex* in, cufftComplex* ou
 	const int64_t step = (1 == axis) ? ny * nx : nz * ny * nx;
 
 	for (int64_t i = 0; i < count; i++) {
-
 		cufftResult r = cufftExecC2C(plan, in + i * step, out + i * step, direction);
 
 		if (CUFFT_SUCCESS != r)
@@ -376,6 +395,28 @@ bool fits(int64_t coils, int64_t nz, int64_t ny, int64_t nx, int64_t rows)
 	return (0 < coils) && (0 < nz) && (0 < ny) && (0 < nx) && (0 < rows)
 		&& (nz <= 65535) && (coils <= 2147483647LL) && (ny <= 2147483647LL) && (nx <= 2147483647LL)
 		&& (rows <= 2147483647LL);
+}
+
+bool shear_fits(int64_t batch, int64_t nz, int64_t ny, int64_t nx, int axis)
+{
+	return (0 < batch) && fits(1, nz, ny, nx, 1) && (0 <= axis) && (axis <= 2) && (batch * nz <= 65535)
+		&& ((ny + LANES - 1) / LANES <= 65535) && (batch * nz * ny * nx <= 2147483647LL);
+}
+
+/* The phase of a shear pass, on the spectra along axis of the batch of grids
+ * in data, with the inverse transform's 1 / n. */
+cudaError_t ramp_lines(void* data, int64_t batch, int64_t nz, int64_t ny, int64_t nx, int axis, double slope_lo,
+		double slope_hi, double moved, int conjugate, cudaStream_t stream)
+{
+	const int64_t size[3] = { nx, ny, nz };
+	dim3 block(TILE, LANES);
+	dim3 grid((unsigned int)((nx + TILE - 1) / TILE), (unsigned int)((ny + LANES - 1) / LANES),
+			(unsigned int)(batch * nz));
+
+	shear_ramp<<<grid, block, 0, stream>>>((float2*)data, (int)nz, (int)ny, (int)nx, axis, (float)slope_lo,
+			(float)slope_hi, (float)moved, conjugate ? -1.f : 1.f, 1.f / (float)size[axis]);
+
+	return cudaGetLastError();
 }
 
 } /* namespace */
@@ -438,8 +479,7 @@ int bartorch_rows_fold(void* read, const void* kernels, int64_t coils, int64_t n
 int bartorch_shear_pass(const void* src, void* dst, int64_t batch, int64_t nz, int64_t ny, int64_t nx, int axis,
 		double slope_lo, double slope_hi, double moved, int conjugate, void* stream)
 {
-	if ((batch < 1) || !fits(1, nz, ny, nx, 1) || (axis < 0) || (axis > 2) || (batch * nz > 65535)
-			|| ((ny + LANES - 1) / LANES > 65535) || (batch * nz * ny * nx > 2147483647LL))
+	if (!shear_fits(batch, nz, ny, nx, axis))
 		return (int)cudaErrorInvalidValue;
 
 	cudaStream_t st = (cudaStream_t)stream;
@@ -456,15 +496,7 @@ int bartorch_shear_pass(const void* src, void* dst, int64_t batch, int64_t nz, i
 	if (CUFFT_SUCCESS != r)
 		return 1000 + (int)r;
 
-	const int64_t n = (0 == axis) ? nx : ((1 == axis) ? ny : nz);
-	dim3 block(TILE, LANES);
-	dim3 grid((unsigned int)((nx + TILE - 1) / TILE), (unsigned int)((ny + LANES - 1) / LANES),
-			(unsigned int)(batch * nz));
-
-	shear_ramp<<<grid, block, 0, st>>>((float2*)dst, (int)nz, (int)ny, (int)nx, axis, (float)slope_lo,
-			(float)slope_hi, (float)moved, conjugate ? -1.f : 1.f, 1.f / (float)n);
-
-	cudaError_t e = cudaGetLastError();
+	cudaError_t e = ramp_lines(dst, batch, nz, ny, nx, axis, slope_lo, slope_hi, moved, conjugate, st);
 
 	if (cudaSuccess != e)
 		return (int)e;

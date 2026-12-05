@@ -131,11 +131,17 @@ def card_kernels(device):
 
 
 def on_card(name: str, device, *args) -> None:
-    """Run the library's pass ``name`` on the current stream of ``device``'s card."""
+    """Run the library's pass ``name`` on the current stream of ``device``'s card.
+
+    Off a card, as a stand-in library is called in the tests, it gets no stream.
+    """
     device = torch.device(device)
-    with torch.cuda.device(device):
-        stream = torch.cuda.current_stream(device).cuda_stream
-        error = getattr(card_kernels(device), name)(*args, stream)
+    if device.type != "cuda":
+        error = getattr(card_kernels(device), name)(*args, None)
+    else:
+        with torch.cuda.device(device):
+            stream = torch.cuda.current_stream(device).cuda_stream
+            error = getattr(card_kernels(device), name)(*args, stream)
     if error:
         raise RuntimeError(f"{name} failed with CUDA error {error}")
 
