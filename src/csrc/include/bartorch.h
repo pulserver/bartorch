@@ -214,6 +214,15 @@ typedef int (*bartorch_generic_apply_fn)(void* ctx, int N, void** args);
 typedef int (*bartorch_pair_apply_fn)(void* ctx, int o, int i, void* dst, const void* src);
 typedef void (*bartorch_release_fn)(void* ctx);
 
+/* BART's `fft` command on an array of `N` dimensions, from `src` into `dst`
+ * (which may be the same): along `flags`, with the positive exponent where
+ * `inverse`, scaled by one over the root of the transformed size where
+ * `unitary`, and centred where `centred`.  The transform runs out of place
+ * and the centring is folded into the passes either side of it, so nothing
+ * is copied first.  Nonzero where BART raised an error. */
+BARTORCH_API int bartorch_fft(int N, const int64_t* dims, uint64_t flags, int inverse, int unitary, int centred,
+		void* dst, const void* src);
+
 BARTORCH_API bartorch_linop* bartorch_linop_callback(int ON, const int64_t* odims, int IN, const int64_t* idims,
 		bartorch_apply_fn forward, bartorch_apply_fn adjoint, bartorch_apply_fn normal,
 		void* ctx, bartorch_release_fn release);
@@ -404,6 +413,9 @@ enum bartorch_encoding_count {
 	BARTORCH_ENCODING_STACKED = 7,
 	/* Forms built with a transform per item. */
 	BARTORCH_ENCODING_ITEMS = 8,
+	/* Forms built with the centring of a Cartesian transform folded into
+	 * the image and the pattern, the slabs running BART's plain transform. */
+	BARTORCH_ENCODING_UNCENTRED = 9,
 };
 BARTORCH_API int64_t bartorch_encoding_counter(int which);
 BARTORCH_API void bartorch_encoding_reset_counters(void);

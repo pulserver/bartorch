@@ -83,6 +83,7 @@ reports what ran.
 | `fused` | `executor == "slab"` and `contraction != "chained"` |
 | `cartesian` | Trajectory axes found on the image grid and transformed by an FFT, the NUFFT then over the others: `("z",)` for a stack of stars |
 | `items` | Items along encoding axes the trajectory varies along and the image varies along too, each with its own transform and normal kernel |
+| `centring` | For an FFT, `"folded"` where the coil loop applies the centring outside the transform (see below), `"transform"` where the centred transform applies it, `"maps"` for BART's modulated convention; `None` for the other transforms |
 
 ## Normal operator
 
@@ -105,6 +106,23 @@ reports what ran.
   normal is the whole of it, and **`"applications"`** -- the forward followed
   by the adjoint -- for a Cartesian or wave contraction over segments or
   slices, for a wave pattern along the readout, and with `toeplitz=False`.
+
+## Centring
+
+BART's centred unitary transform is $s\,MFM$: $F$ its plain transform, $M$
+the modulation `fftmod` applies and $s$ one over the square root of the
+transformed size.  $M$ is diagonal, so it commutes with the sensitivities on
+the image side and with the basis and the pattern on the k-space side.  Where
+every transformed axis has an even length and nothing but the pattern and the
+basis surrounds the transform, the coil loop applies $M$ to the image once
+before the slabs of the forward and $\overline{M}$ to the answer once after
+those of the adjoint, and the pattern is built as $s\,MP$.  A slab is then
+$F$ run out of place and one multiply, where the centred transform is two
+modulation passes, a copy, the transform and the pattern; samples the slab
+lays out as the whole does are read and written where they lie
+(`bartorch_grid_fold` in `grid.c`, `plan.centring == "folded"`).  An odd axis
+keeps the centred transform.  The normal is not folded: on a card its
+callbacks apply the centring as they read and write, at no pass of its own.
 
 ## Encoding and batch axes
 

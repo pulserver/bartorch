@@ -41,9 +41,9 @@ would otherwise have been linked against.
 | `src/csrc/abi/memcfl.c` | The in-memory array registry, replacing `external/bart/src/misc/memcfl.c`. Arrays BART creates come from the host's allocator callback. |
 | `src/csrc/abi/cuda.c` | Device selection, stream ordering against the caller's stream, and BART's memory cache. Present in both builds; the CPU build reports that it has no CUDA. |
 | `src/csrc/abi/host_reads.c` | The entry points BART reads element by element, answered over a host copy when a tool is on a card. |
-| `src/csrc/ops/ops.c` | Operators: host callbacks as BART linops and nlops, BART's own operators as handles, least squares and Gauss-Newton. |
+| `src/csrc/ops/ops.c` | Operators: host callbacks as BART linops and nlops, BART's own operators as handles, least squares and Gauss-Newton; and `bartorch_fft`, BART's `fft` command on an array run out of place, with the centring in the passes either side of the transform. |
 | `src/csrc/ops/sense.c` | The one encoding executor, parameterised by the form: the coil slab loop, the streaming of a bank held as kernels, the contraction over terms, and `bartorch_encoding_operator` behind them, with the CUDA kernels beside it that the streamed normal is made of. |
-| `src/csrc/ops/grid.c`, `grid.cuh` | The transforms on a grid a slab carries: the pattern-and-basis kernel, a table of sampled phase encodes, the wave front, and the normal through cuFFT's callbacks. |
+| `src/csrc/ops/grid.c`, `grid.cuh` | The transforms on a grid a slab carries: the pattern-and-basis kernel, a table of sampled phase encodes, the wave front, the normal through cuFFT's callbacks, and the forward and adjoint with the centring folded into the image and the pattern. |
 | `src/csrc/ops/iter.c` | The solve `pics` runs -- `italgo_config`, `lsqr2` -- over an operator and terms the host assembled. |
 | `src/csrc/substitute/fft.cpp` | The FFTW guru interface BART plans with, executed by MKL where the process has it. |
 | `src/csrc/substitute/backend.[ch]`, `ref_blas.c`, `cblas_shim.c`, `lapacke_shim.c` | CBLAS and LAPACKE as BART calls them, forwarded to a table of Fortran-ABI routines with reference BLAS as the fallback. |

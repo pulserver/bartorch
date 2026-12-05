@@ -166,8 +166,8 @@ def build_form(owner, form: Form, image_shape=None, kspace_shape=None, encoding=
 
     lib = library()
     with _lock:
-        item, executor = form.build(owner, owner.device)
-        owner._plan = form.plan(executor)
+        item, executor, folded = form.build(owner, owner.device)
+        owner._plan = form.plan(executor, folded)
         ptr = wrap_item(
             owner,
             lib,

@@ -38,6 +38,7 @@ BARTORCH_ENCODING_NORMAL = 5
 BARTORCH_ENCODING_SEGMENTED = 6
 BARTORCH_ENCODING_STACKED = 7
 BARTORCH_ENCODING_ITEMS = 8
+BARTORCH_ENCODING_UNCENTRED = 9
 BARTORCH_NA_FLOAT32 = 0
 BARTORCH_NA_FLOAT16 = 1
 BARTORCH_NA_BFLOAT16 = 2
@@ -191,6 +192,7 @@ SYMBOLS = (
     "bartorch_fft_usable",
     "bartorch_fft_counter",
     "bartorch_fft_reset_counters",
+    "bartorch_fft",
     "bartorch_linop_callback",
     "bartorch_linop_fft",
     "bartorch_linop_cdiag",
@@ -498,6 +500,17 @@ def bind(lib: ctypes.CDLL) -> ctypes.CDLL:
     lib.bartorch_fft_counter.argtypes = [ctypes.c_int]
     lib.bartorch_fft_reset_counters.restype = None
     lib.bartorch_fft_reset_counters.argtypes = []
+    lib.bartorch_fft.restype = ctypes.c_int
+    lib.bartorch_fft.argtypes = [
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_int64),
+        ctypes.c_uint64,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    ]
     lib.bartorch_linop_callback.restype = ctypes.c_void_p
     lib.bartorch_linop_callback.argtypes = [
         ctypes.c_int,
