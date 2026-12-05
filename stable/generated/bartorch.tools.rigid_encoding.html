@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=b191b055"></script>
+    <script src="../_static/documentation_options.js?v=a6e53033"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.41';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.42';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.41" />
+  <meta name="docsearch:version" content="v0.0.42" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -528,6 +528,13 @@ small turns of a head between shots. The samples a turn moves off the
 grid are read by <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>; at rest the
 operator is <a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a> over the placed lines,
 to the accuracy of the non-uniform transform.</p>
+<p>The normal <span class="math notranslate nohighlight">\(A^H A\)</span>, which the solvers of <code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code>
+apply, is the normal of that <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>
+over every shot’s samples: placing the samples on their lines and taking
+them back is the identity, and a shift is a phase of modulus one, so it
+cancels. With <code class="docutils literal notranslate"><span class="pre">toeplitz</span></code> it is the convolution with the samples’ point
+spread function, made once when the encoding is built; otherwise it is
+the forward transform followed by the adjoint.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -538,6 +545,14 @@ to one shot at most.</p></li>
 <li><p><strong>rotations</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> rotation matrices acting on <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> column
 vectors; <code class="docutils literal notranslate"><span class="pre">None</span></code> is the identity for every shot.</p></li>
 <li><p><strong>shifts</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> displacements <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> is zero.</p></li>
+<li><p><strong>toeplitz</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Apply the normal as a convolution with the point spread function of
+the posed samples, on the grid doubled along each axis, rather than as
+the two transforms. Each encoding builds its own function, so a new
+set of poses is a new encoding. The function is closer to the exact
+normal than the two transforms are, but on a 36 x 440 x 440 slab of
+twelve coils on an A40 the convolution takes almost three times as
+long: its grid is doubled along each axis, the transforms’ only
+oversampled by 1.25.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Where the transform runs.</p></li>
 </ul>
 </dd>
