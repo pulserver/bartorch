@@ -537,6 +537,13 @@ otherwise unnormalized.</p></li>
 <dd class="field-odd"><p>torch.Tensor</p>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>BART’s command copies its input into its output and transforms that in
+place, with a pass for the centring on either side.  This runs the
+library’s own entry instead, which transforms the input straight into the
+output and puts the centring on in the passes either side of the
+transform: nothing is copied first, the output is not cleared, and the
+plan is kept from one call to the next.  The numbers are the command’s.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">spectrum</span> <span class="o">=</span> <span class="n">fft</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>

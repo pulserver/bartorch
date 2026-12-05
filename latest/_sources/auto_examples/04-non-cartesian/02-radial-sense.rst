@@ -347,7 +347,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 0.79 s
+    pics: 0.60 s
 
 
 
@@ -428,7 +428,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.77 s
+    operator and solver: 0.59 s
     relative difference from pics: 0.0e+00
 
 
@@ -478,7 +478,7 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
 
  .. code-block:: none
 
-    without the Toeplitz normal: 0.33 s
+    without the Toeplitz normal: 0.23 s
     relative difference 3.2e-02
 
 
@@ -598,7 +598,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.842 seconds)
+   **Total running time of the script:** (0 minutes 5.207 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:

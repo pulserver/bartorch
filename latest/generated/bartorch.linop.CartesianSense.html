@@ -530,7 +530,10 @@ coefficients (T2 shuffling):</p>
 \[y[c, t] = P[t] \odot \sum_a \Phi[a, t] \, F(S[c] \odot x[a])\]</div>
 <p>The pattern and the basis are applied inside the coil-slab loop of
 <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>, whose remaining keyword
-arguments are accepted.</p>
+arguments are accepted.  With either, where every spatial axis is of even
+length, the loop runs BART’s plain FFT, with the centring folded into the image and
+the pattern (<code class="docutils literal notranslate"><span class="pre">plan.centring</span> <span class="pre">==</span> <span class="pre">&quot;folded&quot;</span></code>); the operator is the centred
+one either way.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
