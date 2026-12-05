@@ -1031,6 +1031,53 @@ static bool samples_here(const struct sense_s* d, const void* samples, const voi
 	return d->samples_in_place && ((0 != bartorch_on_device(samples)) == (0 != bartorch_on_device(ref)));
 }
 
+/* How the forward and the adjoint apply a slab: with a contraction's terms
+ * inside the loop; through a sampled-only Cartesian transform, which folds
+ * the sensitivity into its transforms where they run through cuFFT on the
+ * card; with the centring folded out of the transform; or as they stand. */
+enum slab_way { SLAB_PLAIN, SLAB_TERMS, SLAB_GRIDDED, SLAB_UNCENTRED };
+
+static enum slab_way slab_way(const struct sense_s* d, const void* ref)
+{
+	if (0 != d->terms)
+		return SLAB_TERMS;
+
+	if (d->fold && (1 == d->slab_dims[MAPS_DIM]) && (0 != bartorch_grid_folds_samples(d->slab, ref)))
+		return SLAB_GRIDDED;
+
+	return d->uncentred ? SLAB_UNCENTRED : SLAB_PLAIN;
+}
+
+/* The buffers a slab of the forward or the adjoint works in, beside `ref`:
+ * no coil images where the transform folds the sensitivity in, and no slab
+ * of samples where the slab reads or writes the caller's in place. */
+static struct slab_ctx slab_buffers(const struct sense_s* d, enum slab_way way, bool direct, const void* ref)
+{
+	bool terms = (SLAB_TERMS == way);
+
+	return (struct slab_ctx){
+
+		.cim = (SLAB_GRIDDED == way) ? NULL : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, ref),
+		.out = direct ? NULL : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, ref),
+		.img = terms ? md_alloc_sameplace(DIMS, d->img_dims, CFL_SIZE, ref) : NULL,
+		.acc = terms ? md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, ref) : NULL,
+		.sub = (NULL != d->stack_positions) ? md_alloc_sameplace(DIMS, d->sub_dims, CFL_SIZE, ref) : NULL,
+		.direct = direct,
+	};
+}
+
+static void slab_buffers_free(struct slab_ctx* c)
+{
+	md_free(c->out);
+	md_free(c->img);
+	md_free(c->acc);
+	md_free(c->sub);
+	md_free(c->sub_nrm);
+
+	if (NULL != c->cim)
+		md_free(c->cim);
+}
+
 static void sense_forward(const linop_data_t* _d, complex float* dst, const complex float* src)
 {
 	const auto d = CAST_DOWN(sense_s, _d);
@@ -1039,37 +1086,32 @@ static void sense_forward(const linop_data_t* _d, complex float* dst, const comp
 
 	complex float* src_on = onto_card(d->whole_img_dims, src, true);
 
-	/* A sampled-only Cartesian transform folds the sensitivity into its
-	 * transforms, where they run through cuFFT on the card. */
-	bool terms = (0 != d->terms);
-	bool gridded = !terms && d->fold && (1 == d->slab_dims[MAPS_DIM])
-			&& (0 != bartorch_grid_folds_samples(d->slab, src_on));
+	enum slab_way way = slab_way(d, src_on);
+	bool direct = (SLAB_UNCENTRED == way) && samples_here(d, dst, src_on);
 
 	/* With the centring folded out of the transform the image is modulated
 	 * once here, rather than every slab of coil images inside it. */
-	bool folded = !terms && !gridded && d->uncentred;
-	bool direct = folded && samples_here(d, dst, src_on);
-
 	complex float* modulated = NULL;
 
-	if (folded) {
+	if (SLAB_UNCENTRED == way) {
 
 		modulated = md_alloc_sameplace(DIMS, d->whole_img_dims, CFL_SIZE, src_on);
 		bartorch_fftmod_scaled(DIMS, d->whole_img_dims, FFT_FLAGS, false, 1.f, modulated, src_on);
 	}
 
-	struct slab_ctx c = {
+	static const slab_fn ways[] = {
 
-		.dst = dst, .src = folded ? modulated : src_on,
-		.cim = gridded ? NULL : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, src_on),
-		.out = direct ? NULL : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, src_on),
-		.img = terms ? md_alloc_sameplace(DIMS, d->img_dims, CFL_SIZE, src_on) : NULL,
-		.acc = terms ? md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, src_on) : NULL,
-		.sub = (NULL != d->stack_positions) ? md_alloc_sameplace(DIMS, d->sub_dims, CFL_SIZE, src_on) : NULL,
-		.direct = direct,
+		[SLAB_PLAIN] = forward_slab,
+		[SLAB_TERMS] = forward_slab_terms,
+		[SLAB_GRIDDED] = forward_slab_gridded,
+		[SLAB_UNCENTRED] = forward_slab_folded,
 	};
 
-	c.fn = terms ? forward_slab_terms : gridded ? forward_slab_gridded : folded ? forward_slab_folded : forward_slab;
+	struct slab_ctx c = slab_buffers(d, way, direct, src_on);
+
+	c.dst = dst;
+	c.src = (NULL != modulated) ? modulated : src_on;
+	c.fn = ways[way];
 	c.src_step = d->item_image_step;
 	c.dst_step = d->item_sample_step;
 
@@ -1078,15 +1120,7 @@ static void sense_forward(const linop_data_t* _d, complex float* dst, const comp
 	if (NULL != modulated)
 		md_free(modulated);
 
-	md_free(c.out);
-	md_free(c.img);
-	md_free(c.acc);
-	md_free(c.sub);
-	md_free(c.sub_nrm);
-
-	if (NULL != c.cim)
-		md_free(c.cim);
-
+	slab_buffers_free(&c);
 	off_card(d->whole_img_dims, (complex float*)src, src_on, false);
 
 #ifdef USE_CUDA
@@ -1106,45 +1140,35 @@ static void sense_adjoint(const linop_data_t* _d, complex float* dst, const comp
 	/* The caller's pages are faulted in while the card works (cuda.c). */
 	void* faulting = (dst_on != dst) ? bartorch_host_prefault_begin(dst, md_calc_size(DIMS, d->whole_img_dims) * (bart_stride_t)CFL_SIZE) : NULL;
 
-	bool terms = (0 != d->terms);
-	bool gridded = !terms && d->fold && (1 == d->slab_dims[MAPS_DIM])
-			&& (0 != bartorch_grid_folds_samples(d->slab, dst_on));
+	enum slab_way way = slab_way(d, dst_on);
+	bool direct = (SLAB_UNCENTRED == way) && samples_here(d, src, dst_on);
 
-	bool folded = !terms && !gridded && d->uncentred;
-	bool direct = folded && samples_here(d, src, dst_on);
+	static const slab_fn ways[] = {
 
-	struct slab_ctx c = {
-
-		.dst = dst_on, .src = src,
-		.cim = gridded ? NULL : md_alloc_sameplace(DIMS, d->cim_dims, CFL_SIZE, dst_on),
-		.out = direct ? NULL : md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst_on),
-		.img = terms ? md_alloc_sameplace(DIMS, d->img_dims, CFL_SIZE, dst_on) : NULL,
-		.acc = terms ? md_alloc_sameplace(DIMS, d->out_dims, CFL_SIZE, dst_on) : NULL,
-		.sub = (NULL != d->stack_positions) ? md_alloc_sameplace(DIMS, d->sub_dims, CFL_SIZE, dst_on) : NULL,
-		.direct = direct,
+		[SLAB_PLAIN] = adjoint_slab,
+		[SLAB_TERMS] = adjoint_slab_terms,
+		[SLAB_GRIDDED] = adjoint_slab_gridded,
+		[SLAB_UNCENTRED] = adjoint_slab_folded,
 	};
 
-	md_clear(DIMS, d->whole_img_dims, dst_on, CFL_SIZE);
+	struct slab_ctx c = slab_buffers(d, way, direct, dst_on);
 
-	c.fn = terms ? adjoint_slab_terms : gridded ? adjoint_slab_gridded : folded ? adjoint_slab_folded : adjoint_slab;
+	c.dst = dst_on;
+	c.src = src;
+	c.fn = ways[way];
 	c.src_step = d->item_sample_step;
 	c.dst_step = d->item_image_step;
+
+	md_clear(DIMS, d->whole_img_dims, dst_on, CFL_SIZE);
 
 	drive_slabs(d, dst_on, (1 < d->items) ? each_item : c.fn, &c, NULL);
 
 	/* The modulation the folded transform left on the image, taken off once
 	 * for every slab. */
-	if (folded)
+	if (SLAB_UNCENTRED == way)
 		bartorch_fftmod_scaled(DIMS, d->whole_img_dims, FFT_FLAGS, true, 1.f, dst_on, dst_on);
 
-	md_free(c.out);
-	md_free(c.img);
-	md_free(c.acc);
-	md_free(c.sub);
-	md_free(c.sub_nrm);
-
-	if (NULL != c.cim)
-		md_free(c.cim);
+	slab_buffers_free(&c);
 
 	bartorch_host_prefault_end(faulting);
 	off_card(d->whole_img_dims, dst, dst_on, true);
