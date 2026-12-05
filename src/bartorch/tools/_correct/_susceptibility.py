@@ -45,7 +45,8 @@ class SusceptibilityCorrection:
         with the intensity modulation of the displacement removed, as
         PyHySCO resamples them: linearly, and clamped at the ends of the
         phase-encoding axis.  :func:`apply_susceptibility` with ``field_map``
-        resamples the input pair with the cubic kernel instead.
+        and the same Jacobian weight resamples the input pair with the cubic
+        kernel instead.
     """
 
     field_map: torch.Tensor
