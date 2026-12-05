@@ -42,7 +42,9 @@ def test_a_fractional_uniform_field_at_order_one_is_the_linear_shift():
 def test_each_order_is_tools_warp_of_the_image_repeated_around_the_field_of_view(order, device):
     generator = torch.Generator().manual_seed(6)
     image = torch.randn(3, 40, 5, dtype=torch.complex64, generator=generator)
-    field = 4 * torch.randn(3, 41, 5, generator=generator)
+    # On a grid of 2^-11 voxels, so that the positions are exact in single
+    # precision here and in tools.warp, which adds the copy's offset.
+    field = torch.round(4 * 2048 * torch.randn(3, 41, 5, generator=generator)) / 2048
     centre = 0.5 * (field[:, 1:] + field[:, :-1])
 
     corrected = apply_susceptibility(
