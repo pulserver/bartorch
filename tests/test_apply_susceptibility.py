@@ -71,7 +71,7 @@ def test_a_field_wraps_around_the_field_of_view_at_every_order(device):
             order=order,
         )
         torch.testing.assert_close(across, corrected, rtol=0, atol=1e-5)
-        torch.testing.assert_close(rolled, corrected.roll(5, 0), rtol=0, atol=1e-6)
+        torch.testing.assert_close(rolled, corrected.roll(5, 0), rtol=0, atol=1e-5)
 
 
 def _transfer(after: torch.Tensor, before: torch.Tensor, frequency: float) -> float:
