@@ -732,3 +732,35 @@ def test_shot_poses_in_fixed_coils_fitted_on_the_central_k_space_are_true_to_a_t
 
     assert float(_turn_errors_deg(turns, rotations).max()) < 0.1
     assert float((moves - shifts).norm(dim=1).max()) < 0.02 * min(VOXEL)
+
+
+def test_shot_poses_and_image_of_a_head_turning_in_fixed_coils_are_jointly_exact_with_fixed_coils(
+    device,
+):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+    for shot in range(masks.shape[0]):
+        masks[shot] = False
+    for line in range(masks.shape[2]):
+        masks[line % 4, :, line] = True
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device)
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+    rotations = rotations @ rotations[0].T
+    start = tools.shot_sense(maps, masks, VOXEL).posed().H(kspace)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace, maps, masks, start, VOXEL, steps=10, iterations=60, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+
+
+def test_a_joint_fit_refuses_a_moving_phase_without_fixed_coils():
+    image, maps, masks, _, _, kspace = _head_in_fixed_coils("cpu")
+
+    with pytest.raises(ValueError, match="moving phase"):
+        tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])

@@ -679,6 +679,8 @@ def estimate_rigid_motion(
     lambda_: float = 1e-5,
     centre: float = 1.0,
     tolerance: float = 0.0,
+    fixed_coils: bool = False,
+    moving_phase: torch.Tensor | None = None,
     device=None,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, float]:
     r"""Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.
@@ -704,6 +706,13 @@ def estimate_rigid_motion(
     same field of view, the maps and the starting image resampled onto it.
     The steps stop early once two successive steps each move no voxel of the
     grid by more than ``tolerance`` voxels.
+
+    With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
+    head turning inside sensitivities that stay where they are, and the
+    Jacobian is that of :func:`estimate_shot_poses` with fixed coils: the
+    image and the per-shot poses of the first shot's frame estimated
+    together on data consistency, as motion-compensated SENSE of segmented
+    3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).
 
     At high acceleration the joint system is ill-conditioned and the
     conjugate gradients of a step are truncated well short of its solution,
@@ -743,6 +752,13 @@ def estimate_rigid_motion(
         Largest displacement of a voxel by each of two successive steps, in
         voxels of the fit's grid, below which the steps stop; ``0`` runs
         every step.
+    fixed_coils : bool, default=False
+        Read the shots with the sensitivities at rest (:class:`ShotSense`)
+        rather than moving with the head (:func:`rigid_encoding`).
+    moving_phase : torch.Tensor, default=None
+        ``(z, y, x)`` complex image whose phase moves with the head rather
+        than with the coils, as :func:`shot_sense` takes it; only with
+        ``fixed_coils``. The starting and returned images exclude it.
     device : torch.device or str, default=None
         Where the transforms run.
 
@@ -757,10 +773,27 @@ def estimate_rigid_motion(
         the device of ``image``.
     residual : float
         ``||A x - M y|| / ||M y||`` of that image under the returned poses.
+
+    Raises
+    ------
+    ValueError
+        If ``moving_phase`` is given without ``fixed_coils``.
     """
     from bartorch import linop, optim
 
+    if moving_phase is not None and not fixed_coils:
+        raise ValueError("a moving phase is only read with fixed coils")
     if centre < 1.0:
+        if moving_phase is not None:
+            _, moving_phase, *_ = _central(
+                kspace,
+                moving_phase.reshape(1, *maps.shape[1:]),
+                masks,
+                image,
+                voxel_size,
+                centre,
+            )
+            moving_phase = moving_phase[0]
         kspace, maps, masks, image, voxel_size = _central(
             kspace, maps, masks, image, voxel_size, centre
         )
@@ -781,6 +814,30 @@ def estimate_rigid_motion(
     sizes = torch.bincount(shot, minlength=count).tolist()
     lab = wavenumbers.to(on, torch.float32)
     size, unknowns = math.prod(grid), 6 * (count - 1)
+    phase = None
+    if fixed_coils:
+        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        if base.phase is not None:
+            phase = base.phase.reshape(grid).to(on, torch.complex64)
+            image = image * phase
+            base.phase = None
+        rows = (partition.to(on), line.to(on))
+
+        def take(kspace_):
+            return kspace_[:, rows[0], rows[1]]
+
+        def fixed_single():
+            posed = base.posed(turn, move)
+
+            def forward(x):
+                return take(posed(x.reshape(grid)))
+
+            def adjoint(y):
+                full = torch.zeros((maps.shape[0], *grid), dtype=torch.complex64, device=y.device)
+                full[:, rows[0], rows[1]] = y
+                return posed.H(full)
+
+            return linop.LinearOperator.from_callbacks(tuple(data.shape), grid, forward, adjoint)
 
     def reads(batch):
         traj, rotated, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
@@ -796,12 +853,17 @@ def estimate_rigid_motion(
 
     settled = 0
     for _ in range(steps):
-        transform, rotated = reads(4)
-        _, jacobian = _read_with_jacobian(transform, image, axes, rotated, lab)
+        if fixed_coils:
+            _, jacobian = _fixed_read_with_jacobian(
+                base, image, _gradient(image, voxel_size), axes, turn, move, take, owner
+            )
+        else:
+            transform, rotated = reads(4)
+            _, jacobian = _read_with_jacobian(transform, image, axes, rotated, lab)
         norms = _per_shot(jacobian.abs().square().sum(dim=(0, 2)), sizes)
         norms = norms.sqrt().clamp_min(1e-30)
         jacobian = jacobian / norms[owner][None, :, None, :]
-        single, _ = reads(None)
+        single = fixed_single() if fixed_coils else reads(None)[0]
         joint = _joint(single, jacobian, owner, sizes, grid)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
         solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
@@ -812,9 +874,11 @@ def estimate_rigid_motion(
         settled = settled + 1 if _largest_displacement(step, grid, voxel_size) < tolerance else 0
         if settled == 2:
             break
-    single, _ = reads(None)
+    single = fixed_single() if fixed_coils else reads(None)[0]
     error = single(image) - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
+    if phase is not None:
+        image = image * phase.conj()
     return turn, move, (image * scale).to(home), residual
 
 
