@@ -633,3 +633,102 @@ def test_the_shot_kernels_are_those_of_a_library_built_with_them():
     assert linop._rigid.card_kernels("cpu") is None
     built = bool(library().bartorch_rows_built())
     assert (linop._rigid.card_kernels("cuda") is not None) == built
+
+
+def _steep_maps(shape, coils=8):
+    nz, ny, nx = shape
+    z = torch.linspace(-1, 1, nz)[:, None, None]
+    y = torch.linspace(-1, 1, ny)[None, :, None]
+    x = torch.linspace(-1, 1, nx)[None, None, :]
+    maps = torch.stack(
+        [
+            torch.exp(-((y - 1.1 * math.cos(c)) ** 2 + (x - 1.1 * math.sin(c)) ** 2 + z**2) / 0.4)
+            * torch.exp(1j * torch.tensor(0.7 * c))
+            for c in range(coils)
+        ]
+    ).to(torch.complex64)
+    return (maps / maps.abs().square().sum(0).sqrt()).contiguous()
+
+
+def _head_in_fixed_coils(device):
+    image, _, _ = _scan(shape=(12, 32, 32), coils=1, shots=4)
+    maps = _steep_maps(image.shape)
+    masks = torch.zeros(4, 12, 32, dtype=torch.bool)
+    for j in range(16):
+        masks[j % 4, 0::2, 2 * j] = True
+    rotations = torch.stack([_turn(0, 0.0), _turn(1, 0.02), _turn(1, 0.035), _turn(0, 0.03)])
+    shifts = torch.tensor(
+        [[0, 0, 0], [1.5e-3, 0, 0.5e-3], [2.5e-3, 0, 1e-3], [0, -1e-3, 1e-3]], dtype=torch.float64
+    )
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device)
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+    return image, maps, masks, rotations, shifts, kspace
+
+
+def test_shot_poses_of_a_head_turning_in_fixed_coils_are_exact_when_fitted_with_fixed_coils(device):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    turns, moves, residual = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+
+
+def test_a_head_turning_in_fixed_coils_fitted_with_moving_coils_reads_less_than_its_motion(device):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    _, moves, _ = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, device=device
+    )
+
+    assert float((moves - shifts).norm(dim=1).max()) > 0.05 * min(VOXEL)
+
+
+def test_a_moving_phase_is_refused_without_fixed_coils():
+    image, maps, masks = _scan()
+    kspace = torch.zeros((maps.shape[0], *image.shape), dtype=torch.complex64)
+    with pytest.raises(ValueError, match="fixed coils"):
+        tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+
+
+def test_shot_poses_of_a_head_carrying_a_moving_phase_in_fixed_coils_are_exact(device):
+    image, maps, masks, rotations, shifts, _ = _head_in_fixed_coils(device)
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+
+    turns, moves, _ = tools.estimate_shot_poses(
+        kspace,
+        maps,
+        masks,
+        image,
+        VOXEL,
+        steps=8,
+        fixed_coils=True,
+        moving_phase=maps[0],
+        device=device,
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+
+
+def test_shot_poses_in_fixed_coils_fitted_on_the_central_k_space_are_true_to_a_tenth_of_a_degree(
+    device,
+):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    turns, moves, _ = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, centre=0.75, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.1
+    assert float((moves - shifts).norm(dim=1).max()) < 0.02 * min(VOXEL)
