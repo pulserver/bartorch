@@ -111,7 +111,8 @@ def check_device(held: torch.device | None, x: torch.Tensor, what: str) -> None:
 
     BART dereferences the data an operator holds where its operand is, so a
     host operator handed a device tensor reads host memory from the card.  An
-    operator built on a card takes host operands: it moves them itself.
+    operator built on a card takes host operands: they are moved to the card
+    and the result back.
 
     Parameters
     ----------
@@ -318,24 +319,34 @@ class Operator:
             )
         x = as_operand(x, ishape, "input")
         check_device(self.device, x, "input")
-        if out is None:
-            y = torch.empty(oshape, dtype=torch.complex64, device=x.device)
-        else:
-            if (
-                tuple(out.shape) != tuple(oshape)
-                or out.dtype != torch.complex64
-                or out.device != x.device
-                or not out.is_contiguous()
-            ):
-                raise ValueError(
-                    f"out must be a contiguous complex64 tensor of shape "
-                    f"{tuple(oshape)} on {x.device}"
-                )
-            y = out
-        with _lock, _on_device(self.device or x.device):
-            if fn(self._h.ptr, y.data_ptr(), x.data_ptr()) != 0:
+        if out is not None and (
+            tuple(out.shape) != tuple(oshape)
+            or out.dtype != torch.complex64
+            or out.device != x.device
+            or not out.is_contiguous()
+        ):
+            raise ValueError(
+                f"out must be a contiguous complex64 tensor of shape {tuple(oshape)} on {x.device}"
+            )
+        # Not every BART operator on a card moves a host operand itself: a
+        # chain with a Python callback in it dereferences the host pointer on
+        # the card.  The operand goes to the card here, and the result comes
+        # back to where the operand was.
+        held = None if self.device is None else torch.device(self.device)
+        on = held if held is not None and held.type != "cpu" else x.device
+        operand = x.to(on)
+        on = operand.device
+        y = out if out is not None and out.device == on else None
+        if y is None:
+            y = torch.empty(oshape, dtype=torch.complex64, device=on)
+        with _lock, _on_device(on):
+            if fn(self._h.ptr, y.data_ptr(), operand.data_ptr()) != 0:
                 raise BartError("operator application failed; see the log for BART's message")
-        return y
+        if y.device == x.device:
+            return y
+        if out is not None:
+            return out.copy_(y)
+        return y.to(x.device)
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.ishape} -> {self.oshape})"
