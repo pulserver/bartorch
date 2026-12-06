@@ -615,6 +615,56 @@ def _joint(single, jacobian, owner, sizes, grid):
     )
 
 
+def _gradient(image: torch.Tensor, voxel_size) -> list[torch.Tensor]:
+    """Spectral derivatives of a ``(z, y, x)`` image along ``x``, ``y`` and ``z``.
+
+    Per unit of ``voxel_size``; the Nyquist frequency of an even axis is dropped.
+    """
+    from bartorch._fourier import fft
+
+    derivatives = []
+    for dim, size, voxel in (
+        (-1, image.shape[-1], voxel_size[2]),
+        (-2, image.shape[-2], voxel_size[1]),
+        (-3, image.shape[-3], voxel_size[0]),
+    ):
+        frequency = (torch.arange(size, dtype=torch.float64, device=image.device) - size // 2) / (
+            size * voxel
+        )
+        if size % 2 == 0:
+            frequency[0] = 0.0
+        view = [1, 1, 1]
+        view[dim] = size
+        ramp = (2j * math.pi * frequency).to(torch.complex64).view(view)
+        spectrum = fft(image, (dim,), unitary=True).reshape(image.shape)
+        derivatives.append(
+            fft(spectrum * ramp, (dim,), inverse=True, unitary=True).reshape(image.shape)
+        )
+    return derivatives
+
+
+def _fixed_read_with_jacobian(base, image, gradient, axes, turn, move, take, owner):
+    """The samples of ``image`` read by ``base`` at ``turn``, ``move``, and their pose derivatives.
+
+    A step ``(w, e)`` poses the object at ``turn exp([w]x)`` and ``move + e``:
+    the turn columns read the image's derivatives along the rotations about
+    the grid's centre, ``grad x x u``, and the shift columns its gradient
+    turned into the scanner frame, ``-turn grad x``.
+    Returns ``(coils, lines, x)`` samples and their ``(coils, lines, x, 6)``
+    Jacobian, turns first.
+    """
+    gx, gy, gz = gradient
+    ux, uy, uz = axes[0][None, None, :], axes[1][None, :, None], axes[2][:, None, None]
+    rotational = [uz * gy - uy * gz, ux * gz - uz * gx, uy * gx - ux * gy]
+    posed = base.posed(turn, move)
+    signal = take(posed(image))
+    turns = torch.stack([take(posed(r)) for r in rotational], dim=-1)
+    along = torch.stack([take(posed(-g)) for g in gradient], dim=-1)
+    rotation = turn.to(along.device, torch.float32)[owner].to(torch.complex64)
+    shifts = torch.einsum("lij,clxj->clxi", rotation, along)
+    return signal, torch.cat([turns, shifts], dim=-1)
+
+
 def estimate_rigid_motion(
     kspace: torch.Tensor,
     maps: torch.Tensor,
@@ -781,6 +831,8 @@ def estimate_shot_poses(
     damping: float = 1e-3,
     centre: float = 1.0,
     tolerance: float = 0.0,
+    fixed_coils: bool = False,
+    moving_phase: torch.Tensor | None = None,
     device=None,
 ) -> tuple[torch.Tensor, torch.Tensor, float]:
     r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
@@ -803,6 +855,13 @@ def estimate_shot_poses(
     along each axis, on the coarser grid of the same field of view. The
     steps stop early once no shot's step moves any voxel of the grid by
     more than ``tolerance`` voxels.
+
+    With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
+    head turning inside sensitivities that stay where they are, as in a
+    receive array fixed to the scanner, and the Jacobian is that of the
+    turned image read through them. A head moved in fixed coils, fitted with
+    the coils moving, reads a fraction of its turn and shift wherever the
+    sensitivities vary across the head.
 
     Parameters
     ----------
@@ -827,6 +886,13 @@ def estimate_shot_poses(
     tolerance : float, default=0.0
         Largest displacement of a voxel by a step, in voxels of the fit's
         grid, below which the steps stop; ``0`` runs every step.
+    fixed_coils : bool, default=False
+        Read the shots with the sensitivities at rest (:class:`ShotSense`)
+        rather than moving with the head (:func:`rigid_encoding`).
+    moving_phase : torch.Tensor, default=None
+        ``(z, y, x)`` complex image whose phase moves with the head rather
+        than with the coils, as :func:`shot_sense` takes it; only with
+        ``fixed_coils``.
     device : torch.device or str, default=None
         Where the transforms run.
 
@@ -839,10 +905,27 @@ def estimate_shot_poses(
     residual : float
         ``||g A x - M y|| / ||M y||`` of the template under the returned poses
         and gains.
+
+    Raises
+    ------
+    ValueError
+        If ``moving_phase`` is given without ``fixed_coils``.
     """
     from bartorch import linop
 
+    if moving_phase is not None and not fixed_coils:
+        raise ValueError("a moving phase is only read with fixed coils")
     if centre < 1.0:
+        if moving_phase is not None:
+            _, moving_phase, *_ = _central(
+                kspace,
+                moving_phase.reshape(1, *maps.shape[1:]),
+                masks,
+                template,
+                voxel_size,
+                centre,
+            )
+            moving_phase = moving_phase[0]
         kspace, maps, masks, template, voxel_size = _central(
             kspace, maps, masks, template, voxel_size, centre
         )
@@ -863,7 +946,20 @@ def estimate_shot_poses(
     sizes = torch.bincount(shot, minlength=count).tolist()
     lab = wavenumbers.to(on, torch.float32)
 
+    if fixed_coils:
+        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        if base.phase is not None:
+            image = image * base.phase
+            base.phase = None
+        gradient = _gradient(image, voxel_size)
+        rows = (partition.to(on), line.to(on))
+
+        def take(kspace):
+            return kspace[:, rows[0], rows[1]]
+
     def read():
+        if fixed_coils:
+            return _fixed_read_with_jacobian(base, image, gradient, axes, turn, move, take, owner)
         traj, rotated, phase = _sampling(wavenumbers, shot, turn, move, grid, voxel_size)
         transform = linop.NoncartesianSense(
             maps, (4, *grid), traj=traj.to(on), weights=phase.to(on), toeplitz=False, device=device
