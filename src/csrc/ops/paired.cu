@@ -311,6 +311,21 @@ struct bartorch_paired {
 	float scale;
 };
 
+/* Whether there are pair kernels for a grid of `dims` and `coeffs`
+ * coefficients: the test `bartorch_paired_create` makes before it builds
+ * anything, asked before the sets are made. */
+extern "C" int bartorch_paired_takes(const bart_dim_t dims[3], int coeffs)
+{
+	if ((dims[0] != dims[1]) || (dims[0] != dims[2]))
+		return 0;
+
+	for (const Entry& e : table)
+		if ((bart_dim_t)e.n == dims[0])
+			return (NULL != fused_for(coeffs, e.n)) ? 1 : 0;
+
+	return 0;
+}
+
 /* The pair kernels for a grid of `dims` and `coeffs` coefficients, with the
  * sets' shifts as `bartorch_psf_shift` gives them (set i and i + 1, i even,
  * differ only along x); NULL where there are none or the card cannot run

@@ -1797,11 +1797,11 @@ def test_sets_convolved_in_pairs_answer_as_sets_one_at_a_time(
     """Two sets that differ only along x share their passes along z and y.
 
     The pair kernels convolve a coil against both sets at once; built without
-    pairing, the same operator convolves them a set at a time.  For a scalar
-    function and for every compiled number of coefficients, whole or
-    compressed, with the sensitivity folded in or a batch of coil images, the
-    normals agree to rounding and the image the normal is applied to is left
-    alone.
+    pairing or the octet kernels, the same operator convolves them a set at a
+    time.  For a scalar function and for every compiled number of
+    coefficients, whole or compressed, with the sensitivity folded in or a
+    batch of coil images, the normals agree to rounding and the image the
+    normal is applied to is left alone.
     """
     from bartorch import linop
 
@@ -1811,6 +1811,7 @@ def test_sets_convolved_in_pairs_answer_as_sets_one_at_a_time(
 
     def normal(pair):
         _finufft.pair_sets(pair)
+        _finufft.octet_kernels(False)
         _finufft.bfloat16_function(False)
         _finufft.compress_psf(compress)
         try:
@@ -1829,6 +1830,7 @@ def test_sets_convolved_in_pairs_answer_as_sets_one_at_a_time(
             return out, _finufft.pairs_convolved() - before, whole
         finally:
             _finufft.pair_sets(True)
+            _finufft.octet_kernels(True)
             _finufft.bfloat16_function(True)
             _finufft.compress_psf(True)
 
@@ -1878,6 +1880,133 @@ def test_a_function_kept_in_bfloat16_answers_as_one_kept_in_floats(in_tools, coe
     assert none == 0 and kept > 0, "the function was kept in bfloat16 only when asked"
     difference = float((halves - floats).norm() / floats.norm())
     assert 0 < difference < 2.0**-8, difference
+
+
+def _exact_toeplitz_normal(maps, traj, weights, x):
+    """``A^H A x`` in double precision, from the definition rather than a transform.
+
+    Each coil image is convolved with ``h(m) = sum_j |w_j|^2 exp(2 pi i k_j . m / n) / N``
+    over every offset ``m`` it reaches.
+    """
+    grid = tuple(x.shape)
+    on = x.device
+    k = traj.real.double().reshape(-1, 3).flip(-1).to(on)
+    k = k / torch.tensor(grid, dtype=torch.float64, device=on)
+    if weights is None:
+        strength = torch.ones(k.shape[0], dtype=torch.float64, device=on)
+    else:
+        strength = weights.abs().double().square().reshape(-1).to(on)
+    offsets = [torch.arange(1 - n, n, dtype=torch.float64, device=on) for n in grid]
+    m = torch.stack(torch.meshgrid(*offsets, indexing="ij"), -1).reshape(-1, 3)
+    h = torch.zeros(m.shape[0], dtype=torch.complex128, device=on)
+    for part, s in zip(k.split(1024), strength.split(1024)):
+        h += (torch.exp(2j * np.pi * (m @ part.T)) * s).sum(-1)
+    h /= float(np.prod(grid))
+    doubled = tuple(2 * n for n in grid)
+    kernel = torch.zeros(doubled, dtype=torch.complex128, device=on)
+    kernel[tuple(slice(0, 2 * n - 1) for n in grid)] = h.reshape(*(2 * n - 1 for n in grid))
+    kernel = torch.roll(kernel, shifts=tuple(1 - n for n in grid), dims=(0, 1, 2))
+    sens = maps.to(on, torch.complex128)
+    spectrum = torch.fft.fftn(sens * x.to(torch.complex128), s=doubled, dim=(1, 2, 3))
+    convolved = torch.fft.ifftn(spectrum * torch.fft.fftn(kernel), dim=(1, 2, 3))
+    return (sens.conj() * convolved[:, : grid[0], : grid[1], : grid[2]]).sum(0)
+
+
+def _unequal_problem(shape, weighted, spokes=96, read=16):
+    traj = bt.traj(x=read, y=spokes, r=True, flag_3=True).reshape(spokes, read, 3)
+    torch.manual_seed(0)
+    maps = torch.randn(2, *shape, dtype=torch.complex64)
+    maps = maps / maps.abs().pow(2).sum(0, keepdim=True).sqrt()
+    weights = None
+    if weighted:
+        weights = (0.5 + torch.rand(spokes, read)) * torch.exp(
+            2j * np.pi * torch.rand(spokes, read)
+        )
+        weights = weights.to(torch.complex64)
+    return traj, maps, weights
+
+
+@requires_finufft
+@pytest.mark.parametrize("shape", [(8, 16, 18), (7, 15, 17)], ids=["even", "odd"])
+@pytest.mark.parametrize(
+    "weighted, fold_maps",
+    [(False, True), (True, True), (False, False)],
+    ids=["plain", "weighted", "coil-batch"],
+)
+def test_a_toeplitz_normal_on_unequal_axes_is_the_double_precision_normal(
+    in_tools, device, shape, weighted, fold_maps
+):
+    """On a card the octet kernels take the whole function at once.
+
+    Its axes need not be equal: each is zero-filled to a length the kernels
+    are compiled for, and the function is made once, in double precision,
+    from the samples and their weights.  The normal is then as close to the
+    double-precision one as its single-precision convolution allows.  Without
+    the kernels -- on the host, or a build without MathDx -- the function's
+    sets are convolved one at a time, as close as their transform's tolerance.
+    """
+    traj, maps, weights = _unequal_problem(shape, weighted)
+    x = torch.randn(shape, dtype=torch.complex64, device=device)
+
+    before = _finufft.octets_convolved()
+    A = linop.NoncartesianSense(
+        maps.to(device),
+        shape,
+        traj=traj.to(device),
+        weights=None if weights is None else weights.to(device),
+        coil_batch=1 if fold_maps else 2,
+        fold_maps=fold_maps,
+    )
+    out = A.normal(x)
+    used = _finufft.octets_convolved() - before
+
+    exact = _exact_toeplitz_normal(maps, traj, weights, x)
+    error = float((out.to(torch.complex128) - exact).norm() / exact.norm())
+
+    if device == "cuda" and _finufft.paired_built():
+        assert used > 0, "the octet kernels took the function"
+        assert error < 1e-5, error
+    else:
+        assert used == 0
+        assert error < 5e-3, error
+
+
+@requires_finufft
+@requires_cuda
+@pytest.mark.skipif(
+    not _finufft.paired_built(), reason="built without the octet kernels (BARTORCH_MATHDX_DIR)"
+)
+def test_the_octet_kernels_from_the_sets_answer_as_the_sets_one_at_a_time(in_tools):
+    """A function the samples alone do not give is made from its eight sets.
+
+    A basis of one coefficient enters the function, so the octet kernels put
+    the sets back together on the doubled grid rather than make the function
+    from the samples.  The normal is the one the sets give one at a time, to
+    rounding.
+    """
+    shape = (8, 16, 18)
+    traj, maps, _ = _unequal_problem(shape, False, spokes=96)
+    traj = traj.reshape(4, 24, 16, 3)
+    basis = torch.cos(torch.pi * (torch.arange(4) + 0.5) / 8).to(torch.complex64)[None]
+    x = torch.randn((1, *shape), dtype=torch.complex64, device="cuda")
+
+    def normal(octets):
+        _finufft.octet_kernels(octets)
+        try:
+            before = _finufft.octets_convolved()
+            A = linop.NoncartesianSense(
+                maps.cuda(), (1, *shape), traj=traj.cuda(), basis=basis.cuda()
+            )
+            out = A.normal(x)
+            return out, _finufft.octets_convolved() - before
+        finally:
+            _finufft.octet_kernels(True)
+
+    one_at_a_time, none = normal(False)
+    at_once, used = normal(True)
+
+    assert none == 0 and used > 0
+    assert float((at_once - one_at_a_time).norm() / one_at_a_time.norm()) < 1e-5
 
 
 @requires_finufft
