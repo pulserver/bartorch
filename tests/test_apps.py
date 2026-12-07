@@ -1246,3 +1246,36 @@ def test_a_basis_on_a_grid_is_refused_rather_than_ignored():
     kspace, maps = _cartesian()
     with pytest.raises(ValueError, match="basis"):
         apps.pics(kspace, maps, basis=torch.ones(1, 1), maxiter=1)
+
+
+def _disc_kspace() -> tuple[torch.Tensor, torch.Tensor]:
+    """k-space of ``COILS`` coils over a disc of radius 16 on a 64-point plane, and the disc."""
+    sens = bt.coils(t=bt.grid(D=(64, 64, 1)), n=COILS)[:, 0]
+    y, x = torch.meshgrid(torch.arange(64), torch.arange(64), indexing="ij")
+    disc = (y - 32) ** 2 + (x - 32) ** 2 <= 16**2
+    return bartorch.fft(sens * disc.to(torch.complex64), (-1, -2)), disc
+
+
+def test_cropped_nlinv_maps_are_zero_outside_the_object_and_unchanged_inside_it():
+    kspace, disc = _disc_kspace()
+    full = apps.nlinv_maps(kspace)
+    cropped = apps.nlinv_maps(kspace, crop=0.8)
+    far = torch.ones_like(disc)
+    far[8:56, 8:56] = False
+    core = torch.zeros_like(disc)
+    core[24:40, 24:40] = True
+    assert float(cropped[:, far].abs().max()) == 0.0
+    assert torch.equal(cropped[:, core], full[:, core])
+
+
+def test_a_margin_grows_the_support_of_cropped_nlinv_maps_by_a_ball_of_that_radius():
+    kspace, _ = _disc_kspace()
+    tight = (apps.nlinv_maps(kspace, crop=0.8).abs().sum(0) > 0).sum()
+    grown = apps.nlinv_maps(kspace, crop=0.8, margin=3).abs().sum(0) > 0
+    assert int(grown.sum()) > int(tight)
+
+
+def test_nlinv_maps_refuse_a_crop_along_a_trajectory():
+    kspace, traj = _coil_data("trajectory")
+    with pytest.raises(ValueError, match="Cartesian"):
+        apps.nlinv_maps(kspace, traj, crop=0.8)
