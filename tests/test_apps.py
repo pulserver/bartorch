@@ -1275,6 +1275,20 @@ def test_a_margin_grows_the_support_of_cropped_nlinv_maps_by_a_ball_of_that_radi
     assert int(grown.sum()) > int(tight)
 
 
+@pytest.mark.parametrize("partitions", [4, 9, 12])
+def test_a_crop_of_a_thin_slab_keeps_the_object_and_drops_the_air_beside_it(partitions):
+    sens = bt.coils(t=bt.grid(D=(32, 32, partitions)), n=COILS)
+    z, y, x = torch.meshgrid(
+        torch.arange(partitions), torch.arange(32), torch.arange(32), indexing="ij"
+    )
+    lens = (y - 16) ** 2 + (x - 16) ** 2 + (8 * (z - partitions // 2) / partitions) ** 2 <= 8**2
+    kspace = bartorch.fft(sens * lens.to(torch.complex64), (-1, -2, -3))
+    cropped = apps.nlinv_maps(kspace, crop=0.8)
+    middle = cropped[:, partitions // 2]
+    assert float(middle[:, 14:18, 14:18].abs().min()) > 0.0
+    assert float(middle[:, :2, :2].abs().max()) == 0.0
+
+
 def test_nlinv_maps_refuse_a_crop_along_a_trajectory():
     kspace, traj = _coil_data("trajectory")
     with pytest.raises(ValueError, match="Cartesian"):
