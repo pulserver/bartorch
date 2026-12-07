@@ -764,3 +764,63 @@ def test_a_joint_fit_refuses_a_moving_phase_without_fixed_coils():
 
     with pytest.raises(ValueError, match="moving phase"):
         tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+
+
+def _phase_moving_with_the_head(shape):
+    z, y, x = torch.meshgrid(*(torch.linspace(-1, 1, n) for n in shape), indexing="ij")
+    return torch.exp(1j * (0.8 * x + 0.5 * y - 0.3 * z)).to(torch.complex64)
+
+
+def test_a_joint_fit_reads_a_phase_moving_with_the_head_and_returns_the_image_without_it(device):
+    image, maps, masks, rotations, shifts, _ = _head_in_fixed_coils(device)
+    for shot in range(masks.shape[0]):
+        masks[shot] = False
+    for line in range(masks.shape[2]):
+        masks[line % 4, :, line] = True
+    phase = _phase_moving_with_the_head(image.shape)
+    encoding = tools.shot_sense(maps, masks, VOXEL, device=device, moving_phase=phase)
+    kspace = encoding.posed(rotations, shifts)(image.to(device)).cpu()
+    rotations = rotations @ rotations[0].T
+    start = tools.shot_sense(maps, masks, VOXEL, moving_phase=phase).posed().H(kspace)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace,
+        maps,
+        masks,
+        start,
+        VOXEL,
+        steps=10,
+        iterations=60,
+        fixed_coils=True,
+        moving_phase=phase,
+        device=device,
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+    assert tools.nrmse(solved.abs(), image.abs()) < 0.05
+
+
+def test_a_joint_fit_on_the_central_k_space_takes_the_moving_phase_onto_its_grid(device):
+    image, maps, masks, _, _, kspace = _head_in_fixed_coils(device)
+    phase = _phase_moving_with_the_head(image.shape)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace,
+        maps,
+        masks,
+        image,
+        VOXEL,
+        steps=1,
+        iterations=5,
+        centre=0.5,
+        fixed_coils=True,
+        moving_phase=phase,
+        device=device,
+    )
+
+    assert turns.shape == (masks.shape[0], 3, 3)
+    assert moves.shape == (masks.shape[0], 3)
+    assert torch.isfinite(turns).all() and torch.isfinite(moves).all()
+    assert math.isfinite(residual)
