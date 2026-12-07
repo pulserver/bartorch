@@ -86,6 +86,7 @@ implement and {doc}`../explanation/learned-reconstruction` their autograd behavi
 | {obj}`~bartorch.linop.Permute` | Permutation of the axes |
 | {obj}`~bartorch.linop.Flip` | Reversal along axes |
 | {obj}`~bartorch.linop.Roll` | Cyclic shift along one axis |
+| {obj}`~bartorch.linop.RigidTransform` | Turn about the grid's centre and shift, by Fourier shears: unitary and circular |
 | {obj}`~bartorch.linop.Pad` | Zero padding |
 | {obj}`~bartorch.linop.Resize` | Centred cropping or zero filling |
 | {obj}`~bartorch.linop.Extract` | Extraction of a block |

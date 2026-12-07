@@ -147,19 +147,27 @@ constant-velocity extended Kalman filter over the registered poses.
 ## Rigid motion between shots
 
 The shots of a segmented 3D Cartesian acquisition, each read with the object
-in its own rigid pose, encoded through the non-uniform transform, and those
-poses fitted to the data against an image.  The encoding's normal is that of
-the non-uniform transform over every shot's samples, the shifts cancelling in
-it; `toeplitz=True` applies it as a convolution with their point spread
-function, and `toeplitz=None` does so where the octet Toeplitz kernels apply
-it.  The transforms are the default, since only a solve that iterates the
-normal pays back the function's build; with the kernels the function is made
-once for a set of poses, and the transforms are planned at the function's
-accuracy so that a solve's right-hand side matches its normal.  The pose fits
-chain the two transforms.
+in its own rigid pose, two encodings of them, and those poses fitted to the
+data against an image.  `rigid_encoding` moves the coil sensitivities with the
+object and reads the shots' samples through the non-uniform transform; its
+normal is that of the transform over every shot's samples, the shifts
+cancelling in it.  `toeplitz=True` applies it as a convolution with their
+point spread function, and `toeplitz=None` does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function's build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function's accuracy so that a solve's right-hand side matches its normal.
+The pose fits chain its two transforms.  `shot_sense`
+keeps the sensitivities fixed, as a receive array fixed to the scanner does,
+and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
+what does not change from volume to volume is built once, and each volume's
+poses are added by `ShotSense.posed`.  Each shot is transformed along `y` onto
+its own rows only, so its normal costs in proportion to the rows it reads.
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.tools.rigid_encoding` | SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose |
+| {obj}`~bartorch.tools.shot_sense` | The same with the sensitivities fixed, built once at rest to be posed volume by volume |
+| {obj}`~bartorch.tools.ShotSense` | What `shot_sense` returns: the sensitivities and each shot's rows on the device, and `posed` |
 | {obj}`~bartorch.tools.estimate_rigid_motion` | Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian |
 | {obj}`~bartorch.tools.estimate_shot_poses` | Rigid pose of each shot against a reference image, fitted shot by shot with a closed-form Jacobian |

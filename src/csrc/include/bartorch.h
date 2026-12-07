@@ -1039,6 +1039,37 @@ BARTORCH_API int bartorch_grog_grid_cuda(int ndim, int64_t coils, int64_t source
 		int64_t sets, const void* data, int64_t targets, const int64_t* shot, const int64_t* sample,
 		const int64_t* src, const void* out, float* noise, void* status, void* stream);
 
+/*
+ * One shot's lines of a SENSE encoding on its own rows of k_y, and the passes
+ * of a Fourier shear, for bartorch.tools.ShotSense:
+ *
+ *   read[c, z, j, x] = sum_y W[j, y] S[c, z, y, x] image[z, y, x]
+ *   image[z, y, x]   = sum_c conj(S[c, z, y, x]) sum_j conj(W[j, y]) read[c, z, j, x]
+ *   read[c, z, j, x] <- sum_w K[j, z, w] read[c, w, j, x]                   (fold)
+ *
+ * with maps S (coils, z, y, x), the transform W (rows, y), read (coils, z,
+ * rows, x), the kernels K (rows, z, z) and image (z, y, x), complex float in C
+ * order on the card; fold takes at most 63 partitions.  A shear pass moves
+ * batch grids (nz, ny, nx) along axis (0 x, 1 y, 2 z) from src into dst, which
+ * may be src: a transform along the axis, a phase exp(-2 pi i f d), or its
+ * conjugate where conjugate is nonzero, and the inverse transform, with f the
+ * frequency in cycles per voxel and d = moved + slope_lo n_lo + slope_hi n_hi
+ * voxels, n counting voxels from the centre (i - size / 2) along the other two
+ * axes, lo before hi in (x, y, z).  The pass keeps its plans from one call to
+ * the next.  Each runs on the cudaStream_t passed as a void* and returns 0,
+ * the CUDA error of a launch, or 1000 plus a cuFFT error; without CUDA,
+ * built() is 0 and the others return -1.
+ */
+BARTORCH_API int bartorch_rows_built(void);
+BARTORCH_API int bartorch_rows_read(const void* maps, const void* image, const void* transform, void* read,
+		int64_t coils, int64_t nz, int64_t ny, int64_t nx, int64_t rows, void* stream);
+BARTORCH_API int bartorch_rows_spread(const void* maps, const void* read, const void* transform, void* image,
+		int64_t coils, int64_t nz, int64_t ny, int64_t nx, int64_t rows, void* stream);
+BARTORCH_API int bartorch_rows_fold(void* read, const void* kernels, int64_t coils, int64_t nz, int64_t rows,
+		int64_t nx, void* stream);
+BARTORCH_API int bartorch_shear_pass(const void* src, void* dst, int64_t batch, int64_t nz, int64_t ny, int64_t nx,
+		int axis, double slope_lo, double slope_hi, double moved, int conjugate, void* stream);
+
 /* Whether a pointer is device memory; always false without CUDA. */
 BARTORCH_API int bartorch_on_device(const void* ptr);
 
