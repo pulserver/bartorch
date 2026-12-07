@@ -151,8 +151,13 @@ in its own rigid pose, two encodings of them, and those poses fitted to the
 data against an image.  `rigid_encoding` moves the coil sensitivities with the
 object and reads the shots' samples through the non-uniform transform; its
 normal is that of the transform over every shot's samples, the shifts
-cancelling in it, and `toeplitz=True` applies it as a convolution with their
-point spread function.  The pose fits chain its two transforms.  `shot_sense`
+cancelling in it.  `toeplitz=True` applies it as a convolution with their
+point spread function, and `toeplitz=None` does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function's build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function's accuracy so that a solve's right-hand side matches its normal.
+The pose fits chain its two transforms.  `shot_sense`
 keeps the sensitivities fixed, as a receive array fixed to the scanner does,
 and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
 what does not change from volume to volume is built once, and each volume's

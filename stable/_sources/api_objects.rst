@@ -248,6 +248,7 @@ bartorch.apps
    partial_fourier_merge
    partial_fourier_pocs
    pocsense
+   SenseUnfolding
    mobafit
    moba
 

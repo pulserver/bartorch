@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=24843284"></script>
+    <script src="../_static/documentation_options.js?v=9f78b099"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.46';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.47';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Array functions and settings" href="functions.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.46" />
+  <meta name="docsearch:version" content="v0.0.47" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -884,8 +884,13 @@ in its own rigid pose, two encodings of them, and those poses fitted to the
 data against an image.  <code class="docutils literal notranslate"><span class="pre">rigid_encoding</span></code> moves the coil sensitivities with the
 object and reads the shots’ samples through the non-uniform transform; its
 normal is that of the transform over every shot’s samples, the shifts
-cancelling in it, and <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code> applies it as a convolution with their
-point spread function.  The pose fits chain its two transforms.  <code class="docutils literal notranslate"><span class="pre">shot_sense</span></code>
+cancelling in it.  <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code> applies it as a convolution with their
+point spread function, and <code class="docutils literal notranslate"><span class="pre">toeplitz=None</span></code> does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function’s build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function’s accuracy so that a solve’s right-hand side matches its normal.
+The pose fits chain its two transforms.  <code class="docutils literal notranslate"><span class="pre">shot_sense</span></code>
 keeps the sensitivities fixed, as a receive array fixed to the scanner does,
 and moves the image by Fourier shears (<a class="reference internal" href="../generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a>):
 what does not change from volume to volume is built once, and each volume’s

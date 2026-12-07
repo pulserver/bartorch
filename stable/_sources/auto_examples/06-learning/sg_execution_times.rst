@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**04:02.377** total execution time for 2 files **from auto_examples/06-learning**:
+**02:48.677** total execution time for 2 files **from auto_examples/06-learning**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_06-learning_02-modl-with-admm.py` (``02-modl-with-admm.py``)
-     - 03:30.073
+     - 02:27.900
      - 0.0
    * - :ref:`sphx_glr_auto_examples_06-learning_01-plug-and-play.py` (``01-plug-and-play.py``)
-     - 00:32.304
+     - 00:20.777
      - 0.0
