@@ -632,6 +632,36 @@ the tolerance and oversampling the operator was planned with; the width it
 spreads with is measured by spreading one sample, not computed from the
 formula above.  The Toeplitz normal applies no roll-off: the deapodization is
 inside the function FINUFFT computed.</p>
+<p>On a card the decomposed function is moved to the host and its sets are
+convolved one at a time; the pair kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/paired.cu</span></code>) take two
+at a time on a cubic grid of a size in <code class="docutils literal notranslate"><span class="pre">BARTORCH_PAIRED_SIZES</span></code>.  Where they do
+not, the octet kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/octet.cu</span></code>) take a real scalar function
+kept whole on a grid of any shape: each axis is zero-filled to the shortest
+length in <code class="docutils literal notranslate"><span class="pre">BARTORCH_OCTET_SIZES</span></code> of at least twice its own less one, and a
+coil is transformed along z, then y, then along x with the multiplication by
+the function and the transform back in one kernel, then back along y and z.
+The function lives on the card at those lengths and nothing is streamed.  It is
+made once: where the operator has its trajectory and no basis, by a cuFINUFFT
+type 1 transform in double precision from the positions in radians and
+<span class="math notranslate nohighlight">\(\lvert w_j \rvert^2\)</span> (<code class="docutils literal notranslate"><span class="pre">bartorch_finufft_spread_double</span></code>), otherwise from the
+eight sets put back together on the doubled grid.  In the first case BART’s
+sets are never made: <code class="docutils literal notranslate"><span class="pre">toeplitz_for</span></code> decides before building them that the
+octet kernels will serve (<code class="docutils literal notranslate"><span class="pre">octet_serves</span></code>), so the operator costs the function
+alone.  The last function made from samples is kept, keyed by a hash of the
+positions and strengths, the grid, the device and the upsampling, and an
+operator over the same samples takes it over instead of making it again;
+encodings over the same poses with other coil sensitivities share one.  The
+cache holds a reference of its own, so the function stays on the card after
+its operators are freed until another replaces it or <code class="docutils literal notranslate"><span class="pre">_finufft.drop_octet</span></code>
+frees it.  A new trajectory (<code class="docutils literal notranslate"><span class="pre">nufft_update_traj</span></code>) lets the old function go.
+<code class="docutils literal notranslate"><span class="pre">_finufft.octet_kernels</span></code> turns the kernels off for operators built afterwards,
+<code class="docutils literal notranslate"><span class="pre">_finufft.octets_convolved</span></code> counts the coil slabs they convolved and
+<code class="docutils literal notranslate"><span class="pre">_finufft.octets_kept</span></code> the functions taken over.</p>
+<p><code class="docutils literal notranslate"><span class="pre">_finufft.planned_at(tolerance)</span></code> plans the transforms of the operators built
+inside it at another tolerance, as the calibrating tools and a Toeplitz
+<a class="reference internal" href="../../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> do.  The tolerance is read when an
+operator is built; the library’s first use sets it to bartorch’s defaults,
+which <code class="docutils literal notranslate"><span class="pre">planned_at</span></code> triggers before setting its own.</p>
 </section>
 <section id="backends">
 <h2>Backends<a class="headerlink" href="#backends" title="Link to this heading">#</a></h2>
@@ -655,7 +685,11 @@ inside the function FINUFFT computed.</p>
 <td><p>BART, with MKL or pocketfft on the host and cuFFT on a card</p></td>
 <td><p>Either</p></td>
 </tr>
-<tr class="row-odd"><td><p>A configuration the substitution cannot serve</p></td>
+<tr class="row-odd"><td><p>Multiplication by a whole scalar function, and its making</p></td>
+<td><p>cuFFTDx octet kernels in a build with MathDx; the function by cuFINUFFT in double precision</p></td>
+<td><p>CUDA</p></td>
+</tr>
+<tr class="row-even"><td><p>A configuration the substitution cannot serve</p></td>
 <td><p>None: <a class="reference internal" href="../../../generated/bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><code class="xref py py-class docutils literal notranslate"><span class="pre">BartError</span></code></a> naming the reason, for example an image that varies along an axis the trajectory indexes in a BART command</p></td>
 <td><p>Either</p></td>
 </tr>

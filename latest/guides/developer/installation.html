@@ -617,7 +617,7 @@ further requirements:</p>
 <li><p>a host compiler <code class="docutils literal notranslate"><span class="pre">nvcc</span></code> accepts, named by <code class="docutils literal notranslate"><span class="pre">CUDAHOSTCXX</span></code> when the compiler that
 builds BART is newer (CUDA 12.6 accepts GCC 13 at the newest; BART needs
 GCC 14 or clang);</p></li>
-<li><p>optionally MathDx, for the paired Toeplitz kernels (cuFFTDx) the CUDA wheels
+<li><p>optionally MathDx, for the paired and octet Toeplitz kernels (cuFFTDx) the CUDA wheels
 carry: <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">nvidia-mathdx==25.6.0</span></code> and
 <code class="docutils literal notranslate"><span class="pre">-DBARTORCH_MATHDX_DIR=&lt;site-packages&gt;/nvidia/mathdx</span></code>.</p></li>
 </ul>

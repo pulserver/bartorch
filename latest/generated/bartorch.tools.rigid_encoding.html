@@ -546,14 +546,22 @@ to one shot at most.</p></li>
 <li><p><strong>rotations</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> rotation matrices acting on <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> column
 vectors; <code class="docutils literal notranslate"><span class="pre">None</span></code> is the identity for every shot.</p></li>
 <li><p><strong>shifts</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> displacements <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> is zero.</p></li>
-<li><p><strong>toeplitz</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Apply the normal as a convolution with the point spread function of
-the posed samples, on the grid doubled along each axis, rather than as
-the two transforms. Each encoding builds its own function, so a new
-set of poses is a new encoding. The function is closer to the exact
-normal than the two transforms are, but on a 36 x 440 x 440 slab of
-twelve coils on an A40 the convolution takes almost three times as
-long: its grid is doubled along each axis, the transforms’ only
-oversampled by 1.25.</p></li>
+<li><p><strong>toeplitz</strong> (<em>bool</em><em> or </em><em>None</em><em>, </em><em>default=False</em>) – Apply the normal as a convolution with the point spread function of
+the posed samples rather than as the two transforms; <code class="docutils literal notranslate"><span class="pre">None</span></code> does so
+where the octet Toeplitz kernels apply it (on a card, in a CUDA build
+with MathDx), and not otherwise. Only a solve that iterates the normal
+gains: the function is made when the encoding is built, which a
+forward or an adjoint alone pays for nothing. With the kernels the
+function is made in double precision from the samples, once for a set
+of poses – an encoding over the same poses with other maps takes it
+over – and convolved whole: on a 36 x 440 x 440 slab of twelve coils
+on an A40 the normal takes half the transforms’ time and is within
+1e-6 of the double-precision normal, where the transforms’ is within a
+few 1e-3. The encoding’s transforms are then planned at
+<code class="docutils literal notranslate"><span class="pre">TOEPLITZ_TOLERANCE</span></code>, so that a solve’s right-hand side is the
+adjoint of the operator whose normal it applies. Without the kernels
+the function’s eight sets are convolved one at a time, which takes
+almost three times the transforms’ time.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Where the transform runs.</p></li>
 </ul>
 </dd>

@@ -884,8 +884,13 @@ in its own rigid pose, two encodings of them, and those poses fitted to the
 data against an image.  <code class="docutils literal notranslate"><span class="pre">rigid_encoding</span></code> moves the coil sensitivities with the
 object and reads the shots’ samples through the non-uniform transform; its
 normal is that of the transform over every shot’s samples, the shifts
-cancelling in it, and <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code> applies it as a convolution with their
-point spread function.  The pose fits chain its two transforms.  <code class="docutils literal notranslate"><span class="pre">shot_sense</span></code>
+cancelling in it.  <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code> applies it as a convolution with their
+point spread function, and <code class="docutils literal notranslate"><span class="pre">toeplitz=None</span></code> does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function’s build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function’s accuracy so that a solve’s right-hand side matches its normal.
+The pose fits chain its two transforms.  <code class="docutils literal notranslate"><span class="pre">shot_sense</span></code>
 keeps the sensitivities fixed, as a receive array fixed to the scanner does,
 and moves the image by Fourier shears (<a class="reference internal" href="../generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a>):
 what does not change from volume to volume is built once, and each volume’s
