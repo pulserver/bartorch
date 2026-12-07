@@ -24,8 +24,9 @@ def _lattice(grid, rows, shift):
         ((1, 32, 24), lambda g: _lattice(g, 2, 0)),
         ((8, 16, 12), lambda g: _lattice(g, 4, 1)),
         ((4, 20, 12), lambda g: _lattice(g, 2, 1)),
+        ((3, 10, 6), lambda g: _lattice(g, 4, 1)),
     ],
-    ids=["in-plane", "caipi", "multiband"],
+    ids=["in-plane", "caipi", "multiband", "period-not-dividing"],
 )
 def test_unfolding_equals_the_converged_conjugate_gradient_solve(device, grid, pattern):
     generator = torch.Generator().manual_seed(0)

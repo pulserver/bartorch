@@ -10,6 +10,8 @@ from bartorch import linop
 
 __all__ = ["SenseUnfolding"]
 
+_CHUNK_ELEMENTS = 1 << 24
+
 
 def _period(pattern: torch.Tensor, axis: int) -> int:
     """Smallest period dividing the axis that the pattern repeats with in its acquired range."""
@@ -125,10 +127,17 @@ class SenseUnfolding:
         coupling = kernel[index]
 
         coils = maps.shape[0]
-        blocks = self._sets(maps.reshape(coils, *grid))
-        gram = torch.einsum("cir,ij,cjr->rij", blocks.conj(), coupling, blocks)
-        gram = gram + float(lambda_) * torch.eye(members, dtype=gram.dtype, device=gram.device)
-        self.inverse = torch.linalg.inv(gram)
+        blocks = self._sets(maps.reshape(coils, *grid)).permute(2, 0, 1)
+        sets = blocks.shape[0]
+        ridge = float(lambda_) * torch.eye(members, dtype=maps.dtype, device=maps.device)
+        self.inverse = torch.empty((sets, members, members), dtype=maps.dtype, device=maps.device)
+        chunk = max(1, _CHUNK_ELEMENTS // (members * max(members, coils)))
+        for start in range(0, sets, chunk):
+            block = blocks[start : start + chunk]
+            gram = coupling * (block.mH @ block) + ridge
+            self.inverse[start : start + chunk] = torch.cholesky_inverse(
+                torch.linalg.cholesky(gram)
+            )
 
     def _sets(self, volume: torch.Tensor) -> torch.Tensor:
         """``(..., *grid)`` regrouped as ``(..., members, sets)``: each column one aliasing set."""
@@ -154,5 +163,5 @@ class SenseUnfolding:
         """Return the image ``grid`` of the samples ``(coils, *grid)``."""
         adjoint = self.encoding.H(kspace.to(self.inverse.device, torch.complex64))
         sets = self._sets(adjoint)
-        solved = torch.einsum("rij,jr->ir", self.inverse, sets)
+        solved = (self.inverse @ sets.T.unsqueeze(-1)).squeeze(-1).T
         return self._volume(solved)
