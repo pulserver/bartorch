@@ -55,7 +55,9 @@ class SenseUnfolding:
     system per aliasing set, of the set's size, whose inverses are formed once
     from the sensitivities and the pattern.  Each application is one adjoint
     of the encoding and a batched matrix product: the converged solution of
-    the conjugate-gradient solve of the same system.
+    the conjugate-gradient solve of the same system.  A pattern without a
+    period shorter than its axis makes that axis one aliasing set, and the
+    systems grow with the product of the periods.
 
     Parameters
     ----------
@@ -70,16 +72,13 @@ class SenseUnfolding:
         the zero-filled solve.
     lambda_ : float
         Tikhonov weight.
-    max_set : int, optional
-        Largest aliasing set accepted.
+    max_set : int, default=None
+        Largest aliasing set accepted; ``None`` accepts any.
 
     Raises
     ------
     ValueError
         When an aliasing set holds more than ``max_set`` voxels.
-
-    A pattern without a period shorter than its axis makes that axis one
-    aliasing set: the systems grow with the product of the periods.
     """
 
     def __init__(
