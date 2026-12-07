@@ -1,0 +1,51 @@
+"""``apps.SenseUnfolding`` against the conjugate-gradient solve of the same system."""
+
+from __future__ import annotations
+
+import pytest
+import torch
+
+from bartorch import apps, linop, optim
+
+LAMBDA = 1e-3
+
+
+def _lattice(grid, rows, shift):
+    """Every ``rows``-th line along y, moved by ``shift`` per partition (CAIPI)."""
+    pattern = torch.zeros(grid)
+    for z in range(grid[0]):
+        pattern[z, (z * shift) % rows :: rows] = 1
+    return pattern
+
+
+@pytest.mark.parametrize(
+    "grid,pattern",
+    [
+        ((1, 32, 24), lambda g: _lattice(g, 2, 0)),
+        ((8, 16, 12), lambda g: _lattice(g, 4, 1)),
+        ((4, 20, 12), lambda g: _lattice(g, 2, 1)),
+    ],
+    ids=["in-plane", "caipi", "multiband"],
+)
+def test_unfolding_equals_the_converged_conjugate_gradient_solve(device, grid, pattern):
+    generator = torch.Generator().manual_seed(0)
+    maps = torch.randn(6, *grid, dtype=torch.complex64, generator=generator).to(device)
+    truth = torch.randn(grid, dtype=torch.complex64, generator=generator).to(device)
+    sampled = pattern(grid).to(torch.complex64).to(device)
+    encoding = linop.CartesianSense(maps, grid, pattern=sampled, device=device)
+    kspace = encoding(truth)
+
+    unfolded = apps.SenseUnfolding(maps, sampled, LAMBDA)(kspace)
+    solved = optim.CG(lambda_=LAMBDA, maxiter=2000)(kspace, encoding)
+
+    assert unfolded.device == kspace.device
+    assert torch.linalg.vector_norm(unfolded - solved) <= 1e-5 * torch.linalg.vector_norm(solved)
+
+
+def test_unfolding_keeps_host_data_on_the_host():
+    grid = (2, 8, 8)
+    maps = torch.randn(3, *grid, dtype=torch.complex64)
+    unfolding = apps.SenseUnfolding(maps, _lattice(grid, 2, 1), LAMBDA)
+
+    assert unfolding.inverse.device.type == "cpu"
+    assert unfolding(torch.zeros(3, *grid, dtype=torch.complex64)).device.type == "cpu"
