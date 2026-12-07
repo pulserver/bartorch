@@ -1,4 +1,4 @@
-"""K-space preprocessing: apodization windows and readout-oversampling removal."""
+"""K-space preprocessing: apodization windows, band limiting and readout-oversampling removal."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections.abc import Callable
 
 import torch
 
-__all__ = ["apodize", "fermi_window", "hann_window", "remove_readout_oversampling"]
+__all__ = ["apodize", "band_limit", "fermi_window", "hann_window", "remove_readout_oversampling"]
 
 #: Default Fermi transition width, in samples of the longest axis: Bernstein et
 #: al.'s product setting ``T = 10 / (N / 2)``.
@@ -213,6 +213,56 @@ def apodize(
     if not real.is_floating_point:
         real = torch.float32
     return kspace * window.to(real).reshape(view)
+
+
+def band_limit(image: torch.Tensor, keep: tuple[int, ...], axes: tuple[int, ...]) -> torch.Tensor:
+    """Keep the central ``keep`` k-space samples of ``image`` over ``axes``, on the same grid.
+
+    The image a scan sampling only the central ``keep`` lines would give,
+    zero-filled back to the grid of ``image``: the resolution of a coarser
+    voxel, ``n / keep`` times the voxel along each axis, without resampling.
+    Centred unitary FFT; the zero frequency stays at index ``n // 2``.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        Complex or real image.
+    keep : tuple of int
+        Samples kept along each of ``axes``; the full size leaves that axis
+        unchanged.
+    axes : tuple of int
+        Image axes, one per entry of ``keep``.
+
+    Returns
+    -------
+    torch.Tensor
+        Complex, the shape and device of ``image``.
+
+    Raises
+    ------
+    ValueError
+        If ``keep`` and ``axes`` differ in length, or an entry of ``keep`` is
+        below one or above its axis's size.
+    """
+    from bartorch._fourier import fft
+    from bartorch._util import resize
+
+    image = torch.as_tensor(image)
+    keep, axes = tuple(int(k) for k in keep), tuple(a % image.ndim for a in axes)
+    if len(keep) != len(axes):
+        raise ValueError(f"keep {keep} does not have one size per axis of {axes}")
+    if any(not 1 <= k <= image.shape[a] for k, a in zip(keep, axes, strict=True)):
+        raise ValueError(f"keep {keep} is not within the sizes of axes {axes}")
+    if not image.is_complex():
+        image = image.to(torch.complex64)
+    shape = tuple(image.shape)
+    cropped = list(shape)
+    for k, a in zip(keep, axes, strict=True):
+        cropped[a] = k
+    if tuple(cropped) == shape:
+        return image
+    kspace = resize(resize(fft(image, axes=axes, unitary=True), tuple(cropped)), shape)
+    return fft(kspace, axes=axes, unitary=True, inverse=True)
 
 
 def remove_readout_oversampling(
