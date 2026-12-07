@@ -69,3 +69,10 @@ def test_a_partial_fourier_pattern_is_solved_on_its_completed_lattice_with_zero_
     assert torch.linalg.vector_norm(unfolded - zero_filled) <= 1e-5 * torch.linalg.vector_norm(
         zero_filled
     )
+
+
+def test_an_aliasing_set_larger_than_max_set_is_refused():
+    grid = (4, 16, 8)
+    maps = torch.ones(2, *grid, dtype=torch.complex64)
+    with pytest.raises(ValueError, match="max_set"):
+        apps.SenseUnfolding(maps, _lattice(grid, 4, 1), LAMBDA, max_set=8)

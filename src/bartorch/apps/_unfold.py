@@ -70,12 +70,25 @@ class SenseUnfolding:
         the zero-filled solve.
     lambda_ : float
         Tikhonov weight.
+    max_set : int, optional
+        Largest aliasing set accepted.
+
+    Raises
+    ------
+    ValueError
+        When an aliasing set holds more than ``max_set`` voxels.
 
     A pattern without a period shorter than its axis makes that axis one
     aliasing set: the systems grow with the product of the periods.
     """
 
-    def __init__(self, sensitivities: torch.Tensor, pattern: torch.Tensor, lambda_: float):
+    def __init__(
+        self,
+        sensitivities: torch.Tensor,
+        pattern: torch.Tensor,
+        lambda_: float,
+        max_set: int | None = None,
+    ):
         maps = sensitivities.to(torch.complex64)
         grid = tuple(maps.shape[1:])
         acquired = torch.broadcast_to(pattern.to(maps.device) != 0, grid)
@@ -86,6 +99,10 @@ class SenseUnfolding:
         self.periods = periods
         steps = tuple(n // p for n, p in zip(grid, periods))
         members = math.prod(periods)
+        if max_set is not None and members > max_set:
+            raise ValueError(
+                f"aliasing sets of {members} voxels (periods {periods}) exceed max_set={max_set}"
+            )
         self.steps = steps
 
         delta = torch.zeros(grid, dtype=torch.complex64, device=maps.device)
