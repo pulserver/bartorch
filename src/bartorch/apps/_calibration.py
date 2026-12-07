@@ -8,6 +8,7 @@ import torch
 
 import bartorch
 from bartorch import _cuda, tools
+from bartorch._dispatch import dispatch
 
 __all__ = ["nlinv_maps"]
 
@@ -71,6 +72,27 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
     return _upsampled(maps.reshape(low.shape).to(volume.device), shape)
 
 
+#: Calibration region, in lines of every axis, of the ESPIRiT eigenvalue map a crop is drawn from.
+CROP_CALIBRATION = 24
+
+
+def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch.Tensor:
+    """Where the ESPIRiT eigenvalue of ``(coils, z, y, x)`` k-space exceeds ``crop``, grown.
+
+    The eigenvalue map comes from the central ``min(size, CROP_CALIBRATION)``
+    lines (``ecalib``); the region is grown by a ball of ``margin`` voxels
+    (``morphop -d -B``). Returns a real ``(1, z, y, x)`` mask of zeros and ones.
+    """
+    calib = min(size, CROP_CALIBRATION, *(n for n in volume.shape[1:] if n > 1))
+    _, eig = tools.ecalib(volume, maps=1, calib_size=calib, return_eigenvalues=True)
+    mask = (eig.reshape(1, *volume.shape[1:]).abs() > crop).to(torch.complex64)
+    if margin > 0:
+        mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
+            None
+        ]
+    return mask.real.to(volume.device)
+
+
 def _radial_maps(
     kspace: torch.Tensor,
     traj: torch.Tensor,
@@ -115,6 +137,8 @@ def nlinv_maps(
     shape: tuple[int, ...] | None = None,
     phase_pole: int | None = None,
     sobolev: float | None = None,
+    crop: float | None = None,
+    margin: int = 0,
 ) -> torch.Tensor:
     """Coil sensitivity maps fitted to the low-resolution centre of k-space.
 
@@ -157,6 +181,14 @@ def nlinv_maps(
         fitting grid. A lower weight lets the maps follow sensitivities that
         change fast across the grid, such as those of a slab whose end
         partitions carry signal and wrap onto each other.
+    crop : float, default=None
+        Cartesian: the maps are set to zero where the ESPIRiT eigenvalue of
+        ``kspace`` (``ecalib``, the central lines) is at most ``crop``, as
+        ESPIRiT's own crop does; ``None`` keeps them everywhere. Voxels outside
+        the support then leave every aliasing set of a SENSE unfolding.
+    margin : int, default=0
+        Cartesian, with ``crop``: voxels, a ball's radius, by which the support
+        is grown, so that an object moved by up to that much stays inside it.
 
     Returns
     -------
@@ -169,13 +201,20 @@ def nlinv_maps(
     ------
     ~bartorch.BartError
         If ``phase_pole`` is set for a grid too thin for BART's detection.
+    ValueError
+        If ``crop`` is set for non-Cartesian data.
     """
     kspace = kspace.to(torch.complex64)
     options = {} if phase_pole is None else {"phase_pole": int(phase_pole)}
     if sobolev is not None:
         options["alpha"] = float(sobolev)
     if traj is not None:
+        if crop is not None:
+            raise ValueError("crop is for Cartesian k-space")
         return _radial_maps(kspace, traj, radius, shape, **options)
     flat = kspace.ndim == 3
-    maps = _cartesian_maps(kspace[:, None] if flat else kspace, size, **options)
+    volume = kspace[:, None] if flat else kspace
+    maps = _cartesian_maps(volume, size, **options)
+    if crop is not None:
+        maps = maps * _support(volume, size, float(crop), int(margin))
     return maps[:, 0] if flat else maps
