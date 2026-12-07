@@ -261,7 +261,7 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.5 s
+    reconstruct, then fit:   0.4 s
 
 
 
@@ -300,7 +300,7 @@ Gauss-Newton step requires.
 
  .. code-block:: none
 
-    model inside the operator:   8.7 s
+    model inside the operator:   7.2 s
 
 
 
@@ -346,7 +346,7 @@ identical to the fit above.
 
  .. code-block:: none
 
-    apps.moba:   9.3 s
+    apps.moba:   7.9 s
 
 
 
@@ -515,7 +515,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 19.427 seconds)
+   **Total running time of the script:** (0 minutes 16.373 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

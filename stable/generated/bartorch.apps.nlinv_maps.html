@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=9f78b099"></script>
+    <script src="../_static/documentation_options.js?v=d5de3167"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.47';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.48';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.47" />
+  <meta name="docsearch:version" content="v0.0.48" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -549,6 +549,12 @@ partitions at the default <code class="docutils literal notranslate"><span class
 fitting grid. A lower weight lets the maps follow sensitivities that
 change fast across the grid, such as those of a slab whose end
 partitions carry signal and wrap onto each other.</p></li>
+<li><p><strong>crop</strong> (<em>float</em><em>, </em><em>default=None</em>) – Cartesian: the maps are set to zero where the ESPIRiT eigenvalue of
+<code class="docutils literal notranslate"><span class="pre">kspace</span></code> (<code class="docutils literal notranslate"><span class="pre">ecalib</span></code>, the central lines) is at most <code class="docutils literal notranslate"><span class="pre">crop</span></code>, as
+ESPIRiT’s own crop does; <code class="docutils literal notranslate"><span class="pre">None</span></code> keeps them everywhere. Voxels outside
+the support then leave every aliasing set of a SENSE unfolding.</p></li>
+<li><p><strong>margin</strong> (<em>int</em><em>, </em><em>default=0</em>) – Cartesian, with <code class="docutils literal notranslate"><span class="pre">crop</span></code>: voxels, a ball’s radius, by which the support
+is grown, so that an object moved by up to that much stays inside it.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -560,7 +566,10 @@ device is fitted on the GPU by BART’s own <code class="docutils literal notran
 <dd class="field-odd"><p>torch.Tensor</p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><strong>BartError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">phase_pole</span></code> is set for a grid too thin for BART’s detection.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference internal" href="bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><strong>BartError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">phase_pole</span></code> is set for a grid too thin for BART’s detection.</p></li>
+<li><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">crop</span></code> is set for non-Cartesian data.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
