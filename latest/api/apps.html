@@ -564,11 +564,15 @@ interface they are assembled from.</p>
 <td><p>none</p></td>
 <td><p>The POCSENSE projections swept by BART’s <code class="docutils literal notranslate"><span class="pre">pocs</span></code> iteration</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
+<td><p>none</p></td>
+<td><p>Tikhonov-regularised Cartesian SENSE on a periodic sampling lattice, inverted once per aliasing set: the converged <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-l2</span></code> CG solution as one adjoint and a batched matrix product</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mobafit</span></code></p></td>
 <td><p>Per-voxel Levenberg-Marquardt over a BlochSim model; returns named parameter maps in physical units</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">moba</span></code></p></td>
 <td><p>Same Gauss-Newton method over a BlochSim model inside the encoding, with the coils known or estimated jointly under Sobolev weighting; returns named parameter maps in physical units, not held to the command’s output</p></td>
 </tr>
