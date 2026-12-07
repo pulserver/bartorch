@@ -49,3 +49,23 @@ def test_unfolding_keeps_host_data_on_the_host():
 
     assert unfolding.inverse.device.type == "cpu"
     assert unfolding(torch.zeros(3, *grid, dtype=torch.complex64)).device.type == "cpu"
+
+
+def test_a_partial_fourier_pattern_is_solved_on_its_completed_lattice_with_zero_filled_samples():
+    grid = (4, 24, 12)
+    generator = torch.Generator().manual_seed(1)
+    maps = torch.randn(6, *grid, dtype=torch.complex64, generator=generator)
+    truth = torch.randn(grid, dtype=torch.complex64, generator=generator)
+    lattice = _lattice(grid, 2, 1).to(torch.complex64)
+    partial = lattice.clone()
+    partial[:, :6] = 0
+    kspace = linop.CartesianSense(maps, grid, pattern=partial)(truth)
+
+    unfolded = apps.SenseUnfolding(maps, partial, LAMBDA)(kspace)
+    zero_filled = optim.CG(lambda_=LAMBDA, maxiter=2000)(
+        kspace, linop.CartesianSense(maps, grid, pattern=lattice)
+    )
+
+    assert torch.linalg.vector_norm(unfolded - zero_filled) <= 1e-5 * torch.linalg.vector_norm(
+        zero_filled
+    )

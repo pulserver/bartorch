@@ -12,11 +12,37 @@ __all__ = ["SenseUnfolding"]
 
 
 def _period(pattern: torch.Tensor, axis: int) -> int:
+    """Smallest period dividing the axis that the pattern repeats with in its acquired range."""
     n = pattern.shape[axis]
+    others = tuple(a for a in range(pattern.ndim) if a != axis)
+    lines = (pattern.any(dim=others) if others else pattern).nonzero().flatten()
+    index = torch.arange(n, device=pattern.device)
+    if lines.numel():
+        inside = (index >= lines.min()) & (index <= lines.max())
+    else:
+        inside = torch.ones(n, dtype=torch.bool, device=pattern.device)
     for p in range(1, n + 1):
-        if n % p == 0 and torch.equal(pattern, torch.roll(pattern, p, axis)):
+        if n % p:
+            continue
+        both = inside & inside[(index + p) % n] & (index + p < n)
+        moved = torch.roll(pattern, -p, axis)
+        shape = [1] * pattern.ndim
+        shape[axis] = n
+        if torch.equal(pattern & both.reshape(shape), moved & both.reshape(shape)):
             return p
     return n
+
+
+def _lattice(pattern: torch.Tensor, periods: tuple[int, ...]) -> torch.Tensor:
+    """The pattern repeated with its periods over the whole grid."""
+    lattice = pattern.clone()
+    for axis, p in enumerate(periods):
+        for _ in range(pattern.shape[axis] // p):
+            grown = lattice | torch.roll(lattice, p, axis) | torch.roll(lattice, -p, axis)
+            if torch.equal(grown, lattice):
+                break
+            lattice = grown
+    return lattice
 
 
 class SenseUnfolding:
@@ -38,25 +64,25 @@ class SenseUnfolding:
         ``(z, y, x)``.
     pattern : torch.Tensor
         Sampling pattern broadcast over one coil's samples, periodic along
-        every axis of ``grid`` (an incomplete period, such as partial Fourier,
-        is completed by the caller, whose omitted samples are then zero).
+        every axis of ``grid`` inside its acquired range.  The lattice is
+        completed over the whole grid, and samples it holds that the pattern
+        omits, such as the lines partial Fourier skips, are taken as zero:
+        the zero-filled solve.
     lambda_ : float
         Tikhonov weight.
 
-    Raises
-    ------
-    ValueError
-        When a period does not divide its axis, which a periodic pattern rules
-        out.
+    A pattern without a period shorter than its axis makes that axis one
+    aliasing set: the systems grow with the product of the periods.
     """
 
     def __init__(self, sensitivities: torch.Tensor, pattern: torch.Tensor, lambda_: float):
         maps = sensitivities.to(torch.complex64)
         grid = tuple(maps.shape[1:])
-        pattern = torch.broadcast_to(pattern.to(maps.device), grid).to(torch.complex64)
+        acquired = torch.broadcast_to(pattern.to(maps.device) != 0, grid)
+        periods = tuple(_period(acquired, a) for a in range(len(grid)))
+        pattern = _lattice(acquired, periods).to(torch.complex64)
         self.grid = grid
         self.encoding = linop.CartesianSense(maps, grid, pattern=pattern, device=maps.device)
-        periods = tuple(_period(pattern, a) for a in range(len(grid)))
         self.periods = periods
         steps = tuple(n // p for n, p in zip(grid, periods))
         members = math.prod(periods)
