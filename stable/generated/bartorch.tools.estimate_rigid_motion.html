@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=33f0b2e2"></script>
+    <script src="../_static/documentation_options.js?v=24843284"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.45';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.46';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.45" />
+  <meta name="docsearch:version" content="v0.0.46" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -540,6 +540,12 @@ central fraction of k-space along each axis, on the coarser grid of the
 same field of view, the maps and the starting image resampled onto it.
 The steps stop early once two successive steps each move no voxel of the
 grid by more than <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> voxels.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>, the shots are read under <a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>, the
+head turning inside sensitivities that stay where they are, and the
+Jacobian is that of <a class="reference internal" href="bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a> with fixed coils: the
+image and the per-shot poses of the first shot’s frame estimated
+together on data consistency, as motion-compensated SENSE of segmented
+3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).</p>
 <p>At high acceleration the joint system is ill-conditioned and the
 conjugate gradients of a step are truncated well short of its solution,
 so each step recovers a fraction of the remaining pose and the recovered
@@ -571,6 +577,11 @@ stall them.</p></li>
 <li><p><strong>tolerance</strong> (<em>float</em><em>, </em><em>default=0.0</em>) – Largest displacement of a voxel by each of two successive steps, in
 voxels of the fit’s grid, below which the steps stop; <code class="docutils literal notranslate"><span class="pre">0</span></code> runs
 every step.</p></li>
+<li><p><strong>fixed_coils</strong> (<em>bool</em><em>, </em><em>default=False</em>) – Read the shots with the sensitivities at rest (<a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>)
+rather than moving with the head (<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a>).</p></li>
+<li><p><strong>moving_phase</strong> (<em>torch.Tensor</em><em>, </em><em>default=None</em>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> complex image whose phase moves with the head rather
+than with the coils, as <a class="reference internal" href="bartorch.tools.shot_sense.html#bartorch.tools.shot_sense" title="bartorch.tools.shot_sense"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_sense()</span></code></a> takes it; only with
+<code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>. The starting and returned images exclude it.</p></li>
 <li><p><strong>device</strong> (<em>torch.device</em><em> or </em><em>str</em><em>, </em><em>default=None</em>) – Where the transforms run.</p></li>
 </ul>
 </dd>
@@ -583,6 +594,9 @@ the device of <code class="docutils literal notranslate"><span class="pre">image
 <li><p><strong>residual</strong> (<em>float</em>) – <code class="docutils literal notranslate"><span class="pre">||A</span> <span class="pre">x</span> <span class="pre">-</span> <span class="pre">M</span> <span class="pre">y||</span> <span class="pre">/</span> <span class="pre">||M</span> <span class="pre">y||</span></code> of that image under the returned poses.</p></li>
 </ul>
 </p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">moving_phase</span></code> is given without <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>.</p>
 </dd>
 </dl>
 </dd></dl>
