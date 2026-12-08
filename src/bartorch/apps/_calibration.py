@@ -75,17 +75,37 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
 #: Calibration region, in lines of every axis, of the ESPIRiT eigenvalue map a crop is drawn from.
 CROP_CALIBRATION = 24
 
+#: ESPIRiT kernel width, in lines, and the narrowest kernel a thin axis may take.
+CROP_KERNEL = 6
+CROP_KERNEL_MIN = 3
+
 
 def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch.Tensor:
     """Where the ESPIRiT eigenvalue of ``(coils, z, y, x)`` k-space exceeds ``crop``, grown.
 
     The eigenvalue map comes from the central ``min(size, CROP_CALIBRATION)``
     lines (``ecalib``); the region is grown by a ball of ``margin`` voxels
-    (``morphop -d -B``). Returns a real ``(1, z, y, x)`` mask of zeros and ones.
+    (``morphop -d -B``). The eigenvalues are only meaningful when every
+    axis of the calibration region holds at least ``2 k + 1`` lines for a kernel of ``k``
+    lines, so the kernel narrows from ``CROP_KERNEL`` on a thin axis; an axis
+    too thin even for ``CROP_KERNEL_MIN`` is calibrated from its k = 0 line,
+    the projection of the object along it, and the support repeats along
+    that axis. Returns a real ``(1, z, y, x)`` mask of zeros and ones.
     """
+    shape = volume.shape[1:]
+    thin = [axis for axis, n in enumerate(shape, 1) if 1 < n < 2 * CROP_KERNEL_MIN + 1]
+    for axis in thin:
+        volume = volume.narrow(axis, shape[axis - 1] // 2, 1)
     calib = min(size, CROP_CALIBRATION, *(n for n in volume.shape[1:] if n > 1))
-    _, eig = tools.ecalib(volume, maps=1, calib_size=calib, return_eigenvalues=True)
-    mask = (eig.reshape(1, *volume.shape[1:]).abs() > crop).to(torch.complex64)
+    _, eig = tools.ecalib(
+        volume,
+        maps=1,
+        calib_size=calib,
+        kernel_size=min(CROP_KERNEL, (calib - 1) // 2),
+        return_eigenvalues=True,
+    )
+    eig = eig.reshape(1, *volume.shape[1:]).expand(1, *shape)
+    mask = (eig.abs() > crop).to(torch.complex64).contiguous()
     if margin > 0:
         mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
             None
