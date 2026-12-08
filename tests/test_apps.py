@@ -1286,6 +1286,18 @@ def test_a_cropped_support_is_one_convex_region_even_where_the_eigenvalue_splits
     assert float(cropped[:, :4, :4].abs().max()) == 0.0
 
 
+@pytest.mark.parametrize(
+    "points", [[], [(1, 2)], [(1, 1), (1, 3), (1, 5)]], ids=["empty", "point", "collinear"]
+)
+def test_a_support_with_no_area_is_kept_as_it_is_rather_than_hulled(points):
+    from bartorch.apps._calibration import _convex_hull
+
+    mask = np.zeros((1, 8, 8), dtype=bool)
+    for y, x in points:
+        mask[0, y, x] = True
+    assert np.array_equal(_convex_hull(mask), mask)
+
+
 @pytest.mark.parametrize("partitions", [4, 9, 12])
 def test_a_crop_of_a_thin_slab_keeps_the_object_and_drops_the_air_beside_it(partitions):
     sens = bt.coils(t=bt.grid(D=(32, 32, partitions)), n=COILS)
