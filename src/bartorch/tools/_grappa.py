@@ -315,6 +315,7 @@ def grappa(
     kspace: torch.Tensor,
     kernels: list[tuple[tuple[int, ...], torch.Tensor, torch.Tensor]],
     cell: torch.Tensor,
+    origin: tuple[int, ...] | None = None,
 ) -> torch.Tensor:
     """Return ``(coils, *grid)`` k-space with the samples its lattice skips filled by GRAPPA.
 
@@ -324,12 +325,14 @@ def grappa(
     Parameters
     ----------
     kspace : torch.Tensor
-        ``(coils, *grid)`` k-space on the full grid, the lattice of ``cell``
-        anchored at the first sample of every axis.
+        ``(coils, *grid)`` k-space on the full grid.
     kernels : list of tuple
         As :func:`grappa_kernel` returns them for the same ``cell``.
     cell : torch.Tensor
         The boolean sampling pattern of one lattice period.
+    origin : tuple of int, default=None
+        Grid index of the cell's first entry, per axis; ``None`` anchors the
+        lattice at the first sample of every axis.
 
     Returns
     -------
@@ -357,8 +360,8 @@ def grappa(
     flat = filled.reshape(coils, -1)
     for position, offsets, weights in kernels:
         axes = [
-            torch.arange(p, g, n, device=kspace.device)
-            for p, g, n in zip(position, grid, cell.shape)
+            torch.arange((p + o) % n, g, n, device=kspace.device)
+            for p, o, g, n in zip(position, origin or (0,) * len(grid), grid, cell.shape)
         ]
         if any(len(a) == 0 for a in axes):
             continue

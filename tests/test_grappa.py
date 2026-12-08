@@ -165,3 +165,17 @@ def test_a_grid_shorter_than_its_lattice_period_fills_only_the_positions_it_has(
 
     assert torch.equal(filled[:, 0], kspace[:, 0])
     assert filled[:, 1].abs().sum() > 0
+
+
+def test_a_lattice_anchored_off_the_grid_origin_is_filled_where_it_skips(device):
+    grid = (48, 48)
+    kspace = _kspace(_object(grid), _maps(grid, 8)).to(device)
+    cell = torch.tensor([[True], [False], [False]])
+    sampled = torch.zeros(grid, dtype=torch.bool, device=device)
+    sampled[1::3] = True
+    kernels = tools.grappa_kernel(kspace[:, 14:34, 14:34], cell, (5, 5))
+
+    filled = tools.grappa(kspace * sampled, kernels, cell, origin=(1, 0))
+
+    assert _error(filled, kspace) < 0.05
+    assert torch.equal(filled[:, sampled], kspace[:, sampled])
