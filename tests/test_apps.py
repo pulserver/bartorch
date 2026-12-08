@@ -1289,13 +1289,23 @@ def test_a_cropped_support_is_one_convex_region_even_where_the_eigenvalue_splits
 @pytest.mark.parametrize(
     "points", [[], [(1, 2)], [(1, 1), (1, 3), (1, 5)]], ids=["empty", "point", "collinear"]
 )
-def test_a_support_with_no_area_is_kept_as_it_is_rather_than_hulled(points):
+def test_a_support_with_no_area_crops_nothing(points):
     from bartorch.apps._calibration import _convex_hull
 
     mask = np.zeros((1, 8, 8), dtype=bool)
     for y, x in points:
         mask[0, y, x] = True
-    assert np.array_equal(_convex_hull(mask), mask)
+    assert _convex_hull(mask, (1, 16, 16)).all()
+
+
+def test_a_coarse_support_is_hulled_onto_the_finer_grid_of_the_same_field_of_view():
+    from bartorch.apps._calibration import _convex_hull
+
+    coarse = np.zeros((1, 8, 8), dtype=bool)
+    coarse[0, 2:6, 2:6] = True
+    fine = _convex_hull(coarse, (1, 32, 32))
+    assert fine[0, 16, 16] and fine[0, 9, 9] and fine[0, 21, 21]
+    assert not fine[0, 2, 2] and not fine[0, 29, 29]
 
 
 @pytest.mark.parametrize("partitions", [4, 9, 12])
