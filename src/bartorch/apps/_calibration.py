@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+import scipy.spatial
 import torch
 
 import bartorch
@@ -80,17 +82,37 @@ CROP_KERNEL = 6
 CROP_KERNEL_MIN = 3
 
 
+def _convex_hull(mask: np.ndarray) -> np.ndarray:
+    """The voxels inside the convex hull of the true voxels of ``mask``, over its long axes."""
+    axes = [axis for axis, n in enumerate(mask.shape) if n > 1]
+    points = np.argwhere(mask)[:, axes].astype(np.float64)
+    if len(points) <= len(axes):
+        return mask
+    try:
+        hull = scipy.spatial.ConvexHull(points)
+    except scipy.spatial.QhullError:
+        return mask
+    grid = np.indices([mask.shape[axis] for axis in axes]).reshape(len(axes), -1).T
+    inside = (grid @ hull.equations[:, :-1].T + hull.equations[:, -1] <= 1e-6).all(axis=1)
+    return inside.reshape(mask.shape)
+
+
 def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch.Tensor:
-    """Where the ESPIRiT eigenvalue of ``(coils, z, y, x)`` k-space exceeds ``crop``, grown.
+    """Hull of where the ESPIRiT eigenvalue of ``(coils, z, y, x)`` k-space exceeds ``crop``.
 
     The eigenvalue map comes from the central ``min(size, CROP_CALIBRATION)``
-    lines (``ecalib``); the region is grown by a ball of ``margin`` voxels
-    (``morphop -d -B``). The eigenvalues are only meaningful when every
-    axis of the calibration region holds at least ``2 k + 1`` lines for a kernel of ``k``
-    lines, so the kernel narrows from ``CROP_KERNEL`` on a thin axis; an axis
-    too thin even for ``CROP_KERNEL_MIN`` is calibrated from its k = 0 line,
-    the projection of the object along it, and the support repeats along
-    that axis. Returns a real ``(1, z, y, x)`` mask of zeros and ones.
+    lines (``ecalib``). Near air-tissue interfaces the eigenvalue drops below
+    ``crop`` inside the head and splits the region in pieces; maps cut there
+    send the signal they cannot hold to the other aliases of a SENSE or
+    simultaneous-multislice unfolding, so the region is closed to its convex
+    hull, then grown by a ball of ``margin`` voxels (``morphop -d -B``).
+
+    The eigenvalues are only meaningful when every axis of the calibration
+    region holds at least ``2 k + 1`` lines for a kernel of ``k`` lines, so
+    the kernel narrows from ``CROP_KERNEL`` on a thin axis; an axis too thin
+    even for ``CROP_KERNEL_MIN`` is calibrated from its k = 0 line, the
+    projection of the object along it, and the support repeats along that
+    axis. Returns a real ``(1, z, y, x)`` mask of zeros and ones.
     """
     shape = volume.shape[1:]
     thin = [axis for axis, n in enumerate(shape, 1) if 1 < n < 2 * CROP_KERNEL_MIN + 1]
@@ -104,8 +126,9 @@ def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch
         kernel_size=min(CROP_KERNEL, (calib - 1) // 2),
         return_eigenvalues=True,
     )
-    eig = eig.reshape(1, *volume.shape[1:]).expand(1, *shape)
-    mask = (eig.abs() > crop).to(torch.complex64).contiguous()
+    calibrated = (eig.reshape(volume.shape[1:]).abs() > crop).cpu().numpy()
+    hull = torch.from_numpy(_convex_hull(calibrated))
+    mask = hull.expand(*shape).to(torch.complex64)[None].contiguous()
     if margin > 0:
         mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
             None
