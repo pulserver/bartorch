@@ -151,3 +151,17 @@ def test_a_grappa_cell_that_does_not_match_the_grid_or_samples_nothing_is_refuse
         tools.grappa_kernel(calibration, torch.zeros(2, 1, dtype=torch.bool), 3)
     with pytest.raises(ValueError, match="odd"):
         tools.grappa_kernel(calibration, torch.ones(2, 1, dtype=torch.bool), 4)
+    with pytest.raises(ValueError, match="does not fit"):
+        tools.grappa_kernel(calibration, torch.ones(2, 1, dtype=torch.bool), 9)
+
+
+def test_a_grid_shorter_than_its_lattice_period_fills_only_the_positions_it_has():
+    grid = (2, 16)
+    kspace = torch.randn(4, *grid, dtype=torch.complex64)
+    cell = torch.tensor([[True], [False], [False]])
+    kernels = tools.grappa_kernel(torch.randn(4, 8, 16, dtype=torch.complex64), cell, (3, 3))
+
+    filled = tools.grappa(kspace * torch.tensor([[1.0], [0.0]]), kernels, cell)
+
+    assert torch.equal(filled[:, 0], kspace[:, 0])
+    assert filled[:, 1].abs().sum() > 0
