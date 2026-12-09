@@ -347,7 +347,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 0.80 s
+    pics: 0.57 s
 
 
 
@@ -379,8 +379,8 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:
  .. code-block:: none
 
         gridding: NRMSE 0.324, SSIM 0.418
-        CG-SENSE: NRMSE 0.087, SSIM 0.565
-      SENSE + TV: NRMSE 0.084, SSIM 0.864
+        CG-SENSE: NRMSE 0.087, SSIM 0.566
+      SENSE + TV: NRMSE 0.084, SSIM 0.862
 
 
 
@@ -428,7 +428,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.76 s
+    operator and solver: 0.55 s
     relative difference from pics: 0.0e+00
 
 
@@ -598,7 +598,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.871 seconds)
+   **Total running time of the script:** (0 minutes 5.344 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:
