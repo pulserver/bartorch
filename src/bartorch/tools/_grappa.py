@@ -315,11 +315,11 @@ def grappa_kernel(
 def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
     """Return the cell of one lattice period of a sampling pattern, from grid index 0.
 
-    Each axis takes the smallest period dividing it with which the pattern
-    repeats over its acquired range, so lines a partial Fourier acquisition
-    leaves out do not break the period; an axis sampled in full has period
-    1. The result is the ``cell`` :func:`grappa_kernel` and :func:`grappa`
-    take, with ``origin`` all zeros.
+    Each axis takes the smallest period with which the pattern repeats over
+    its acquired range, whether or not it divides the axis, so lines a
+    partial Fourier acquisition leaves out do not break the period; an axis
+    sampled in full has period 1. The result is the ``cell``
+    :func:`grappa_kernel` and :func:`grappa` take, with ``origin`` all zeros.
 
     Parameters
     ----------
@@ -336,15 +336,33 @@ def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
     ValueError
         If the pattern samples nothing.
     """
-    from bartorch.apps._unfold import _lattice as periodic
-    from bartorch.apps._unfold import _period
-
-    pattern = torch.as_tensor(pattern, dtype=torch.bool)
+    pattern = torch.as_tensor(pattern, dtype=torch.bool).cpu()
     if not pattern.any():
         raise ValueError("the sampling pattern samples nothing")
-    periods = tuple(_period(pattern, axis) for axis in range(pattern.ndim))
-    full = periodic(pattern, periods)
-    return full[tuple(slice(0, p) for p in periods)].clone()
+    periods = tuple(_acquired_period(pattern, axis) for axis in range(pattern.ndim))
+    folded = pattern
+    for axis, p in enumerate(periods):
+        n = folded.shape[axis]
+        pad = [0, 0] * folded.ndim
+        pad[2 * (folded.ndim - 1 - axis) + 1] = -n % p
+        folded = torch.nn.functional.pad(folded.to(torch.uint8), pad).bool()
+        shape = list(folded.shape)
+        folded = folded.reshape(*shape[:axis], -1, p, *shape[axis + 1 :]).any(dim=axis)
+    return folded
+
+
+def _acquired_period(pattern: torch.Tensor, axis: int) -> int:
+    """Smallest shift along ``axis`` that maps the pattern onto itself within its acquired range."""
+    n = pattern.shape[axis]
+    others = tuple(a for a in range(pattern.ndim) if a != axis)
+    lines = (pattern.any(dim=others) if others else pattern).nonzero().flatten()
+    first, last = int(lines.min()), int(lines.max())
+    for p in range(1, last - first + 1):
+        here = pattern.narrow(axis, first, last - first + 1 - p)
+        there = pattern.narrow(axis, first + p, last - first + 1 - p)
+        if torch.equal(here, there):
+            return p
+    return n
 
 
 def grappa(
