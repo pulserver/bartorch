@@ -125,7 +125,8 @@ pip install bartorch
 pip install "bartorch[cu12]"  # with CUDA 12; use cu13 for CUDA 13
 ```
 
-Wheels are built for Linux x86-64, macOS arm64 and Windows x86-64; the CUDA
+Wheels are built for Linux x86-64 and Windows x86-64, and macOS installs from the
+source distribution; the CUDA
 build is Linux x86-64 only. The other extras are listed under
 [Optional dependencies](https://pulserver.github.io/bartorch/stable/guides/user/index.html#optional-dependencies),
 GPU builds under
