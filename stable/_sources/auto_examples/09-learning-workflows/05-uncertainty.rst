@@ -380,7 +380,7 @@ slices reach; nothing is reconstructed again:
 
     asked 0.50: factor  1.36, reached 0.505
     asked 0.80: factor  2.70, reached 0.794
-    asked 0.95: factor  5.16, reached 0.951
+    asked 0.95: factor  5.16, reached 0.950
 
 
 
@@ -430,7 +430,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 41.873 seconds)
+   **Total running time of the script:** (1 minutes 1.327 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:

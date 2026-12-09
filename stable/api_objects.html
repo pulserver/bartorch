@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=69d0a213"></script>
+    <script src="_static/documentation_options.js?v=d22c200e"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.50';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.51';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.50" />
+  <meta name="docsearch:version" content="v0.0.51" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1197,6 +1197,12 @@ the same objects in tables; this page generates the page of each.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.spirit_weights.html#bartorch.tools.spirit_weights" title="bartorch.tools.spirit_weights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_weights</span></code></a></p></td>
 <td><p>Return the image-domain form of a SPIRiT kernel on a grid: the coil mixing at every voxel.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa_kernel</span></code></a></p></td>
+<td><p>Return GRAPPA kernels that fill the samples a periodic Cartesian lattice skips.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa</span></code></a></p></td>
+<td><p>Return <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*grid)</span></code> k-space with the samples its lattice skips filled by GRAPPA.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel" title="bartorch.tools.slice_grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa_kernel</span></code></a></p></td>
 <td><p>Return split-slice GRAPPA kernels that separate the bands of collapsed multiband k-space.</p></td>

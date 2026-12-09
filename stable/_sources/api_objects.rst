@@ -288,6 +288,8 @@ bartorch.tools
    walsh
    spirit_kernel
    spirit_weights
+   grappa_kernel
+   grappa
    slice_grappa_kernel
    slice_grappa
    nlinv
