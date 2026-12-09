@@ -195,3 +195,27 @@ def test_the_lattice_cell_of_a_partial_fourier_caipi_pattern_is_its_period_from_
 def test_an_empty_pattern_has_no_lattice_cell():
     with pytest.raises(ValueError, match="samples nothing"):
         tools.lattice_cell(torch.zeros(4, 4, dtype=torch.bool))
+
+
+def test_the_lattice_cell_takes_a_period_that_does_not_divide_the_axis():
+    cell = torch.zeros(4, 2, 1, dtype=torch.bool)
+    cell[0, 0, 0] = cell[2, 1, 0] = True
+    pattern = cell.repeat(34, 8, 12)[:134]
+
+    found = tools.lattice_cell(pattern)
+
+    assert torch.equal(found, cell)
+
+
+def test_grappa_fills_an_axis_its_lattice_period_does_not_divide(device):
+    grid = (50, 48)
+    kspace = _kspace(_object(grid), _maps(grid, 8)).to(device)
+    sampled = torch.zeros(grid, dtype=torch.bool)
+    sampled[::4] = True
+    cell = tools.lattice_cell(sampled)
+
+    filled, used = _filled(kspace, cell, (24, 24), (5, 5))
+
+    assert cell.shape == (4, 1)
+    assert torch.equal(used.cpu(), sampled)
+    assert _error(filled, kspace) < 0.05
