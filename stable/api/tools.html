@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=d22c200e"></script>
+    <script src="../_static/documentation_options.js?v=c558a068"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.51';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.52';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Array functions and settings" href="functions.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.51" />
+  <meta name="docsearch:version" content="v0.0.52" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -653,43 +653,46 @@ functions and classes with no BART command behind them.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa_kernel</span></code></a></p></td>
 <td><p>GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.lattice_cell.html#bartorch.tools.lattice_cell" title="bartorch.tools.lattice_cell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lattice_cell</span></code></a></p></td>
+<td><p>The sampling cell of one lattice period of a Cartesian pattern, for GRAPPA</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa</span></code></a></p></td>
 <td><p>Lattice-undersampled k-space filled by GRAPPA kernels</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel" title="bartorch.tools.slice_grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa_kernel</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel" title="bartorch.tools.slice_grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa_kernel</span></code></a></p></td>
 <td><p>Split-slice GRAPPA kernels, with the leak block, for blipped-CAIPI multiband k-space</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa" title="bartorch.tools.slice_grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa" title="bartorch.tools.slice_grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa</span></code></a></p></td>
 <td><p>Bands separated from collapsed multiband k-space by split-slice GRAPPA kernels</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv</span></code></a></p></td>
 <td><p>Image and sensitivities jointly by nonlinear inversion (wrapped)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ncalib</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ncalib</span></code></a></p></td>
 <td><p>Sensitivities from non-Cartesian data by nonlinear inversion (ENLIVE)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cc</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cc</span></code></a></p></td>
 <td><p>Coil compression matrix (SVD, geometric or ESPIRiT)</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="bartorch.tools.ccapply"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="bartorch.tools.ccapply"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply</span></code></a></p></td>
 <td><p>Application of a coil compression matrix</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.ccapply_readout.html#bartorch.tools.ccapply_readout" title="bartorch.tools.ccapply_readout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply_readout</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.ccapply_readout.html#bartorch.tools.ccapply_readout" title="bartorch.tools.ccapply_readout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply_readout</span></code></a></p></td>
 <td><p>One streamed readout projected onto the virtual channels of an SVD compression matrix</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.rovir.html#bartorch.tools.rovir" title="bartorch.tools.rovir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.rovir.html#bartorch.tools.rovir" title="bartorch.tools.rovir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir</span></code></a></p></td>
 <td><p>Coil compression by region-optimized virtual coils (ROVir)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.rovir_fov.html#bartorch.tools.rovir_fov" title="bartorch.tools.rovir_fov"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir_fov</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.rovir_fov.html#bartorch.tools.rovir_fov" title="bartorch.tools.rovir_fov"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir_fov</span></code></a></p></td>
 <td><p>ROVir from non-Cartesian samples, rejecting what lies outside the field of view, then SVD to the virtual coils</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-obj docutils literal notranslate"><span class="pre">whiten</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-obj docutils literal notranslate"><span class="pre">whiten</span></code></a></p></td>
 <td><p>Noise prewhitening from a noise measurement, optionally returning the whitening matrix and the noise covariance (wrapped)</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.estvar.html#bartorch.tools.estvar" title="bartorch.tools.estvar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estvar</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.estvar.html#bartorch.tools.estvar" title="bartorch.tools.estvar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estvar</span></code></a></p></td>
 <td><p>Noise variance of white Gaussian noise</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole" title="bartorch.tools.phasepole"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phasepole</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole" title="bartorch.tools.phasepole"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phasepole</span></code></a></p></td>
 <td><p>Detection of phase poles in sensitivities</p></td>
 </tr>
 </tbody>

@@ -289,6 +289,7 @@ bartorch.tools
    spirit_kernel
    spirit_weights
    grappa_kernel
+   lattice_cell
    grappa
    slice_grappa_kernel
    slice_grappa
