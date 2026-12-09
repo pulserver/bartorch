@@ -77,58 +77,90 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
 #: Calibration region, in lines of every axis, of the ESPIRiT eigenvalue map a crop is drawn from.
 CROP_CALIBRATION = 24
 
-#: ESPIRiT kernel width, in lines, and the narrowest kernel a thin axis may take.
+#: Lines of every axis of the grid the eigenvalue map is computed on; the
+#: support is a hull, so its boundary needs no finer grid.
+CROP_GRID = 48
+
+#: ESPIRiT kernel width, in lines, of a plane and of a volume (whose
+#: calibration matrix, ``kernel**3 * coils`` columns wide, the eigensolver
+#: works through), and the narrowest kernel a thin axis may take.
 CROP_KERNEL = 6
+CROP_KERNEL_VOLUME = 4
 CROP_KERNEL_MIN = 3
 
 
-def _convex_hull(mask: np.ndarray) -> np.ndarray:
-    """The voxels inside the convex hull of the true voxels of ``mask``, over its long axes."""
+def _convex_hull(mask: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+    """The voxels of a ``shape`` grid inside the convex hull of the true voxels of ``mask``.
+
+    ``mask`` samples the same field of view as ``shape`` on a coarser grid,
+    centred on the same voxel (``n // 2``); axes of one point repeat. A
+    region with no extent along some axis gives the whole grid. Facets
+    within one voxel of each other are merged (Qhull ``C-1``), which keeps
+    their count, and the cost of the test, independent of the voxelized
+    boundary's steps.
+    """
     axes = [axis for axis, n in enumerate(mask.shape) if n > 1]
-    points = np.argwhere(mask)[:, axes].astype(np.float64)
+    scale = np.array([shape[axis] / mask.shape[axis] for axis in axes])
+    low = np.array([mask.shape[axis] // 2 for axis in axes])
+    high = np.array([shape[axis] // 2 for axis in axes])
+    points = (np.argwhere(mask)[:, axes] - low) * scale + high
     if len(points) <= len(axes):
-        return mask
+        return np.ones(shape, dtype=bool)
     try:
-        hull = scipy.spatial.ConvexHull(points)
+        hull = scipy.spatial.ConvexHull(points, qhull_options="C-1")
     except scipy.spatial.QhullError:
-        return mask
-    grid = np.indices([mask.shape[axis] for axis in axes]).reshape(len(axes), -1).T
-    inside = (grid @ hull.equations[:, :-1].T + hull.equations[:, -1] <= 1e-6).all(axis=1)
-    return inside.reshape(mask.shape)
+        return np.ones(shape, dtype=bool)
+    coordinates = [
+        np.arange(shape[axis], dtype=np.float32).reshape(
+            [shape[axis] if a == axis else 1 for a in range(len(shape))]
+        )
+        for axis in axes
+    ]
+    tolerance = 0.5 * float(scale.max())
+    inside = np.ones([shape[axis] if axis in axes else 1 for axis in range(len(shape))], bool)
+    for *normal, offset in hull.equations:
+        distance = sum(n * c for n, c in zip(normal, coordinates)) + offset
+        inside &= distance <= tolerance
+    return np.broadcast_to(inside, shape)
 
 
 def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch.Tensor:
     """Hull of where the ESPIRiT eigenvalue of ``(coils, z, y, x)`` k-space exceeds ``crop``.
 
     The eigenvalue map comes from the central ``min(size, CROP_CALIBRATION)``
-    lines (``ecalib``). Near air-tissue interfaces the eigenvalue drops below
-    ``crop`` inside the head and splits the region in pieces; maps cut there
-    send the signal they cannot hold to the other aliases of a SENSE or
-    simultaneous-multislice unfolding, so the region is closed to its convex
-    hull, then grown by a ball of ``margin`` voxels (``morphop -d -B``).
+    lines (``ecalib``), on the grid of the central ``CROP_GRID`` lines. Near
+    air-tissue interfaces the eigenvalue drops below ``crop`` inside the head
+    and splits the region in pieces; maps cut there send the signal they
+    cannot hold to the other aliases of a SENSE or simultaneous-multislice
+    unfolding, so the region is closed to its convex hull on the grid of
+    ``volume``, then grown by a ball of ``margin`` voxels (``morphop -d -B``).
 
     The eigenvalues are only meaningful when every axis of the calibration
     region holds at least ``2 k + 1`` lines for a kernel of ``k`` lines, so
-    the kernel narrows from ``CROP_KERNEL`` on a thin axis; an axis too thin
-    even for ``CROP_KERNEL_MIN`` is calibrated from its k = 0 line, the
-    projection of the object along it, and the support repeats along that
-    axis. Returns a real ``(1, z, y, x)`` mask of zeros and ones.
+    the kernel narrows on a thin axis; an axis too thin even for
+    ``CROP_KERNEL_MIN`` is calibrated from its k = 0 line, the projection of
+    the object along it, and the support repeats along that axis. Returns a
+    real ``(1, z, y, x)`` mask of zeros and ones.
     """
-    shape = volume.shape[1:]
+    shape = tuple(volume.shape[1:])
     thin = [axis for axis, n in enumerate(shape, 1) if 1 < n < 2 * CROP_KERNEL_MIN + 1]
     for axis in thin:
         volume = volume.narrow(axis, shape[axis - 1] // 2, 1)
-    calib = min(size, CROP_CALIBRATION, *(n for n in volume.shape[1:] if n > 1))
+    grid = [min(CROP_GRID, n) for n in volume.shape[1:]]
+    volume = volume[(slice(None), *(_centre(n, m) for n, m in zip(volume.shape[1:], grid)))]
+    encoded = [n for n in grid if n > 1]
+    calib = min(size, CROP_CALIBRATION, *encoded)
+    kernel = CROP_KERNEL if len(encoded) < 3 else CROP_KERNEL_VOLUME
     _, eig = tools.ecalib(
-        volume,
+        volume.contiguous(),
         maps=1,
         calib_size=calib,
-        kernel_size=min(CROP_KERNEL, (calib - 1) // 2),
+        kernel_size=min(kernel, (calib - 1) // 2),
         return_eigenvalues=True,
     )
-    calibrated = (eig.reshape(volume.shape[1:]).abs() > crop).cpu().numpy()
-    hull = torch.from_numpy(_convex_hull(calibrated))
-    mask = hull.expand(*shape).to(torch.complex64)[None].contiguous()
+    region = (eig.reshape(grid).abs() > crop).cpu().numpy()
+    hull = torch.from_numpy(np.array(_convex_hull(region, shape)))
+    mask = hull.to(torch.complex64)[None].contiguous()
     if margin > 0:
         mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
             None
