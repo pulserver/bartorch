@@ -12,6 +12,7 @@ from bartorch._util import casorati
 __all__ = [
     "grappa",
     "grappa_kernel",
+    "lattice_cell",
     "slice_grappa",
     "slice_grappa_kernel",
     "spirit_kernel",
@@ -309,6 +310,41 @@ def grappa_kernel(
         weights = _ridge(sources, targets, lambda_).T
         kernels.append((position, offsets, weights))
     return kernels
+
+
+def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
+    """Return the cell of one lattice period of a sampling pattern, from grid index 0.
+
+    Each axis takes the smallest period dividing it with which the pattern
+    repeats over its acquired range, so lines a partial Fourier acquisition
+    leaves out do not break the period; an axis sampled in full has period
+    1. The result is the ``cell`` :func:`grappa_kernel` and :func:`grappa`
+    take, with ``origin`` all zeros.
+
+    Parameters
+    ----------
+    pattern : torch.Tensor
+        Boolean ``(*grid)`` sampling pattern.
+
+    Returns
+    -------
+    torch.Tensor
+        Boolean cell, one axis per grid axis.
+
+    Raises
+    ------
+    ValueError
+        If the pattern samples nothing.
+    """
+    from bartorch.apps._unfold import _lattice as periodic
+    from bartorch.apps._unfold import _period
+
+    pattern = torch.as_tensor(pattern, dtype=torch.bool)
+    if not pattern.any():
+        raise ValueError("the sampling pattern samples nothing")
+    periods = tuple(_period(pattern, axis) for axis in range(pattern.ndim))
+    full = periodic(pattern, periods)
+    return full[tuple(slice(0, p) for p in periods)].clone()
 
 
 def grappa(

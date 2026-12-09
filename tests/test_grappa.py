@@ -179,3 +179,19 @@ def test_a_lattice_anchored_off_the_grid_origin_is_filled_where_it_skips(device)
 
     assert _error(filled, kspace) < 0.05
     assert torch.equal(filled[:, sampled], kspace[:, sampled])
+
+
+def test_the_lattice_cell_of_a_partial_fourier_caipi_pattern_is_its_period_from_grid_index_zero():
+    cell = torch.zeros(2, 4, 1, dtype=torch.bool)
+    cell[0, 1, 0] = cell[1, 3, 0] = True
+    pattern = cell.repeat(6, 8, 10)
+    pattern[:, :9] = False
+
+    found = tools.lattice_cell(pattern)
+
+    assert torch.equal(found, cell)
+
+
+def test_an_empty_pattern_has_no_lattice_cell():
+    with pytest.raises(ValueError, match="samples nothing"):
+        tools.lattice_cell(torch.zeros(4, 4, dtype=torch.bool))
