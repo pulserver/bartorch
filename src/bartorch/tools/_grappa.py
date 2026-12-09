@@ -1,4 +1,4 @@
-"""Calibrated k-space kernels: SPIRiT self-consistency and split-slice GRAPPA band separation."""
+"""Calibrated k-space kernels: lattice GRAPPA, SPIRiT and split-slice GRAPPA."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from bartorch._fourier import fft
 from bartorch._util import casorati
 
 __all__ = [
+    "grappa",
+    "grappa_kernel",
     "slice_grappa",
     "slice_grappa_kernel",
     "spirit_kernel",
@@ -201,3 +203,177 @@ def slice_grappa(
     rows = _patches(padded, size)
     out = torch.einsum("bcs,ns->bcn", kernels, rows)
     return out.reshape(kernels.shape[0], kernels.shape[1], *collapsed.shape[1:])
+
+
+def _lattice(cell: torch.Tensor, ndim: int) -> torch.Tensor:
+    cell = torch.as_tensor(cell, dtype=torch.bool).cpu()
+    if cell.ndim != ndim:
+        raise ValueError(f"the sampling cell has {cell.ndim} axes; the k-space grid has {ndim}")
+    if not cell.any():
+        raise ValueError("the sampling cell samples nothing")
+    return cell
+
+
+def _sources(
+    cell: torch.Tensor, size: tuple[int, ...]
+) -> list[tuple[tuple[int, ...], torch.Tensor]]:
+    """Return each skipped cell position with the offsets of the acquired samples around it.
+
+    The offsets lie within a ``size`` block centred on the position.
+    """
+    block = torch.stack(
+        torch.meshgrid(*[torch.arange(n) - n // 2 for n in size], indexing="ij"), -1
+    ).reshape(-1, len(size))
+    period = torch.tensor(cell.shape)
+    classes = []
+    for target in torch.nonzero(~cell):
+        offsets = block[cell[tuple(((target + block) % period).T)]]
+        classes.append((tuple(int(t) for t in target), offsets))
+    return classes
+
+
+def grappa_kernel(
+    calibration: torch.Tensor,
+    cell: torch.Tensor,
+    size: int | tuple[int, ...] = 5,
+    lambda_: float = 1e-3,
+) -> list[tuple[tuple[int, ...], torch.Tensor, torch.Tensor]]:
+    """Return GRAPPA kernels that fill the samples a periodic Cartesian lattice skips.
+
+    The lattice repeats ``cell`` from the first sample of every grid axis;
+    a regular ``R`` along one axis is a cell of ``R`` entries with one
+    ``True``, a CAIPI lattice a two-axis cell with one sample per row. Each
+    position the cell skips gets its own kernel, fitted by regularised
+    least squares on every whole block of the calibration region: all coils
+    at that position from the samples the lattice acquires inside a
+    ``size`` block centred on it.
+
+    Parameters
+    ----------
+    calibration : torch.Tensor
+        Fully sampled ``(coils, *grid)`` k-space, the calibration region.
+    cell : torch.Tensor
+        Boolean sampling pattern of one lattice period, one axis per grid
+        axis (extent 1 along an axis sampled in full).
+    size : int or tuple of int, default=5
+        Kernel extent along each grid axis, odd.
+    lambda_ : float, default=1e-3
+        Tikhonov weight, relative to the mean squared source.
+
+    Returns
+    -------
+    list of tuple
+        One ``(position, offsets, weights)`` per skipped cell position:
+        ``offsets`` ``(sources, ndim)`` from the target, ``weights``
+        ``(coils, coils * sources)``, entry ``c * sources + s`` the weight of
+        coil ``c`` at offset ``s``.
+
+    Raises
+    ------
+    ValueError
+        If a kernel extent is even or exceeds the calibration region, or the
+        cell does not match the grid or samples nothing.
+    """
+    ndim = calibration.ndim - 1
+    size = (size,) * ndim if isinstance(size, int) else tuple(size)
+    if any(n % 2 == 0 for n in size):
+        raise ValueError(f"a GRAPPA kernel is centred on its target: extents {size} must be odd")
+    grid = tuple(calibration.shape[1:])
+    if any(n > g for n, g in zip(size, grid)):
+        raise ValueError(f"a {size} kernel does not fit the calibration region {grid}")
+    cell = _lattice(cell, ndim)
+    half = [n // 2 for n in size]
+    inner = tuple(slice(h, g - h) for h, g in zip(half, grid))
+    targets = calibration[(slice(None), *inner)].reshape(calibration.shape[0], -1).T
+    kernels = []
+    for position, offsets in _sources(cell, size):
+        sources = (
+            torch.stack(
+                [
+                    calibration[
+                        (
+                            slice(None),
+                            *(
+                                slice(h + d, g - h + d)
+                                for h, d, g in zip(half, offset.tolist(), grid)
+                            ),
+                        )
+                    ]
+                    for offset in offsets
+                ],
+                1,
+            )
+            .reshape(calibration.shape[0] * len(offsets), -1)
+            .T
+        )
+        weights = _ridge(sources, targets, lambda_).T
+        kernels.append((position, offsets, weights))
+    return kernels
+
+
+def grappa(
+    kspace: torch.Tensor,
+    kernels: list[tuple[tuple[int, ...], torch.Tensor, torch.Tensor]],
+    cell: torch.Tensor,
+    origin: tuple[int, ...] | None = None,
+) -> torch.Tensor:
+    """Return ``(coils, *grid)`` k-space with the samples its lattice skips filled by GRAPPA.
+
+    The acquired samples are returned unchanged; a source beyond the grid
+    edge counts as zero.
+
+    Parameters
+    ----------
+    kspace : torch.Tensor
+        ``(coils, *grid)`` k-space on the full grid.
+    kernels : list of tuple
+        As :func:`grappa_kernel` returns them for the same ``cell``.
+    cell : torch.Tensor
+        The boolean sampling pattern of one lattice period.
+    origin : tuple of int, default=None
+        Grid index of the cell's first entry, per axis; ``None`` anchors the
+        lattice at the first sample of every axis.
+
+    Returns
+    -------
+    torch.Tensor
+        The filled k-space, on the device of ``kspace``.
+    """
+    coils, grid = kspace.shape[0], tuple(kspace.shape[1:])
+    cell = _lattice(cell, len(grid))
+    reach = [
+        max(int(o[:, axis].abs().max()) for _, o, _ in kernels) if kernels else 0
+        for axis in range(len(grid))
+    ]
+    pad = []
+    for r in reversed(reach):
+        pad += [r, r]
+    padded = torch.nn.functional.pad(kspace.unsqueeze(0), pad).squeeze(0).reshape(coils, -1)
+    strides = torch.tensor(
+        [
+            math.prod(g + 2 * r for g, r in zip(grid[axis + 1 :], reach[axis + 1 :]))
+            for axis in range(len(grid))
+        ],
+        device=kspace.device,
+    )
+    filled = kspace.clone()
+    flat = filled.reshape(coils, -1)
+    for position, offsets, weights in kernels:
+        axes = [
+            torch.arange((p + o) % n, g, n, device=kspace.device)
+            for p, o, g, n in zip(position, origin or (0,) * len(grid), grid, cell.shape)
+        ]
+        if any(len(a) == 0 for a in axes):
+            continue
+        points = torch.stack(torch.meshgrid(*axes, indexing="ij"), -1).reshape(-1, len(grid))
+        base = ((points + torch.tensor(reach, device=kspace.device)) * strides).sum(-1)
+        shift = (offsets.to(kspace.device) * strides).sum(-1)
+        sources = padded[:, base[None, :] + shift[:, None]].reshape(coils * len(offsets), -1)
+        target = (
+            points
+            * torch.tensor(
+                [math.prod(grid[a + 1 :]) for a in range(len(grid))], device=kspace.device
+            )
+        ).sum(-1)
+        flat[:, target] = weights.to(kspace.device, kspace.dtype) @ sources
+    return filled

@@ -96,3 +96,86 @@ def test_split_slice_grappa_separates_two_blipped_caipi_bands_it_was_calibrated_
 def test_a_spirit_kernel_is_refused_when_it_is_even_or_wider_than_the_calibration(size):
     with pytest.raises(ValueError):
         tools.spirit_kernel(torch.ones(2, 12, 12, dtype=torch.complex64), size)
+
+
+def _filled(kspace, cell, calibration, size):
+    centre = tuple(
+        slice(g // 2 - c // 2, g // 2 - c // 2 + c) for g, c in zip(kspace.shape[1:], calibration)
+    )
+    repeats = [-(-g // n) for g, n in zip(kspace.shape[1:], cell.shape)]
+    sampled = cell.repeat(*repeats)[tuple(slice(0, g) for g in kspace.shape[1:])].to(kspace.device)
+    kernels = tools.grappa_kernel(kspace[(slice(None), *centre)], cell, size)
+    return tools.grappa(kspace * sampled, kernels, cell), sampled
+
+
+def _error(filled, kspace):
+    image = lambda k: bartorch.rss(bartorch.ifft(k, (-1, -2), unitary=True), (0,))  # noqa: E731
+    return float((image(filled) - image(kspace)).norm() / image(kspace).norm())
+
+
+@pytest.mark.parametrize("rate", [2, 3])
+def test_grappa_restores_the_image_of_k_space_undersampled_along_one_axis(device, rate):
+    grid = (48, 48)
+    kspace = _kspace(_object(grid), _maps(grid, 8)).to(device)
+    cell = torch.zeros(rate, 1, dtype=torch.bool)
+    cell[0] = True
+
+    filled, sampled = _filled(kspace, cell, (20, 20), (5, 5))
+
+    assert _error(filled, kspace) < 0.05
+    assert _error(kspace * sampled, kspace) > 0.3
+    assert torch.equal(filled[:, sampled], kspace[:, sampled])
+
+
+def test_grappa_fills_a_caipi_lattice_of_two_undersampled_axes(device):
+    grid = (32, 32, 32)
+    image = torch.stack([_object(grid[1:], shift) for shift in torch.linspace(-2, 2, grid[0])])
+    maps = torch.stack([_maps(grid[1:], 8, phase) for phase in torch.linspace(0, 0.5, grid[0])], 1)
+    kspace = bartorch.fft(maps * image, (-1, -2, -3), unitary=True).reshape(maps.shape).to(device)
+    cell = torch.zeros(2, 2, 1, dtype=torch.bool)
+    cell[0, 0] = cell[1, 1] = True
+
+    filled, sampled = _filled(kspace, cell, (16, 16, 16), (3, 5, 3))
+
+    image = lambda k: bartorch.rss(bartorch.ifft(k, (-1, -2, -3), unitary=True), (0,))  # noqa: E731
+    error = float((image(filled) - image(kspace)).norm() / image(kspace).norm())
+    assert error < 0.05
+    assert torch.equal(filled[:, sampled], kspace[:, sampled])
+
+
+def test_a_grappa_cell_that_does_not_match_the_grid_or_samples_nothing_is_refused():
+    calibration = torch.ones(2, 8, 8, dtype=torch.complex64)
+    with pytest.raises(ValueError, match="axes"):
+        tools.grappa_kernel(calibration, torch.ones(2, 1, 1, dtype=torch.bool), 3)
+    with pytest.raises(ValueError, match="samples nothing"):
+        tools.grappa_kernel(calibration, torch.zeros(2, 1, dtype=torch.bool), 3)
+    with pytest.raises(ValueError, match="odd"):
+        tools.grappa_kernel(calibration, torch.ones(2, 1, dtype=torch.bool), 4)
+    with pytest.raises(ValueError, match="does not fit"):
+        tools.grappa_kernel(calibration, torch.ones(2, 1, dtype=torch.bool), 9)
+
+
+def test_a_grid_shorter_than_its_lattice_period_fills_only_the_positions_it_has():
+    grid = (2, 16)
+    kspace = torch.randn(4, *grid, dtype=torch.complex64)
+    cell = torch.tensor([[True], [False], [False]])
+    kernels = tools.grappa_kernel(torch.randn(4, 8, 16, dtype=torch.complex64), cell, (3, 3))
+
+    filled = tools.grappa(kspace * torch.tensor([[1.0], [0.0]]), kernels, cell)
+
+    assert torch.equal(filled[:, 0], kspace[:, 0])
+    assert filled[:, 1].abs().sum() > 0
+
+
+def test_a_lattice_anchored_off_the_grid_origin_is_filled_where_it_skips(device):
+    grid = (48, 48)
+    kspace = _kspace(_object(grid), _maps(grid, 8)).to(device)
+    cell = torch.tensor([[True], [False], [False]])
+    sampled = torch.zeros(grid, dtype=torch.bool, device=device)
+    sampled[1::3] = True
+    kernels = tools.grappa_kernel(kspace[:, 14:34, 14:34], cell, (5, 5))
+
+    filled = tools.grappa(kspace * sampled, kernels, cell, origin=(1, 0))
+
+    assert _error(filled, kspace) < 0.05
+    assert torch.equal(filled[:, sampled], kspace[:, sampled])
