@@ -30,6 +30,10 @@ cmake.build-type = "Release"
 build-dir = "../../../build/cuda11-{wheel_tag}"
 cmake.define.BARTORCH_CUDA = "ON"
 cmake.define.BARTORCH_CUDA_PACKAGE = "11"
+# CUDA 11 serves recon computers whose driver runs no CUDA 12 (a T4, 7.5).
+# FINUFFT's sm_90 path needs CUDA 12's float2 atomicAdd, so 9.0 cards take the
+# PTX of 8.0, JIT-compiled by the driver.
+cmake.define.BARTORCH_CUDA_ARCHITECTURES = "75;80"
 wheel.packages = []
 wheel.py-api = "py3"
 
