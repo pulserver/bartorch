@@ -300,7 +300,7 @@ Gauss-Newton step requires.
 
  .. code-block:: none
 
-    model inside the operator:  16.8 s
+    model inside the operator:  13.2 s
 
 
 
@@ -346,7 +346,7 @@ identical to the fit above.
 
  .. code-block:: none
 
-    apps.moba:  16.4 s
+    apps.moba:  13.9 s
 
 
 
@@ -515,7 +515,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 35.475 seconds)
+   **Total running time of the script:** (0 minutes 29.280 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

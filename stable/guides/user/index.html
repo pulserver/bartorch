@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=7ea42275"></script>
+    <script src="../../_static/documentation_options.js?v=ebb1a0a4"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.53';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.54';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Homepage" href="../../index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.53" />
+  <meta name="docsearch:version" content="v0.0.54" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -541,7 +541,7 @@ checkout is described in <a class="reference internal" href="../developer/instal
 <tbody>
 <tr class="row-even"><td><p>Linux x86-64, glibc 2.28 or later</p></td>
 <td><p>Wheel</p></td>
-<td><p>CPU; CUDA with the <code class="docutils literal notranslate"><span class="pre">cu12</span></code> or <code class="docutils literal notranslate"><span class="pre">cu13</span></code> extra</p></td>
+<td><p>CPU; CUDA with the <code class="docutils literal notranslate"><span class="pre">cu11</span></code>, <code class="docutils literal notranslate"><span class="pre">cu12</span></code> or <code class="docutils literal notranslate"><span class="pre">cu13</span></code> extra</p></td>
 </tr>
 <tr class="row-odd"><td><p>macOS 11 or later on Apple silicon</p></td>
 <td><p>Wheel</p></td>
@@ -634,8 +634,8 @@ installed, otherwise the routines PyTorch links, and SciPy’s for the rest.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu12</span></code>, <code class="docutils literal notranslate"><span class="pre">cu13</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">bartorch-cuda12</span></code>, <code class="docutils literal notranslate"><span class="pre">bartorch-cuda13</span></code> (Linux x86-64)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cu11</span></code>, <code class="docutils literal notranslate"><span class="pre">cu12</span></code>, <code class="docutils literal notranslate"><span class="pre">cu13</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bartorch-cuda11</span></code>, <code class="docutils literal notranslate"><span class="pre">bartorch-cuda12</span></code>, <code class="docutils literal notranslate"><span class="pre">bartorch-cuda13</span></code> (Linux x86-64)</p></td>
 <td><p>CUDA devices (<a class="reference internal" href="#gpu-builds"><span class="std std-ref">GPU builds</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mkl</span></code></p></td>
@@ -672,10 +672,13 @@ exist for Linux x86-64 only.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>12.x</p></td>
+<tr class="row-even"><td><p>11.8</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'bartorch[cu11]'</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>12.x</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'bartorch[cu12]'</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>13.x</p></td>
+<tr class="row-even"><td><p>13.x</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">'bartorch[cu13]'</span></code></p></td>
 </tr>
 </tbody>
@@ -685,6 +688,9 @@ exist for Linux x86-64 only.</p>
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'bartorch[cu12]'</span>
 </pre></div>
 </div>
+<p>The CUDA 11.8 build is for an NVIDIA driver older than CUDA 12 needs (525):
+by CUDA 11’s minor-version compatibility it runs on any driver from 450.80,
+with PyTorch’s <code class="docutils literal notranslate"><span class="pre">cu118</span></code> build (PyTorch 2.7 is the last release that has one).</p>
 <p>bartorch loads the CUDA build in place of its own library when it matches
 PyTorch’s CUDA major version and the installed bartorch release, and raises an
 <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> naming the extra to install otherwise.
