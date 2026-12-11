@@ -125,6 +125,17 @@ add_subdirectory("${FINUFFT_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/finufft" EXCLUDE
 set(BARTORCH_FINUFFT_LIBS finufft finufft_common)
 if(BARTORCH_CUDA)
     list(APPEND BARTORCH_FINUFFT_LIBS cufinufft)
+    # Under CUDA 11 FINUFFT fetches a CCCL newer than the toolkit's libcudacxx
+    # and needs it to win the include search.  SYSTEM above makes its paths
+    # -isystem after the toolkit's own, and a directory given as -isystem
+    # drops the same directory given as -I, so they are put first among the
+    # system directories instead.
+    if(CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 12 AND CPM_PACKAGE_CCCL_SOURCE_DIR)
+        target_include_directories(cufinufft SYSTEM BEFORE PRIVATE
+            "${CPM_PACKAGE_CCCL_SOURCE_DIR}/libcudacxx/include"
+            "${CPM_PACKAGE_CCCL_SOURCE_DIR}/thrust"
+            "${CPM_PACKAGE_CCCL_SOURCE_DIR}/cub")
+    endif()
 endif()
 
 # FINUFFT's CPU transform again for each x86-64 level BARTORCH_FINUFFT_SIMD

@@ -122,7 +122,7 @@ bartorch pics -R W:3:0:0.005 kspace maps image
 
 ```bash
 pip install bartorch
-pip install "bartorch[cu12]"  # with CUDA 12; use cu13 for CUDA 13
+pip install "bartorch[cu12]"  # with CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
 ```
 
 Wheels are built for Linux x86-64 and Windows x86-64, and macOS installs from the
