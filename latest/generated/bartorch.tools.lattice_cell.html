@@ -517,11 +517,11 @@
 <dt class="sig sig-object py" id="bartorch.tools.lattice_cell">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">lattice_cell</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.lattice_cell" title="Link to this definition">#</a></dt>
 <dd><p>Return the cell of one lattice period of a sampling pattern, from grid index 0.</p>
-<p>Each axis takes the smallest period dividing it with which the pattern
-repeats over its acquired range, so lines a partial Fourier acquisition
-leaves out do not break the period; an axis sampled in full has period
-1. The result is the <code class="docutils literal notranslate"><span class="pre">cell</span></code> <a class="reference internal" href="bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">grappa_kernel()</span></code></a> and <a class="reference internal" href="bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">grappa()</span></code></a>
-take, with <code class="docutils literal notranslate"><span class="pre">origin</span></code> all zeros.</p>
+<p>Each axis takes the smallest period with which the pattern repeats over
+its acquired range, whether or not it divides the axis, so lines a
+partial Fourier acquisition leaves out do not break the period; an axis
+sampled in full has period 1. The result is the <code class="docutils literal notranslate"><span class="pre">cell</span></code>
+<a class="reference internal" href="bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">grappa_kernel()</span></code></a> and <a class="reference internal" href="bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">grappa()</span></code></a> take, with <code class="docutils literal notranslate"><span class="pre">origin</span></code> all zeros.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>pattern</strong> (<em>torch.Tensor</em>) – Boolean <code class="docutils literal notranslate"><span class="pre">(*grid)</span></code> sampling pattern.</p>

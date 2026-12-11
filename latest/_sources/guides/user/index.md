@@ -10,7 +10,7 @@ checkout is described in {doc}`../developer/installation`.
 
 | Platform | Distribution | Device |
 | --- | --- | --- |
-| Linux x86-64, glibc 2.28 or later | Wheel | CPU; CUDA with the `cu12` or `cu13` extra |
+| Linux x86-64, glibc 2.28 or later | Wheel | CPU; CUDA with the `cu11`, `cu12` or `cu13` extra |
 | macOS 11 or later on Apple silicon | Wheel | CPU |
 | Windows 10 or later on x86-64 | Wheel | CPU |
 | Linux aarch64, macOS on Intel | Source distribution, compiled on installation ({ref}`source-builds`) | CPU |
@@ -71,7 +71,7 @@ installed, otherwise the routines PyTorch links, and SciPy's for the rest.
 
 | Extra | Installs | Needed for |
 | --- | --- | --- |
-| `cu12`, `cu13` | `bartorch-cuda12`, `bartorch-cuda13` (Linux x86-64) | CUDA devices ({ref}`gpu-builds`) |
+| `cu11`, `cu12`, `cu13` | `bartorch-cuda11`, `bartorch-cuda12`, `bartorch-cuda13` (Linux x86-64) | CUDA devices ({ref}`gpu-builds`) |
 | `mkl` | Intel MKL (Linux x86-64) | MKL as the source of the BLAS, LAPACK and FFT routines, and of FINUFFT's FFT |
 | `learning` | Lightning, TorchIO | {class}`~bartorch.learning.Reconstruction` and {class}`~bartorch.learning.RandomGain` ({doc}`../../api/learning`) |
 | `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.tools.correct_susceptibility` |
@@ -92,6 +92,7 @@ exist for Linux x86-64 only.
 
 | PyTorch build (`torch.version.cuda`) | bartorch |
 | --- | --- |
+| 11.8 | `python -m pip install 'bartorch[cu11]'` |
 | 12.x | `python -m pip install 'bartorch[cu12]'` |
 | 13.x | `python -m pip install 'bartorch[cu13]'` |
 
@@ -99,6 +100,10 @@ exist for Linux x86-64 only.
 python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 python -m pip install 'bartorch[cu12]'
 ```
+
+The CUDA 11.8 build is for an NVIDIA driver older than CUDA 12 needs (525):
+by CUDA 11's minor-version compatibility it runs on any driver from 450.80,
+with PyTorch's `cu118` build (PyTorch 2.7 is the last release that has one).
 
 bartorch loads the CUDA build in place of its own library when it matches
 PyTorch's CUDA major version and the installed bartorch release, and raises an
