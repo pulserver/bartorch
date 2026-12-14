@@ -28,6 +28,7 @@ recorded by autograd.
 | {obj}`~bartorch.hann_window` | Radial or separable Hann window on a k-space grid |
 | {obj}`~bartorch.fermi_window` | Radial or separable Fermi window on a k-space grid |
 | {obj}`~bartorch.apodize` | Multiplication of k-space by a Hann or Fermi window over its trailing axes |
+| {obj}`~bartorch.band_limit` | An image at the resolution of fewer central k-space samples, on its own grid |
 | {obj}`~bartorch.remove_readout_oversampling` | Cropping of the readout field of view in image space |
 
 ## Wavelet transforms

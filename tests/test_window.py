@@ -246,3 +246,24 @@ def test_an_integer_kspace_is_apodized_in_single_precision():
 def test_a_window_over_an_empty_axis_is_refused():
     with pytest.raises(ValueError, match="at least one sample"):
         bartorch.fermi_window((0, 8))
+
+
+def test_band_limiting_keeps_the_central_samples_and_zeroes_the_rest(device):
+    image = torch.randn(32, 24, dtype=torch.complex64, device=device)
+    limited = bartorch.band_limit(image, (8,), (0,))
+    spectrum = bartorch.fft(limited, axes=(0,), unitary=True)
+    reference = bartorch.fft(image, axes=(0,), unitary=True)
+    torch.testing.assert_close(spectrum[12:20], reference[12:20], atol=1e-5, rtol=1e-5)
+    assert float(spectrum[:12].abs().max()) < 1e-5
+    assert float(spectrum[20:].abs().max()) < 1e-5
+    assert limited.shape == image.shape and limited.device == image.device
+
+
+def test_band_limiting_to_the_full_size_leaves_the_image_unchanged(device):
+    image = torch.randn(16, 16, device=device)
+    torch.testing.assert_close(bartorch.band_limit(image, (16, 16), (0, 1)).real, image)
+
+
+def test_band_limiting_refuses_more_samples_than_the_axis_has():
+    with pytest.raises(ValueError):
+        bartorch.band_limit(torch.zeros(8, 8), (9,), (0,))
