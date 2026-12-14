@@ -245,6 +245,7 @@ def wave_measure(
     *,
     harmonics: int = 3,
     iterations: int = 20,
+    device: str | torch.device | None = None,
 ) -> torch.Tensor:
     r"""Measure the played wave trajectory on a wave-free calibration region.
 
@@ -268,11 +269,13 @@ def wave_measure(
         Highest harmonic of the wave's fundamental in the correction.
     iterations : int, default=20
         Levenberg-Marquardt iterations.
+    device : str or torch.device, optional
+        Where the fit runs; the host when not given.
 
     Returns
     -------
     tensor, shape (readout, encodes)
-        The played trajectory in cycles/m, float64, in the layout
+        The played trajectory in cycles/m, float64 on the host, in the layout
         :func:`wave_psf` takes as ``trajectory`` (with unit scale and zero
         delay).
 
@@ -302,14 +305,16 @@ def wave_measure(
     fitted = inner & np.any(data != 0, axis=(0, -1))
     lines_in = [_support(_along(region, a)) for a in range(axes)]
     lines_out = [_support(_along(fitted, a)) for a in range(axes)]
-    source = torch.from_numpy(np.ascontiguousarray(ref[(slice(None), *lines_in)]))
-    keep = torch.from_numpy(fitted[tuple(lines_out)])
-    target = torch.from_numpy(np.ascontiguousarray(data[(slice(None), *lines_out)]))[:, keep]
+    source = torch.from_numpy(np.ascontiguousarray(ref[(slice(None), *lines_in)])).to(device)
+    keep = torch.from_numpy(fitted[tuple(lines_out)]).to(device)
+    target = torch.from_numpy(np.ascontiguousarray(data[(slice(None), *lines_out)])).to(device)[
+        :, keep
+    ]
     norm = torch.linalg.vector_norm(target)
-    index_in = [torch.arange(grid[a])[lines_in[a]] for a in range(axes)]
-    index_out = [torch.arange(grid[a])[lines_out[a]] for a in range(axes)]
+    index_in = [torch.arange(grid[a], device=device)[lines_in[a]] for a in range(axes)]
+    index_out = [torch.arange(grid[a], device=device)[lines_out[a]] for a in range(axes)]
 
-    base = torch.from_numpy(_played(k, scale, delay))
+    base = torch.from_numpy(_played(k, scale, delay)).to(device)
     fundamental = int(np.argmax(np.abs(np.fft.rfft(k, axis=0)).sum(axis=1)[1:])) + 1
     bins = min(harmonics * fundamental + 1, readout // 2 + 1)
 
@@ -318,7 +323,7 @@ def wave_measure(
         spectrum = torch.cat(
             [
                 torch.complex(c[0], c[1]),
-                torch.zeros(readout // 2 + 1 - bins, axes, dtype=torch.complex128),
+                torch.zeros(readout // 2 + 1 - bins, axes, dtype=torch.complex128, device=device),
             ]
         )
         return base + torch.fft.irfft(spectrum, readout, dim=0, norm="forward")
@@ -334,14 +339,14 @@ def wave_measure(
 
     # Levenberg-Marquardt; the normal matrix is built column by column from a
     # forward- and a reverse-mode product, so the Jacobian is never stored.
-    theta = torch.zeros(2 * bins * axes, dtype=torch.float64)
+    theta = torch.zeros(2 * bins * axes, dtype=torch.float64, device=device)
     damping = 1e-3
     r = residual(theta)
     cost = float(r @ r)
     for _ in range(iterations):
         r, pullback = torch.func.vjp(residual, theta)
         (gradient,) = pullback(r)
-        normal = torch.empty(theta.numel(), theta.numel(), dtype=torch.float64)
+        normal = torch.empty(theta.numel(), theta.numel(), dtype=torch.float64, device=device)
         for i in range(theta.numel()):
             e = torch.zeros_like(theta)
             e[i] = 1.0
@@ -357,9 +362,9 @@ def wave_measure(
                 break
             damping *= 10
             if damping > 1e9:
-                return played(theta).detach()
+                return played(theta).detach().cpu().cpu()
         converged = cost - trial_cost < 1e-12 * cost
         cost = trial_cost
         if converged:
             break
-    return played(theta).detach()
+    return played(theta).detach().cpu()

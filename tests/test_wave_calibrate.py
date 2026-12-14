@@ -124,13 +124,13 @@ def _distorted(t):
     return 1.02 * nominal + extra
 
 
-def test_wave_measure_recovers_a_played_trajectory_beyond_amplitude_and_delay():
+def test_wave_measure_recovers_a_played_trajectory_beyond_amplitude_and_delay(device):
     reference, wave, nominal = _acquisition((1.0, 1.0), (0.0, 0.0))
     t = np.arange(READOUT)
     true = _distorted(t)
     hybrid = _fftc(_phantom(np.random.default_rng(0)), (-1,))
     wave = _fftc(hybrid * _explicit_psf(true), (1, 2)) * (np.abs(wave) > 0)
-    measured = wave_measure(reference, wave, nominal, FOV).numpy()
+    measured = wave_measure(reference, wave, nominal, FOV, device=device).numpy()
     scale, delay = wave_calibrate(reference, wave, nominal, FOV)
     two_parameter = np.stack(
         [scale[a] * _tapered_wave(t - delay[a])[:, a] for a in range(2)], axis=-1
