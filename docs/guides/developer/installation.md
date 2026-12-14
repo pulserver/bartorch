@@ -99,7 +99,7 @@ python -m pip install 'bartorch[mkl,io,learning]' deepinv PyHySCO PyWavelets
 
 | Hook | Check | CI counterpart |
 | --- | --- | --- |
-| `nbstripout` | Removes outputs from Jupyter notebooks, except the archived ones under `attic/` | None |
+| `nbstripout` | Removes outputs from Jupyter notebooks | None |
 | `codespell` | Spelling, configured by `[tool.codespell]` in `pyproject.toml` | The Typos workflow, and the Lint workflow through `./scripts/lint.sh` |
 | `ruff` | Lint rules, applying automatic fixes, on `src/`, `tests/` and `docs/examples/` | The Lint workflow (`./scripts/lint.sh`) |
 | `ruff-format` | Formatting, on the same paths | The Lint workflow |
