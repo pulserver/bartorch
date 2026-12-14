@@ -1018,6 +1018,20 @@ def test_nlinv_maps_have_unit_root_sum_of_squares_over_the_coils(kind, shape):
     assert torch.allclose(rss, torch.ones_like(rss), atol=1e-5)
 
 
+@pytest.mark.parametrize(("kind", "shape"), _MAPS_INPUTS)
+def test_unnormalized_nlinv_maps_divided_by_their_root_sum_of_squares_are_the_normalized_ones(
+    kind, shape
+):
+    kspace, traj = _coil_data(kind)
+    raw = apps.nlinv_maps(kspace, traj, normalize=False)
+    maps = apps.nlinv_maps(kspace, traj)
+    assert raw.shape == shape
+    rss = raw.abs().square().sum(dim=0, keepdim=True).sqrt()
+    assert not torch.allclose(rss, torch.ones_like(rss), atol=1e-2)
+    error = (raw / rss - maps).abs().max() / maps.abs().max()
+    assert float(error) < 1e-3
+
+
 @pytest.mark.parametrize(("kind", "shape"), _MAPS_INPUTS[:2])
 def test_a_given_sobolev_weight_is_the_one_nlinv_fits_the_maps_with(kind, shape, monkeypatch):
     from bartorch.apps import _calibration

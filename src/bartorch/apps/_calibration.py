@@ -29,13 +29,17 @@ def _centre(n: int, m: int) -> slice:
 SOBOLEV_A = 220.0
 
 
-def _upsampled(maps: torch.Tensor, shape: tuple[int, ...]) -> torch.Tensor:
-    """``(coils, *grid)`` maps zero-filled in k-space to ``(coils, *shape)``, normalized."""
+def _upsampled(maps: torch.Tensor, shape: tuple[int, ...], normalize: bool = True) -> torch.Tensor:
+    """``(coils, *grid)`` maps zero-filled in k-space to ``(coils, *shape)``.
+
+    Normalized to unit root sum of squares over the coils if ``normalize``.
+    """
     axes = tuple(-i for i in range(1, len(shape) + 1) if shape[-i] > 1)
     centre = (slice(None), *(_centre(n, m) for n, m in zip(shape, maps.shape[1:])))
     spectrum = maps.new_zeros((maps.shape[0], *shape))
     spectrum[centre] = bartorch.fft(maps, axes)
-    return _normalized(bartorch.fft(spectrum, axes, inverse=True))
+    maps = bartorch.fft(spectrum, axes, inverse=True)
+    return _normalized(maps) if normalize else maps
 
 
 def _on_device(kspace: torch.Tensor, options: dict) -> dict:
@@ -57,7 +61,9 @@ def _scaled_sobolev(grid: list[int], shape: tuple[int, ...], options: dict) -> d
     return {"alpha": SOBOLEV_A * max(cropped) ** 2, **options}
 
 
-def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
+def _cartesian_maps(
+    volume: torch.Tensor, size: int, normalize: bool = True, **options
+) -> torch.Tensor:
     """Sensitivities of ``(coils, z, y, x)`` k-space, fitted to its central ``size`` lines.
 
     ``nlinv`` runs on the grid of the central lines alone, and the maps are
@@ -71,7 +77,7 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
     low = volume[centre].contiguous()
     options = _on_device(volume, _scaled_sobolev(grid, shape, options))
     _, maps = tools.nlinv(low, maps=1, return_sensitivities=True, **options)
-    return _upsampled(maps.reshape(low.shape).to(volume.device), shape)
+    return _upsampled(maps.reshape(low.shape).to(volume.device), shape, normalize)
 
 
 #: Calibration region, in lines of every axis, of the ESPIRiT eigenvalue map a crop is drawn from.
@@ -173,6 +179,7 @@ def _radial_maps(
     traj: torch.Tensor,
     radius: float,
     shape: tuple[int, ...] | None,
+    normalize: bool = True,
     **options,
 ) -> torch.Tensor:
     """Sensitivities of non-Cartesian k-space, fitted to the samples within ``radius``.
@@ -200,7 +207,7 @@ def _radial_maps(
         x=(*grid[::-1], 1)[:3],
         **options,
     )
-    return _upsampled(maps.reshape(kspace.shape[0], *grid).to(kspace.device), shape)
+    return _upsampled(maps.reshape(kspace.shape[0], *grid).to(kspace.device), shape, normalize)
 
 
 def nlinv_maps(
@@ -214,11 +221,13 @@ def nlinv_maps(
     sobolev: float | None = None,
     crop: float | None = None,
     margin: int = 0,
+    normalize: bool = True,
 ) -> torch.Tensor:
     """Coil sensitivity maps fitted to the low-resolution centre of k-space.
 
     One set of maps from ``bart nlinv -m 1``, normalized to unit root sum of
-    squares over the coils (unit sensitivity for one coil). The maps are
+    squares over the coils (unit sensitivity for one coil) unless
+    ``normalize`` is false. The maps are
     fitted on a grid of the low-resolution centre alone, with the Sobolev
     weighting of the sensitivities scaled to that grid, and zero-filled in
     k-space to the image grid.
@@ -264,6 +273,12 @@ def nlinv_maps(
     margin : int, default=0
         Cartesian, with ``crop``: voxels, a ball's radius, by which the support
         is grown, so that an object moved by up to that much stays inside it.
+    normalize : bool, default=True
+        Divide the maps by their root sum of squares over the coils. False
+        keeps ``nlinv``'s sensitivities as fitted, whose norm falls off
+        outside the object: a SENSE image over them is the object times that
+        norm, and voxels of low norm weigh little in an unfolding. A single
+        coil's map is one either way.
 
     Returns
     -------
@@ -286,10 +301,10 @@ def nlinv_maps(
     if traj is not None:
         if crop is not None:
             raise ValueError("crop is for Cartesian k-space")
-        return _radial_maps(kspace, traj, radius, shape, **options)
+        return _radial_maps(kspace, traj, radius, shape, normalize, **options)
     flat = kspace.ndim == 3
     volume = kspace[:, None] if flat else kspace
-    maps = _cartesian_maps(volume, size, **options)
+    maps = _cartesian_maps(volume, size, normalize, **options)
     if crop is not None:
         maps = maps * _support(volume, size, float(crop), int(margin))
     return maps[:, 0] if flat else maps
