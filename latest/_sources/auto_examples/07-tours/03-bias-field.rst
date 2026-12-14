@@ -85,6 +85,37 @@ grey matter, and you measure the uniformity of each class over those.
 
 
 
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 0.00B [00:00, ?B/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 1.00kB [00:00, 4.26kB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 40.1kB [00:00, 135kB/s] 
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 204kB [00:00, 570kB/s] 
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 863kB [00:00, 2.31MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 2.50MB [00:00, 6.59MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 3.25MB [00:00, 6.89MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 4.25MB [00:00, 7.54MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 5.25MB [00:01, 7.85MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 6.04MB [00:01, 7.79MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 6.81MB [00:01, 7.59MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.55MB [00:01, 6.75MB/s]
+
+                                                                    
 
 
 
@@ -426,7 +457,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.199 seconds)
+   **Total running time of the script:** (0 minutes 6.866 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:
