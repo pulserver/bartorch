@@ -236,6 +236,74 @@ def pairing_sets() -> bool:
     return bool(library().bartorch_nufft_paired())
 
 
+def octet_kernels(enable: bool = True) -> None:
+    """Convolve a coil with the whole Toeplitz function at once, on a grid of any shape.
+
+    Uses the cuFFTDx octet kernels, compiled for fixed transform lengths
+    (``BARTORCH_OCTET_SIZES``): each axis of the image is zero-filled to the
+    shortest compiled length of at least twice its own less one, and the
+    function stays on the card at those lengths.  It is made in double
+    precision from the samples where the operator holds them (a trajectory,
+    weights along it alone, no basis), and BART's eight sets are then not made
+    at all; otherwise it is made from the sets.  An operator over the samples
+    the last function was made from shares that function instead of making it
+    again (:func:`drop_octet`).  Applies to a real scalar function kept whole
+    on a grid the pair kernels do not take; other functions are convolved as
+    before.  Read when an operator is built, so it affects operators built
+    afterwards.  On by default.
+    """
+    from bartorch._lib import library
+
+    library().bartorch_nufft_set_octets(int(bool(enable)))
+
+
+def using_octet_kernels() -> bool:
+    """Whether a coil is convolved with the whole Toeplitz function where it can be."""
+    from bartorch._lib import library
+
+    return bool(library().bartorch_nufft_octets())
+
+
+def drop_octet() -> None:
+    """Free the octet function kept for the next operator over the same samples.
+
+    The last function the octet kernels made from samples stays on the card
+    after its operators are freed, so that the next operator over those
+    samples -- the same poses, with other coil sensitivities -- takes it over
+    rather than making it again.  It is freed once a function over other
+    samples takes its place, or here.  Operators still holding it keep it.
+    """
+    from bartorch._lib import library
+
+    library().bartorch_nufft_drop_octet()
+
+
+@contextlib.contextmanager
+def planned_at(tolerance: float, upsampling: float | None = None):
+    """Plan the transforms of the operators built inside at ``tolerance``.
+
+    The tolerance and the upsampling are the library's, read when an operator
+    is built, so they apply process-wide while inside; on leaving, the ones
+    before are restored.  ``None`` keeps the upsampling.
+    """
+    from bartorch._dispatch import _ensure_ready
+    from bartorch._lib import library
+
+    # The library's first use puts FINUFFT in place at its defaults; done
+    # first, so that it does not undo what is set here.
+    _ensure_ready()
+    lib = library()
+    was = (lib.bartorch_finufft_tolerance(), lib.bartorch_finufft_upsampling())
+    lib.bartorch_finufft_set_tolerance(float(tolerance))
+    if upsampling is not None:
+        lib.bartorch_finufft_set_upsampling(float(upsampling))
+    try:
+        yield
+    finally:
+        lib.bartorch_finufft_set_tolerance(was[0])
+        lib.bartorch_finufft_set_upsampling(was[1])
+
+
 def bfloat16_function(enable: bool = True) -> None:
     """Store paired Toeplitz functions in bfloat16.
 
@@ -328,6 +396,20 @@ def pairs_convolved() -> int:
     from bartorch._lib import library
 
     return int(library().bartorch_toeplitz_counter(5))
+
+
+def octets_convolved() -> int:
+    """Coil slabs convolved with the whole function by the octet kernels since the last reset."""
+    from bartorch._lib import library
+
+    return int(library().bartorch_toeplitz_counter(7))
+
+
+def octets_kept() -> int:
+    """Octet functions shared by an operator over the samples of an earlier one, since the reset."""
+    from bartorch._lib import library
+
+    return int(library().bartorch_toeplitz_counter(8))
 
 
 def sets_through_callbacks() -> int:

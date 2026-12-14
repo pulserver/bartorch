@@ -28,5 +28,6 @@ interface they are assembled from.
 | {obj}`~bartorch.apps.partial_fourier_merge` | none | Margosian fill: the acquired range from one image, the missing lines from a phase-constrained one |
 | {obj}`~bartorch.apps.partial_fourier_pocs` | none | POCS completion against a known phase, such as a fully sampled reference's, keeping the acquired range |
 | {obj}`~bartorch.apps.pocsense` | none | The POCSENSE projections swept by BART's `pocs` iteration |
+| {obj}`~bartorch.apps.SenseUnfolding` | none | Tikhonov-regularised Cartesian SENSE on a periodic sampling lattice, inverted once per aliasing set: the converged `pics -l2` CG solution as one adjoint and a batched matrix product |
 | {obj}`~bartorch.apps.mobafit` | `mobafit` | Per-voxel Levenberg-Marquardt over a BlochSim model; returns named parameter maps in physical units |
 | {obj}`~bartorch.apps.moba` | `moba` | Same Gauss-Newton method over a BlochSim model inside the encoding, with the coils known or estimated jointly under Sobolev weighting; returns named parameter maps in physical units, not held to the command's output |

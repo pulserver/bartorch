@@ -27,8 +27,10 @@ from bartorch.apps._partial_fourier import (
 )
 from bartorch.apps._pics import pics
 from bartorch.apps._pocsense import pocsense
+from bartorch.apps._unfold import SenseUnfolding
 
 __all__ = [
+    "SenseUnfolding",
     "moba",
     "mobafit",
     "nlinv_maps",

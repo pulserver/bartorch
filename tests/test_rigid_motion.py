@@ -4,7 +4,7 @@ import math
 import pytest
 import torch
 
-from bartorch import linop, optim, tools
+from bartorch import _finufft, linop, optim, tools
 
 VOXEL = (2.5e-3, 2e-3, 2e-3)
 
@@ -124,13 +124,12 @@ def _posed():
     return turns, shifts
 
 
-@pytest.mark.parametrize("toeplitz, error", [(False, 5e-3), (True, 2e-3)])
-def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(
-    device, toeplitz, error
-):
+@pytest.mark.parametrize("toeplitz", [False, True, None])
+def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_tolerance(device, toeplitz):
     # Measured against the double-precision normal: the two transforms 2e-4 on
-    # the host and 1.7e-3 on an A40, the point spread function 1.2e-4 and
-    # 6.6e-4.
+    # the host and 1.7e-3 on an A40, the point spread function's sets 1.2e-4
+    # and 6.6e-4, the octet kernels' function, made in double precision,
+    # 2e-7 on an A40.
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
     encoding = tools.rigid_encoding(
@@ -138,8 +137,22 @@ def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_toleranc
     )
     exact = _exact_normal(maps, masks, turns, image)
     normal = encoding.normal(image.to(device)).cpu().to(torch.complex128)
+    octets = _octets(device)
+    kernel = octets if toeplitz is None else toeplitz
+    error = (1e-5 if octets else 2e-3) if kernel else 5e-3
     assert _relative(normal, exact) < error
-    assert encoding.plan.normal == ("kernel" if toeplitz else "applications")
+    assert encoding.plan.normal == ("kernel" if kernel else "applications")
+
+
+def _octets(device) -> bool:
+    return device == "cuda" and _finufft.paired_built() and _finufft.using_octet_kernels()
+
+
+def test_the_rigid_encoding_applies_the_transforms_unless_asked(device):
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    assert encoding.plan.normal == "applications"
 
 
 def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
@@ -148,6 +161,54 @@ def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
     encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
     x = image.to(device)
     assert _relative(encoding.normal(x).cpu(), encoding.H(encoding(x)).cpu()) < 1e-5
+
+
+def test_a_toeplitz_rigid_encoding_has_the_adjoint_of_its_normal(device):
+    # The octet normal is the exact transforms' normal, so a solve's right-hand
+    # side, the encoding's adjoint of the data, is planned to match: the
+    # transforms are planned at the Toeplitz tolerance rather than the
+    # library's, which is left as it was.
+    if not _octets(device):
+        pytest.skip("the octet kernels need a CUDA build with MathDx")
+    from bartorch.tools._motion import _shots
+
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    before = _finufft.tolerance()
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device)
+    assert _finufft.tolerance() == before
+    with _finufft.planned_at(1e-6, 2.0):
+        accurate = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    kspace = accurate(image.to(device))
+    error = _relative(encoding.H(kspace).cpu(), accurate.H(kspace).cpu())
+    assert error < 10 * _shots.TOEPLITZ_TOLERANCE
+
+
+def test_rigid_encodings_over_the_same_poses_share_one_octet_function(device):
+    # The function depends on the samples alone: an encoding over the same
+    # poses with other maps takes over the last one made, also once the
+    # encodings holding it are gone, and other poses make their own.
+    if not _octets(device):
+        pytest.skip("the octet kernels need a CUDA build with MathDx")
+    image, maps, masks = _scan(shape=(6, 9, 9))
+    turns, shifts = _posed()
+    x = image.to(device)
+    _finufft.drop_octet()
+    _finufft.reset_counters()
+    first = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device)
+    normal = first.normal(x).cpu()
+    del first
+    again = tools.rigid_encoding(
+        2 * maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device
+    )
+    assert _finufft.octets_kept() == 1
+    assert _relative(again.normal(x).cpu(), 4 * normal) < 1e-6
+    others = torch.stack([_turn(0, 0.0), _turn(0, 0.06), _turn(1, -0.04)])
+    other = tools.rigid_encoding(maps, masks, VOXEL, others, shifts, toeplitz=True, device=device)
+    assert _finufft.octets_kept() == 1
+    exact = _exact_normal(maps, masks, others, image)
+    assert _relative(other.normal(x).cpu().to(torch.complex128), exact) < 1e-5
+    _finufft.drop_octet()
 
 
 @pytest.mark.parametrize("toeplitz", [False, True])
@@ -633,3 +694,194 @@ def test_the_shot_kernels_are_those_of_a_library_built_with_them():
     assert linop._rigid.card_kernels("cpu") is None
     built = bool(library().bartorch_rows_built())
     assert (linop._rigid.card_kernels("cuda") is not None) == built
+
+
+def _steep_maps(shape, coils=8):
+    nz, ny, nx = shape
+    z = torch.linspace(-1, 1, nz)[:, None, None]
+    y = torch.linspace(-1, 1, ny)[None, :, None]
+    x = torch.linspace(-1, 1, nx)[None, None, :]
+    maps = torch.stack(
+        [
+            torch.exp(-((y - 1.1 * math.cos(c)) ** 2 + (x - 1.1 * math.sin(c)) ** 2 + z**2) / 0.4)
+            * torch.exp(1j * torch.tensor(0.7 * c))
+            for c in range(coils)
+        ]
+    ).to(torch.complex64)
+    return (maps / maps.abs().square().sum(0).sqrt()).contiguous()
+
+
+def _head_in_fixed_coils(device):
+    image, _, _ = _scan(shape=(12, 32, 32), coils=1, shots=4)
+    maps = _steep_maps(image.shape)
+    masks = torch.zeros(4, 12, 32, dtype=torch.bool)
+    for j in range(16):
+        masks[j % 4, 0::2, 2 * j] = True
+    rotations = torch.stack([_turn(0, 0.0), _turn(1, 0.02), _turn(1, 0.035), _turn(0, 0.03)])
+    shifts = torch.tensor(
+        [[0, 0, 0], [1.5e-3, 0, 0.5e-3], [2.5e-3, 0, 1e-3], [0, -1e-3, 1e-3]], dtype=torch.float64
+    )
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device)
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+    return image, maps, masks, rotations, shifts, kspace
+
+
+def test_shot_poses_of_a_head_turning_in_fixed_coils_are_exact_when_fitted_with_fixed_coils(device):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    turns, moves, residual = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+
+
+def test_a_head_turning_in_fixed_coils_fitted_with_moving_coils_reads_less_than_its_motion(device):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    _, moves, _ = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, device=device
+    )
+
+    assert float((moves - shifts).norm(dim=1).max()) > 0.05 * min(VOXEL)
+
+
+def test_a_moving_phase_is_refused_without_fixed_coils():
+    image, maps, masks = _scan()
+    kspace = torch.zeros((maps.shape[0], *image.shape), dtype=torch.complex64)
+    with pytest.raises(ValueError, match="fixed coils"):
+        tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+
+
+def test_shot_poses_of_a_head_carrying_a_moving_phase_in_fixed_coils_are_exact(device):
+    image, maps, masks, rotations, shifts, _ = _head_in_fixed_coils(device)
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+
+    turns, moves, _ = tools.estimate_shot_poses(
+        kspace,
+        maps,
+        masks,
+        image,
+        VOXEL,
+        steps=8,
+        fixed_coils=True,
+        moving_phase=maps[0],
+        device=device,
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+
+
+def test_shot_poses_in_fixed_coils_fitted_on_the_central_k_space_are_true_to_a_tenth_of_a_degree(
+    device,
+):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+
+    turns, moves, _ = tools.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=8, centre=0.75, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.1
+    assert float((moves - shifts).norm(dim=1).max()) < 0.02 * min(VOXEL)
+
+
+def test_shot_poses_and_image_of_a_head_turning_in_fixed_coils_are_jointly_exact_with_fixed_coils(
+    device,
+):
+    image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
+    for shot in range(masks.shape[0]):
+        masks[shot] = False
+    for line in range(masks.shape[2]):
+        masks[line % 4, :, line] = True
+    kspace = (
+        tools.shot_sense(maps, masks, VOXEL, device=device)
+        .posed(rotations, shifts)(image.to(device))
+        .cpu()
+    )
+    rotations = rotations @ rotations[0].T
+    start = tools.shot_sense(maps, masks, VOXEL).posed().H(kspace)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace, maps, masks, start, VOXEL, steps=10, iterations=60, fixed_coils=True, device=device
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+
+
+def test_a_joint_fit_refuses_a_moving_phase_without_fixed_coils():
+    image, maps, masks, _, _, kspace = _head_in_fixed_coils("cpu")
+
+    with pytest.raises(ValueError, match="moving phase"):
+        tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+
+
+def _phase_moving_with_the_head(shape):
+    z, y, x = torch.meshgrid(*(torch.linspace(-1, 1, n) for n in shape), indexing="ij")
+    return torch.exp(1j * (0.8 * x + 0.5 * y - 0.3 * z)).to(torch.complex64)
+
+
+def test_a_joint_fit_reads_a_phase_moving_with_the_head_and_returns_the_image_without_it(device):
+    image, maps, masks, rotations, shifts, _ = _head_in_fixed_coils(device)
+    for shot in range(masks.shape[0]):
+        masks[shot] = False
+    for line in range(masks.shape[2]):
+        masks[line % 4, :, line] = True
+    phase = _phase_moving_with_the_head(image.shape)
+    encoding = tools.shot_sense(maps, masks, VOXEL, device=device, moving_phase=phase)
+    kspace = encoding.posed(rotations, shifts)(image.to(device)).cpu()
+    rotations = rotations @ rotations[0].T
+    start = tools.shot_sense(maps, masks, VOXEL, moving_phase=phase).posed().H(kspace)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace,
+        maps,
+        masks,
+        start,
+        VOXEL,
+        steps=10,
+        iterations=60,
+        fixed_coils=True,
+        moving_phase=phase,
+        device=device,
+    )
+
+    assert float(_turn_errors_deg(turns, rotations).max()) < 0.01
+    assert float((moves - shifts).norm(dim=1).max()) < 0.01 * min(VOXEL)
+    assert residual < 1e-3
+    assert tools.nrmse(solved.abs(), image.abs()) < 0.05
+
+
+def test_a_joint_fit_on_the_central_k_space_takes_the_moving_phase_onto_its_grid(device):
+    image, maps, masks, _, _, kspace = _head_in_fixed_coils(device)
+    phase = _phase_moving_with_the_head(image.shape)
+
+    turns, moves, solved, residual = tools.estimate_rigid_motion(
+        kspace,
+        maps,
+        masks,
+        image,
+        VOXEL,
+        steps=1,
+        iterations=5,
+        centre=0.5,
+        fixed_coils=True,
+        moving_phase=phase,
+        device=device,
+    )
+
+    assert turns.shape == (masks.shape[0], 3, 3)
+    assert moves.shape == (masks.shape[0], 3)
+    assert torch.isfinite(turns).all() and torch.isfinite(moves).all()
+    assert math.isfinite(residual)

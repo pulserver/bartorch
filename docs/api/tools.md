@@ -58,6 +58,9 @@ functions and classes with no BART command behind them.
 | {obj}`~bartorch.tools.walsh` | Walsh coil combination, for use with {obj}`~bartorch.tools.ecaltwo` |
 | {obj}`~bartorch.tools.spirit_kernel` | SPIRiT kernel fitted on a calibration region |
 | {obj}`~bartorch.tools.spirit_weights` | Image-domain coil mixing of a SPIRiT kernel on a grid |
+| {obj}`~bartorch.tools.grappa_kernel` | GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips |
+| {obj}`~bartorch.tools.lattice_cell` | The sampling cell of one lattice period of a Cartesian pattern, for GRAPPA |
+| {obj}`~bartorch.tools.grappa` | Lattice-undersampled k-space filled by GRAPPA kernels |
 | {obj}`~bartorch.tools.slice_grappa_kernel` | Split-slice GRAPPA kernels, with the leak block, for blipped-CAIPI multiband k-space |
 | {obj}`~bartorch.tools.slice_grappa` | Bands separated from collapsed multiband k-space by split-slice GRAPPA kernels |
 | {obj}`~bartorch.tools.nlinv` | Image and sensitivities jointly by nonlinear inversion (wrapped) |
@@ -151,8 +154,13 @@ in its own rigid pose, two encodings of them, and those poses fitted to the
 data against an image.  `rigid_encoding` moves the coil sensitivities with the
 object and reads the shots' samples through the non-uniform transform; its
 normal is that of the transform over every shot's samples, the shifts
-cancelling in it, and `toeplitz=True` applies it as a convolution with their
-point spread function.  The pose fits chain its two transforms.  `shot_sense`
+cancelling in it.  `toeplitz=True` applies it as a convolution with their
+point spread function, and `toeplitz=None` does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function's build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function's accuracy so that a solve's right-hand side matches its normal.
+The pose fits chain its two transforms.  `shot_sense`
 keeps the sensitivities fixed, as a receive array fixed to the scanner does,
 and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
 what does not change from volume to volume is built once, and each volume's
