@@ -69,7 +69,7 @@ def _package_dirs() -> list[Path]:
 
 
 # The CUDA major versions a bartorch-cudaNN wheel is built for (src/cuda/NN).
-CUDA_MAJORS = (12, 13)
+CUDA_MAJORS = (11, 12, 13)
 
 
 def _cuda_builds() -> dict[int, Path]:

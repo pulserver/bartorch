@@ -96,10 +96,13 @@ learning = [
 mkl = [
     "mkl>=2024; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
-# The library compiled with CUDA, for torch's CUDA 12 or CUDA 13 builds
-# (src/cuda/).  Each of those pins the bartorch it was built with, so pip
+# The library compiled with CUDA, for torch's CUDA 11.8, CUDA 12 or CUDA 13
+# builds (src/cuda/).  Each of those pins the bartorch it was built with, so pip
 # installs the one built with this version; there is a CUDA build for Linux
 # x86-64 only.
+cu11 = [
+    "bartorch-cuda11; sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
 cu12 = [
     "bartorch-cuda12; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]

@@ -1246,3 +1246,83 @@ def test_a_basis_on_a_grid_is_refused_rather_than_ignored():
     kspace, maps = _cartesian()
     with pytest.raises(ValueError, match="basis"):
         apps.pics(kspace, maps, basis=torch.ones(1, 1), maxiter=1)
+
+
+def _disc_kspace() -> tuple[torch.Tensor, torch.Tensor]:
+    """k-space of ``COILS`` coils over a disc of radius 16 on a 64-point plane, and the disc."""
+    sens = bt.coils(t=bt.grid(D=(64, 64, 1)), n=COILS)[:, 0]
+    y, x = torch.meshgrid(torch.arange(64), torch.arange(64), indexing="ij")
+    disc = (y - 32) ** 2 + (x - 32) ** 2 <= 16**2
+    return bartorch.fft(sens * disc.to(torch.complex64), (-1, -2)), disc
+
+
+def test_cropped_nlinv_maps_are_zero_outside_the_object_and_unchanged_inside_it():
+    kspace, disc = _disc_kspace()
+    full = apps.nlinv_maps(kspace)
+    cropped = apps.nlinv_maps(kspace, crop=0.8)
+    far = torch.ones_like(disc)
+    far[8:56, 8:56] = False
+    core = torch.zeros_like(disc)
+    core[24:40, 24:40] = True
+    assert float(cropped[:, far].abs().max()) == 0.0
+    assert torch.equal(cropped[:, core], full[:, core])
+
+
+def test_a_margin_grows_the_support_of_cropped_nlinv_maps_by_a_ball_of_that_radius():
+    kspace, _ = _disc_kspace()
+    tight = (apps.nlinv_maps(kspace, crop=0.8).abs().sum(0) > 0).sum()
+    grown = apps.nlinv_maps(kspace, crop=0.8, margin=3).abs().sum(0) > 0
+    assert int(grown.sum()) > int(tight)
+
+
+def test_a_cropped_support_is_one_convex_region_even_where_the_eigenvalue_splits_the_object():
+    sens = bt.coils(t=bt.grid(D=(64, 64, 1)), n=COILS)[:, 0]
+    y, x = torch.meshgrid(torch.arange(64), torch.arange(64), indexing="ij")
+    left = (y - 32) ** 2 + (x - 12) ** 2 <= 7**2
+    right = (y - 32) ** 2 + (x - 52) ** 2 <= 7**2
+    kspace = bartorch.fft(sens * (left | right).to(torch.complex64), (-1, -2))
+    cropped = apps.nlinv_maps(kspace, crop=0.8)
+    assert float(cropped[:, 32, 30:35].abs().min()) > 0.0
+    assert float(cropped[:, :4, :4].abs().max()) == 0.0
+
+
+@pytest.mark.parametrize(
+    "points", [[], [(1, 2)], [(1, 1), (1, 3), (1, 5)]], ids=["empty", "point", "collinear"]
+)
+def test_a_support_with_no_area_crops_nothing(points):
+    from bartorch.apps._calibration import _convex_hull
+
+    mask = np.zeros((1, 8, 8), dtype=bool)
+    for y, x in points:
+        mask[0, y, x] = True
+    assert _convex_hull(mask, (1, 16, 16)).all()
+
+
+def test_a_coarse_support_is_hulled_onto_the_finer_grid_of_the_same_field_of_view():
+    from bartorch.apps._calibration import _convex_hull
+
+    coarse = np.zeros((1, 8, 8), dtype=bool)
+    coarse[0, 2:6, 2:6] = True
+    fine = _convex_hull(coarse, (1, 32, 32))
+    assert fine[0, 16, 16] and fine[0, 9, 9] and fine[0, 21, 21]
+    assert not fine[0, 2, 2] and not fine[0, 29, 29]
+
+
+@pytest.mark.parametrize("partitions", [4, 9, 12])
+def test_a_crop_of_a_thin_slab_keeps_the_object_and_drops_the_air_beside_it(partitions):
+    sens = bt.coils(t=bt.grid(D=(32, 32, partitions)), n=COILS)
+    z, y, x = torch.meshgrid(
+        torch.arange(partitions), torch.arange(32), torch.arange(32), indexing="ij"
+    )
+    lens = (y - 16) ** 2 + (x - 16) ** 2 + (8 * (z - partitions // 2) / partitions) ** 2 <= 8**2
+    kspace = bartorch.fft(sens * lens.to(torch.complex64), (-1, -2, -3))
+    cropped = apps.nlinv_maps(kspace, crop=0.8)
+    middle = cropped[:, partitions // 2]
+    assert float(middle[:, 14:18, 14:18].abs().min()) > 0.0
+    assert float(middle[:, :2, :2].abs().max()) == 0.0
+
+
+def test_nlinv_maps_refuse_a_crop_along_a_trajectory():
+    kspace, traj = _coil_data("trajectory")
+    with pytest.raises(ValueError, match="Cartesian"):
+        apps.nlinv_maps(kspace, traj, crop=0.8)

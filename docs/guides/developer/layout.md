@@ -15,7 +15,7 @@ its scripts under `scripts/`; code from other projects is under `external/`.
 | `src/csrc/substitute/` | Components compiled in place of BART's: the FINUFFT NUFFT, point spread functions, the FFT and BLAS/LAPACK tables |
 | `src/bartorch/` | The Python package; private modules begin with an underscore |
 | `src/bartorch/_abi.py`, `_catalogue.py` | Generated from the header and from BART's command declarations |
-| `src/cuda/` | The packages `bartorch-cuda12` and `bartorch-cuda13`: the same CMake project built with CUDA |
+| `src/cuda/` | The packages `bartorch-cuda11`, `bartorch-cuda12` and `bartorch-cuda13`: the same CMake project built with CUDA |
 | `scripts/` | Scripts run by hand: tests, lint, documentation, generators, device checks, benchmarks, artwork and figures |
 | `cmake/` | Build helpers: FINUFFT's configuration, and the OpenMP runtime the library binds to |
 | `tests/` | The test suite |
