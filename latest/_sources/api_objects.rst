@@ -25,6 +25,7 @@ bartorch
    hann_window
    fermi_window
    apodize
+   band_limit
    remove_readout_oversampling
    fwt
    iwt

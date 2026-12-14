@@ -114,525 +114,535 @@ of a fast high-resolution scan.
 
 
 
-    Downloading subject04_wht: 0.00B [00:00, ?B/s]
+    Downloading subject04_csf: 0.00B [00:00, ?B/s]
 
     Downloading subject04_gry: 0.00B [00:00, ?B/s]
 
-    Downloading subject04_csf: 0.00B [00:00, ?B/s]
+    Downloading subject04_wht: 0.00B [00:00, ?B/s]
 
     Downloading subject04_bck: 0.00B [00:00, ?B/s]
 
-    Downloading subject04_csf: 1.00kB [00:04, 234B/s]
+    Downloading subject04_bck: 1.00kB [00:04, 240B/s]
 
-    Downloading subject04_wht: 1.00kB [00:04, 225B/s]
+    Downloading subject04_wht: 1.00kB [00:04, 238B/s]
 
-    Downloading subject04_csf: 40.1kB [00:04, 12.7kB/s]
+    Downloading subject04_csf: 1.00kB [00:04, 235B/s]
 
-    Downloading subject04_bck: 1.00kB [00:04, 223B/s]
+    Downloading subject04_bck: 96.2kB [00:04, 31.5kB/s]
 
-    Downloading subject04_wht: 40.1kB [00:04, 12.3kB/s]
+    Downloading subject04_gry: 1.00kB [00:04, 232B/s]
 
-    Downloading subject04_csf: 206kB [00:04, 83.6kB/s] 
+    Downloading subject04_wht: 92.6kB [00:04, 30.1kB/s]
 
-    Downloading subject04_bck: 40.1kB [00:04, 12.2kB/s]
+    Downloading subject04_csf: 94.8kB [00:04, 30.5kB/s]
 
-    Downloading subject04_wht: 176kB [00:04, 68.2kB/s] 
+    Downloading subject04_gry: 96.2kB [00:04, 30.5kB/s]
 
-    Downloading subject04_csf: 769kB [00:04, 383kB/s] 
+    Downloading subject04_csf: 257kB [00:04, 99.6kB/s] 
 
-    Downloading subject04_wht: 513kB [00:04, 254kB/s] 
+    Downloading subject04_wht: 257kB [00:04, 98.0kB/s] 
 
-    Downloading subject04_bck: 206kB [00:04, 80.0kB/s] 
+    Downloading subject04_gry: 257kB [00:04, 98.5kB/s] 
 
-    Downloading subject04_bck: 272kB [00:05, 109kB/s] 
+    Downloading subject04_bck: 257kB [00:04, 90.8kB/s] 
 
-    Downloading subject04_wht: 769kB [00:05, 407kB/s]
+    Downloading subject04_wht: 513kB [00:04, 232kB/s] 
 
-    Downloading subject04_csf: 1.00MB [00:05, 505kB/s]
+    Downloading subject04_csf: 513kB [00:04, 226kB/s] 
 
-    Downloading subject04_wht: 1.00MB [00:05, 595kB/s]
+    Downloading subject04_gry: 513kB [00:04, 227kB/s] 
 
-    Downloading subject04_csf: 1.25MB [00:05, 641kB/s]
+    Downloading subject04_wht: 769kB [00:04, 389kB/s]
 
-    Downloading subject04_wht: 1.25MB [00:05, 784kB/s]
+    Downloading subject04_gry: 769kB [00:05, 376kB/s]
 
-    Downloading subject04_csf: 1.50MB [00:05, 796kB/s]
+    Downloading subject04_csf: 769kB [00:05, 366kB/s]
 
-    Downloading subject04_wht: 1.50MB [00:05, 971kB/s]
+    Downloading subject04_wht: 1.00MB [00:05, 568kB/s]
 
-    Downloading subject04_bck: 513kB [00:05, 219kB/s]
+    Downloading subject04_gry: 1.00MB [00:05, 537kB/s]
 
-    Downloading subject04_wht: 1.75MB [00:05, 1.16MB/s]
+    Downloading subject04_wht: 1.25MB [00:05, 756kB/s]
 
-    Downloading subject04_gry: 1.00kB [00:05, 183B/s]
+    Downloading subject04_bck: 513kB [00:05, 186kB/s] 
 
-    Downloading subject04_csf: 1.75MB [00:05, 918kB/s]
+    Downloading subject04_csf: 1.00MB [00:05, 506kB/s]
 
-    Downloading subject04_wht: 2.00MB [00:05, 1.31MB/s]
+    Downloading subject04_wht: 1.50MB [00:05, 957kB/s]
 
-    Downloading subject04_gry: 40.1kB [00:05, 10.1kB/s]
+    Downloading subject04_gry: 1.25MB [00:05, 695kB/s]
 
-    Downloading subject04_csf: 2.00MB [00:05, 1.05MB/s]
+    Downloading subject04_csf: 1.25MB [00:05, 667kB/s]
 
-    Downloading subject04_gry: 209kB [00:05, 67.8kB/s] 
+    Downloading subject04_wht: 1.75MB [00:05, 1.15MB/s]
 
-    Downloading subject04_wht: 2.25MB [00:05, 1.42MB/s]
+    Downloading subject04_gry: 1.50MB [00:05, 864kB/s]
 
-    Downloading subject04_csf: 2.25MB [00:05, 1.14MB/s]
+    Downloading subject04_csf: 1.50MB [00:05, 833kB/s]
 
-    Downloading subject04_wht: 2.50MB [00:06, 1.44MB/s]
+    Downloading subject04_wht: 2.00MB [00:05, 1.34MB/s]
 
-    Downloading subject04_bck: 769kB [00:06, 288kB/s]
+    Downloading subject04_wht: 2.25MB [00:05, 1.51MB/s]
 
-    Downloading subject04_csf: 2.50MB [00:06, 1.16MB/s]
+    Downloading subject04_gry: 1.75MB [00:05, 995kB/s]
 
-    Downloading subject04_gry: 769kB [00:06, 299kB/s] 
+    Downloading subject04_csf: 1.75MB [00:05, 977kB/s]
 
-    Downloading subject04_wht: 2.75MB [00:06, 1.44MB/s]
+    Downloading subject04_bck: 769kB [00:05, 260kB/s]
 
-    Downloading subject04_csf: 2.75MB [00:06, 1.14MB/s]
+    Downloading subject04_wht: 2.50MB [00:05, 1.44MB/s]
 
-    Downloading subject04_gry: 1.00MB [00:06, 400kB/s]
+    Downloading subject04_gry: 2.00MB [00:06, 996kB/s]
 
-    Downloading subject04_wht: 3.00MB [00:06, 1.38MB/s]
+    Downloading subject04_csf: 2.00MB [00:06, 934kB/s]
 
-    Downloading subject04_csf: 3.00MB [00:06, 1.25MB/s]
+    Downloading subject04_wht: 2.75MB [00:06, 1.43MB/s]
 
-    Downloading subject04_gry: 1.25MB [00:06, 528kB/s]
+    Downloading subject04_gry: 2.25MB [00:06, 1.03MB/s]
 
-    Downloading subject04_bck: 1.00MB [00:06, 357kB/s]
+    Downloading subject04_wht: 3.00MB [00:06, 1.54MB/s]
 
-    Downloading subject04_wht: 3.25MB [00:06, 1.46MB/s]
+    Downloading subject04_csf: 2.25MB [00:06, 1.03MB/s]
 
-    Downloading subject04_wht: 3.75MB [00:06, 2.10MB/s]
+    Downloading subject04_bck: 1.00MB [00:06, 313kB/s]
 
-    Downloading subject04_gry: 1.50MB [00:06, 648kB/s]
+    Downloading subject04_wht: 3.25MB [00:06, 1.66MB/s]
 
-    Downloading subject04_csf: 3.25MB [00:06, 1.23MB/s]
+    Downloading subject04_gry: 2.50MB [00:06, 1.12MB/s]
+
+    Downloading subject04_csf: 2.50MB [00:06, 1.17MB/s]
+
+    Downloading subject04_wht: 3.50MB [00:06, 1.75MB/s]
+
+    Downloading subject04_gry: 2.75MB [00:06, 1.19MB/s]
+
+    Downloading subject04_csf: 3.00MB [00:06, 1.49MB/s]
 
                                                       
 
-    Downloading subject04_wht: 4.25MB [00:06, 2.41MB/s]
+    Downloading subject04_wht: 4.00MB [00:06, 2.07MB/s]
 
-    Downloading subject04_gry: 1.75MB [00:06, 812kB/s]
+    Downloading subject04_gry: 3.14MB [00:06, 1.62MB/s]
 
-    Downloading subject04_csf: 3.75MB [00:06, 1.61MB/s]
+    Downloading subject04_csf: 3.25MB [00:06, 1.62MB/s]
 
-    Downloading subject04_wht: 4.75MB [00:07, 2.48MB/s]
+    Downloading subject04_wht: 4.50MB [00:06, 2.48MB/s]
 
-    Downloading subject04_gry: 2.25MB [00:07, 1.22MB/s]
+    Downloading subject04_gry: 3.33MB [00:06, 1.54MB/s]
 
-    Downloading subject04_csf: 4.00MB [00:07, 1.59MB/s]
+    Downloading subject04_csf: 3.75MB [00:06, 2.03MB/s]
 
-    Downloading subject04_wht: 5.00MB [00:07, 2.50MB/s]
+    Downloading subject04_wht: 4.75MB [00:07, 2.42MB/s]
 
-    Downloading subject04_gry: 2.50MB [00:07, 1.32MB/s]
+    Downloading subject04_gry: 3.50MB [00:07, 1.45MB/s]
 
-    Downloading subject04_wht: 5.50MB [00:07, 2.93MB/s]
+    Downloading subject04_csf: 4.00MB [00:07, 1.96MB/s]
 
-    Downloading subject04_csf: 4.25MB [00:07, 1.59MB/s]
+    Downloading subject04_gry: 3.75MB [00:07, 1.66MB/s]
 
-    Downloading subject04_gry: 2.75MB [00:07, 1.47MB/s]
+    Downloading subject04_wht: 5.25MB [00:07, 2.74MB/s]
 
-    Downloading subject04_wht: 5.79MB [00:07, 2.83MB/s]
+    Downloading subject04_csf: 4.25MB [00:07, 2.08MB/s]
 
-    Downloading subject04_csf: 4.50MB [00:07, 1.74MB/s]
+    Downloading subject04_gry: 4.00MB [00:07, 1.80MB/s]
 
-    Downloading subject04_gry: 3.00MB [00:07, 1.62MB/s]
+    Downloading subject04_wht: 5.51MB [00:07, 2.56MB/s]
 
-    Downloading subject04_wht: 6.07MB [00:07, 2.73MB/s]
+    Downloading subject04_csf: 4.50MB [00:07, 1.91MB/s]
 
-    Downloading subject04_csf: 4.75MB [00:07, 1.81MB/s]
-
-    Downloading subject04_gry: 3.25MB [00:07, 1.61MB/s]
-
-    Downloading subject04_wht: 6.33MB [00:07, 2.47MB/s]
-
-    Downloading subject04_csf: 5.25MB [00:07, 2.02MB/s]
-
-    Downloading subject04_wht: 6.58MB [00:07, 2.29MB/s]
+    Downloading subject04_wht: 5.76MB [00:07, 2.47MB/s]
 
     Downloading subject04_fat: 0.00B [00:00, ?B/s]
 
-    Downloading subject04_gry: 3.75MB [00:07, 1.90MB/s]
+    Downloading subject04_gry: 4.25MB [00:07, 1.63MB/s]
 
-    Downloading subject04_csf: 5.50MB [00:07, 1.90MB/s]
+    Downloading subject04_wht: 6.00MB [00:07, 2.40MB/s]
 
-    Downloading subject04_wht: 6.80MB [00:08, 2.08MB/s]
+    Downloading subject04_csf: 4.75MB [00:07, 1.86MB/s]
 
-    Downloading subject04_gry: 4.00MB [00:08, 1.88MB/s]
+    Downloading subject04_gry: 4.50MB [00:07, 1.49MB/s]
 
-    Downloading subject04_csf: 5.75MB [00:08, 1.70MB/s]
+    Downloading subject04_wht: 6.50MB [00:07, 2.52MB/s]
 
-    Downloading subject04_wht: 7.00MB [00:08, 1.73MB/s]
+    Downloading subject04_csf: 5.00MB [00:07, 1.66MB/s]
 
-    Downloading subject04_gry: 4.50MB [00:08, 2.00MB/s]
+    Downloading subject04_gry: 4.75MB [00:07, 1.48MB/s]
 
-    Downloading subject04_wht: 7.25MB [00:08, 1.74MB/s]
+    Downloading subject04_wht: 6.75MB [00:07, 2.27MB/s]
 
-    Downloading subject04_csf: 6.00MB [00:08, 1.64MB/s]
+    Downloading subject04_csf: 5.25MB [00:07, 1.67MB/s]
 
-    Downloading subject04_wht: 7.50MB [00:08, 1.76MB/s]
+    Downloading subject04_csf: 5.50MB [00:08, 1.82MB/s]
 
-    Downloading subject04_gry: 4.75MB [00:08, 1.80MB/s]
+    Downloading subject04_gry: 5.00MB [00:08, 1.48MB/s]
 
-    Downloading subject04_csf: 6.25MB [00:08, 1.64MB/s]
+    Downloading subject04_wht: 7.00MB [00:08, 2.04MB/s]
 
-    Downloading subject04_wht: 7.75MB [00:08, 1.68MB/s]
+    Downloading subject04_wht: 7.25MB [00:08, 1.95MB/s]
 
-    Downloading subject04_csf: 6.50MB [00:08, 1.51MB/s]
+    Downloading subject04_csf: 5.75MB [00:08, 1.72MB/s]
 
-    Downloading subject04_gry: 5.25MB [00:08, 1.88MB/s]
+    Downloading subject04_gry: 5.25MB [00:08, 1.43MB/s]
 
-    Downloading subject04_wht: 8.00MB [00:08, 1.68MB/s]
+    Downloading subject04_wht: 7.50MB [00:08, 2.09MB/s]
 
-    Downloading subject04_fat: 1.00kB [00:00, 1.03kB/s]
+    Downloading subject04_fat: 1.00kB [00:00, 1.13kB/s]
 
-    Downloading subject04_csf: 6.75MB [00:08, 1.49MB/s]
+    Downloading subject04_csf: 6.00MB [00:08, 1.63MB/s]
 
-    Downloading subject04_gry: 5.50MB [00:08, 1.72MB/s]
+    Downloading subject04_wht: 7.75MB [00:08, 1.97MB/s]
 
-    Downloading subject04_wht: 8.25MB [00:08, 1.72MB/s]
+    Downloading subject04_gry: 5.50MB [00:08, 1.35MB/s]
 
-    Downloading subject04_fat: 40.1kB [00:01, 48.9kB/s]
+    Downloading subject04_fat: 94.8kB [00:01, 126kB/s] 
 
-    Downloading subject04_wht: 8.50MB [00:09, 1.78MB/s]
+    Downloading subject04_csf: 6.25MB [00:08, 1.60MB/s]
 
-    Downloading subject04_csf: 7.00MB [00:09, 1.47MB/s]
+    Downloading subject04_wht: 8.00MB [00:08, 1.89MB/s]
 
-    Downloading subject04_gry: 5.75MB [00:09, 1.62MB/s]
+    Downloading subject04_gry: 5.75MB [00:08, 1.35MB/s]
 
-    Downloading subject04_fat: 157kB [00:01, 207kB/s]  
+    Downloading subject04_csf: 6.50MB [00:08, 1.57MB/s]
+
+    Downloading subject04_wht: 8.25MB [00:08, 1.85MB/s]
+
+    Downloading subject04_fat: 513kB [00:01, 560kB/s] 
+
+    Downloading subject04_gry: 6.00MB [00:08, 1.26MB/s]
+
+    Downloading subject04_csf: 6.75MB [00:08, 1.53MB/s]
+
+    Downloading subject04_wht: 8.50MB [00:08, 1.80MB/s]
+
+    Downloading subject04_wht: 8.75MB [00:09, 1.81MB/s]
+
+    Downloading subject04_csf: 7.00MB [00:09, 1.51MB/s]
+
+    Downloading subject04_gry: 6.25MB [00:09, 1.25MB/s]
+
+    Downloading subject04_wht: 9.00MB [00:09, 1.82MB/s]
+
+    Downloading subject04_fat: 769kB [00:01, 601kB/s]
 
     Downloading subject04_csf: 7.25MB [00:09, 1.52MB/s]
 
-    Downloading subject04_wht: 8.75MB [00:09, 1.69MB/s]
+    Downloading subject04_gry: 6.50MB [00:09, 1.26MB/s]
 
-    Downloading subject04_gry: 6.00MB [00:09, 1.67MB/s]
+    Downloading subject04_wht: 9.25MB [00:09, 1.80MB/s]
 
-    Downloading subject04_csf: 7.50MB [00:09, 1.54MB/s]
+    Downloading subject04_csf: 7.50MB [00:09, 1.50MB/s]
 
-    Downloading subject04_wht: 9.00MB [00:09, 1.68MB/s]
+    Downloading subject04_wht: 9.50MB [00:09, 1.95MB/s]
 
-    Downloading subject04_fat: 513kB [00:01, 606kB/s]
+    Downloading subject04_gry: 6.75MB [00:09, 1.24MB/s]
 
-    Downloading subject04_gry: 6.25MB [00:09, 1.56MB/s]
+    Downloading subject04_wht: 9.75MB [00:09, 1.98MB/s]
 
-    Downloading subject04_csf: 7.75MB [00:09, 1.57MB/s]
+    Downloading subject04_fat: 1.00MB [00:02, 619kB/s]
 
-    Downloading subject04_wht: 9.25MB [00:09, 1.65MB/s]
+    Downloading subject04_csf: 7.75MB [00:09, 1.49MB/s]
 
-    Downloading subject04_gry: 6.50MB [00:09, 1.48MB/s]
+    Downloading subject04_wht: 10.0MB [00:09, 1.97MB/s]
 
-    Downloading subject04_csf: 8.00MB [00:09, 1.53MB/s]
+    Downloading subject04_gry: 7.00MB [00:09, 1.23MB/s]
 
-    Downloading subject04_wht: 9.50MB [00:09, 1.61MB/s]
+    Downloading subject04_csf: 8.00MB [00:09, 1.49MB/s]
 
-    Downloading subject04_gry: 6.75MB [00:09, 1.58MB/s]
+    Downloading subject04_wht: 10.3MB [00:09, 1.98MB/s]
 
-    Downloading subject04_fat: 769kB [00:01, 597kB/s]
-
-    Downloading subject04_wht: 9.75MB [00:09, 1.72MB/s]
+    Downloading subject04_gry: 7.25MB [00:09, 1.22MB/s]
 
     Downloading subject04_csf: 8.25MB [00:09, 1.47MB/s]
 
-    Downloading subject04_wht: 10.0MB [00:10, 1.84MB/s]
+    Downloading subject04_wht: 10.5MB [00:09, 1.96MB/s]
 
-    Downloading subject04_gry: 7.00MB [00:09, 1.48MB/s]
+    Downloading subject04_fat: 1.25MB [00:02, 589kB/s]
 
-    Downloading subject04_wht: 10.3MB [00:10, 1.93MB/s]
+    Downloading subject04_csf: 8.50MB [00:10, 1.47MB/s]
 
-    Downloading subject04_csf: 8.50MB [00:10, 1.43MB/s]
+    Downloading subject04_gry: 7.50MB [00:10, 1.20MB/s]
 
-    Downloading subject04_gry: 7.25MB [00:10, 1.42MB/s]
+    Downloading subject04_fat: 1.50MB [00:02, 724kB/s]
 
-    Downloading subject04_wht: 10.5MB [00:10, 1.94MB/s]
+    Downloading subject04_csf: 8.75MB [00:10, 1.48MB/s]
 
-    Downloading subject04_fat: 1.00MB [00:02, 601kB/s]
+    Downloading subject04_wht: 10.8MB [00:10, 1.32MB/s]
 
-    Downloading subject04_csf: 8.75MB [00:10, 1.36MB/s]
+    Downloading subject04_gry: 7.75MB [00:10, 1.28MB/s]
 
-    Downloading subject04_gry: 7.50MB [00:10, 1.39MB/s]
+    Downloading subject04_csf: 9.00MB [00:10, 1.33MB/s]
 
-    Downloading subject04_wht: 10.8MB [00:10, 1.41MB/s]
+    Downloading subject04_gry: 8.25MB [00:10, 1.67MB/s]
 
-    Downloading subject04_gry: 7.75MB [00:10, 1.44MB/s]
+                                                      
 
-    Downloading subject04_gry: 8.00MB [00:10, 1.49MB/s]
-
-    Downloading subject04_fat: 1.25MB [00:02, 578kB/s]
-
-    Downloading subject04_csf: 9.00MB [00:10, 988kB/s] 
-
-    Downloading subject04_gry: 8.25MB [00:10, 1.59MB/s]
-
-    Downloading subject04_fat: 1.50MB [00:03, 762kB/s]
+    Downloading subject04_gry: 8.75MB [00:10, 2.06MB/s]
 
                                                        
 
-    Downloading subject04_gry: 8.75MB [00:11, 2.08MB/s]
+    Downloading subject04_gry: 9.25MB [00:10, 2.29MB/s]
 
-    Downloading subject04_gry: 9.01MB [00:11, 2.20MB/s]
+                                                       
 
-                                                      
+    Downloading subject04_gry: 9.75MB [00:11, 2.46MB/s]
 
-                                                      
-
-    Downloading subject04_gry: 9.50MB [00:11, 2.48MB/s]
-
-    Downloading subject04_gry: 10.0MB [00:11, 2.63MB/s]
-
-    Downloading subject04_gry: 10.5MB [00:11, 2.71MB/s]
-
-    Downloading subject04_gry: 10.8MB [00:11, 2.70MB/s]
+    Downloading subject04_gry: 10.0MB [00:11, 2.49MB/s]
 
     Downloading subject04_mus: 0.00B [00:00, ?B/s]
 
+    Downloading subject04_gry: 10.3MB [00:11, 2.66MB/s]
+
     Downloading subject04_m-s: 0.00B [00:00, ?B/s]
 
-    Downloading subject04_gry: 11.0MB [00:11, 2.63MB/s]
+    Downloading subject04_gry: 10.6MB [00:11, 2.55MB/s]
+
+    Downloading subject04_gry: 10.8MB [00:11, 2.16MB/s]
 
     Downloading subject04_skl: 0.00B [00:00, ?B/s]
 
-    Downloading subject04_gry: 11.5MB [00:12, 2.36MB/s]
+    Downloading subject04_gry: 11.1MB [00:11, 1.83MB/s]
 
-    Downloading subject04_gry: 11.8MB [00:12, 2.00MB/s]
+    Downloading subject04_mus: 1.00kB [00:00, 1.37kB/s]
 
-    Downloading subject04_gry: 12.0MB [00:12, 1.82MB/s]
+    Downloading subject04_gry: 11.3MB [00:12, 1.50MB/s]
 
-    Downloading subject04_gry: 12.3MB [00:12, 1.64MB/s]
+    Downloading subject04_mus: 96.2kB [00:00, 152kB/s] 
 
-    Downloading subject04_mus: 1.00kB [00:00, 1.11kB/s]
+    Downloading subject04_m-s: 1.00kB [00:00, 1.25kB/s]
 
-    Downloading subject04_m-s: 1.00kB [00:01, 1.01kB/s]
+    Downloading subject04_mus: 513kB [00:00, 865kB/s] 
 
-    Downloading subject04_mus: 40.1kB [00:01, 52.5kB/s]
+    Downloading subject04_gry: 11.5MB [00:12, 1.43MB/s]
 
-    Downloading subject04_skl: 1.00kB [00:00, 1.25kB/s]
+    Downloading subject04_m-s: 94.8kB [00:00, 137kB/s] 
 
-    Downloading subject04_gry: 12.5MB [00:12, 1.45MB/s]
+    Downloading subject04_mus: 769kB [00:01, 1.18MB/s]
 
-    Downloading subject04_m-s: 40.1kB [00:01, 48.3kB/s]
+    Downloading subject04_gry: 11.8MB [00:12, 1.34MB/s]
 
-    Downloading subject04_mus: 209kB [00:01, 297kB/s]  
+    Downloading subject04_mus: 1.00MB [00:01, 1.37MB/s]
 
-    Downloading subject04_skl: 40.1kB [00:00, 57.7kB/s]
+    Downloading subject04_m-s: 513kB [00:01, 753kB/s] 
 
-    Downloading subject04_m-s: 209kB [00:01, 278kB/s]  
+    Downloading subject04_mus: 1.25MB [00:01, 1.60MB/s]
 
-    Downloading subject04_gry: 12.8MB [00:13, 1.44MB/s]
+    Downloading subject04_skl: 1.00kB [00:00, 1.04kB/s]
 
-    Downloading subject04_skl: 201kB [00:01, 321kB/s]  
+    Downloading subject04_m-s: 769kB [00:01, 959kB/s]
 
-    Downloading subject04_mus: 769kB [00:01, 1.07MB/s]
+    Downloading subject04_gry: 12.0MB [00:12, 1.27MB/s]
 
-    Downloading subject04_m-s: 513kB [00:01, 722kB/s]
+    Downloading subject04_mus: 1.50MB [00:01, 1.82MB/s]
 
-    Downloading subject04_gry: 13.0MB [00:13, 1.44MB/s]
+    Downloading subject04_skl: 96.2kB [00:01, 119kB/s] 
 
-    Downloading subject04_skl: 513kB [00:01, 734kB/s]
+    Downloading subject04_mus: 1.75MB [00:01, 1.94MB/s]
 
-    Downloading subject04_mus: 1.00MB [00:01, 1.27MB/s]
+    Downloading subject04_m-s: 1.00MB [00:01, 1.09MB/s]
 
-    Downloading subject04_m-s: 769kB [00:01, 895kB/s]
+    Downloading subject04_skl: 257kB [00:01, 343kB/s] 
 
-    Downloading subject04_gry: 13.3MB [00:13, 1.41MB/s]
+    Downloading subject04_mus: 2.00MB [00:01, 2.07MB/s]
 
-    Downloading subject04_mus: 1.50MB [00:01, 1.70MB/s]
+    Downloading subject04_gry: 12.3MB [00:12, 1.23MB/s]
 
-    Downloading subject04_skl: 769kB [00:01, 809kB/s]
+    Downloading subject04_m-s: 1.25MB [00:01, 1.17MB/s]
 
-    Downloading subject04_m-s: 1.00MB [00:01, 976kB/s]
+    Downloading subject04_mus: 2.25MB [00:01, 2.08MB/s]
 
-    Downloading subject04_gry: 13.5MB [00:13, 1.44MB/s]
+    Downloading subject04_skl: 513kB [00:01, 578kB/s]
 
-    Downloading subject04_mus: 2.00MB [00:01, 2.00MB/s]
+    Downloading subject04_mus: 2.50MB [00:01, 2.22MB/s]
 
-    Downloading subject04_gry: 13.8MB [00:13, 1.53MB/s]
+    Downloading subject04_gry: 12.5MB [00:13, 1.20MB/s]
 
-    Downloading subject04_mus: 2.25MB [00:02, 2.02MB/s]
+    Downloading subject04_m-s: 1.50MB [00:01, 1.23MB/s]
 
-    Downloading subject04_m-s: 1.25MB [00:02, 1.05MB/s]
+    Downloading subject04_mus: 2.75MB [00:02, 2.12MB/s]
 
-    Downloading subject04_skl: 1.00MB [00:01, 834kB/s]
+    Downloading subject04_gry: 12.8MB [00:13, 1.17MB/s]
 
-    Downloading subject04_mus: 2.50MB [00:02, 2.03MB/s]
+    Downloading subject04_skl: 769kB [00:01, 706kB/s]
 
-    Downloading subject04_mus: 2.75MB [00:02, 2.07MB/s]
+    Downloading subject04_m-s: 1.75MB [00:02, 1.30MB/s]
 
-    Downloading subject04_m-s: 1.50MB [00:02, 1.05MB/s]
+    Downloading subject04_mus: 3.25MB [00:02, 2.13MB/s]
 
-    Downloading subject04_gry: 14.0MB [00:14, 1.19MB/s]
+    Downloading subject04_gry: 13.0MB [00:13, 1.23MB/s]
 
-    Downloading subject04_skl: 1.25MB [00:02, 858kB/s]
+    Downloading subject04_m-s: 2.00MB [00:02, 1.33MB/s]
 
-    Downloading subject04_mus: 3.00MB [00:02, 2.01MB/s]
+    Downloading subject04_skl: 1.00MB [00:02, 792kB/s]
 
-    Downloading subject04_m-s: 1.75MB [00:02, 1.26MB/s]
+    Downloading subject04_mus: 3.50MB [00:02, 1.92MB/s]
 
-    Downloading subject04_skl: 1.50MB [00:02, 1.06MB/s]
+    Downloading subject04_m-s: 2.25MB [00:02, 1.33MB/s]
 
-    Downloading subject04_m-s: 2.00MB [00:02, 1.46MB/s]
+    Downloading subject04_gry: 13.3MB [00:13, 1.23MB/s]
 
-    Downloading subject04_mus: 3.25MB [00:02, 1.99MB/s]
+    Downloading subject04_mus: 3.75MB [00:02, 1.66MB/s]
 
-    Downloading subject04_m-s: 2.25MB [00:02, 1.61MB/s]
+    Downloading subject04_skl: 1.25MB [00:02, 821kB/s]
 
-    Downloading subject04_mus: 3.50MB [00:02, 2.05MB/s]
+    Downloading subject04_gry: 13.5MB [00:14, 1.18MB/s]
 
-                                                       
+    Downloading subject04_m-s: 2.50MB [00:02, 1.22MB/s]
 
-    Downloading subject04_skl: 1.75MB [00:02, 1.14MB/s]
+    Downloading subject04_mus: 4.00MB [00:02, 1.49MB/s]
 
-    Downloading subject04_m-s: 2.50MB [00:02, 1.77MB/s]
+    Downloading subject04_m-s: 2.75MB [00:02, 1.43MB/s]
 
-    Downloading subject04_mus: 3.75MB [00:02, 1.93MB/s]
+    Downloading subject04_skl: 1.50MB [00:02, 914kB/s]
 
-    Downloading subject04_skl: 2.00MB [00:02, 1.15MB/s]
+    Downloading subject04_gry: 13.8MB [00:14, 1.24MB/s]
 
-    Downloading subject04_mus: 4.00MB [00:02, 1.98MB/s]
+    Downloading subject04_m-s: 3.00MB [00:02, 1.59MB/s]
 
-    Downloading subject04_m-s: 3.00MB [00:03, 1.98MB/s]
+    Downloading subject04_mus: 4.25MB [00:03, 1.45MB/s]
 
-    Downloading subject04_mus: 4.25MB [00:03, 2.04MB/s]
+    Downloading subject04_m-s: 3.25MB [00:03, 1.64MB/s]
 
-    Downloading subject04_skl: 2.25MB [00:02, 1.19MB/s]
+    Downloading subject04_skl: 1.75MB [00:02, 962kB/s]
 
-    Downloading subject04_m-s: 3.25MB [00:03, 2.02MB/s]
+    Downloading subject04_mus: 4.50MB [00:03, 1.43MB/s]
 
-    Downloading subject04_mus: 4.50MB [00:03, 1.96MB/s]
+    Downloading subject04_m-s: 3.50MB [00:03, 1.60MB/s]
 
-    Downloading subject04_m-s: 3.50MB [00:03, 2.08MB/s]
+    Downloading subject04_gry: 14.0MB [00:14, 983kB/s] 
 
-    Downloading subject04_skl: 2.50MB [00:03, 1.17MB/s]
+    Downloading subject04_mus: 4.75MB [00:03, 1.53MB/s]
 
-    Downloading subject04_mus: 4.75MB [00:03, 1.90MB/s]
+    Downloading subject04_skl: 2.00MB [00:03, 1.01MB/s]
 
-    Downloading subject04_m-s: 3.75MB [00:03, 2.09MB/s]
+    Downloading subject04_m-s: 3.75MB [00:03, 1.56MB/s]
 
-    Downloading subject04_mus: 5.00MB [00:03, 2.06MB/s]
+    Downloading subject04_mus: 5.00MB [00:03, 1.63MB/s]
 
-    Downloading subject04_m-s: 4.25MB [00:03, 2.27MB/s]
+    Downloading subject04_skl: 2.25MB [00:03, 1.13MB/s]
 
-    Downloading subject04_mus: 5.25MB [00:03, 2.12MB/s]
+    Downloading subject04_mus: 5.25MB [00:03, 1.79MB/s]
 
-                                                       
+    Downloading subject04_m-s: 4.00MB [00:03, 1.41MB/s]
 
-    Downloading subject04_ves: 0.00B [00:00, ?B/s]
-
-    Downloading subject04_m-s: 4.50MB [00:03, 2.22MB/s]
-
-    Downloading subject04_mus: 5.75MB [00:03, 2.18MB/s]
-
-    Downloading subject04_m-s: 5.00MB [00:03, 2.40MB/s]
-
-    Downloading subject04_mus: 6.00MB [00:04, 1.70MB/s]
-
-    Downloading subject04_m-s: 5.25MB [00:04, 2.13MB/s]
-
-    Downloading subject04_m-s: 5.75MB [00:04, 2.34MB/s]
-
-    Downloading subject04_ves: 1.00kB [00:00, 1.48kB/s]
-
-                                                       
-
-    Downloading subject04_fat2: 0.00B [00:00, ?B/s]
-
-    Downloading subject04_m-s: 6.00MB [00:04, 2.26MB/s]
-
-    Downloading subject04_ves: 40.1kB [00:00, 65.9kB/s]
-
-    Downloading subject04_m-s: 6.25MB [00:04, 2.16MB/s]
-
-    Downloading subject04_ves: 168kB [00:00, 295kB/s]  
-
-    Downloading subject04_m-s: 6.50MB [00:04, 1.91MB/s]
-
-    Downloading subject04_ves: 705kB [00:01, 1.29MB/s]
-
-    Downloading subject04_m-s: 6.75MB [00:04, 1.64MB/s]
-
-    Downloading subject04_ves: 1.25MB [00:01, 1.85MB/s]
-
-    Downloading subject04_dura: 0.00B [00:00, ?B/s]
-
-    Downloading subject04_ves: 1.50MB [00:01, 1.84MB/s]
-
-    Downloading subject04_fat2: 1.00kB [00:00, 1.42kB/s]
-
-    Downloading subject04_fat2: 40.1kB [00:00, 61.4kB/s]
-
-    Downloading subject04_ves: 1.75MB [00:01, 1.78MB/s]
-
-                                                       
-
-    Downloading subject04_fat2: 168kB [00:00, 278kB/s]  
-
-    Downloading subject04_ves: 2.00MB [00:01, 1.78MB/s]
-
-    Downloading subject04_fat2: 728kB [00:01, 1.28MB/s]
-
-    Downloading subject04_ves: 2.25MB [00:01, 1.50MB/s]
-
-    Downloading subject04_fat2: 1.00MB [00:01, 1.45MB/s]
-
-    Downloading subject04_fat2: 1.25MB [00:01, 1.67MB/s]
-
-    Downloading subject04_ves: 2.50MB [00:02, 1.33MB/s]
-
-    Downloading subject04_fat2: 1.50MB [00:01, 1.60MB/s]
-
-    Downloading subject04_mrw: 0.00B [00:00, ?B/s]
-
-    Downloading subject04_fat2: 1.75MB [00:01, 1.45MB/s]
-
-    Downloading subject04_dura: 1.00kB [00:01, 912B/s]
-
-    Downloading subject04_ves: 2.75MB [00:02, 1.12MB/s]
-
-    Downloading subject04_fat2: 2.00MB [00:01, 1.50MB/s]
-
-    Downloading subject04_dura: 40.1kB [00:01, 44.3kB/s]
-
-    Downloading subject04_dura: 201kB [00:01, 257kB/s]  
-
-                                                       
-
-    Downloading subject04_fat2: 2.25MB [00:02, 1.48MB/s]
-
-    Downloading subject04_fat2: 2.50MB [00:02, 1.40MB/s]
-
-    Downloading subject04_dura: 279kB [00:01, 258kB/s]
-
-    Downloading subject04_fat2: 2.75MB [00:02, 1.46MB/s]
-
-    Downloading subject04_mrw: 1.00kB [00:00, 1.10kB/s]
-
-    Downloading subject04_mrw: 40.1kB [00:01, 49.6kB/s]
-
-    Downloading subject04_dura: 513kB [00:02, 419kB/s]
-
-                                                        
-
-    Downloading subject04_mrw: 337kB [00:01, 470kB/s]  
-
-    Downloading subject04_dura: 769kB [00:02, 586kB/s]
-
-    Downloading subject04_mrw: 769kB [00:01, 908kB/s]
+    Downloading subject04_mus: 5.50MB [00:03, 1.96MB/s]
 
                                                       
 
-    Downloading subject04_mrw: 1.00MB [00:01, 998kB/s]
+    Downloading subject04_skl: 2.50MB [00:03, 1.18MB/s]
 
-    Downloading subject04_mrw: 1.25MB [00:01, 1.13MB/s]
+    Downloading subject04_m-s: 4.45MB [00:03, 2.02MB/s]
 
-    Downloading subject04_mrw: 1.50MB [00:02, 1.24MB/s]
+    Downloading subject04_mus: 6.00MB [00:04, 1.81MB/s]
 
-    Downloading subject04_mrw: 1.75MB [00:02, 1.26MB/s]
+    Downloading subject04_m-s: 4.75MB [00:03, 1.78MB/s]
 
-    Downloading subject04_mrw: 2.00MB [00:02, 1.05MB/s]
+                                                       
 
-    Downloading subject04_mrw: 2.25MB [00:02, 1.28MB/s]
+    Downloading subject04_m-s: 5.25MB [00:04, 2.10MB/s]
+
+    Downloading subject04_ves: 0.00B [00:00, ?B/s]
+
+    Downloading subject04_m-s: 5.50MB [00:04, 2.16MB/s]
+
+                                                       
+
+    Downloading subject04_m-s: 6.00MB [00:04, 2.43MB/s]
+
+    Downloading subject04_m-s: 6.25MB [00:04, 2.46MB/s]
+
+    Downloading subject04_m-s: 6.50MB [00:04, 2.44MB/s]
+
+    Downloading subject04_fat2: 0.00B [00:00, ?B/s]
+
+    Downloading subject04_ves: 1.00kB [00:00, 1.85kB/s]
+
+    Downloading subject04_m-s: 6.75MB [00:04, 1.90MB/s]
+
+    Downloading subject04_dura: 0.00B [00:00, ?B/s]
+
+    Downloading subject04_ves: 96.2kB [00:00, 190kB/s] 
+
+    Downloading subject04_ves: 513kB [00:00, 884kB/s] 
+
+    Downloading subject04_ves: 769kB [00:00, 1.20MB/s]
+
+                                                       
+
+    Downloading subject04_ves: 1.00MB [00:01, 1.42MB/s]
+
+    Downloading subject04_fat2: 1.00kB [00:00, 1.45kB/s]
+
+    Downloading subject04_ves: 1.25MB [00:01, 1.43MB/s]
+
+    Downloading subject04_fat2: 96.2kB [00:00, 157kB/s] 
+
+    Downloading subject04_fat2: 513kB [00:01, 805kB/s] 
+
+    Downloading subject04_ves: 1.75MB [00:01, 1.86MB/s]
+
+    Downloading subject04_dura: 1.00kB [00:00, 1.16kB/s]
+
+    Downloading subject04_mrw: 0.00B [00:00, ?B/s]
+
+    Downloading subject04_ves: 2.00MB [00:01, 1.72MB/s]
+
+    Downloading subject04_dura: 96.2kB [00:01, 132kB/s] 
+
+    Downloading subject04_fat2: 769kB [00:01, 949kB/s]
+
+    Downloading subject04_fat2: 1.00MB [00:01, 1.06MB/s]
+
+    Downloading subject04_ves: 2.25MB [00:01, 1.48MB/s]
+
+    Downloading subject04_fat2: 1.25MB [00:01, 1.11MB/s]
+
+    Downloading subject04_dura: 257kB [00:01, 244kB/s] 
+
+    Downloading subject04_ves: 2.50MB [00:02, 1.37MB/s]
+
+    Downloading subject04_fat2: 1.50MB [00:01, 1.03MB/s]
+
+    Downloading subject04_ves: 2.75MB [00:02, 1.11MB/s]
+
+    Downloading subject04_dura: 513kB [00:01, 361kB/s]
+
+    Downloading subject04_fat2: 1.75MB [00:02, 1.05MB/s]
+
+    Downloading subject04_mrw: 1.00kB [00:01, 910B/s]
+
+                                                       
+
+    Downloading subject04_mrw: 96.2kB [00:01, 108kB/s]
+
+    Downloading subject04_fat2: 2.00MB [00:02, 1.03MB/s]
+
+    Downloading subject04_dura: 769kB [00:02, 450kB/s]
+
+    Downloading subject04_mrw: 513kB [00:01, 571kB/s] 
+
+    Downloading subject04_fat2: 2.25MB [00:02, 1.10MB/s]
+
+    Downloading subject04_fat2: 2.50MB [00:02, 1.27MB/s]
+
+    Downloading subject04_mrw: 769kB [00:01, 765kB/s]
+
+                                                      
+
+    Downloading subject04_fat2: 2.75MB [00:02, 1.31MB/s]
+
+    Downloading subject04_mrw: 1.00MB [00:01, 953kB/s]
+
+    Downloading subject04_mrw: 1.25MB [00:01, 1.19MB/s]
+
+    Downloading subject04_mrw: 1.50MB [00:02, 1.32MB/s]
+
+                                                        
+
+    Downloading subject04_mrw: 1.75MB [00:02, 1.38MB/s]
+
+    Downloading subject04_mrw: 2.00MB [00:02, 1.15MB/s]
+
+    Downloading subject04_mrw: 2.25MB [00:02, 1.37MB/s]
 
                                                        test volume (3, 64, 64, 64), torch.complex64
 
@@ -851,7 +861,7 @@ volume.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
-         :alt: noisy NRMSE 0.131, denoised, whole NRMSE 0.098
+         :alt: noisy NRMSE 0.131, denoised, whole NRMSE 0.095
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
          :class: sphx-glr-multi-img
 
@@ -868,9 +878,9 @@ volume.
  .. code-block:: none
 
     noisy                  relative error 0.1850
-    whole volume           relative error 0.1147, departure from the whole volume 0.0000
-    fixed grid             relative error 0.1169, departure from the whole volume 0.0321
-    8 random grids         relative error 0.1219, departure from the whole volume 0.0487
+    whole volume           relative error 0.1125, departure from the whole volume 0.0000
+    fixed grid             relative error 0.1156, departure from the whole volume 0.0321
+    8 random grids         relative error 0.1213, departure from the whole volume 0.0537
 
 
 
@@ -1042,7 +1052,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (6 minutes 24.838 seconds)
+   **Total running time of the script:** (17 minutes 47.339 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_01-networks-for-complex-volumes.py:
