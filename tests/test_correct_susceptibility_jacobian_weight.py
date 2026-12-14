@@ -137,7 +137,7 @@ def test_jacobian_weight_unwarps_a_t2star_weighted_image_to_its_phantom(device) 
     weighted = apply_susceptibility(
         up.to(device), field.to(device), jacobian_weight=0.4, **options
     ).cpu()
-    # Away from the phantom's edges, which linear interpolation blurs whatever the weight.
+    # Away from the phantom's edges, which interpolation blurs whatever the weight.
     inside = phantom > 0
     for step in (1, 2, 3):
         inside &= (phantom.roll(step, 0) > 0) & (phantom.roll(-step, 0) > 0)
