@@ -202,6 +202,24 @@ def test_a_device_operand_for_a_host_operator_raises_instead_of_crashing():
 
 
 @requires_cuda
+def test_a_chain_built_on_the_card_takes_host_operands_and_answers_on_the_host():
+    A = _sense_on("cuda")
+    identity = linop.LinearOperator.from_callbacks(
+        A.oshape, A.oshape, lambda k: k.clone(), lambda k: k.clone()
+    )
+    chain = identity @ A
+    x = torch.randn(A.ishape, dtype=torch.complex64)
+    y = torch.randn(A.oshape, dtype=torch.complex64)
+    forward, back = chain(x), chain.H(y)
+    assert forward.device.type == back.device.type == "cpu"
+    torch.testing.assert_close(forward, chain(x.cuda()).cpu(), rtol=1e-4, atol=1e-4)
+    torch.testing.assert_close(back, chain.H(y.cuda()).cpu(), rtol=1e-4, atol=1e-4)
+    assert bartorch.optim.data_scaling(y, A=chain) == pytest.approx(
+        bartorch.optim.data_scaling(y.cuda(), A=chain), rel=1e-5
+    )
+
+
+@requires_cuda
 def test_a_starting_image_made_on_the_bare_cuda_device_is_on_the_current_card():
     A = _sense_on("cuda")
     y = torch.randn(A.oshape, dtype=torch.complex64, device=f"cuda:{torch.cuda.current_device()}")
