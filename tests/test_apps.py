@@ -1020,8 +1020,20 @@ def test_nlinv_maps_have_unit_root_sum_of_squares_over_the_coils(kind, shape):
 
 @pytest.mark.parametrize(("kind", "shape"), _MAPS_INPUTS)
 def test_unnormalized_nlinv_maps_divided_by_their_root_sum_of_squares_are_the_normalized_ones(
-    kind, shape
+    kind, shape, monkeypatch
 ):
+    from bartorch.apps import _calibration
+
+    # One nlinv fit for both calls: a threaded fit is not bit-reproducible.
+    fits = []
+    fit = _calibration.tools.nlinv
+
+    def replayed(*args, **kwargs):
+        if not fits:
+            fits.append(fit(*args, **kwargs))
+        return fits[0]
+
+    monkeypatch.setattr(_calibration.tools, "nlinv", replayed)
     kspace, traj = _coil_data(kind)
     raw = apps.nlinv_maps(kspace, traj, normalize=False)
     maps = apps.nlinv_maps(kspace, traj)
@@ -1029,7 +1041,7 @@ def test_unnormalized_nlinv_maps_divided_by_their_root_sum_of_squares_are_the_no
     rss = raw.abs().square().sum(dim=0, keepdim=True).sqrt()
     assert not torch.allclose(rss, torch.ones_like(rss), atol=1e-2)
     error = (raw / rss - maps).abs().max() / maps.abs().max()
-    assert float(error) < 1e-3
+    assert float(error) < 1e-5
 
 
 @pytest.mark.parametrize(("kind", "shape"), _MAPS_INPUTS[:2])
