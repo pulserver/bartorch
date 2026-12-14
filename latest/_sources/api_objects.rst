@@ -24,7 +24,9 @@ bartorch
    estimate_density
    hann_window
    fermi_window
+   gaussian_window
    apodize
+   lowpass
    band_limit
    remove_readout_oversampling
    fwt
@@ -87,6 +89,8 @@ bartorch.linop
    Convolve
    Gradient
    Sobolev
+   Grappa
+   SliceGrappa
    spirit_consistency
    concatenate
    stack
@@ -299,6 +303,7 @@ bartorch.tools
    cc
    ccapply
    ccapply_readout
+   ccregrid
    rovir
    rovir_fov
    whiten
