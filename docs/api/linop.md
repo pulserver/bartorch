@@ -36,6 +36,7 @@ implement and {doc}`../explanation/learned-reconstruction` their autograd behavi
 | --- | --- |
 | {obj}`~bartorch.linop.wave_psf` | The wave point-spread function `WaveSense` takes, from the wave's phase-encode trajectory |
 | {obj}`~bartorch.linop.wave_calibrate` | Gradient amplitude and delay of the wave, fitted to a wave-free calibration region |
+| {obj}`~bartorch.linop.wave_measure` | The played wave trajectory (harmonics, offset, drift), fitted to a wave-free calibration region |
 
 ## Operator class
 

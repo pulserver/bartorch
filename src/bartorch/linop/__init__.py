@@ -36,7 +36,7 @@ from bartorch.linop._shape import (
 )
 from bartorch.linop._signal import Convolve, Gradient, Matrix, Sobolev
 from bartorch.linop._spirit import spirit_consistency
-from bartorch.linop._wave import wave_calibrate, wave_psf
+from bartorch.linop._wave import wave_calibrate, wave_measure, wave_psf
 
 __all__ = [
     "block",
@@ -46,6 +46,7 @@ __all__ = [
     "spirit_consistency",
     "stack",
     "wave_calibrate",
+    "wave_measure",
     "wave_psf",
     "CartesianSense",
     "ComponentDiagonal",

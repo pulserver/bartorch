@@ -9,7 +9,7 @@ import torch
 
 from bartorch.linop._mri import _per_axis
 
-__all__ = ["wave_calibrate", "wave_psf"]
+__all__ = ["wave_calibrate", "wave_measure", "wave_psf"]
 
 
 def _trajectory(trajectory) -> np.ndarray:
@@ -227,3 +227,139 @@ def wave_calibrate(
 
     fit = least_squares(residual, np.r_[np.ones(axes), np.zeros(axes)])
     return tuple(float(v) for v in fit.x[:axes]), tuple(float(v) for v in fit.x[axes:])
+
+
+def _kernel_torch(lines_out, lines_in, shift, n) -> torch.Tensor:
+    """:func:`_kernel` in torch, differentiable in ``shift``."""
+    u = (lines_out[:, None, None] - lines_in[None, :, None]).to(shift) + shift[None, None, :]
+    a = -(n // 2)
+    phase = torch.exp(-1j * math.pi * u * (2 * a + n - 1) / n)
+    return phase * (torch.sinc(u) / torch.sinc(u / n))
+
+
+def wave_measure(
+    reference,
+    wave,
+    trajectory,
+    fov,
+    *,
+    harmonics: int = 3,
+    iterations: int = 20,
+) -> torch.Tensor:
+    r"""Measure the played wave trajectory on a wave-free calibration region.
+
+    The trajectory each phase-encode axis played is fitted, not only its
+    amplitude and delay: :func:`wave_calibrate` gives the starting point
+    :math:`s_a k_a(t - d_a)`, and a correction made of the readout's Fourier
+    components :math:`0 \ldots h f_0` is fitted on top, :math:`f_0` being
+    the wave's fundamental in cycles per readout.  This captures what the
+    gradient chain adds to the nominal wave (harmonics, a k-space offset,
+    slow drifts over the readout), as a measured point-spread function does.
+    The model and the compared lines are those of :func:`wave_calibrate`;
+    the fit is Levenberg-Marquardt with autograd derivatives.  Neglecting
+    k-space outside the region limits the precision to a few hundredths of a
+    line.
+
+    Parameters
+    ----------
+    reference, wave, trajectory, fov
+        As for :func:`wave_calibrate`.
+    harmonics : int, default=3
+        Highest harmonic of the wave's fundamental in the correction.
+    iterations : int, default=20
+        Levenberg-Marquardt iterations.
+
+    Returns
+    -------
+    tensor, shape (readout, encodes)
+        The played trajectory in cycles/m, float64, in the layout
+        :func:`wave_psf` takes as ``trajectory`` (with unit scale and zero
+        delay).
+
+    Raises
+    ------
+    ValueError
+        As :func:`wave_calibrate`.
+    """
+    from scipy.ndimage import binary_erosion
+
+    scale, delay = wave_calibrate(reference, wave, trajectory, fov)
+
+    def array(x):
+        x = x.detach().cpu().numpy() if isinstance(x, torch.Tensor) else np.asarray(x)
+        return x.astype(np.complex128)
+
+    ref, data = array(reference), array(wave)
+    k = _trajectory(trajectory)
+    axes = ref.ndim - 2
+    readout = k.shape[0]
+    grid = ref.shape[1:-1]
+    fovs = _per_axis(fov, axes, "fov")
+
+    region = np.any(ref != 0, axis=(0, -1))
+    margin = [int(math.ceil(np.abs(k[:, a]).max() * fovs[a])) for a in range(axes)]
+    inner = binary_erosion(region, np.ones([2 * m + 1 for m in margin], bool), border_value=0)
+    fitted = inner & np.any(data != 0, axis=(0, -1))
+    lines_in = [_support(_along(region, a)) for a in range(axes)]
+    lines_out = [_support(_along(fitted, a)) for a in range(axes)]
+    source = torch.from_numpy(np.ascontiguousarray(ref[(slice(None), *lines_in)]))
+    keep = torch.from_numpy(fitted[tuple(lines_out)])
+    target = torch.from_numpy(np.ascontiguousarray(data[(slice(None), *lines_out)]))[:, keep]
+    norm = torch.linalg.vector_norm(target)
+    index_in = [torch.arange(grid[a])[lines_in[a]] for a in range(axes)]
+    index_out = [torch.arange(grid[a])[lines_out[a]] for a in range(axes)]
+
+    base = torch.from_numpy(_played(k, scale, delay))
+    fundamental = int(np.argmax(np.abs(np.fft.rfft(k, axis=0)).sum(axis=1)[1:])) + 1
+    bins = min(harmonics * fundamental + 1, readout // 2 + 1)
+
+    def played(theta):
+        c = theta.reshape(2, bins, axes)
+        spectrum = torch.cat(
+            [
+                torch.complex(c[0], c[1]),
+                torch.zeros(readout // 2 + 1 - bins, axes, dtype=torch.complex128),
+            ]
+        )
+        return base + torch.fft.irfft(spectrum, readout, dim=0, norm="forward")
+
+    def residual(theta):
+        p = played(theta)
+        model = source
+        for a in range(axes):
+            K = _kernel_torch(index_out[a], index_in[a], p[:, a] * fovs[a], grid[a])
+            moved = torch.einsum("jit,...it->...jt", K, model.movedim(1 + a, -2))
+            model = moved.movedim(-2, 1 + a)
+        return torch.view_as_real((model[:, keep] - target) / norm).reshape(-1)
+
+    # Levenberg-Marquardt; the normal matrix is built column by column from a
+    # forward- and a reverse-mode product, so the Jacobian is never stored.
+    theta = torch.zeros(2 * bins * axes, dtype=torch.float64)
+    damping = 1e-3
+    r = residual(theta)
+    cost = float(r @ r)
+    for _ in range(iterations):
+        r, pullback = torch.func.vjp(residual, theta)
+        (gradient,) = pullback(r)
+        normal = torch.empty(theta.numel(), theta.numel(), dtype=torch.float64)
+        for i in range(theta.numel()):
+            e = torch.zeros_like(theta)
+            e[i] = 1.0
+            _, column = torch.func.jvp(residual, (theta,), (e,))
+            (normal[:, i],) = pullback(column)
+        diagonal = torch.diagonal(normal).clamp_min(1e-12)
+        while True:
+            step = torch.linalg.solve(normal + damping * torch.diag(diagonal), -gradient)
+            trial = residual(theta + step)
+            trial_cost = float(trial @ trial)
+            if trial_cost < cost:
+                theta, damping = theta + step, max(damping / 10, 1e-9)
+                break
+            damping *= 10
+            if damping > 1e9:
+                return played(theta).detach()
+        converged = cost - trial_cost < 1e-12 * cost
+        cost = trial_cost
+        if converged:
+            break
+    return played(theta).detach()

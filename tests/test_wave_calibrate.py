@@ -10,7 +10,7 @@ import math
 import numpy as np
 import pytest
 
-from bartorch.linop import wave_calibrate, wave_psf
+from bartorch.linop import wave_calibrate, wave_measure, wave_psf
 
 READOUT = 48
 CYCLES = 3
@@ -108,3 +108,40 @@ def test_wave_calibrate_refuses_a_calibration_region_narrower_than_the_wave():
     reference, wave, nominal = _acquisition((1.0, 1.0), (0.0, 0.0))
     with pytest.raises(ValueError, match="inside the calibration region"):
         wave_calibrate(reference, wave, 4 * nominal, FOV)
+
+
+def _distorted(t):
+    """A played wave beyond amplitude and delay: a third harmonic, a k-space offset, a drift."""
+    nominal = _tapered_wave(t)
+    phase = 2 * math.pi * t / READOUT
+    extra = np.stack(
+        [
+            0.6 * np.cos(3 * CYCLES * phase) + 0.3 + 0.4 * np.sin(phase),
+            -0.5 * np.sin(3 * CYCLES * phase + 0.4) - 0.2 + 0.3 * np.cos(phase),
+        ],
+        axis=-1,
+    )
+    return 1.02 * nominal + extra
+
+
+def test_wave_measure_recovers_a_played_trajectory_beyond_amplitude_and_delay():
+    reference, wave, nominal = _acquisition((1.0, 1.0), (0.0, 0.0))
+    t = np.arange(READOUT)
+    true = _distorted(t)
+    hybrid = _fftc(_phantom(np.random.default_rng(0)), (-1,))
+    wave = _fftc(hybrid * _explicit_psf(true), (1, 2)) * (np.abs(wave) > 0)
+    measured = wave_measure(reference, wave, nominal, FOV).numpy()
+    scale, delay = wave_calibrate(reference, wave, nominal, FOV)
+    two_parameter = np.stack(
+        [scale[a] * _tapered_wave(t - delay[a])[:, a] for a in range(2)], axis=-1
+    )
+    assert np.abs(measured - true).max() < 0.25 * np.abs(two_parameter - true).max()
+
+
+def test_wave_measure_keeps_an_undistorted_wave_within_three_hundredths_of_a_line():
+    scale, delay = (1.03, 0.97), (1.5, -0.7)
+    reference, wave, nominal = _acquisition(scale, delay)
+    measured = wave_measure(reference, wave, nominal, FOV).numpy()
+    t = np.arange(READOUT)
+    played = np.stack([scale[a] * _tapered_wave(t - delay[a])[:, a] for a in range(2)], axis=-1)
+    assert (np.abs(measured - played) * np.asarray(FOV)).max() < 0.03
