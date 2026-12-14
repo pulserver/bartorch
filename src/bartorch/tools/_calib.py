@@ -8,7 +8,7 @@ from bartorch import _call
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
-__all__ = ["caldir", "ccapply_readout", "ecalib", "nlinv", "rovir_fov", "whiten"]
+__all__ = ["caldir", "ccapply_readout", "ccregrid", "ecalib", "nlinv", "rovir_fov", "whiten"]
 
 
 @curated("ecalib")
@@ -431,6 +431,52 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torc
         raise ValueError(f"p is {p}; it has to be between 1 and {channels}")
     virtual = square[:p].conj().to(readout.dtype).to(readout.device)
     return (virtual @ readout.reshape(channels, -1)).reshape(p, *readout.shape[1:])
+
+
+def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> torch.Tensor:
+    """A geometric compression estimated on one readout grid, at the positions of another.
+
+    A geometric (GCC) compression holds one projection per readout position
+    in image space. The projection at each position of a grid of ``columns``
+    samples over ``to_fov`` is interpolated linearly between those of the
+    ``matrix`` grid over ``fov`` at the same physical position, the outermost
+    held beyond its edge, and made orthonormal again by its polar factor.
+    Both grids are centred as :func:`bartorch.fft` centres them, position
+    ``n // 2`` at the centre. A readout sampled on another matrix or field of
+    view is so compressed onto the virtual channels of the one the matrix was
+    estimated on.
+
+    Parameters
+    ----------
+    matrix : torch.Tensor
+        ``(positions, virtual, channels)``: one projection per readout
+        position, with orthonormal rows.
+    fov : float
+        Readout field of view of ``matrix``'s grid.
+    columns : int
+        Readout positions of the new grid.
+    to_fov : float
+        Readout field of view of the new grid, in the unit of ``fov``.
+
+    Returns
+    -------
+    torch.Tensor
+        ``(columns, virtual, channels)`` complex64, rows orthonormal, on the
+        device of ``matrix``.
+    """
+    from bartorch._interp import interpolate
+
+    length = matrix.shape[0]
+    centres = (torch.arange(columns, dtype=torch.float64) - columns // 2) * (
+        float(to_fov) / columns
+    )
+    index = (centres * length / float(fov) + length // 2).clamp(0, length - 1)
+    along_last = matrix.to(torch.complex64).permute(1, 2, 0).contiguous()
+    sampled = interpolate(
+        along_last, index.to(torch.float32).to(matrix.device)[:, None], axes=(2,)
+    ).permute(2, 0, 1)
+    left, _, right = torch.linalg.svd(sampled, full_matrices=False)
+    return (left @ right).to(torch.complex64).contiguous()
 
 
 #: Commands in this section without a hand-written wrapper, built from the catalogue.

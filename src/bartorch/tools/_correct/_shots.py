@@ -102,14 +102,14 @@ def _forward(maps, mask, images):
     from bartorch._fourier import fft
 
     coils = maps * images.unsqueeze(-4)
-    return fft(coils, _axes(maps), unitary=True).reshape(coils.shape) * mask[..., None]
+    return fft(coils, _axes(maps), unitary=True) * mask[..., None]
 
 
 def _adjoint(maps, mask, kspace):
     from bartorch._fourier import fft
 
     lines = kspace * mask[..., None]
-    images = fft(lines, _axes(maps), inverse=True, unitary=True).reshape(lines.shape)
+    images = fft(lines, _axes(maps), inverse=True, unitary=True)
     return (maps.conj() * images).sum(dim=-4)
 
 

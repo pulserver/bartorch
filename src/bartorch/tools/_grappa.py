@@ -115,9 +115,7 @@ def spirit_weights(kernel: torch.Tensor, grid: tuple[int, ...]) -> torch.Tensor:
     index = tuple(slice(g // 2 - n // 2, g // 2 - n // 2 + n) for g, n in zip(grid, size))
     padded[(slice(None), slice(None), *index)] = flipped
     axes = tuple(range(2, kernel.ndim))
-    return fft(padded, axes, inverse=True, unitary=True).reshape(padded.shape) * math.sqrt(
-        math.prod(grid)
-    )
+    return fft(padded, axes, inverse=True, unitary=True) * math.sqrt(math.prod(grid))
 
 
 def slice_grappa_kernel(

@@ -92,11 +92,7 @@ def fft(
         )
     if code != 0:
         raise BartError("bart fft failed; see the log for BART's message")
-    # The command drops leading axes of one from what it writes; so does this.
-    shape = list(x.shape) or [1]
-    while len(shape) > 1 and shape[0] == 1:
-        shape.pop(0)
-    return y.reshape(shape)
+    return y.reshape(x.shape)
 
 
 def ifft(

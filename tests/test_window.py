@@ -1,5 +1,7 @@
 """Apodization windows over a centred k-space grid, and readout-oversampling removal."""
 
+import math
+
 import numpy as np
 import pytest
 import torch
@@ -170,8 +172,8 @@ def test_apodizing_suppresses_truncation_ringing():
 
 
 def test_an_unknown_kind_is_refused():
-    with pytest.raises(ValueError, match="fermi or hann"):
-        bartorch.apodize(torch.ones(8, 8, dtype=torch.complex64), kind="gaussian")
+    with pytest.raises(ValueError, match="fermi, hann or gaussian"):
+        bartorch.apodize(torch.ones(8, 8, dtype=torch.complex64), kind="box")
 
 
 def test_the_bart_window_command_is_not_exported():
@@ -246,6 +248,37 @@ def test_an_integer_kspace_is_apodized_in_single_precision():
 def test_a_window_over_an_empty_axis_is_refused():
     with pytest.raises(ValueError, match="at least one sample"):
         bartorch.fermi_window((0, 8))
+
+
+def test_gaussian_window_is_one_at_the_centre_and_exp_minus_half_one_sigma_away():
+    window = bartorch.gaussian_window((16, 12), sigma=3.0)
+    assert window[8, 6] == 1.0
+    assert torch.isclose(window[11, 6], torch.tensor(math.exp(-0.5)))
+    assert torch.isclose(window[8, 9], torch.tensor(math.exp(-0.5)))
+
+
+def test_lowpass_with_a_window_of_ones_returns_the_image():
+    image = torch.randn(3, 16, 12, dtype=torch.complex64)
+    same = bartorch.lowpass(image, kind="hann", radius=1e6)
+    assert same.shape == image.shape
+    assert torch.allclose(same, image, atol=1e-5)
+
+
+def test_lowpass_is_the_inverse_transform_of_the_apodized_spectrum():
+    image = torch.randn(2, 16, 12, dtype=torch.complex64)
+    spectrum = torch.fft.fftshift(
+        torch.fft.fftn(torch.fft.ifftshift(image, dim=(-2, -1)), dim=(-2, -1), norm="ortho"),
+        dim=(-2, -1),
+    )
+    window = bartorch.gaussian_window((16, 12), sigma=2.0)
+    expected = torch.fft.fftshift(
+        torch.fft.ifftn(
+            torch.fft.ifftshift(spectrum * window, dim=(-2, -1)), dim=(-2, -1), norm="ortho"
+        ),
+        dim=(-2, -1),
+    )
+    got = bartorch.lowpass(image, kind="gaussian", sigma=2.0)
+    assert torch.allclose(got, expected, atol=1e-5)
 
 
 def test_band_limiting_keeps_the_central_samples_and_zeroes_the_rest(device):
