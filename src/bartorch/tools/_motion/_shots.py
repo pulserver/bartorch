@@ -558,8 +558,8 @@ def _central(kspace, maps, masks, image, voxel_size, fraction):
     gain = math.sqrt(math.prod(full) / math.prod(kept))
 
     def coarse(values):
-        spectrum = fft(values, axes, unitary=True).reshape(values.shape)[(..., *cut)]
-        return fft(spectrum.contiguous(), axes, inverse=True, unitary=True).reshape(spectrum.shape)
+        spectrum = fft(values, axes, unitary=True)[(..., *cut)]
+        return fft(spectrum.contiguous(), axes, inverse=True, unitary=True)
 
     voxel = tuple(v * n / m for v, n, m in zip(voxel_size, full, kept, strict=True))
     return (
@@ -663,7 +663,7 @@ def _gradient(image: torch.Tensor, voxel_size) -> list[torch.Tensor]:
         view = [1, 1, 1]
         view[dim] = size
         ramp = (2j * math.pi * frequency).to(torch.complex64).view(view)
-        spectrum = fft(image, (dim,), unitary=True).reshape(image.shape)
+        spectrum = fft(image, (dim,), unitary=True)
         derivatives.append(
             fft(spectrum * ramp, (dim,), inverse=True, unitary=True).reshape(image.shape)
         )

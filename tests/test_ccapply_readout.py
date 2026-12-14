@@ -41,3 +41,20 @@ def test_a_virtual_channel_count_outside_the_array_is_refused(p):
 
     with pytest.raises(ValueError, match="between"):
         tools.ccapply_readout(torch.zeros(8, 10, dtype=torch.complex64), matrix, p=p)
+
+
+def test_ccregrid_on_its_own_grid_returns_the_compression():
+    torch.manual_seed(0)
+    q, _ = torch.linalg.qr(torch.randn(16, 8, 4, dtype=torch.complex64))
+    matrix = q.mH.contiguous()
+    same = tools.ccregrid(matrix, 0.24, 16, 0.24)
+    assert torch.allclose(same, matrix, atol=1e-5)
+
+
+def test_ccregrid_rows_are_orthonormal_at_every_new_position():
+    torch.manual_seed(1)
+    q, _ = torch.linalg.qr(torch.randn(16, 8, 4, dtype=torch.complex64))
+    regridded = tools.ccregrid(q.mH.contiguous(), 0.24, 20, 0.2)
+    assert regridded.shape == (20, 4, 8)
+    gram = regridded @ regridded.mH
+    assert torch.allclose(gram, torch.eye(4, dtype=torch.complex64).expand_as(gram), atol=1e-5)

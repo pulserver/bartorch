@@ -219,3 +219,37 @@ def test_grappa_fills_an_axis_its_lattice_period_does_not_divide(device):
     assert cell.shape == (4, 1)
     assert torch.equal(used.cpu(), sampled)
     assert _error(filled, kspace) < 0.05
+
+
+def _adjoint_gap(op, device):
+    torch.manual_seed(0)
+    x = torch.randn(op.ishape, dtype=torch.complex64, device=device)
+    y = torch.randn(op.oshape, dtype=torch.complex64, device=device)
+    left = torch.vdot(op(x).flatten(), y.flatten())
+    right = torch.vdot(x.flatten(), op.H(y).flatten())
+    return float(abs(left - right) / abs(left))
+
+
+def test_grappa_operator_fills_as_the_tool_and_its_adjoint_is_the_adjoint(device):
+    kspace = _kspace(_object(GRID), _maps(GRID, 6)).to(device)
+    cell = torch.tensor([[True], [False]])
+    kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, (3, 3))
+    sampled = kspace.clone()
+    sampled[:, 1::2] = 0
+    op = linop.Grappa(kernels, cell, tuple(kspace.shape))
+    assert torch.equal(op(sampled), tools.grappa(sampled, kernels, cell))
+    assert _adjoint_gap(op, device) < 1e-5
+
+
+def test_slice_grappa_operator_separates_as_the_tool_and_its_adjoint_is_the_adjoint(device):
+    bands = torch.stack([_kspace(_object(GRID, s), _maps(GRID, 6, s)) for s in (0.0, 2.0)]).to(
+        device
+    )
+    encoding = torch.ones(2, GRID[0], dtype=torch.complex64, device=device)
+    encoding[1, 1::2] = -1
+    kernels = tools.slice_grappa_kernel(bands, encoding, (3, 3))
+    collapsed = (bands * encoding[:, None, :, None]).sum(0)
+    op = linop.SliceGrappa(kernels, (3, 3), tuple(collapsed.shape))
+    assert torch.allclose(op(collapsed), tools.slice_grappa(collapsed, kernels, (3, 3)), atol=1e-5)
+    assert op.oshape == (2, *collapsed.shape)
+    assert _adjoint_gap(op, device) < 1e-5

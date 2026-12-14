@@ -109,7 +109,7 @@ def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.T
     # 2 (n // 2) - i, the mirror image shifted by one point where n is even.
     mirrored = np.roll(np.flip(kept), [1 - n % 2 for n in mask.shape], axis=axes)
     symmetric = torch.from_numpy((kept & mirrored).astype(np.float32)).to(image.device)
-    kspace = fft(image.to(torch.complex64), axes, unitary=True).reshape(image.shape)
+    kspace = fft(image.to(torch.complex64), axes, unitary=True)
     low = fft(kspace * symmetric, axes, inverse=True, unitary=True).reshape(image.shape)
     return torch.exp(1j * torch.angle(low)).to(torch.complex64)
 
@@ -186,7 +186,7 @@ def partial_fourier_acquired(image: torch.Tensor, sampled: torch.Tensor) -> torc
         shape[axis] = mask.shape[axis]
         kept = kept & inside.reshape(shape)
     axes = tuple(range(-1, -mask.ndim - 1, -1))
-    kspace = fft(image, axes, unitary=True).reshape(image.shape)
+    kspace = fft(image, axes, unitary=True)
     kspace = kspace * torch.from_numpy(kept).to(kspace.device)
     return fft(kspace, axes, inverse=True, unitary=True).reshape(image.shape)
 

@@ -65,6 +65,8 @@ implement and {doc}`../explanation/learned-reconstruction` their autograd behavi
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
 | {obj}`~bartorch.linop.Sobolev` | A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and `moba` fit coils and field maps |
+| {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA: the samples a periodic Cartesian lattice skips filled from calibrated kernels |
+| {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA: the bands of collapsed multiband k-space separated by calibrated kernels |
 | {obj}`~bartorch.linop.spirit_consistency` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
 
 ## Stacking and block composition

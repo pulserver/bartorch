@@ -99,10 +99,12 @@ def test_the_fft_leaves_its_input_untouched(device):
     assert torch.equal(x, before)
 
 
-def test_the_fft_answers_the_shape_the_command_does():
+def test_the_fft_answers_the_numbers_of_the_command_in_the_shape_of_its_input():
     x = torch.randn(1, 1, 8, 6, dtype=torch.complex64)
     want = dispatch("fft", [x], None, _pos=[axes_flags((-2, -1), x.ndim)])
-    assert bartorch.fft(x, (-2, -1)).shape == want.shape
+    got = bartorch.fft(x, (-2, -1))
+    assert got.shape == x.shape
+    assert torch.equal(got.reshape(want.shape), want)
 
 
 # --- the Cartesian SENSE operator ---------------------------------------------

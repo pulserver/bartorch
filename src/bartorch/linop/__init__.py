@@ -13,6 +13,7 @@ from bartorch.linop._basic import (
     Zero,
 )
 from bartorch.linop._combine import block, block_diag, concatenate, hstack, stack
+from bartorch.linop._grappa import Grappa, SliceGrappa
 from bartorch.linop._mri import CartesianSense, FieldCorrected, WaveSense
 from bartorch.linop._nufft import NUFFT
 from bartorch.linop._rigid import RigidTransform
@@ -56,6 +57,7 @@ __all__ = [
     "FieldCorrected",
     "Flip",
     "Gradient",
+    "Grappa",
     "Hankel",
     "Identity",
     "LinearOperator",
@@ -73,6 +75,7 @@ __all__ = [
     "Resize",
     "Roll",
     "ScaledSum",
+    "SliceGrappa",
     "Sobolev",
     "Sum",
     "Transpose",

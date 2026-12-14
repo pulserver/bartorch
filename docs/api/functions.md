@@ -27,7 +27,9 @@ recorded by autograd.
 | --- | --- |
 | {obj}`~bartorch.hann_window` | Radial or separable Hann window on a k-space grid |
 | {obj}`~bartorch.fermi_window` | Radial or separable Fermi window on a k-space grid |
-| {obj}`~bartorch.apodize` | Multiplication of k-space by a Hann or Fermi window over its trailing axes |
+| {obj}`~bartorch.gaussian_window` | Gaussian window on a k-space grid, its width in samples |
+| {obj}`~bartorch.apodize` | Multiplication of k-space by a Hann, Fermi or Gaussian window over its trailing axes |
+| {obj}`~bartorch.lowpass` | Low-pass of an image by a window on its centred k-space |
 | {obj}`~bartorch.remove_readout_oversampling` | Cropping of the readout field of view in image space |
 
 ## Wavelet transforms

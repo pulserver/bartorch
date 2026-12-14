@@ -7,7 +7,14 @@ from collections.abc import Callable
 
 import torch
 
-__all__ = ["apodize", "fermi_window", "hann_window", "remove_readout_oversampling"]
+__all__ = [
+    "apodize",
+    "fermi_window",
+    "gaussian_window",
+    "hann_window",
+    "lowpass",
+    "remove_readout_oversampling",
+]
 
 #: Default Fermi transition width, in samples of the longest axis: Bernstein et
 #: al.'s product setting ``T = 10 / (N / 2)``.
@@ -165,6 +172,49 @@ def hann_window(
     return _extend(kernel, tuple(int(n) for n in shape), geometry, device)
 
 
+def gaussian_window(
+    shape: tuple[int, ...],
+    *,
+    sigma: float,
+    device: torch.device | str | None = None,
+) -> torch.Tensor:
+    r"""Gaussian window over a centred k-space grid, its width in samples.
+
+    :math:`W(k) = \exp(-|k|^2 / (2 \sigma^2))`, with :math:`k` the offset
+    from index ``n // 2`` in samples along every axis, so the window is round
+    in samples whatever the grid's aspect.
+
+    Parameters
+    ----------
+    shape : tuple of int
+        Grid shape, any number of axes.
+    sigma : float
+        Standard deviation, in samples.
+    device : torch.device or str, default=None
+        Device of the window.
+
+    Returns
+    -------
+    torch.Tensor
+        Real ``float32`` window of shape ``shape``.
+
+    Raises
+    ------
+    ValueError
+        If ``sigma`` is not positive.
+    """
+    if sigma <= 0.0:
+        raise ValueError(f"sigma must be positive, got {sigma}")
+    square = torch.zeros((), dtype=torch.float64, device=device)
+    for axis, size in enumerate(shape):
+        offset = torch.arange(int(size), dtype=torch.float64, device=device) - int(size) // 2
+        view = [1] * len(shape)
+        view[axis] = int(size)
+        square = square + offset.reshape(view) ** 2
+    window = torch.exp(-square / (2.0 * float(sigma) ** 2))
+    return torch.broadcast_to(window, tuple(int(n) for n in shape)).to(torch.float32).contiguous()
+
+
 def apodize(
     kspace: torch.Tensor,
     *,
@@ -181,13 +231,14 @@ def apodize(
     ----------
     kspace : torch.Tensor
         Centred k-space: the zero frequency at index ``n // 2`` along ``axes``.
-    kind : {"fermi", "hann"}, default='fermi'
-        :func:`fermi_window` or :func:`hann_window`.
+    kind : {"fermi", "hann", "gaussian"}, default='fermi'
+        :func:`fermi_window`, :func:`hann_window` or :func:`gaussian_window`.
     axes : tuple of int, default=(-2, -1)
         Axes spanning the k-space grid.
     **kwargs
         Passed to the window: ``radius``, ``width`` and ``geometry`` for
-        ``"fermi"``, ``radius`` and ``geometry`` for ``"hann"``.
+        ``"fermi"``, ``radius`` and ``geometry`` for ``"hann"``, ``sigma``
+        for ``"gaussian"``.
 
     Returns
     -------
@@ -199,9 +250,9 @@ def apodize(
     ValueError
         If ``kind`` is neither value.
     """
-    builders = {"fermi": fermi_window, "hann": hann_window}
+    builders = {"fermi": fermi_window, "hann": hann_window, "gaussian": gaussian_window}
     if kind not in builders:
-        raise ValueError(f"kind must be fermi or hann, got {kind!r}")
+        raise ValueError(f"kind must be fermi, hann or gaussian, got {kind!r}")
     kspace = torch.as_tensor(kspace)
     axes = tuple(axis % kspace.ndim for axis in axes)
     shape = tuple(kspace.shape[axis] for axis in axes)
@@ -213,6 +264,44 @@ def apodize(
     if not real.is_floating_point:
         real = torch.float32
     return kspace * window.to(real).reshape(view)
+
+
+def lowpass(
+    image: torch.Tensor,
+    *,
+    kind: str = "fermi",
+    axes: tuple[int, ...] = (-2, -1),
+    **kwargs,
+) -> torch.Tensor:
+    """Low-pass an image by apodizing its k-space over ``axes``.
+
+    The image is taken to k-space by the centred unitary transform over
+    ``axes`` (:func:`bartorch.fft`), multiplied by the window
+    (:func:`apodize`) and transformed back, so a window of ones returns the
+    image unchanged.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        Complex or real image, its origin at index ``n // 2`` along ``axes``.
+    kind : {"fermi", "hann", "gaussian"}, default='fermi'
+        The window, as :func:`apodize` takes it.
+    axes : tuple of int, default=(-2, -1)
+        Axes Fourier encoded together.
+    **kwargs
+        Passed to the window.
+
+    Returns
+    -------
+    torch.Tensor
+        Complex64, the shape of ``image``, on its device.
+    """
+    from bartorch._fourier import fft
+
+    image = torch.as_tensor(image).to(torch.complex64)
+    axes = tuple(axis % image.ndim for axis in axes)
+    kspace = apodize(fft(image, axes, unitary=True), kind=kind, axes=axes, **kwargs)
+    return fft(kspace, axes, inverse=True, unitary=True)
 
 
 def remove_readout_oversampling(
@@ -254,7 +343,7 @@ def remove_readout_oversampling(
         raise ValueError(f"target_size must be in [1, {current}], got {target_size}")
     if target_size == current:
         return kspace
-    image = fft(kspace, axis, inverse=True, unitary=True).reshape(kspace.shape)
+    image = fft(kspace, axis, inverse=True, unitary=True)
     shape = list(image.shape)
     shape[axis] = target_size
     return fft(resize(image, tuple(shape)), axis, unitary=True).reshape(shape)
