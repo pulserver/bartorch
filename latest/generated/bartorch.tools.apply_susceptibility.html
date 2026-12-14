@@ -525,9 +525,13 @@ sampled at <span class="math notranslate nohighlight">\(x + b(x)\)</span> and it
 <span class="math notranslate nohighlight">\(x - b(x)\)</span> with <span class="math notranslate nohighlight">\(1 - \partial b / \partial x\)</span>.  The field,
 estimated once from a pair, so corrects every later image acquired with
 the same phase encoding and field, as FSL’s <code class="docutils literal notranslate"><span class="pre">applytopup</span> <span class="pre">--method=jac</span></code>
-does.  The image is interpolated linearly along the phase-encoding axis,
-wrapping around the field of view as the phase encoding does.  Nothing
-but torch is needed.</p>
+does.  The image is interpolated along the phase-encoding axis with the
+kernels of <a class="reference internal" href="bartorch.tools.warp.html#bartorch.tools.warp" title="bartorch.tools.warp"><code class="xref py py-func docutils literal notranslate"><span class="pre">warp()</span></code></a>, Keys cubic by default, wrapping
+around the field of view as the phase encoding does; the interpolation
+runs in torch, on the image’s device and in its precision.  Half a voxel
+off the grid, at half the highest phase-encoding frequency, linear
+interpolation keeps 0.71 of the amplitude and the cubic kernel 0.88.
+Nothing but torch is needed.</p>
 <p>An image read at the echo time of a gradient-echo pair whose field was
 fitted with a <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code> (or <code class="docutils literal notranslate"><span class="pre">echo_time</span></code> and <code class="docutils literal notranslate"><span class="pre">t2star</span></code>) below
 1 piles up only <span class="math notranslate nohighlight">\(1 + \kappa\,\partial b / \partial x\)</span> of the
@@ -551,6 +555,9 @@ that axis and of its size along the others, as
 <code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
 <li><p><strong>t2star</strong> (<em>float</em><em>, </em><em>default=None</em>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
 <code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
+<li><p><strong>order</strong> (<em>{0</em><em>, </em><em>1</em><em>, </em><em>3}</em><em>, </em><em>default=3</em>) – Interpolation along the phase-encoding axis: nearest neighbour,
+linear, or Keys cubic (<span class="math notranslate nohighlight">\(a = -1/2\)</span>), the kernels of
+<a class="reference internal" href="bartorch.tools.warp.html#bartorch.tools.warp" title="bartorch.tools.warp"><code class="xref py py-func docutils literal notranslate"><span class="pre">warp()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -562,8 +569,8 @@ that axis and of its size along the others, as
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">field_map</span></code> is not one sample longer than <code class="docutils literal notranslate"><span class="pre">image</span></code> along the
     phase-encoding axis and of its size along the others, <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>
-    does not give one value per axis, <code class="docutils literal notranslate"><span class="pre">blip</span></code> is unknown, or the
-    Jacobian weight options are out of range or combined wrongly.</p>
+    does not give one value per axis, <code class="docutils literal notranslate"><span class="pre">blip</span></code> or <code class="docutils literal notranslate"><span class="pre">order</span></code> is unknown,
+    or the Jacobian weight options are out of range or combined wrongly.</p>
 </dd>
 </dl>
 </dd></dl>

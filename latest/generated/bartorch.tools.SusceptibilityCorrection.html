@@ -529,9 +529,17 @@ images along that axis.  The corrected blip-up image is the blip-up
 image sampled at <span class="math notranslate nohighlight">\(x + b(x)\)</span>, and the blip-down at
 <span class="math notranslate nohighlight">\(x - b(x)\)</span>.</p></li>
 <li><p><strong>blip_up</strong> (<em>torch.Tensor</em>) – The two corrected images, in the intensity units of the input pair and
-with the intensity modulation of the displacement removed.</p></li>
+with the intensity modulation of the displacement removed, as
+PyHySCO resamples them: linearly, and clamped at the ends of the
+phase-encoding axis.  <a class="reference internal" href="bartorch.tools.apply_susceptibility.html#bartorch.tools.apply_susceptibility" title="bartorch.tools.apply_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_susceptibility()</span></code></a> with <code class="docutils literal notranslate"><span class="pre">field_map</span></code>
+and the same Jacobian weight resamples the input pair with the cubic
+kernel instead.</p></li>
 <li><p><strong>blip_down</strong> (<em>torch.Tensor</em>) – The two corrected images, in the intensity units of the input pair and
-with the intensity modulation of the displacement removed.</p></li>
+with the intensity modulation of the displacement removed, as
+PyHySCO resamples them: linearly, and clamped at the ends of the
+phase-encoding axis.  <a class="reference internal" href="bartorch.tools.apply_susceptibility.html#bartorch.tools.apply_susceptibility" title="bartorch.tools.apply_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_susceptibility()</span></code></a> with <code class="docutils literal notranslate"><span class="pre">field_map</span></code>
+and the same Jacobian weight resamples the input pair with the cubic
+kernel instead.</p></li>
 </ul>
 </dd>
 </dl>
