@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:06.335** total execution time for 2 files **from auto_examples/04-non-cartesian**:
+**00:10.422** total execution time for 2 files **from auto_examples/04-non-cartesian**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_04-non-cartesian_02-radial-sense.py` (``02-radial-sense.py``)
-     - 00:05.283
+     - 00:08.669
      - 0.0
    * - :ref:`sphx_glr_auto_examples_04-non-cartesian_01-trajectories-and-transforms.py` (``01-trajectories-and-transforms.py``)
-     - 00:01.053
+     - 00:01.752
      - 0.0
