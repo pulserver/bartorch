@@ -40,7 +40,11 @@ class SusceptibilityCorrection:
         :math:`x - b(x)`.
     blip_up, blip_down : torch.Tensor
         The two corrected images, in the intensity units of the input pair and
-        with the intensity modulation of the displacement removed.
+        with the intensity modulation of the displacement removed, as
+        PyHySCO resamples them: linearly, and clamped at the ends of the
+        phase-encoding axis.  :func:`apply_susceptibility` with ``field_map``
+        and the same Jacobian weight resamples the input pair with the cubic
+        kernel instead.
     """
 
     field_map: torch.Tensor
@@ -390,6 +394,7 @@ def apply_susceptibility(
     jacobian_weight: float | None = None,
     echo_time: float | None = None,
     t2star: float | None = None,
+    order: int = 3,
 ) -> torch.Tensor:
     """Correct an image for susceptibility distortion with a known displacement field.
 
@@ -399,9 +404,13 @@ def apply_susceptibility(
     :math:`x - b(x)` with :math:`1 - \\partial b / \\partial x`.  The field,
     estimated once from a pair, so corrects every later image acquired with
     the same phase encoding and field, as FSL's ``applytopup --method=jac``
-    does.  The image is interpolated linearly along the phase-encoding axis,
-    wrapping around the field of view as the phase encoding does.  Nothing
-    but torch is needed.
+    does.  The image is interpolated along the phase-encoding axis with the
+    kernels of :func:`~bartorch.tools.warp`, Keys cubic by default, wrapping
+    around the field of view as the phase encoding does; the interpolation
+    runs in torch, on the image's device and in its precision.  Half a voxel
+    off the grid, at half the highest phase-encoding frequency, linear
+    interpolation keeps 0.71 of the amplitude and the cubic kernel 0.88.
+    Nothing but torch is needed.
 
     An image read at the echo time of a gradient-echo pair whose field was
     fitted with a ``jacobian_weight`` (or ``echo_time`` and ``t2star``) below
@@ -431,6 +440,10 @@ def apply_susceptibility(
     echo_time, t2star : float, default=None
         Given together instead of ``jacobian_weight``: :math:`\\kappa = 1 -`
         ``echo_time / t2star``, clipped to ``[JACOBIAN_WEIGHT_FLOOR, 1]``.
+    order : {0, 1, 3}, default=3
+        Interpolation along the phase-encoding axis: nearest neighbour,
+        linear, or Keys cubic (:math:`a = -1/2`), the kernels of
+        :func:`~bartorch.tools.warp`.
 
     Returns
     -------
@@ -442,8 +455,8 @@ def apply_susceptibility(
     ValueError
         If ``field_map`` is not one sample longer than ``image`` along the
         phase-encoding axis and of its size along the others, ``voxel_size``
-        does not give one value per axis, ``blip`` is unknown, or the
-        Jacobian weight options are out of range or combined wrongly.
+        does not give one value per axis, ``blip`` or ``order`` is unknown,
+        or the Jacobian weight options are out of range or combined wrongly.
     """
     kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):
@@ -458,25 +471,71 @@ def apply_susceptibility(
             f"the field of a {tuple(image.shape)} image along axis {axis} is "
             f"{tuple(expected)}, got {tuple(field_map.shape)}"
         )
+    if order not in _ORDERS:
+        raise ValueError(f"order is one of {_ORDERS}, got {order!r}")
     sign = 1.0 if blip == "up" else -1.0
     dtype = torch.promote_types(field_map.dtype, torch.float32)
-    edges = field_map.to(device=image.device, dtype=dtype).movedim(axis, -1) / float(
-        voxel_size[axis]
-    )
-    moved = image.movedim(axis, -1)
-    count = moved.shape[-1]
+    edges = field_map.to(device=image.device, dtype=dtype) / float(voxel_size[axis])
+    count = image.shape[axis]
+    along = [1] * image.ndim
+    along[axis] = count
     # Cell-centred displacement and its derivative, in voxels.
-    position = torch.arange(count, device=image.device, dtype=dtype) + sign * 0.5 * (
-        edges[..., :-1] + edges[..., 1:]
+    low, high = edges.narrow(axis, 0, count), edges.narrow(axis, 1, count)
+    position = torch.arange(count, device=image.device, dtype=dtype).view(along) + sign * 0.5 * (
+        low + high
     )
-    jacobian = 1.0 + sign * kappa * (edges[..., 1:] - edges[..., :-1])
+    jacobian = 1.0 + sign * kappa * (high - low)
+    image = image.to(torch.promote_types(image.dtype, dtype))
+    return _resampled(image, position, axis, order) * jacobian
+
+
+#: Interpolation orders: nearest neighbour, linear and Keys cubic.
+_ORDERS = (0, 1, 3)
+
+
+def _keys(t: torch.Tensor) -> tuple[torch.Tensor, ...]:
+    """Keys' cubic convolution weights, at :math:`a = -1/2`, of the neighbours ``-1, 0, 1, 2``.
+
+    ``t`` in ``[0, 1)`` is the position past neighbour 0.  These are BART's
+    ``spline_keys`` (``motion/interpolate.c``), the kernel of
+    :func:`~bartorch.tools.warp` at order 3, expanded in powers of ``t``.
+    """
+    square = t * t
+    return (
+        t * (t * (-0.5 * t + 1.0) - 0.5),
+        square * (1.5 * t - 2.5) + 1.0,
+        t * (t * (-1.5 * t + 2.0) + 0.5),
+        square * (0.5 * t - 0.5),
+    )
+
+
+def _resampled(image: torch.Tensor, position: torch.Tensor, axis: int, order: int) -> torch.Tensor:
+    """Return ``image`` sampled at ``position`` voxels along ``axis``, circularly.
+
+    One gather per neighbour over the whole image, weighted and summed on the
+    image's device: nearest takes the voxel ``floor(x + 1/2)``, as BART's
+    ``spline_nn`` does; linear weighs two neighbours and cubic four.
+    """
+    count = image.shape[axis]
+    if order == 0:
+        return image.gather(axis, torch.floor(position + 0.5).to(torch.long) % count)
     left = torch.floor(position)
-    weight = position - left
-    left = left.to(torch.long)
-    sampled = (1.0 - weight) * moved.gather(-1, left % count) + weight * moved.gather(
-        -1, (left + 1) % count
-    )
-    return (sampled * jacobian).movedim(-1, axis)
+    t = position - left
+    weights = _keys(t) if order == 3 else (1.0 - t, t)
+    # The image with the neighbours each end needs, so that one index serves
+    # every neighbour: neighbour k of voxel i is ``left[i] + k`` in it.
+    before = 1 if order == 3 else 0
+    index = torch.arange(-before, count + len(weights) - 1 - before, device=image.device) % count
+    padded = image.index_select(axis, index)
+    index = left.to(torch.long) % count
+    out = None
+    for weight in weights:
+        sample = padded.gather(axis, index)
+        if image.is_complex():
+            sample, weight = torch.view_as_real(sample), weight.unsqueeze(-1)
+        out = sample * weight if out is None else out.addcmul_(sample, weight)
+        index += 1
+    return torch.view_as_complex(out) if image.is_complex() else out
 
 
 def _in_input_units(objective, holder, field: torch.Tensor):

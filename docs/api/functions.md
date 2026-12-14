@@ -30,6 +30,7 @@ recorded by autograd.
 | {obj}`~bartorch.gaussian_window` | Gaussian window on a k-space grid, its width in samples |
 | {obj}`~bartorch.apodize` | Multiplication of k-space by a Hann, Fermi or Gaussian window over its trailing axes |
 | {obj}`~bartorch.lowpass` | Low-pass of an image by a window on its centred k-space |
+| {obj}`~bartorch.band_limit` | An image at the resolution of fewer central k-space samples, on its own grid |
 | {obj}`~bartorch.remove_readout_oversampling` | Cropping of the readout field of view in image space |
 
 ## Wavelet transforms
