@@ -333,15 +333,10 @@ def _transform_for(op_name: str):
         yield
         return
 
-    lib = library()
-    was = (lib.bartorch_finufft_tolerance(), lib.bartorch_finufft_upsampling())
-    lib.bartorch_finufft_set_tolerance(_CAREFUL_TOLERANCE)
-    lib.bartorch_finufft_set_upsampling(_CAREFUL_UPSAMPLING)
-    try:
+    from bartorch import _finufft
+
+    with _finufft.planned_at(_CAREFUL_TOLERANCE, _CAREFUL_UPSAMPLING):
         yield
-    finally:
-        lib.bartorch_finufft_set_tolerance(was[0])
-        lib.bartorch_finufft_set_upsampling(was[1])
 
 
 def _for_bart(x: torch.Tensor, op_name: str) -> torch.Tensor:

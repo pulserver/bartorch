@@ -13,9 +13,11 @@ from bartorch.tools._motion._registration import (
     RigidRegistration,
 )
 from bartorch.tools._motion._shots import (
+    ShotSense,
     estimate_rigid_motion,
     estimate_shot_poses,
     rigid_encoding,
+    shot_sense,
 )
 
 __all__ = [
@@ -23,8 +25,10 @@ __all__ = [
     "RigidMotionEKF",
     "RigidMotionEstimate",
     "RigidRegistration",
+    "ShotSense",
     "estimate_rigid_motion",
     "estimate_shot_poses",
     "reconstruct_navigator",
     "rigid_encoding",
+    "shot_sense",
 ]

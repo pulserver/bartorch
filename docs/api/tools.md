@@ -58,6 +58,9 @@ functions and classes with no BART command behind them.
 | {obj}`~bartorch.tools.walsh` | Walsh coil combination, for use with {obj}`~bartorch.tools.ecaltwo` |
 | {obj}`~bartorch.tools.spirit_kernel` | SPIRiT kernel fitted on a calibration region |
 | {obj}`~bartorch.tools.spirit_weights` | Image-domain coil mixing of a SPIRiT kernel on a grid |
+| {obj}`~bartorch.tools.grappa_kernel` | GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips |
+| {obj}`~bartorch.tools.lattice_cell` | The sampling cell of one lattice period of a Cartesian pattern, for GRAPPA |
+| {obj}`~bartorch.tools.grappa` | Lattice-undersampled k-space filled by GRAPPA kernels |
 | {obj}`~bartorch.tools.slice_grappa_kernel` | Split-slice GRAPPA kernels, with the leak block, for blipped-CAIPI multiband k-space |
 | {obj}`~bartorch.tools.slice_grappa` | Bands separated from collapsed multiband k-space by split-slice GRAPPA kernels |
 | {obj}`~bartorch.tools.nlinv` | Image and sensitivities jointly by nonlinear inversion (wrapped) |
@@ -120,6 +123,8 @@ when {obj}`~bartorch.tools.correct_susceptibility` is called
 | {obj}`~bartorch.tools.CoefficientAccessor` | Protocol for a coefficient table that is not a file |
 | {obj}`~bartorch.tools.Gradunwarp` | Gradient nonlinearity correction of images from a coefficient table |
 | {obj}`~bartorch.tools.field_map_from_phase` | Off-resonance field map from the phase of single-echo coil images |
+| {obj}`~bartorch.tools.laplacian_unwrap` | Spatial phase unwrapping by the Laplacian method |
+| {obj}`~bartorch.tools.romeo_unwrap` | Spatial phase unwrapping by ROMEO's quality-guided region growing, with its reliability |
 | {obj}`~bartorch.tools.ReadoutTiming` | Readout time of a spiral arm as a function of k-space radius |
 | {obj}`~bartorch.tools.SpiralTransfer` | Low-rank factorization of the off-resonance transfer of a spiral readout |
 | {obj}`~bartorch.tools.fit_transfer` | Fit of a {obj}`~bartorch.tools.SpiralTransfer` to a readout's time map |
@@ -145,11 +150,27 @@ constant-velocity extended Kalman filter over the registered poses.
 ## Rigid motion between shots
 
 The shots of a segmented 3D Cartesian acquisition, each read with the object
-in its own rigid pose, encoded through the non-uniform transform, and those
-poses fitted to the data against an image.
+in its own rigid pose, two encodings of them, and those poses fitted to the
+data against an image.  `rigid_encoding` moves the coil sensitivities with the
+object and reads the shots' samples through the non-uniform transform; its
+normal is that of the transform over every shot's samples, the shifts
+cancelling in it.  `toeplitz=True` applies it as a convolution with their
+point spread function, and `toeplitz=None` does so where the octet Toeplitz
+kernels apply it; the transforms are the default, since only a solve that
+iterates the normal pays back the function's build.  With the kernels the
+function is made once for a set of poses, and the transforms are planned at
+the function's accuracy so that a solve's right-hand side matches its normal.
+The pose fits chain its two transforms.  `shot_sense`
+keeps the sensitivities fixed, as a receive array fixed to the scanner does,
+and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
+what does not change from volume to volume is built once, and each volume's
+poses are added by `ShotSense.posed`.  Each shot is transformed along `y` onto
+its own rows only, so its normal costs in proportion to the rows it reads.
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.tools.rigid_encoding` | SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose |
+| {obj}`~bartorch.tools.shot_sense` | The same with the sensitivities fixed, built once at rest to be posed volume by volume |
+| {obj}`~bartorch.tools.ShotSense` | What `shot_sense` returns: the sensitivities and each shot's rows on the device, and `posed` |
 | {obj}`~bartorch.tools.estimate_rigid_motion` | Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian |
 | {obj}`~bartorch.tools.estimate_shot_poses` | Rigid pose of each shot against a reference image, fitted shot by shot with a closed-form Jacobian |

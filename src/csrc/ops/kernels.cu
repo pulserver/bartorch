@@ -216,6 +216,48 @@ extern "C" void bartorch_cuda_modulate(const bart_dim_t dims[3], bart_dim_t rest
 	CUDA_KERNEL_ERROR;
 }
 
+/* `src` times `scale` and BART's fftmod -- its inverse with `inverse` -- along
+ * those of the first three axes `g0`, `g1` and `g2` are not one, into `dst`,
+ * which may be `src`.  BART computes the factor in double precision for every
+ * element; here it is computed once per voxel, a sign on an axis a multiple
+ * of four long, and every axis after the third is a batch it multiplies. */
+__global__ static void kern_fftmod(unsigned int d0, unsigned int d1, unsigned int d2, bart_dim_t rest,
+		int g0, int g1, int g2, bool inverse, float scale, cuFloatComplex* dst, const cuFloatComplex* src)
+{
+	unsigned int vol = d0 * d1 * d2;
+	unsigned int start = threadIdx.x + blockDim.x * blockIdx.x;
+	unsigned int stride = blockDim.x * gridDim.x;
+
+	for (unsigned int i = start; i < vol; i += stride) {
+
+		unsigned int bc = i / d0;
+
+		cuFloatComplex f = cuCmulf(ifftmod_at(g0, (int)(i - bc * d0)),
+				cuCmulf(ifftmod_at(g1, (int)(bc % d1)), ifftmod_at(g2, (int)(bc / d1))));
+
+		f = make_cuFloatComplex(scale * f.x, (inverse ? scale : -scale) * f.y);
+
+		for (bart_dim_t r = 0; r < rest; r++)
+			dst[i + r * vol] = cuCmulf(src[i + r * vol], f);
+	}
+}
+
+extern "C" void bartorch_cuda_fftmod(const bart_dim_t dims[3], bart_dim_t rest, uint64_t flags, int inverse,
+		float scale, _Complex float* dst, const _Complex float* src)
+{
+	bart_dim_t vol = dims[0] * dims[1] * dims[2];
+	int g[3];
+
+	for (int a = 0; a < 3; a++)
+		g[a] = (0 != ((flags >> a) & 1)) ? (int)dims[a] : 1;
+
+	kern_fftmod<<<grid_for(vol), 256, 0, cuda_get_stream()>>>((unsigned int)dims[0], (unsigned int)dims[1],
+			(unsigned int)dims[2], rest, g[0], g[1], g[2], 0 != inverse, scale,
+			(cuFloatComplex*)dst, (const cuFloatComplex*)src);
+
+	CUDA_KERNEL_ERROR;
+}
+
 /* A coil's gathered coefficients contracted, in place, against a real
  * function kept as the upper triangle of a symmetric matrix.
  *

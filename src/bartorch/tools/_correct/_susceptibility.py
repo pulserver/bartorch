@@ -7,6 +7,7 @@ is not distributed with bartorch, and it is imported inside
 
 from __future__ import annotations
 
+import copy
 import os
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -166,7 +167,10 @@ def correct_susceptibility(
     optimizer: Optimizer = "gauss-newton",
     max_iter: int = 10,
     device: torch.device | str | None = None,
-    prealign: bool = True,
+    prealign: bool = False,
+    jacobian_weight: float | None = None,
+    echo_time: float | None = None,
+    t2star: float | None = None,
 ) -> SusceptibilityCorrection:
     """Correct susceptibility distortion from a pair with reversed phase encoding.
 
@@ -197,15 +201,36 @@ def correct_susceptibility(
     device : torch.device or str, default=None
         Device of the computation, which runs in float64; that of ``blip_up``
         if ``None``.
-    prealign : bool, default=True
-        Remove the uniform displacement first: the pair's profiles along the
+    prealign : bool, default=False
+        Remove a uniform displacement first: the pair's profiles along the
         phase-encoding axis are cross-correlated, each image is moved half
-        of the lag, in whole voxels, towards the other, and PyHySCO estimates the remaining
-        field. A uniform off-resonance, such as a centre frequency off the
-        sample's resonance, displaces the pair in opposite directions by
-        many voxels when the phase-encode bandwidth per voxel is low, more
-        than the field PyHySCO estimates from zero can recover. The removed
-        displacement is part of the returned ``field_map``.
+        of the lag, in whole voxels, towards the other, and PyHySCO estimates
+        the remaining field. For a uniform off-resonance many voxels wide,
+        such as a centre frequency far off the sample's resonance at a low
+        phase-encode bandwidth per voxel, which PyHySCO cannot recover from
+        zero. Off by default: the profiles are summed over the whole image,
+        so anything displaced otherwise than the tissue of interest, such as
+        fat moved the other way or signal wrapped across the field of view,
+        draws the lag and puts its constant into the field (a 7T head pair
+        with fat: about 2 voxels, -90 Hz, against a true median of -16 Hz).
+        The removed displacement is part of the returned ``field_map``.
+    jacobian_weight : float, default=None
+        Weight :math:`\\kappa` of the displacement's derivative in the
+        intensity model: the corrected image is the distorted one times
+        :math:`1 + \\kappa\\,\\partial b / \\partial x` rather than the
+        mass-preserving :math:`1 + \\partial b / \\partial x`. Along an
+        echo-planar train a field gradient also moves the echo, by
+        :math:`TE\\,\\partial b / \\partial x`, in opposite directions in the
+        two images, so T2* decay weakens their intensity contrast to
+        :math:`(1 + \\partial b)\\,e^{-TE\\,\\partial b / T_2^*} \\approx 1 +
+        (1 - TE / T_2^*)\\,\\partial b`, which PyHySCO, fitting the full
+        Jacobian, answers with a field too small. In ``(0, 1]``; ``None`` is
+        1 unless ``echo_time`` and ``t2star`` give it.
+    echo_time, t2star : float, default=None
+        Echo time of the pair and a T2* of the tissue, in one unit; given
+        together, and without ``jacobian_weight``, they set
+        :math:`\\kappa = 1 - TE / T_2^*`, clipped to
+        ``[JACOBIAN_WEIGHT_FLOOR, 1]``.
 
     Returns
     -------
@@ -218,8 +243,10 @@ def correct_susceptibility(
         If PyHySCO is not installed.
     ValueError
         If the images differ in shape, ``voxel_size`` does not give one value
-        per axis, the phase-encoding axis is not one of the first two, or the
-        optimizer is unknown.
+        per axis, the phase-encoding axis is not one of the first two, the
+        optimizer is unknown, ``jacobian_weight`` is outside ``(0, 1]``, only
+        one of ``echo_time`` and ``t2star`` is given, or they are given with
+        ``jacobian_weight``.
 
     References
     ----------
@@ -239,6 +266,7 @@ def correct_susceptibility(
         )
     if optimizer not in ("gauss-newton", "lbfgs", "admm"):
         raise ValueError(f"unknown optimizer {optimizer!r}")
+    kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip_up.ndim == 2:
         return _corrected_slice(
             blip_up,
@@ -251,6 +279,7 @@ def correct_susceptibility(
             max_iter=max_iter,
             device=device,
             prealign=prealign,
+            jacobian_weight=kappa,
         )
     permutation, inverse = _PERMUTATIONS[phase_encoding_axis % blip_up.ndim]
     parts = _require_pyhysco()
@@ -279,6 +308,12 @@ def correct_susceptibility(
         device=resolved,
     )
     objective = parts["correction"](holder, alpha, beta, regularizer=parts["laplacian"])
+    if kappa != 1.0:
+        # PyHySCO forms the Jacobian, its derivative and the Hessian's
+        # intensity terms all from this one difference operator, so scaling
+        # its kernel scales the Jacobian's weight consistently everywhere.
+        objective.D = copy.copy(objective.D)
+        objective.D.kernel = objective.D.kernel * kappa
     initial = objective.initialize(blur_result=True)
 
     solver = parts["optimizers"][optimizer](objective, max_iter=max_iter, verbose=False, path=None)
@@ -295,6 +330,28 @@ def correct_susceptibility(
         blip_up=up.reshape(shape).permute(holder.p),
         blip_down=down.reshape(shape).permute(holder.p),
     )
+
+
+#: Smallest Jacobian weight ``echo_time`` and ``t2star`` give: below it the
+#: pair carries almost no intensity contrast for PyHySCO to fit.
+JACOBIAN_WEIGHT_FLOOR = 0.1
+
+
+def _jacobian_weight(weight: float | None, echo_time: float | None, t2star: float | None) -> float:
+    """Return the Jacobian weight :func:`correct_susceptibility` fits with."""
+    if (echo_time is None) != (t2star is None):
+        raise ValueError("echo_time and t2star are given together")
+    if echo_time is not None:
+        if weight is not None:
+            raise ValueError("give jacobian_weight or echo_time and t2star, not both")
+        if not (echo_time >= 0 and t2star > 0):
+            raise ValueError(f"echo_time >= 0 and t2star > 0, got {echo_time} and {t2star}")
+        return min(1.0, max(JACOBIAN_WEIGHT_FLOOR, 1.0 - echo_time / t2star))
+    if weight is None:
+        return 1.0
+    if not 0.0 < weight <= 1.0:
+        raise ValueError(f"jacobian_weight is in (0, 1], got {weight}")
+    return float(weight)
 
 
 #: Thickness, in in-plane voxels, of the planes a slice is stacked into.
@@ -330,6 +387,9 @@ def apply_susceptibility(
     voxel_size: tuple[float, ...],
     phase_encoding_axis: int = 0,
     blip: Literal["up", "down"] = "up",
+    jacobian_weight: float | None = None,
+    echo_time: float | None = None,
+    t2star: float | None = None,
 ) -> torch.Tensor:
     """Correct an image for susceptibility distortion with a known displacement field.
 
@@ -342,6 +402,12 @@ def apply_susceptibility(
     does.  The image is interpolated linearly along the phase-encoding axis,
     wrapping around the field of view as the phase encoding does.  Nothing
     but torch is needed.
+
+    An image read at the echo time of a gradient-echo pair whose field was
+    fitted with a ``jacobian_weight`` (or ``echo_time`` and ``t2star``) below
+    1 piles up only :math:`1 + \\kappa\\,\\partial b / \\partial x` of the
+    displaced signal: the same weight here multiplies its intensity by that
+    instead of the full Jacobian.
 
     Parameters
     ----------
@@ -359,6 +425,12 @@ def apply_susceptibility(
     blip : {"up", "down"}, default='up'
         Phase-encoding polarity of ``image``: ``"up"`` for the image passed as
         ``blip_up`` to :func:`correct_susceptibility`.
+    jacobian_weight : float | None, default=None
+        Weight :math:`\\kappa` in :math:`(0, 1]` of the intensity term, as in
+        :func:`correct_susceptibility`; ``None`` is 1, the full Jacobian.
+    echo_time, t2star : float, default=None
+        Given together instead of ``jacobian_weight``: :math:`\\kappa = 1 -`
+        ``echo_time / t2star``, clipped to ``[JACOBIAN_WEIGHT_FLOOR, 1]``.
 
     Returns
     -------
@@ -370,8 +442,10 @@ def apply_susceptibility(
     ValueError
         If ``field_map`` is not one sample longer than ``image`` along the
         phase-encoding axis and of its size along the others, ``voxel_size``
-        does not give one value per axis, or ``blip`` is unknown.
+        does not give one value per axis, ``blip`` is unknown, or the
+        Jacobian weight options are out of range or combined wrongly.
     """
+    kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):
         raise ValueError(f"blip is 'up' or 'down', got {blip!r}")
     if len(voxel_size) != image.ndim:
@@ -395,7 +469,7 @@ def apply_susceptibility(
     position = torch.arange(count, device=image.device, dtype=dtype) + sign * 0.5 * (
         edges[..., :-1] + edges[..., 1:]
     )
-    jacobian = 1.0 + sign * (edges[..., 1:] - edges[..., :-1])
+    jacobian = 1.0 + sign * kappa * (edges[..., 1:] - edges[..., :-1])
     left = torch.floor(position)
     weight = position - left
     left = left.to(torch.long)

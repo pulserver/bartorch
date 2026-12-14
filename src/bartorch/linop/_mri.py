@@ -859,7 +859,10 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
 
     The pattern and the basis are applied inside the coil-slab loop of
     :class:`~bartorch.linop.NoncartesianSense`, whose remaining keyword
-    arguments are accepted.
+    arguments are accepted.  With either, where every spatial axis is of even
+    length, the loop runs BART's plain FFT, with the centring folded into the image and
+    the pattern (``plan.centring == "folded"``); the operator is the centred
+    one either way.
 
     Parameters
     ----------

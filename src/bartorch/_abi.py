@@ -38,6 +38,7 @@ BARTORCH_ENCODING_NORMAL = 5
 BARTORCH_ENCODING_SEGMENTED = 6
 BARTORCH_ENCODING_STACKED = 7
 BARTORCH_ENCODING_ITEMS = 8
+BARTORCH_ENCODING_UNCENTRED = 9
 BARTORCH_NA_FLOAT32 = 0
 BARTORCH_NA_FLOAT16 = 1
 BARTORCH_NA_BFLOAT16 = 2
@@ -167,6 +168,9 @@ SYMBOLS = (
     "bartorch_nufft_set_paired",
     "bartorch_nufft_paired",
     "bartorch_nufft_paired_built",
+    "bartorch_nufft_set_octets",
+    "bartorch_nufft_octets",
+    "bartorch_nufft_drop_octet",
     "bartorch_nufft_set_bf16",
     "bartorch_nufft_bf16",
     "bartorch_host_alloc",
@@ -191,6 +195,7 @@ SYMBOLS = (
     "bartorch_fft_usable",
     "bartorch_fft_counter",
     "bartorch_fft_reset_counters",
+    "bartorch_fft",
     "bartorch_linop_callback",
     "bartorch_linop_fft",
     "bartorch_linop_cdiag",
@@ -359,6 +364,11 @@ SYMBOLS = (
     "bartorch_grog_grid",
     "bartorch_grog_cuda_built",
     "bartorch_grog_grid_cuda",
+    "bartorch_rows_built",
+    "bartorch_rows_read",
+    "bartorch_rows_spread",
+    "bartorch_rows_fold",
+    "bartorch_shear_pass",
     "bartorch_on_device",
 )
 
@@ -444,6 +454,12 @@ def bind(lib: ctypes.CDLL) -> ctypes.CDLL:
     lib.bartorch_nufft_paired.argtypes = []
     lib.bartorch_nufft_paired_built.restype = ctypes.c_int
     lib.bartorch_nufft_paired_built.argtypes = []
+    lib.bartorch_nufft_set_octets.restype = None
+    lib.bartorch_nufft_set_octets.argtypes = [ctypes.c_int]
+    lib.bartorch_nufft_octets.restype = ctypes.c_int
+    lib.bartorch_nufft_octets.argtypes = []
+    lib.bartorch_nufft_drop_octet.restype = None
+    lib.bartorch_nufft_drop_octet.argtypes = []
     lib.bartorch_nufft_set_bf16.restype = None
     lib.bartorch_nufft_set_bf16.argtypes = [ctypes.c_int]
     lib.bartorch_nufft_bf16.restype = ctypes.c_int
@@ -498,6 +514,17 @@ def bind(lib: ctypes.CDLL) -> ctypes.CDLL:
     lib.bartorch_fft_counter.argtypes = [ctypes.c_int]
     lib.bartorch_fft_reset_counters.restype = None
     lib.bartorch_fft_reset_counters.argtypes = []
+    lib.bartorch_fft.restype = ctypes.c_int
+    lib.bartorch_fft.argtypes = [
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_int64),
+        ctypes.c_uint64,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+    ]
     lib.bartorch_linop_callback.restype = ctypes.c_void_p
     lib.bartorch_linop_callback.argtypes = [
         ctypes.c_int,
@@ -1384,6 +1411,59 @@ def bind(lib: ctypes.CDLL) -> ctypes.CDLL:
         ctypes.c_void_p,
         ctypes.POINTER(ctypes.c_float),
         ctypes.c_void_p,
+        ctypes.c_void_p,
+    ]
+    lib.bartorch_rows_built.restype = ctypes.c_int
+    lib.bartorch_rows_built.argtypes = []
+    lib.bartorch_rows_read.restype = ctypes.c_int
+    lib.bartorch_rows_read.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_void_p,
+    ]
+    lib.bartorch_rows_spread.restype = ctypes.c_int
+    lib.bartorch_rows_spread.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_void_p,
+    ]
+    lib.bartorch_rows_fold.restype = ctypes.c_int
+    lib.bartorch_rows_fold.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_void_p,
+    ]
+    lib.bartorch_shear_pass.restype = ctypes.c_int
+    lib.bartorch_shear_pass.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_void_p,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int64,
+        ctypes.c_int,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.c_int,
         ctypes.c_void_p,
     ]
     lib.bartorch_on_device.restype = ctypes.c_int

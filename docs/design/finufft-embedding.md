@@ -124,7 +124,7 @@ on, which is the Linux floor.
 | --- | --- | --- | --- | --- | --- |
 | BART's `fft` and every `md_` FFT on the host | `src/csrc/substitute/fft.cpp`: MKL DFTI from the process, else pocketfft | DFTI from torch's MKL, or from the `mkl` extra | pocketfft | pocketfft | as Linux CPU |
 | BART on a device | cuFFT, through BART's `fft-cuda.c` | -- | -- | -- | `libcufft` from the nvidia wheels |
-| The grid transforms' normal, and the paired Toeplitz kernels | cuFFT with LTO callbacks; cuFFTDx where built with MathDx | -- | -- | -- | as built |
+| The grid transforms' normal, and the paired and octet Toeplitz kernels | cuFFT with LTO callbacks; cuFFTDx where built with MathDx | -- | -- | -- | as built |
 | FINUFFT on the host | DUCC0, compiled in | DUCC0 | DUCC0 | DUCC0 | DUCC0 |
 | cuFINUFFT | cuFFT | -- | -- | -- | `libcufft` |
 

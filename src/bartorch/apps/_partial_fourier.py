@@ -7,7 +7,14 @@ import torch
 
 from bartorch import tools
 
-__all__ = ["partial_fourier", "partial_fourier_phase", "partial_fourier_range"]
+__all__ = [
+    "partial_fourier",
+    "partial_fourier_acquired",
+    "partial_fourier_merge",
+    "partial_fourier_phase",
+    "partial_fourier_pocs",
+    "partial_fourier_range",
+]
 
 
 def partial_fourier_range(sampled: torch.Tensor | np.ndarray, axis: int) -> tuple[int, int] | None:
@@ -157,3 +164,89 @@ def partial_fourier(image: torch.Tensor, sampled: torch.Tensor) -> torch.Tensor:
         if high:
             image = torch.flip(image, (axis,))
     return image
+
+
+def partial_fourier_acquired(image: torch.Tensor, sampled: torch.Tensor) -> torch.Tensor:
+    """``image`` with its k-space outside the acquired range of every partial-Fourier axis removed.
+
+    The range of each axis is :func:`partial_fourier_range`'s; the transform
+    is centred and unitary over every axis of ``image``, ``([z,] y, x)``.
+    """
+    from bartorch._fourier import fft
+
+    mask = sampled.cpu().numpy() if isinstance(sampled, torch.Tensor) else np.asarray(sampled)
+    kept = np.ones(mask.shape, dtype=bool)
+    for axis in range(mask.ndim):
+        lines = partial_fourier_range(mask, axis)
+        if lines is None:
+            continue
+        inside = np.zeros(mask.shape[axis], dtype=bool)
+        inside[lines[0] : lines[1] + 1] = True
+        shape = [1] * mask.ndim
+        shape[axis] = mask.shape[axis]
+        kept = kept & inside.reshape(shape)
+    axes = tuple(range(-1, -mask.ndim - 1, -1))
+    kspace = fft(image, axes, unitary=True).reshape(image.shape)
+    kspace = kspace * torch.from_numpy(kept).to(kspace.device)
+    return fft(kspace, axes, inverse=True, unitary=True).reshape(image.shape)
+
+
+def partial_fourier_merge(
+    image: torch.Tensor, constrained: torch.Tensor, sampled: torch.Tensor
+) -> torch.Tensor:
+    """Margosian fill: ``image``'s k-space within the acquired range, ``constrained``'s outside it.
+
+    Margosian et al., Health Care Instrum 1986. ``image`` is reconstructed
+    without a phase constraint and ``constrained`` with one, so an error of
+    the constraint's phase reaches only the lines the scan left out.
+    """
+    constrained = constrained.to(image.dtype)
+    return (
+        partial_fourier_acquired(image, sampled)
+        + constrained
+        - partial_fourier_acquired(constrained, sampled)
+    )
+
+
+def partial_fourier_pocs(
+    image: torch.Tensor, phase: torch.Tensor, sampled: torch.Tensor, *, maxiter: int = 20
+) -> torch.Tensor:
+    """POCS completion of a partial-Fourier image against a known phase.
+
+    Haacke et al., J Magn Reson 1991. Sweeps of :func:`bartorch.optim.pocs`
+    alternate the projection onto images of ``phase`` (the real part along
+    it) with the projection onto images that keep ``image``'s k-space within
+    the acquired range (:func:`partial_fourier_acquired`), starting from
+    ``image``; the result keeps that range, so the constraint fills only the
+    lines the scan left out. Unlike :func:`partial_fourier`, the phase may come
+    from elsewhere, such as a fully sampled reference.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        Complex ``([z,] y, x)`` image of the sampled k-space, its missing
+        lines zero or filled by a prior.
+    phase : torch.Tensor
+        Unit-magnitude image of the same shape.
+    sampled : torch.Tensor
+        Boolean sampling mask of the shape of ``image``.
+    maxiter : int, default=20
+        POCS sweeps.
+
+    Returns
+    -------
+    torch.Tensor
+        Complex image of the shape and dtype of ``image``.
+    """
+    from bartorch import optim
+
+    phase = phase.to(image.dtype)
+    acquired = partial_fourier_acquired(image, sampled)
+
+    def along_phase(x):
+        return phase * (x * phase.conj()).real.to(x.dtype)
+
+    def consistent(x):
+        return acquired + x - partial_fourier_acquired(x, sampled)
+
+    return optim.pocs(image, [along_phase, consistent], x0=image, maxiter=maxiter)

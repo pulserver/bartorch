@@ -68,6 +68,38 @@ spreads with is measured by spreading one sample, not computed from the
 formula above.  The Toeplitz normal applies no roll-off: the deapodization is
 inside the function FINUFFT computed.
 
+On a card the decomposed function is moved to the host and its sets are
+convolved one at a time; the pair kernels (`src/csrc/ops/paired.cu`) take two
+at a time on a cubic grid of a size in `BARTORCH_PAIRED_SIZES`.  Where they do
+not, the octet kernels (`src/csrc/ops/octet.cu`) take a real scalar function
+kept whole on a grid of any shape: each axis is zero-filled to the shortest
+length in `BARTORCH_OCTET_SIZES` of at least twice its own less one, and a
+coil is transformed along z, then y, then along x with the multiplication by
+the function and the transform back in one kernel, then back along y and z.
+The function lives on the card at those lengths and nothing is streamed.  It is
+made once: where the operator has its trajectory and no basis, by a cuFINUFFT
+type 1 transform in double precision from the positions in radians and
+$\lvert w_j \rvert^2$ (`bartorch_finufft_spread_double`), otherwise from the
+eight sets put back together on the doubled grid.  In the first case BART's
+sets are never made: `toeplitz_for` decides before building them that the
+octet kernels will serve (`octet_serves`), so the operator costs the function
+alone.  The last function made from samples is kept, keyed by a hash of the
+positions and strengths, the grid, the device and the upsampling, and an
+operator over the same samples takes it over instead of making it again;
+encodings over the same poses with other coil sensitivities share one.  The
+cache holds a reference of its own, so the function stays on the card after
+its operators are freed until another replaces it or `_finufft.drop_octet`
+frees it.  A new trajectory (`nufft_update_traj`) lets the old function go.
+`_finufft.octet_kernels` turns the kernels off for operators built afterwards,
+`_finufft.octets_convolved` counts the coil slabs they convolved and
+`_finufft.octets_kept` the functions taken over.
+
+`_finufft.planned_at(tolerance)` plans the transforms of the operators built
+inside it at another tolerance, as the calibrating tools and a Toeplitz
+{func}`~bartorch.tools.rigid_encoding` do.  The tolerance is read when an
+operator is built; the library's first use sets it to bartorch's defaults,
+which `planned_at` triggers before setting its own.
+
 ## Backends
 
 | Path | Backend | Device |
@@ -75,6 +107,7 @@ inside the function FINUFFT computed.
 | Forward and adjoint transform, point spread function | FINUFFT, compiled into every build | CPU |
 | Forward and adjoint transform, point spread function | cuFINUFFT, compiled into the CUDA build | CUDA |
 | Multiplication by the transfer function | BART, with MKL or pocketfft on the host and cuFFT on a card | Either |
+| Multiplication by a whole scalar function, and its making | cuFFTDx octet kernels in a build with MathDx; the function by cuFINUFFT in double precision | CUDA |
 | A configuration the substitution cannot serve | None: {class}`~bartorch.BartError` naming the reason, for example an image that varies along an axis the trajectory indexes in a BART command | Either |
 
 Which backend serves a transform is decided by where its arguments are, not by
