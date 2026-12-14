@@ -11,4 +11,3 @@
 
 # BART and the other third-party sources are not counted as this project's code.
 external/** linguist-vendored=true
-attic/** linguist-documentation=true

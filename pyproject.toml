@@ -153,7 +153,7 @@ wheel.license-files = [
     "external/blocksruntime/LICENSE.TXT",
     "LICENSES/python-ismrmrd-server-MIT.txt",
 ]
-sdist.exclude = ["attic/", "build/"]
+sdist.exclude = ["build/"]
 
 # The section has to exist for setuptools-scm to be used at all, even empty.
 # A checkout with no tags -- a fork, a shallow clone, an sdist unpacked outside
@@ -209,5 +209,5 @@ testpaths = ["tests"]
 # does.  `reson` is the journal abbreviation in a citation, as in
 # `Magn Reson Med`; `gool` and `unser` are authors' names in citations, and
 # `precessing` is what a spin does.
-skip = "./attic,./external,./.git,./build,./docs/_build,./docs/auto_examples,*.ipynb,pyproject.toml"
+skip = "./external,./.git,./build,./docs/_build,./docs/auto_examples,*.ipynb,pyproject.toml"
 ignore-words-list = "ist,te,reconet,pyramide,nd,optin,lamda,reson,coo,gool,unser,precessing"

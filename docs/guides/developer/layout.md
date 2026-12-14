@@ -21,7 +21,6 @@ its scripts under `scripts/`; code from other projects is under `external/`.
 | `tests/` | The test suite |
 | `docs/` | Documentation sources, the example gallery under `docs/examples/`, and the Sphinx configuration |
 | `docs/design/` | Design records for maintainers, excluded from the built documentation |
-| `attic/prototype/` | An earlier pybind11 extension, kept for reference and not built |
 
 The compiled library uses no Python or PyTorch C API.  Python passes data
 pointers and reversed dimension vectors through ctypes, which is why one wheel

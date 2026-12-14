@@ -70,7 +70,6 @@ would otherwise have been linked against.
 | `cmake/embed.cmake` | Writes a file's bytes into a C array, for the LTO-IR the CUDA build links. |
 | `cmake/finufft.cmake` | Builds `external/finufft` into the library, and again for each x86-64 level as a module beside it (`finufft_module.map` is what one exports) and on x86-64 Linux once more on oneMKL (`mkl_prefix.py` finds its header), and writes the notices of what it compiles in. |
 | `cmake/openmp.cmake` | The OpenMP runtime BART and FINUFFT are bound to: the toolchain's on Linux, torch's on macOS and Windows. |
-| `attic/prototype/` | An earlier pybind11 extension, kept for reference and not built. |
 
 Every BART command is wrapped by hand, derived from the catalogue into a `tools` section, or
 private with a reason in `_coverage.py`; `tests/test_tools.py` holds the partition, so a command
