@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=504d22b9"></script>
+    <script src="../_static/documentation_options.js?v=4739a2df"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.55';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.56';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="API reference" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.55" />
+  <meta name="docsearch:version" content="v0.0.56" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -580,10 +580,19 @@ recorded by autograd.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.fermi_window.html#bartorch.fermi_window" title="bartorch.fermi_window"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fermi_window</span></code></a></p></td>
 <td><p>Radial or separable Fermi window on a k-space grid</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apodize.html#bartorch.apodize" title="bartorch.apodize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apodize</span></code></a></p></td>
-<td><p>Multiplication of k-space by a Hann or Fermi window over its trailing axes</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.gaussian_window.html#bartorch.gaussian_window" title="bartorch.gaussian_window"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gaussian_window</span></code></a></p></td>
+<td><p>Gaussian window on a k-space grid, its width in samples</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.remove_readout_oversampling.html#bartorch.remove_readout_oversampling" title="bartorch.remove_readout_oversampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_readout_oversampling</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apodize.html#bartorch.apodize" title="bartorch.apodize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apodize</span></code></a></p></td>
+<td><p>Multiplication of k-space by a Hann, Fermi or Gaussian window over its trailing axes</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.lowpass.html#bartorch.lowpass" title="bartorch.lowpass"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lowpass</span></code></a></p></td>
+<td><p>Low-pass of an image by a window on its centred k-space</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.band_limit.html#bartorch.band_limit" title="bartorch.band_limit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">band_limit</span></code></a></p></td>
+<td><p>An image at the resolution of fewer central k-space samples, on its own grid</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.remove_readout_oversampling.html#bartorch.remove_readout_oversampling" title="bartorch.remove_readout_oversampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">remove_readout_oversampling</span></code></a></p></td>
 <td><p>Cropping of the readout field of view in image space</p></td>
 </tr>
 </tbody>

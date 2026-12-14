@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=504d22b9"></script>
+    <script src="../_static/documentation_options.js?v=4739a2df"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.55';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.56';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.55" />
+  <meta name="docsearch:version" content="v0.0.56" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -524,10 +524,11 @@ every coil, frame or slice is weighted identically.</p>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>kspace</strong> (<em>torch.Tensor</em>) – Centred k-space: the zero frequency at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code> along <code class="docutils literal notranslate"><span class="pre">axes</span></code>.</p></li>
-<li><p><strong>kind</strong> (<em>{&quot;fermi&quot;</em><em>, </em><em>&quot;hann&quot;}</em><em>, </em><em>default='fermi'</em>) – <a class="reference internal" href="bartorch.fermi_window.html#bartorch.fermi_window" title="bartorch.fermi_window"><code class="xref py py-func docutils literal notranslate"><span class="pre">fermi_window()</span></code></a> or <a class="reference internal" href="bartorch.hann_window.html#bartorch.hann_window" title="bartorch.hann_window"><code class="xref py py-func docutils literal notranslate"><span class="pre">hann_window()</span></code></a>.</p></li>
+<li><p><strong>kind</strong> (<em>{&quot;fermi&quot;</em><em>, </em><em>&quot;hann&quot;</em><em>, </em><em>&quot;gaussian&quot;}</em><em>, </em><em>default='fermi'</em>) – <a class="reference internal" href="bartorch.fermi_window.html#bartorch.fermi_window" title="bartorch.fermi_window"><code class="xref py py-func docutils literal notranslate"><span class="pre">fermi_window()</span></code></a>, <a class="reference internal" href="bartorch.hann_window.html#bartorch.hann_window" title="bartorch.hann_window"><code class="xref py py-func docutils literal notranslate"><span class="pre">hann_window()</span></code></a> or <a class="reference internal" href="bartorch.gaussian_window.html#bartorch.gaussian_window" title="bartorch.gaussian_window"><code class="xref py py-func docutils literal notranslate"><span class="pre">gaussian_window()</span></code></a>.</p></li>
 <li><p><strong>axes</strong> (<em>tuple</em><em> of </em><em>int</em><em>, </em><em>default=</em><em>(</em><em>-2</em><em>, </em><em>-1</em><em>)</em>) – Axes spanning the k-space grid.</p></li>
 <li><p><strong>**kwargs</strong> – Passed to the window: <code class="docutils literal notranslate"><span class="pre">radius</span></code>, <code class="docutils literal notranslate"><span class="pre">width</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> for
-<code class="docutils literal notranslate"><span class="pre">&quot;fermi&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">radius</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> for <code class="docutils literal notranslate"><span class="pre">&quot;hann&quot;</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">&quot;fermi&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">radius</span></code> and <code class="docutils literal notranslate"><span class="pre">geometry</span></code> for <code class="docutils literal notranslate"><span class="pre">&quot;hann&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">sigma</span></code>
+for <code class="docutils literal notranslate"><span class="pre">&quot;gaussian&quot;</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

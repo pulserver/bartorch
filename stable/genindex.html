@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=504d22b9"></script>
+    <script src="_static/documentation_options.js?v=4739a2df"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.55';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.56';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.55" />
+  <meta name="docsearch:version" content="v0.0.56" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -506,8 +506,14 @@
 </li>
       <li><a href="generated/bartorch.nlop.Add.html#bartorch.nlop.Add">Add (class in bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.adjoint">adjoint() (bartorch.linop.LinearOperator method)</a>
+      <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa.adjoint">adjoint() (bartorch.linop.Grappa method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.adjoint">(bartorch.linop.LinearOperator method)</a>
 </li>
+        <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa.adjoint">(bartorch.linop.SliceGrappa method)</a>
+</li>
+      </ul></li>
       <li><a href="generated/bartorch.optim.ADMM.html#bartorch.optim.ADMM">ADMM (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.admm.html#bartorch.optim.admm">admm() (in module bartorch.optim)</a>
@@ -516,10 +522,10 @@
 </li>
       <li><a href="generated/bartorch.tools.affine_transform.html#bartorch.tools.affine_transform">affine_transform() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.amplification">amplification (bartorch.tools.SpiralTransfer property)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.amplification">amplification (bartorch.tools.SpiralTransfer property)</a>
+</li>
       <li><a href="generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate.angles">angles (bartorch.tools.RigidMotionEstimate property)</a>
 </li>
       <li><a href="generated/bartorch.apodize.html#bartorch.apodize">apodize() (in module bartorch)</a>
@@ -549,6 +555,8 @@
       <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.b0_direction">b0_direction (bartorch.io.Acquisition attribute)</a>
 </li>
       <li><a href="generated/bartorch.backend_sources.html#bartorch.backend_sources">backend_sources() (in module bartorch)</a>
+</li>
+      <li><a href="generated/bartorch.band_limit.html#bartorch.band_limit">band_limit() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.bart_version.html#bartorch.bart_version">bart_version() (in module bartorch)</a>
 </li>
@@ -602,6 +610,8 @@
 </li>
       <li><a href="generated/bartorch.tools.ccapply_readout.html#bartorch.tools.ccapply_readout">ccapply_readout() (in module bartorch.tools)</a>
 </li>
+      <li><a href="generated/bartorch.tools.ccregrid.html#bartorch.tools.ccregrid">ccregrid() (in module bartorch.tools)</a>
+</li>
       <li><a href="generated/bartorch.optim.CG.html#bartorch.optim.CG">CG (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.cg.html#bartorch.optim.cg">cg() (in module bartorch.optim)</a>
@@ -620,10 +630,10 @@
 </li>
       <li><a href="generated/bartorch.tools.CoefficientAccessor.html#bartorch.tools.CoefficientAccessor">CoefficientAccessor (class in bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.coefficients">coefficients (bartorch.tools.Gradunwarp attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.coefficients">coefficients (bartorch.tools.Gradunwarp attribute)</a>
+</li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.cogram">cogram() (bartorch.linop.LinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense.coils">coils (bartorch.nlop.NonlinearSense property)</a>
@@ -791,7 +801,11 @@
 </li>
         <li><a href="generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.forward">(bartorch.learning.Unrolled method)</a>
 </li>
+        <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa.forward">(bartorch.linop.Grappa method)</a>
+</li>
         <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.forward">(bartorch.linop.LinearOperator method)</a>
+</li>
+        <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa.forward">(bartorch.linop.SliceGrappa method)</a>
 </li>
         <li><a href="generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.forward">(bartorch.nlop.IRGNMBlock method)</a>
 </li>
@@ -838,6 +852,8 @@
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.gaussian_window.html#bartorch.gaussian_window">gaussian_window() (in module bartorch)</a>
+</li>
       <li><a href="generated/bartorch.get_debug_level.html#bartorch.get_debug_level">get_debug_level() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.linop.Gradient.html#bartorch.linop.Gradient">Gradient() (in module bartorch.linop)</a>
@@ -850,6 +866,8 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa">Grappa (class in bartorch.linop)</a>
+</li>
       <li><a href="generated/bartorch.tools.grappa.html#bartorch.tools.grappa">grappa() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel">grappa_kernel() (in module bartorch.tools)</a>
@@ -985,6 +1003,8 @@
       <li><a href="generated/bartorch.priors.LocallyLowRank.html#bartorch.priors.LocallyLowRank">LocallyLowRank (class in bartorch.priors)</a>
 </li>
       <li><a href="generated/bartorch.nlop.Log.html#bartorch.nlop.Log">Log (class in bartorch.nlop)</a>
+</li>
+      <li><a href="generated/bartorch.lowpass.html#bartorch.lowpass">lowpass() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.tools.lrmatrix.html#bartorch.tools.lrmatrix">lrmatrix() (in module bartorch.tools)</a>
 </li>
@@ -1345,6 +1365,8 @@
       <li><a href="generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa">slice_grappa() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel">slice_grappa_kernel() (in module bartorch.tools)</a>
+</li>
+      <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa">SliceGrappa (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.SmoothAbs.html#bartorch.nlop.SmoothAbs">SmoothAbs (class in bartorch.nlop)</a>
 </li>
