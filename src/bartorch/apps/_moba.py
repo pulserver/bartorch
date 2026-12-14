@@ -168,6 +168,7 @@ def moba(
     *,
     traj: torch.Tensor | None = None,
     pattern: torch.Tensor | None = None,
+    encoding: linop.LinearOperator | None = None,
     iterations: int = _ITERATIONS,
     cg_maxiter: int = _CG_MAXITER,
     inner: Any = None,
@@ -211,6 +212,12 @@ def moba(
         Sampling pattern or weights broadcastable against ``kspace``, of size
         one along the coil axis; may differ between contrasts.  ``None`` on a
         grid is one wherever any coil has a sample.
+    encoding : bartorch.linop.LinearOperator, default=None
+        The linear encoding of the contrast images, ``(contrasts, *voxels)``
+        to ``kspace``'s shape, with the coils inside it, as
+        :func:`~bartorch.linop.WaveSense` over a contrast batch; used in
+        place of one built from ``sensitivities``, ``traj`` and
+        ``pattern``, which are then not given.
     iterations : int, default=20
         Gauss-Newton steps.  The command's 8 suffice for its scaled
         coefficients, not for the bounded parameterization.
@@ -271,6 +278,8 @@ def moba(
     Raises
     ------
     ValueError
+        If ``encoding`` is given with ``sensitivities``, ``traj`` or
+        ``pattern``, or its shapes do not match the model and ``kspace``.
         If ``traj`` or ``inner`` is given without ``sensitivities``, if
         ``return_sensitivities`` is set with ``sensitivities``, if ``kspace``
         does not match the encoding's samples, or if ``smooth`` names a
@@ -326,6 +335,23 @@ def moba(
         if "amplitude" in maps:
             maps["amplitude"] = maps["amplitude"] * scale
         return maps, coefficients
+
+    if encoding is not None:
+        if sensitivities is not None or traj is not None or pattern is not None:
+            raise ValueError("an encoding carries the coils and the sampling; give it alone")
+        if return_sensitivities:
+            raise ValueError("return_sensitivities returns estimated sensitivities, not given ones")
+        expected = (model.contrasts, *model.voxels)
+        if tuple(encoding.ishape) != expected or tuple(encoding.oshape) != tuple(kspace.shape):
+            raise ValueError(
+                f"the encoding maps {tuple(encoding.ishape)} to {tuple(encoding.oshape)}; the "
+                f"model's images are {expected} and kspace is {tuple(kspace.shape)}"
+            )
+        return fit(
+            encoding @ solved,
+            kspace,
+            lambda: optim.CG(maxiter=_SCALE_CG_MAXITER)(kspace, encoding),
+        )[0]
 
     if sensitivities is not None:
         if return_sensitivities:

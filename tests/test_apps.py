@@ -1326,3 +1326,33 @@ def test_nlinv_maps_refuse_a_crop_along_a_trajectory():
     kspace, traj = _coil_data("trajectory")
     with pytest.raises(ValueError, match="Cartesian"):
         apps.nlinv_maps(kspace, traj, crop=0.8)
+
+
+def test_moba_through_a_given_encoding_is_moba_through_the_one_it_builds(device):
+    from bartorch import linop, nlop
+
+    images, coils, _, support, _ = _moba_phantom()
+    model = nlop.MultiEcho(MOBA_ECHO_TIMES, (MOBA_SIZE, MOBA_SIZE))
+    kspace = _moba_kspace(images, coils).to(device)
+    pattern = (kspace.abs().sum(dim=1, keepdim=True) > 0).to(torch.complex64)
+    sense = linop.CartesianSense(coils.to(device), (MOBA_ECHOES, MOBA_SIZE, MOBA_SIZE), ndim=2)
+    encoding = (
+        linop.Diagonal(torch.broadcast_to(pattern, sense.oshape).contiguous(), sense.oshape) @ sense
+    )
+
+    built = apps.moba(kspace, model, coils.to(device), pattern=pattern, **MOBA_SETTINGS, T2=80.0)
+    given = apps.moba(kspace, model, encoding=encoding, **MOBA_SETTINGS, T2=80.0)
+
+    torch.testing.assert_close(
+        given["T2"][support.to(device)], built["T2"][support.to(device)], rtol=1e-3, atol=1e-3
+    )
+
+
+def test_moba_refuses_an_encoding_alongside_sensitivities():
+    from bartorch import linop, nlop
+
+    images, coils, _, _, _ = _moba_phantom()
+    model = nlop.MultiEcho(MOBA_ECHO_TIMES, (MOBA_SIZE, MOBA_SIZE))
+    sense = linop.CartesianSense(coils, (MOBA_ECHOES, MOBA_SIZE, MOBA_SIZE), ndim=2)
+    with pytest.raises(ValueError, match="give it alone"):
+        apps.moba(_moba_kspace(images, coils), model, coils, encoding=sense, T2=80.0)
