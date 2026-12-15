@@ -1,6 +1,6 @@
 # NUFFT substitution
 
-The details behind {doc}`../../../explanation/non-cartesian`: the defaults and
+The details behind {doc}`../../explanations/non-cartesian`: the defaults and
 how each is set, the estimates built from the adjoint, the storage of the
 point spread function, and which backend computes what.  The code is
 `src/csrc/substitute/finufft.c` (FINUFFT and cuFINUFFT plans),

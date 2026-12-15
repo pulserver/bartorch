@@ -66,7 +66,7 @@ def panels(columns, rows=1, width=WIDTH, bars=0):
 # tensor holding the same bytes in C order has the reversed shape, so no copy
 # is made between the two. A 2D multichannel image is therefore
 # ``(coils, 1, y, x)``: the 1 is BART's ``z``, and the readout is the last
-# axis. :doc:`/explanation/data-layout` lists the layouts you meet in the rest
+# axis. :doc:`/explanations/data-layout` lists the layouts you meet in the rest
 # of the course.
 #
 # :func:`bartorch.tools.phantom` is BART's ``phantom`` command. On its own it
@@ -253,7 +253,7 @@ print(f"identical to bartorch.fft: {torch.equal(from_files, kspace)}")
 # its result has no gradient with respect to its inputs. The operators of
 # :mod:`bartorch.linop` and the solvers of :mod:`bartorch.optim`, which you
 # meet in lesson 6 (:doc:`../03-regularization/02-operators-and-solvers`), are
-# differentiable. :doc:`../../explanation/execution-model` describes both
+# differentiable. :doc:`../../explanations/execution-model` describes both
 # routes.
 #
 # Exercise: matrix size

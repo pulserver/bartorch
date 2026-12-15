@@ -82,7 +82,7 @@ Accelerate on macOS), then SciPy's `cython_blas` and `cython_lapack`.
 that source first, and the others still fill what it lacks. On a GPU, BART calls
 cuBLAS; eigendecompositions and SVDs run on the host table, since BART has no
 GPU LAPACK. Timings of each source are in
-{doc}`../guides/developer/internals/performance`.
+{doc}`../developer-guide/internals/performance`.
 
 ### Precision
 

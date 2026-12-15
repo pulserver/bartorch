@@ -296,9 +296,9 @@ def test_the_gallery_root_is_an_orphan_outside_the_navigation():
 
 def test_the_sidebar_lists_the_six_sections_in_order():
     assert _toctree(DOCS / "index.md") == [
-        "guides/user/index",
-        "guides/developer/index",
-        "explanation/index",
+        "user-guide/index",
+        "developer-guide/index",
+        "explanations/index",
         "gallery/index",
         "api/index",
         "misc/index",

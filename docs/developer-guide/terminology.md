@@ -1,7 +1,7 @@
 # Terminology and conventions
 
 The vocabulary used in code, docstrings and documentation.  Definitions and
-derivations are in {doc}`../../explanation/index`; this page fixes the terms.
+derivations are in {doc}`../explanations/index`; this page fixes the terms.
 The readers are MR scientists, so an established MR term is used rather than a
 description of what it denotes: *coil sensitivity maps*, not "the coils'
 weights"; *autocalibration region*, not "the fully sampled middle".

@@ -4,7 +4,7 @@ bartorch is developed by its
 [contributors](https://github.com/pulserver/bartorch/graphs/contributors)
 (`git shortlog -sne HEAD` in a clone) and builds on the work of the BART
 developers, whose history is that of the `external/bart` submodule.
-{doc}`../guides/developer/index` describes how to contribute.
+{doc}`../developer-guide/index` describes how to contribute.
 
 ## Citing bartorch
 
@@ -20,7 +20,7 @@ reports the software versions:
   well; its `doc/references.txt` lists them.
 - **Methods**: the publications of the reconstruction methods used, for example
   SENSE, ESPIRiT, compressed sensing or nonlinear inversion; the References
-  sections of the {doc}`explanation pages <../explanation/index>` and examples
+  sections of the {doc}`explanation pages <../explanations/index>` and examples
   list them.
 - **Non-uniform FFT**, for non-Cartesian data: Barnett AH, Magland J,
   af Klinteberg L. A parallel nonuniform fast Fourier transform library based

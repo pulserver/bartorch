@@ -1,6 +1,6 @@
 # Backends and timings
 
-The details behind {doc}`../../../explanation/performance`. The code is
+The details behind {doc}`../../explanations/performance`. The code is
 `src/bartorch/_backend.py` (the routine table), `src/csrc/substitute/fft.cpp`
 (BART's FFT), `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`
 (FINUFFT's levels, FFT and settings); the tests are `tests/test_core.py`,

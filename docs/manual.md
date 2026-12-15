@@ -7,9 +7,9 @@
 :hidden:
 
 index
-guides/user/index
-guides/developer/index
-explanation/index
+user-guide/index
+developer-guide/index
+explanations/index
 gallery/index
 api/index
 misc/index

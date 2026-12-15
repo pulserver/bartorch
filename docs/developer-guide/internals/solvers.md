@@ -1,7 +1,7 @@
 # Regularized least squares
 
-The mathematics behind {doc}`../../../explanation/solvers` and
-{doc}`../../../explanation/regularizers`: the estimation problem, the
+The mathematics behind {doc}`../../explanations/solvers` and
+{doc}`../../explanations/regularizers`: the estimation problem, the
 properties of the encoding that make it ill-posed, the proximal operators and
 the convergence conditions of each iteration.  The code is
 `src/bartorch/optim/_linear.py` (the solvers), `src/bartorch/optim/_blocks.py`

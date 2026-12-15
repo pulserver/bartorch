@@ -130,7 +130,7 @@ the gradient magnitude total variation.
 
 The least-squares problem, its conditioning, early stopping of CG and the
 convergence conditions of each iteration are in
-{doc}`../guides/developer/internals/solvers`.
+{doc}`../developer-guide/internals/solvers`.
 
 ## Examples
 

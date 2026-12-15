@@ -1,6 +1,6 @@
 # Array layouts and file conventions
 
-The layouts behind {doc}`../../../explanation/data-layout`. The code is
+The layouts behind {doc}`../../explanations/data-layout`. The code is
 `src/bartorch/_dispatch.py` (commands), `src/bartorch/_layout.py` (operators),
 `axes_flags` in `src/bartorch/_operator.py` (axis arguments) and
 `src/bartorch/io/` (files); the tests are `tests/test_core.py`,

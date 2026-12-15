@@ -23,9 +23,9 @@ from pathlib import Path
 
 #: The six sections, by the document their landing page is, in reading order.
 SECTIONS = (
-    ("User guide", "guides/user/index"),
-    ("Developer guide", "guides/developer/index"),
-    ("Explanation", "explanation/index"),
+    ("User guide", "user-guide/index"),
+    ("Developer guide", "developer-guide/index"),
+    ("Explanations", "explanations/index"),
     ("Examples", "examples/index"),
     ("API reference", "api/index"),
     ("Misc", "misc/index"),

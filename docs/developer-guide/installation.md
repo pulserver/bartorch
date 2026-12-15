@@ -73,7 +73,7 @@ git remote add upstream https://github.com/pulserver/bartorch.git
 
 ## Editable installation
 
-Install PyTorch first ({doc}`../user/index`), then:
+Install PyTorch first ({doc}`../user-guide/index`), then:
 
 ```bash
 CC=clang CXX=clang++ python -m pip install -e '.[dev]'

@@ -1,10 +1,10 @@
 # User guide
 
 Installation and support.  The array layout, trajectory units and
-Fourier-transform conventions are in {doc}`../../explanation/data-layout`, the
-other concepts in {doc}`../../explanation/index`, and complete reconstructions
-in the {doc}`Examples <../../gallery/index>`.  A build from source or from a
-checkout is described in {doc}`../developer/installation`.
+Fourier-transform conventions are in {doc}`../explanations/data-layout`, the
+other concepts in {doc}`../explanations/index`, and complete reconstructions
+in the {doc}`Examples <../gallery/index>`.  A build from source or from a
+checkout is described in {doc}`../developer-guide/installation`.
 
 ## Supported platforms
 
@@ -73,7 +73,7 @@ installed, otherwise the routines PyTorch links, and SciPy's for the rest.
 | --- | --- | --- |
 | `cu11`, `cu12`, `cu13` | `bartorch-cuda11`, `bartorch-cuda12`, `bartorch-cuda13` (Linux x86-64) | CUDA devices ({ref}`gpu-builds`) |
 | `mkl` | Intel MKL (Linux x86-64) | MKL as the source of the BLAS, LAPACK and FFT routines, and of FINUFFT's FFT |
-| `learning` | Lightning, TorchIO | {class}`~bartorch.learning.Reconstruction` and {class}`~bartorch.learning.RandomGain` ({doc}`../../api/learning`) |
+| `learning` | Lightning, TorchIO | {class}`~bartorch.learning.Reconstruction` and {class}`~bartorch.learning.RandomGain` ({doc}`../api/learning`) |
 | `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.tools.correct_susceptibility` |
 
 Two packages are used when present and have no extra: DeepInverse
@@ -81,7 +81,7 @@ Two packages are used when present and have no extra: DeepInverse
 the spiral deblurring of {func}`~bartorch.tools.deblur` on a CUDA device.
 PyHySCO is not distributed with bartorch and is imported only when
 {func}`~bartorch.tools.correct_susceptibility` is called.  The packages the
-examples import are listed on the {doc}`Examples <../../gallery/index>` page.
+examples import are listed on the {doc}`Examples <../gallery/index>` page.
 
 (gpu-builds)=
 ### GPU builds
@@ -126,7 +126,7 @@ bartorch --list
 
 A script written for `bart` runs with the command name replaced, or with a
 `bart` symbolic link to `bartorch` earlier on the `PATH`.  The commands that
-run as {mod}`bartorch.apps` pipelines are listed in {doc}`../../api/cli`.
+run as {mod}`bartorch.apps` pipelines are listed in {doc}`../api/cli`.
 
 ## Getting help
 

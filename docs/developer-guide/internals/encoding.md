@@ -1,6 +1,6 @@
 # Encoding form and lowering
 
-The rules behind {doc}`../../../explanation/encoding`: what the planner lowers,
+The rules behind {doc}`../../explanations/encoding`: what the planner lowers,
 what the plan reports, how the normal operator is applied, and how encoding
 and batch axes are told apart.  The code is `src/bartorch/linop/_form.py` (the
 form and the plan), `src/bartorch/linop/_plan.py` (matching and lowering) and

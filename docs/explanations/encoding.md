@@ -113,7 +113,7 @@ the encoding, is lowered into the form when the operator is first applied,
 solved, or asked for `.plan`. Anything else is built as BART's chain of
 operators, with the same result at a higher cost; `plan.contraction` is then
 `"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
-field of the plan are in {doc}`../guides/developer/internals/encoding`.
+field of the plan are in {doc}`../developer-guide/internals/encoding`.
 
 ### Normal operator
 

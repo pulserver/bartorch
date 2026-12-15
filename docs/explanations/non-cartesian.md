@@ -120,7 +120,7 @@ $\lvert w_j \rvert^2$, and BART stores and multiplies its transfer function in
 whichever form `--nufft-conf` selects. `toeplitz=False`, or
 `pics --no-toeplitz`, applies the forward and adjoint transforms instead. The
 storage forms and the compressed function's mask are in
-{doc}`../guides/developer/internals/nufft`.
+{doc}`../developer-guide/internals/nufft`.
 
 On a card, in a build with MathDx, a scalar function kept whole on a grid the
 pair kernels do not take, unequal axes included, is convolved whole by the

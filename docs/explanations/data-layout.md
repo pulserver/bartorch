@@ -70,7 +70,7 @@ readout is the last tensor axis and the coils the fourth from last, so a
 command's Cartesian coil k-space is `(coils, z, y, x)`. The operators of
 {mod}`bartorch.linop` drop the singleton dimensions a problem does not use:
 k-space is `(*batches, coils, *encoding, shots, samples)`. Every layout is
-listed in {doc}`../guides/developer/internals/data-layout`.
+listed in {doc}`../developer-guide/internals/data-layout`.
 
 ### Trajectory units
 

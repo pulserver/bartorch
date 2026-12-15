@@ -415,7 +415,7 @@ plt.show()
 # penalizes the maps rather than the echo images. Without ``sensitivities``,
 # :func:`bartorch.apps.moba` estimates the coils jointly with the maps, as
 # lesson 4 estimates them jointly with an image.
-# :doc:`../../explanation/nonlinear` describes the model-based approach in
+# :doc:`../../explanations/nonlinear` describes the model-based approach in
 # more detail.
 #
 # Exercise: fully sampled echoes

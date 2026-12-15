@@ -28,7 +28,7 @@ pip install PyHySCO
 ## Dynamic and quantitative workflows
 
 The Course's encodings applied to a time series and to quantitative mapping.
-{doc}`/explanation/non-cartesian` and {doc}`/explanation/nonlinear` give the
+{doc}`/explanations/non-cartesian` and {doc}`/explanations/nonlinear` give the
 background.
 
 | Tour | Contents |
@@ -39,7 +39,7 @@ background.
 
 ## Learning workflows
 
-Training and use of learned regularizers beyond lessons 10 and 11. {doc}`/explanation/learned-reconstruction`
+Training and use of learned regularizers beyond lessons 10 and 11. {doc}`/explanations/learned-reconstruction`
 explains where a network enters a reconstruction. These tours also need:
 
 ```bash

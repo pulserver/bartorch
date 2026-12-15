@@ -7,5 +7,5 @@ and fit the maps directly to the multi-echo k-space, so that every echo
 constrains the same unknowns. The tours
 :doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` and
 :doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` show the linear
-subspace alternative and a fit to DICOM images. :doc:`/explanation/nonlinear`
+subspace alternative and a fit to DICOM images. :doc:`/explanations/nonlinear`
 compares the formulations.

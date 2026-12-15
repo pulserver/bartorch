@@ -101,7 +101,7 @@ then maps inside the bound, and a millisecond relaxation time and a
 dimensionless fraction take steps of comparable size. The data term remains
 nonconvex in $\theta$, so the result depends on the start.[^sumpf] Which
 command lines the apps answer, and why the others go to BART, is listed in
-{doc}`../guides/developer/internals/model-based`.
+{doc}`../developer-guide/internals/model-based`.
 
 ## Examples
 

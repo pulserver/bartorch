@@ -18,7 +18,7 @@ estimate the coil sensitivities, and solve the SENSE model
 
 where :math:`S` multiplies by the coil sensitivities, :math:`F` is the Fourier
 transform, :math:`P` keeps the phase encodes you acquired, and
-:math:`\\varepsilon` is noise. :doc:`../../explanation/encoding` derives the
+:math:`\\varepsilon` is noise. :doc:`../../explanations/encoding` derives the
 model.
 
 **Learning objectives**

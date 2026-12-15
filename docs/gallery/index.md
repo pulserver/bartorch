@@ -3,7 +3,7 @@
 Executed when the documentation is built: every figure and number comes from
 the code on the page. Each page has an *Open in
 Colab* button, so you need nothing but a browser to run it.
-The ideas behind them are in {doc}`/explanation/index`, and every function they
+The ideas behind them are in {doc}`/explanations/index`, and every function they
 call is in {doc}`/api/index`.
 
 ## Course
