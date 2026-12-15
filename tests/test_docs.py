@@ -105,11 +105,11 @@ def _sections(page: Path) -> int:
 
 @pytest.mark.parametrize(
     "page",
-    sorted(p.name for p in (DOCS / "explanation").glob("*.md") if p.name != "index.md"),
+    sorted(p.name for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"),
 )
 def test_an_explanation_page_with_several_sections_opens_with_a_tldr(page):
     """The page's title, then a TL;DR block before anything else; a one-section page may omit it."""
-    path = DOCS / "explanation" / page
+    path = DOCS / "explanations" / page
     lines = path.read_text(encoding="utf-8").splitlines()
     assert lines[0].startswith("# "), page
     following = [line for line in lines[1:] if line.strip()]
@@ -118,7 +118,7 @@ def test_an_explanation_page_with_several_sections_opens_with_a_tldr(page):
 
 
 def test_landing_and_api_pages_carry_no_tldr():
-    pages = [*API.glob("*.md"), DOCS / "explanation" / "index.md", DOCS / "index.md"]
+    pages = [*API.glob("*.md"), DOCS / "explanations" / "index.md", DOCS / "index.md"]
     for page in pages:
         assert "TL;DR" not in page.read_text(encoding="utf-8"), page.name
 
@@ -197,7 +197,7 @@ def _toctree(page: Path) -> list[str]:
 
 def test_the_user_guide_is_one_page_of_platforms_installation_and_help():
     """Concepts are explanation pages; source builds belong to the developer guide."""
-    user = DOCS / "guides" / "user"
+    user = DOCS / "user-guide"
     assert [p.name for p in user.glob("*.md")] == ["index.md"]
     text = (user / "index.md").read_text(encoding="utf-8")
     headings = [line for line in text.splitlines() if line.startswith("## ")]
@@ -206,7 +206,7 @@ def test_the_user_guide_is_one_page_of_platforms_installation_and_help():
 
 
 def test_the_developer_guide_lists_its_pages_in_order():
-    developer = DOCS / "guides" / "developer"
+    developer = DOCS / "developer-guide"
     pages = [
         "installation",
         "workflow",
@@ -275,14 +275,11 @@ def test_the_tours_page_lists_and_holds_every_tour_in_order():
     assert _toctree(GALLERY / "tours.md") == tours
 
 
-def test_the_examples_page_lists_the_course_and_then_the_tours():
+def test_the_examples_page_leads_to_the_course_and_then_the_tours():
     """Examples > Course > lessons and Examples > Tours > tours, as the sidebar reads."""
-    sections = _gallery_sections()
     text = (GALLERY / "index.md").read_text(encoding="utf-8")
-    course, tours = text.split("\n## Tours\n")
-    assert "\n## Course\n" in course
-    assert _linked(course) == _examples(sections[:COURSE_SECTIONS])
-    assert _linked(tours) == _examples(sections[COURSE_SECTIONS:])
+    assert text.index("\n## Course\n") < text.index("\n## Tours\n")
+    assert _linked(text) == []
     assert _toctree(GALLERY / "index.md") == ["course", "tours"]
 
 
