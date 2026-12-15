@@ -118,7 +118,7 @@ def test_the_header_names_no_type_whose_width_is_the_platforms():
 def test_build_info_reports_the_platforms_data_model():
     import bartorch
 
-    info = dict(item.split("=", 1) for item in bartorch.build_info().split(","))
+    info = bartorch.show_config(mode="dicts")["build"]
     assert int(info["long"]) == ctypes.sizeof(ctypes.c_long)
     assert info["long"] == ("4" if sys.platform == "win32" else "8")
 

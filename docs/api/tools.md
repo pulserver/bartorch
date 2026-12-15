@@ -81,6 +81,7 @@ functions and classes with no BART command behind them.
 | --- | --- |
 | {obj}`~bartorch.tools.fovshift` | Field-of-view shift of k-space by a linear phase (wrapped) |
 | {obj}`~bartorch.tools.homodyne` | Homodyne partial-Fourier reconstruction of asymmetrically sampled k-space |
+| {obj}`~bartorch.tools.morphop` | Morphological operators on binary data with odd mask sizes (wrapped) |
 | {obj}`~bartorch.tools.affine_transform` | Resampling on an affinely mapped grid (wrapped) |
 | {obj}`~bartorch.tools.warp` | Resampling through a displacement field (wrapped) |
 | {obj}`~bartorch.tools.register_affine` | Affine registration by mutual information (wrapped) |

@@ -604,7 +604,7 @@ def test_finufft_is_compiled_into_the_library():
     """No FINUFFT package is involved: the transform is the library's own."""
     assert _finufft.available()
     assert _finufft.version().startswith("2.")
-    assert f"finufft={_finufft.version()}" in bartorch.build_info()
+    assert bartorch.show_config(mode="dicts")["build"]["finufft"] == _finufft.version()
 
 
 def test_cufinufft_is_compiled_in_exactly_when_cuda_is():
@@ -2129,7 +2129,7 @@ def test_a_failed_install_is_reported_as_the_refusal_it_leads_to(monkeypatch, ca
 
 
 def _build_info(key: str) -> str:
-    return dict(item.split("=", 1) for item in bartorch.build_info().split(","))[key]
+    return bartorch.show_config(mode="dicts")["build"][key]
 
 
 def _finufft_fft() -> str:
@@ -2154,7 +2154,7 @@ def test_finufft_on_onemkl_shares_one_mkl_with_barts_fft():
     with open("/proc/self/maps") as maps:
         loaded = {os.path.realpath(line.split()[-1]) for line in maps if "libmkl_rt" in line}
     assert len(loaded) == 1, loaded
-    if bartorch.backend_sources()["fft"] == "mkl":
+    if bartorch.show_config(mode="dicts")["routines"]["fft"] == "mkl":
         assert loaded == {os.path.realpath(_backend._mkl_library())}
 
 
@@ -2301,7 +2301,7 @@ def test_onemkl_is_the_default_fft_where_the_process_has_it(on_fft):
     on_fft(None)
     expected = "mkl" if _backend._mkl_library() is not None else _finufft_fft()
     assert _finufft.fft() == expected
-    assert bartorch.backend_sources()["finufft_fft"] == expected
+    assert bartorch.show_config(mode="dicts")["routines"]["finufft_fft"] == expected
 
 
 @requires_finufft

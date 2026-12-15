@@ -61,6 +61,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 
 | Object | Description |
 | --- | --- |
+| {obj}`~bartorch.linop.Sampling` | Multiplication by a sampling pattern, broadcast over the axes where it is one |
 | {obj}`~bartorch.linop.Matrix` | Multiplication by a matrix along one axis |
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
