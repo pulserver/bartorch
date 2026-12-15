@@ -113,8 +113,11 @@ tensor([[0., 2., 4., 6.],
 """,
     "grid": """
 >>> from bartorch import tools
->>> tools.grid(size=(4, 4, 1)).shape
+>>> grid = tools.grid(size=(4, 4, 1))
+>>> grid.shape
 torch.Size([4, 4, 4])
+>>> grid[0, :, 0].real   # coordinates along the first axis, centred on zero
+tensor([-0.5000, -0.2500,  0.0000,  0.2500])
 """,
     "grog": """
 >>> from bartorch import tools
@@ -138,11 +141,16 @@ tensor(128.)
 >>> mask = tools.poisson(size_y=32, size_z=32, acceleration_y=2.0, acceleration_z=2.0, seed=1)
 >>> mask.shape
 torch.Size([32, 32, 1])
+>>> round(float(mask.real.mean()), 2)   # sampled fraction, about 1 / acceleration of 4
+0.25
 """,
     "psf": """
 >>> from bartorch import tools
->>> tools.psf(tools.traj(readout=16, spokes=16, radial=True)).shape
+>>> psf = tools.psf(tools.traj(readout=16, spokes=16, radial=True))
+>>> psf.shape
 torch.Size([16, 16])
+>>> divmod(int(psf.abs().argmax()), 16)   # the peak is at the centre
+(8, 8)
 """,
     "raga": """
 >>> from bartorch import tools
@@ -175,8 +183,11 @@ torch.Size([2, 2])
     "trajcor": """
 >>> from bartorch import tools
 >>> traj = tools.traj(readout=16, spokes=8, radial=True)
->>> tools.trajcor(traj, delays=(0.3, -0.1, 0.0)).shape
+>>> corrected = tools.trajcor(traj, delays=(0.3, -0.1, 0.0))
+>>> corrected.shape
 torch.Size([8, 16, 3])
+>>> round(float((corrected - traj).abs().max()), 1)   # largest shift, in samples
+0.3
 """,
     "upat": """
 >>> from bartorch import tools

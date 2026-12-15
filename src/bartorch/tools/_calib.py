@@ -567,15 +567,21 @@ torch.Size([8, 8, 1, 1, 24])
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=8, kspace=True)
 >>> matrix = tools.cc(kspace, matrix=True, svd=True)
->>> tools.ccapply(kspace, matrix, channels=4, svd=True).shape
+>>> compressed = tools.ccapply(kspace, matrix, channels=4, svd=True)
+>>> compressed.shape
 torch.Size([4, 1, 24, 24])
+>>> round(float(compressed.norm() / kspace.norm()), 2)   # energy kept in 4 of 8 virtual coils
+1.0
 """,
     "ecaltwo": """
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=4, kspace=True)
 >>> calibration = tools.walsh(kspace, calib_size=(12, 12, 1), block_size=(5, 5, 1))
->>> tools.ecaltwo(24, 24, 1, calibration, maps=1).shape
+>>> maps = tools.ecaltwo(24, 24, 1, calibration, maps=1)
+>>> maps.shape
 torch.Size([4, 1, 24, 24])
+>>> round(float((maps.abs() ** 2).sum(0).mean()), 2)   # the maps have unit root sum of squares
+1.0
 """,
     "estvar": """
 >>> from bartorch import tools
@@ -586,8 +592,11 @@ torch.Size([4, 1, 24, 24])
     "ncalib": """
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=4, kspace=True)
->>> tools.ncalib(kspace, newton_steps=6).shape
+>>> maps = tools.ncalib(kspace, newton_steps=6)
+>>> maps.shape
 torch.Size([4, 1, 24, 24])
+>>> round(float((maps.abs() ** 2).sum(0).mean()), 1)   # normalized: unit root sum of squares
+1.0
 """,
     "phasepole": """
 >>> import torch

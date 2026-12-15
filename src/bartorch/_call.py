@@ -21,6 +21,7 @@ from bartorch._dispatch import dispatch
 from bartorch._flags import _axes_to_dims, _indices_to_flags
 from bartorch._options import keyword as option_keyword
 from bartorch._options import options_by_name
+from bartorch._tool_docs import PROSE
 
 __all__ = ["TRANSLATED", "build", "curated", "signature_for", "translate"]
 
@@ -383,6 +384,7 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
     ]
     lines += ["Parameters", "----------"]
     by_name = {p.name: p for p in parameters}
+    prose = PROSE.get(command.name, {})
     for argument in command.arguments:
         if argument.kind == "OUTFILE":
             continue
@@ -391,7 +393,9 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
             continue
         lines.append(f"{parameter.name} : {parameter.annotation}{_default(parameter)}")
         rule = TRANSLATED.get((command.name, argument.name))
-        if rule is not None:
+        if parameter.name in prose:
+            what = prose[parameter.name]
+        elif rule is not None:
             what = rule.help
         elif argument.is_array:
             what = "Input array."
@@ -410,7 +414,7 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
         rule = TRANSLATED.get((command.name, option.flag))
         # `|M|` in BART's help would read as a reStructuredText substitution.
         said = rule.help if rule is not None else option.help.strip().replace("|", r"\|")
-        said = said or f"BART's {option.flag}."
+        said = prose.get(keyword) or said or f"BART's {option.flag}."
         lines.append(f"    {said}  (``{option.flag}``)")
 
     # What `build` asks the command for: the outputs BART requires, which an
@@ -418,11 +422,12 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
     returned = command.outputs[: _outputs(command)]
     lines += ["", "Returns", "-------"]
     if not returned:
-        lines.append("str\n    The command's printed text; it writes no array.")
+        printed = "The command's printed text; it writes no array."
+        lines.append(f"str\n    {prose.get('returns', printed)}")
     elif len(returned) == 1:
-        lines.append(f"torch.Tensor\n    {returned[0].name}")
+        lines.append(f"torch.Tensor\n    {prose.get('returns', returned[0].name)}")
     else:
-        names = ", ".join(a.name for a in returned)
+        names = prose.get("returns") or ", ".join(a.name for a in returned)
         lines.append(f"tuple of torch.Tensor\n    {names}")
     return "\n".join(lines) + "\n"
 
