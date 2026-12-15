@@ -1,6 +1,6 @@
 # Explanations
 
-The pages follow one acquisition: an axial slice of a numerical phantom from 8 coils on a $256\times 256$ matrix, sampled at every fourth phase-encoding line plus 24 calibration lines, with noise.
+bartorch reconstructs an image as the minimizer of an objective: a data term built from the encoding operator, which predicts the acquired samples from an image, plus penalties that encode what is known about the image. The operators, penalties and solvers are BART's, called on PyTorch tensors on the CPU or a CUDA device. Nonlinear models add coil maps or relaxation times as unknowns, and a trained network can replace a penalty. The pages below follow one acquisition through these steps: an axial slice of a numerical phantom from 8 coils on a $256\times 256$ matrix, sampled at every fourth phase-encoding line plus 24 calibration lines, with noise.
 
 | Page | Question it answers |
 | --- | --- |
