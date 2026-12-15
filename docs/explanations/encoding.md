@@ -1,10 +1,6 @@
 # Encoding operators
 
-The encoding operator $A$ maps the estimated image to the samples the
-scanner acquired, and every assembled reconstruction starts from one. The
-standard encodings are built with a constructor, extended with diagonals, sums
-and user-defined operators, and handed to a solver or to autograd as one BART
-operator.
+The scanner records samples of the Fourier transform of the image, weighted by the receive coils and undersampled to shorten the scan. The encoding operator $A$ is the linear map from the image to those samples; reconstruction inverts it. The page derives $A$ for SENSE, generalizes it to one form that covers non-Cartesian, subspace and time-segmented models, and states the conventions of the operator algebra.
 
 ```{image} ../_static/encoding.svg
 :class: only-light
@@ -20,19 +16,38 @@ operator.
 
 ## Signal equation
 
-The scanner measures samples of the Fourier transform of the transverse
-magnetization $x(r)$, the image, at the k-space positions $k$ that the
-gradients select: $y(k) = \int x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r$. A
-receive array of $C$ coils weights the image by the complex sensitivity
-$S_c(r)$ of each coil before the transform, and each coil adds noise, so
-coil $c$ records $y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_c(k)$.
-On a Cartesian grid the transform is an FFT $F$, and an acquisition that
-omits phase-encoding lines applies a sampling pattern $P$ that keeps the
-acquired samples. Reconstruction inverts this model, $y = P F S x + \varepsilon$.
-Omitting lines shortens the scan by roughly the acceleration factor, and the
-omitted lines alias the image: the coil sensitivities differ between the voxels
-that alias onto one another, which is what allows the inversion. The operator is
-never stored as a matrix; a solver only needs to apply it and its adjoint.
+The scanner measures samples of the Fourier transform of the transverse magnetization $x(r)$, the image, at the k-space positions $k$ that the gradients select. A receive array of $C$ coils weights the image by the complex sensitivity $S_c(r)$ of each coil before the transform, and each coil adds noise:
+
+$$
+y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_c(k).
+$$
+
+Where:
+
+- $y_c(k)$ is the sample of coil $c$ at k-space position $k$ (arbitrary units, $\mathrm{rad}\,\mathrm{m}^{-1}$ per $2\pi$ for $k$).
+- $x(r)$ is the complex image at position $r$.
+- $S_c(r)$ is the dimensionless complex sensitivity of coil $c$.
+- $\varepsilon_c(k)$ is complex Gaussian noise.
+
+On a Cartesian grid the integral becomes an FFT $F$, and an acquisition that omits phase-encoding lines applies a sampling pattern $P$ that keeps the acquired samples:
+
+$$
+y = P F S x + \varepsilon .
+$$
+
+Here $S$ multiplies the image by each coil's map, $F$ transforms every coil image and $P$ selects samples. Omitting lines shortens the scan by roughly the acceleration factor $R$ and aliases the image: voxels a distance $\mathrm{FOV}/R$ apart fold onto one another, and the coil sensitivities differ between them, which is what allows the inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.
+
+### Worked example
+
+Two coils and $R=2$ in one dimension, with four voxels $x = (x_1,x_2,x_3,x_4)$. Keeping every second line folds $x_1$ onto $x_3$ and $x_2$ onto $x_4$. For the aliased pair $(x_1, x_3)$ the two coils record
+
+$$
+\begin{pmatrix} y_1 \\ y_2 \end{pmatrix} =
+\begin{pmatrix} S_1(r_1) & S_1(r_3) \\ S_2(r_1) & S_2(r_3) \end{pmatrix}
+\begin{pmatrix} x_1 \\ x_3 \end{pmatrix}.
+$$
+
+The $2\times 2$ matrix is invertible when the two coils see the two voxels differently, and the noise amplification of its inverse is the g-factor.
 
 ## Encoding form
 
@@ -42,10 +57,15 @@ $$
 y[c, t, k] = \sum_a O[a, t](k)\; T_t\!\left( I[c, a, t](r)\, x[a](r) \right)\!(k).
 $$
 
-$I$ holds the coil sensitivities and any spatial weight; $T$ is the FFT, the
-NUFFT or the wave transform;[^wave] $O$ holds the sampling pattern, density
-weights, a subspace basis[^tamir] or a sample weight; the sum over $a$ runs over
-subspace coefficients, time segments[^sutton] or slices. With $I = S$, $T = F$,
+Where:
+
+- $y[c,t,k]$ is the sample of coil $c$, frame $t$ and k-space index $k$.
+- $x[a](r)$ is the image, or coefficient image $a$ of a subspace, time segmentation[^sutton] or slice group.
+- $I[c,a,t](r)$ is the image-side factor: the coil sensitivities and any spatial weight.
+- $T_t$ is the transform: the FFT, the NUFFT or the wave transform.[^wave]
+- $O[a,t](k)$ is the k-space-side factor: the sampling pattern, density weights, a subspace basis[^tamir] or a sample weight.
+
+With $I = S$, $T = F$,
 $O = P$ and one term this is SENSE, $A = PFS$.[^pruessmann] Each application
 is one call into the library, and the coil images are never held for all coils
 at once.

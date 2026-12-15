@@ -1,11 +1,17 @@
 # Solvers
 
-A solver of {mod}`bartorch.optim` minimizes
-$\tfrac12\lVert Ax-y\rVert_2^2 + \lambda\,g(Gx)$ for an encoding $A$ and the
-terms of {doc}`regularizers`, and is called as `solver(y, A)`. It is chosen
-from the terms, then its step size or penalty parameter and its iteration
-count. Each solver also exists as a step block, for a hand-written loop or an
-unrolled network.
+Reconstruction from undersampled data is the minimization
+
+$$
+\hat{x} = \arg\min_x\; \tfrac12\lVert Ax-y\rVert_2^2 + \lambda\, g(Gx).
+$$
+
+Where:
+
+- $A$ is the encoding operator ({doc}`encoding`) and $y$ the measured samples.
+- $g$ is a penalty and $G$ the transform it acts on ({doc}`regularizers`); $\lambda \ge 0$ is its weight.
+
+The solvers of {mod}`bartorch.optim` minimize this objective and are called as `solver(y, A)`. The choice depends on the terms, then on the step size or penalty parameter and the iteration count. Each solver also exists as a step block, for a hand-written loop or an unrolled network.
 
 ## Measurement model
 
