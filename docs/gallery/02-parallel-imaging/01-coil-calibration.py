@@ -26,6 +26,7 @@ region to see which of the three still works.
 - Estimate coil sensitivities with :func:`bartorch.tools.caldir`,
   :func:`bartorch.tools.ecalib` (ESPIRiT) and :func:`bartorch.tools.nlinv`,
   and use each in :func:`bartorch.apps.pics`.
+- Fit the maps to the central lines alone with :func:`bartorch.apps.nlinv_maps`.
 - Recognise what a poor set of maps does to a SENSE reconstruction.
 - Explain why ESPIRiT needs an ACS region larger than its kernel, and why
   nonlinear inversion does not.
@@ -274,6 +275,23 @@ plt.show()
 # direct estimate leaves a faint residual fold at the edges of the phantom,
 # where its low-resolution maps are least accurate; ESPIRiT and nonlinear
 # inversion leave mostly noise.
+#
+# Maps from the central lines only
+# --------------------------------
+#
+# Nonlinear inversion over the whole k-space costs a full reconstruction.
+# The maps are smooth, so they can be fitted to the central lines alone and
+# brought to the full grid by zero-filling their k-space.
+# :func:`bartorch.apps.nlinv_maps` does this, and is the default choice for
+# coil maps in the shipped reconstructions:
+fitted = apps.nlinv_maps(measured, size=24)
+print(f"nlinv_maps {tuple(fitted.shape)}")
+fitted_sense = apps.pics(measured, fitted, l2=0.001, maxiter=40)
+print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
+
+# %%
+# Its error sits beside those of the three full-resolution estimates above;
+# the fit runs on a 24-line grid instead of the full one.
 #
 # ACS size
 # --------

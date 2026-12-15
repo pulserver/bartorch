@@ -26,8 +26,10 @@ model.
 - Recognise the aliasing of an undersampled Cartesian scan.
 - Compress the channels with :func:`bartorch.tools.cc` and estimate their
   sensitivities with :func:`bartorch.tools.ecalib` (ESPIRiT).
-- Reconstruct with :func:`bartorch.apps.pics`, first as SENSE and then with a
-  wavelet penalty (compressed sensing), and compare the two to the truth.
+- Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
+  it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
+  :func:`bartorch.apps.pics`.
+- Add a wavelet penalty (compressed sensing) and compare the two to the truth.
 - See how far each one goes as you skip more lines.
 
 Previous: :doc:`01-tensors-and-commands`. Next:
@@ -175,7 +177,7 @@ import torch
 import bartorch
 import bartorch.tools as bt
 
-from bartorch import apps, priors
+from bartorch import apps, linop, optim, priors
 
 COILS = 8
 
@@ -287,10 +289,30 @@ plt.show()
 # -----
 #
 # With the sensitivities you can solve the model at the top of the page.
-# :func:`bartorch.apps.pics` does it the way BART's ``pics`` command does;
-# with only ``l2``, a small Tikhonov weight, it is SENSE [#sense]_, solved by
-# conjugate gradients:
-sense = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+# :class:`bartorch.linop.CartesianSense` is the operator :math:`A = PFS`: it
+# takes an image of ``(y, x)`` to the k-space of every channel, zero on the
+# lines you skipped.
+A = linop.CartesianSense(maps.squeeze(1), (SIZE, SIZE), bt.pattern(compressed).squeeze())
+print(f"{A.ishape} -> {A.oshape}")
+# %%
+# SENSE [#sense]_ is the image whose predicted k-space is closest to the
+# measured one, with a small Tikhonov weight :math:`\lambda` against noise:
+#
+# .. math::
+#
+#    \hat x = \arg\min_x \lVert A x - y \rVert_2^2 + \lambda \lVert x \rVert_2^2.
+#
+# :func:`bartorch.optim.cg` solves it by conjugate gradients. The data are
+# first divided by the scale :func:`bartorch.optim.data_scaling` estimates,
+# so that the weight does not depend on the units of the k-space, and the
+# image is multiplied back:
+scale = optim.data_scaling(compressed)
+sense = optim.cg(compressed.squeeze(1) / scale, A, lambda_=0.001, maxiter=60) * scale
+# %%
+# :func:`bartorch.apps.pics` runs these steps in one call, as BART's ``pics``
+# command does; with only ``l2`` it is the same conjugate-gradient SENSE:
+one_call = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+print(f"relative difference to pics: {float((sense - one_call).norm() / one_call.norm()):.1e}")
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, bars=1)
