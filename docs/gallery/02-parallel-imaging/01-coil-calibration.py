@@ -26,7 +26,9 @@ region to see which of the three still works.
 - Estimate coil sensitivities with :func:`bartorch.tools.caldir`,
   :func:`bartorch.tools.ecalib` (ESPIRiT) and :func:`bartorch.tools.nlinv`,
   and use each in :func:`bartorch.apps.pics`.
-- Fit the maps to the central lines alone with :func:`bartorch.apps.nlinv_maps`.
+- Fit the maps to the central lines alone, by hand and with
+  :func:`bartorch.apps.nlinv_maps`, and reconstruct with them in one call
+  with :func:`bartorch.apps.nlinv_pics`.
 - Recognise what a poor set of maps does to a SENSE reconstruction.
 - Explain why ESPIRiT needs an ACS region larger than its kernel, and why
   nonlinear inversion does not.
@@ -101,7 +103,7 @@ import torch
 import bartorch
 import bartorch.tools as bt
 
-from bartorch import apps
+from bartorch import apps, priors
 
 SIZE = 128
 COILS = 8
@@ -281,17 +283,48 @@ plt.show()
 #
 # Nonlinear inversion over the whole k-space costs a full reconstruction.
 # The maps are smooth, so they can be fitted to the central lines alone and
-# brought to the full grid by zero-filling their k-space.
-# :func:`bartorch.apps.nlinv_maps` does this, and is the default choice for
-# coil maps in the shipped reconstructions:
-fitted = apps.nlinv_maps(measured, size=24)
+# brought to the full grid by zero-filling their k-space:
+#
+# 1. crop the k-space to its central 24 lines with :func:`bartorch.resize`;
+# 2. fit the maps there with :func:`bartorch.tools.nlinv`, its Sobolev weight
+#    ``alpha`` scaled by the square of the crop ratio so that the weighting
+#    is, in physical frequency, the one of the full grid (220 is BART's
+#    default);
+# 3. zero-fill their k-space to the full grid and normalize them to unit
+#    root sum of squares.
+CENTRAL = 24
+coils = measured.shape[0]
+low = bartorch.resize(measured, (coils, 1, CENTRAL, CENTRAL)).contiguous()
+_, low_maps = bt.nlinv(low, maps=1, alpha=220.0 * (CENTRAL / SIZE) ** 2, return_sensitivities=True)
+spectrum = bartorch.fft(low_maps.reshape(low.shape), axes=(-1, -2))
+upsampled = bartorch.ifft(bartorch.resize(spectrum, measured.shape), axes=(-1, -2))
+by_hand = upsampled / bartorch.rss(upsampled, axes=(0,), keepdim=True).clamp_min(1e-12)
+
+# %%
+# :func:`bartorch.apps.nlinv_maps` runs these three steps, and is the default
+# choice for coil maps in the shipped reconstructions:
+fitted = apps.nlinv_maps(measured, size=CENTRAL)
 print(f"nlinv_maps {tuple(fitted.shape)}")
+print(f"same as by hand: {torch.allclose(fitted, by_hand, atol=1e-5)}")
 fitted_sense = apps.pics(measured, fitted, l2=0.001, maxiter=40)
 print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
 
 # %%
 # Its error sits beside those of the three full-resolution estimates above;
 # the fit runs on a 24-line grid instead of the full one.
+#
+# :func:`bartorch.apps.nlinv_pics` is the reconstruction the shipped
+# Cartesian recons run: ``nlinv_maps``, then ``pics`` with the wavelet term
+# of lesson 2, then :func:`bartorch.apps.partial_fourier` on an axis acquired
+# on one side only (none here):
+shipped = apps.nlinv_pics(measured, size=CENTRAL, wavelet=0.005, iterations=30)
+by_steps = apps.pics(measured, fitted, regularizers=priors.Wavelet((-1, -2), 0.005), maxiter=30)
+print(f"{'nlinv_pics':>12}  NRMSE {error(shipped):.3f}")
+print(f"{'by steps':>12}  NRMSE {error(by_steps):.3f}")
+
+# %%
+# The two differ only by the random shifts of the wavelet grid that ``pics``
+# draws at each iteration.
 #
 # ACS size
 # --------

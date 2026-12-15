@@ -1,11 +1,12 @@
 """
-=======================================
-GRAPPA, SPIRiT and POCSENSE in k-space
-=======================================
+============================================
+GRAPPA, SPIRiT, POCSENSE and SENSE unfolding
+============================================
 
 In this tour you reconstruct one undersampled Cartesian scan by three methods
 that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and
-POCSENSE, and compare them with the SENSE reconstruction of the course.
+POCSENSE. You compare them with the SENSE reconstruction of the course, and
+with SENSE solved in closed form on a periodic pattern.
 
 SENSE needs explicit coil sensitivities. GRAPPA [#grappa]_ needs none: it
 fits, on the fully sampled calibration lines, the weights that predict a
@@ -29,7 +30,9 @@ Prerequisites: lessons 2 and 3,
   SPIRiT problem by conjugate gradients with
   :func:`bartorch.linop.spirit_consistency` as a quadratic penalty.
 - Reconstruct with :func:`bartorch.apps.pocsense`.
-- Compare the three with SENSE on the same data.
+- Solve SENSE in closed form on a periodic pattern with
+  :class:`bartorch.apps.SenseUnfolding`.
+- Compare the four with iterative SENSE on the same data.
 """
 
 # %%
@@ -141,17 +144,32 @@ pocs = apps.pocsense(measured[:, None], maps, maxiter=50)[:, 0]
 pocs_image = bartorch.rss(bartorch.ifft(pocs, axes=(-2, -1)), axes=(0,))
 sense_image = apps.pics(measured[:, None], maps, l2=0.001, maxiter=30).abs()
 
+# %%
+# SENSE in closed form
+# --------------------
+#
+# On a pattern that repeats with a period, here every third line without the
+# calibration lines, Tikhonov-regularized SENSE separates into one small
+# system per aliasing set: the voxels a third of the field of view apart.
+# :class:`bartorch.apps.SenseUnfolding` forms the inverses of those systems
+# once, from the sensitivities and the pattern, and each application is one
+# adjoint and a batched matrix product: the converged solution of the
+# conjugate-gradient solve, without iterations.
+unfold = apps.SenseUnfolding(maps, lattice[:, None].expand(SIZE, SIZE), 0.001)
+unfolded_image = unfold(full * lattice[:, None]).abs()
+
 results = {
     "GRAPPA": grappa_image,
     "SPIRiT": spirit_image,
     "POCSENSE": pocs_image,
     "SENSE": sense_image,
+    "SENSE, closed form": unfolded_image,
 }
 for name, image in results.items():
     print(f"{name:>9}: NRMSE {bt.nrmse(reference.abs(), image.abs(), scaled=True):.3f}")
 
 # sphinx_gallery_start_ignore
-figure, axes = panels(5)
+figure, axes = panels(6)
 peak = float(reference.abs().max())
 axes[0, 0].imshow(reference.abs(), cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("fully sampled")
@@ -164,9 +182,10 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# All four unfold the threefold aliasing. GRAPPA and SPIRiT work without
-# sensitivities and their images keep the root-sum-of-squares shading of the
-# coils; SENSE and POCSENSE use the ESPIRiT maps. The NRMSE values printed
+# All five unfold the threefold aliasing. GRAPPA and SPIRiT work without
+# sensitivities, and their images keep the root-sum-of-squares shading of the
+# coils; the SENSE variants and POCSENSE use the ESPIRiT maps. The closed-form
+# SENSE has no calibration lines, so it uses fewer samples than the others. The NRMSE values printed
 # above compare each with the fully sampled image after a least-squares
 # scaling.
 #
