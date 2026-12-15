@@ -60,7 +60,7 @@ operator and a solver, built for you.
 import bartorch.tools as bt
 
 kspace = bt.phantom(128, coils=8, kspace=True)  # (coils, z, y, x)
-compressed = bt.cc(kspace, p=4)
+compressed = bt.cc(kspace, channels=4)
 maps = bt.ecalib(compressed, maps=1)
 ```
 

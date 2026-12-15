@@ -35,7 +35,7 @@ def _laid_out(op: NonlinearOperator, first: int, count: int, sizes, items: int =
     """
     made = op
     for at in range(count):
-        made = made._reshape_input(first + at, _row(sizes[at], items))
+        made = made.reshape_input(first + at, _row(sizes[at], items))
     for _ in range(count - 1):
         made = made._stack_inputs(first, first + 1, len(_row(1, items)) - 1)
     return made
@@ -69,7 +69,7 @@ def flattened(bundle: Bundle, items: int = 1) -> Bundle:
 
     adjoint = _laid_out(bundle.adjoint, m, n, sizes, items)
     for at in range(n):
-        adjoint = adjoint._reshape_output(at, _row(sizes[at], items))
+        adjoint = adjoint.reshape_output(at, _row(sizes[at], items))
     for _ in range(n - 1):
         adjoint = adjoint._stack_outputs(0, 1, len(_row(1, items)) - 1)
 

@@ -18,8 +18,8 @@ from bartorch import _call
 
 #: Both commands are private: what they return is a curve, not a model a fit
 #: can be built on.  They are reachable for exactly this.
-signal = _call.build("signal", __name__)
-mobasig = _call.build("mobasig", __name__)
+signal = _call.build("signal", __name__, passthrough=True)
+mobasig = _call.build("mobasig", __name__, passthrough=True)
 
 T1_S, T2_S = 0.9, 0.08
 

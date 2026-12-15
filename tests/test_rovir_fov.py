@@ -45,5 +45,5 @@ def test_ccapply_takes_the_matrix_as_its_virtual_coils():
     y, k, *_ = _samples()
     matrix = tools.rovir_fov(y, k, coils=2, keep=4)
     w = matrix.reshape(8, 8)[:2]
-    virtual = tools.ccapply(y[..., None].contiguous(), matrix, p=2)[..., 0]
+    virtual = tools.ccapply(y[..., None].contiguous(), matrix, channels=2)[..., 0]
     assert torch.allclose(virtual, torch.einsum("jc,c...->j...", w.conj(), y), atol=1e-4)

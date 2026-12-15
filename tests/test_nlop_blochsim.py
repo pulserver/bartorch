@@ -21,9 +21,38 @@ from bartorch.nlop._base import _chain
 #: `signal` is private -- a curve from a command is a number, not a model a fit
 #: can be built on -- and these tests pin BlochSim's physics against it, which
 #: is what a private command is still reachable for.
-signal = _call.build("signal", __name__)
+signal = _call.build("signal", __name__, passthrough=True)
 
 blochsim = pytest.importorskip("blochsim")
+
+
+def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: N803
+    """``nlop.Bloch`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
+    from blochsim.simulators import MultiEchoSimulator
+
+    bounds = {"T2": (1.0, 1000.0), **(bounds or {})}
+    return nlop.Bloch(
+        MultiEchoSimulator(TE=list(TE)),
+        *unknown,
+        shape=shape,
+        bounds=bounds,
+        contrasts=len(TE),
+        **kwargs,
+    )
+
+
+def _inversion_recovery(TI, shape, **kwargs):  # noqa: N803
+    """``nlop.Bloch`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
+    from blochsim.simulators import InversionRecoverySimulator
+
+    return nlop.Bloch(
+        InversionRecoverySimulator(TI=list(TI)),
+        "T1",
+        shape=shape,
+        bounds={"T1": (10.0, 5000.0)},
+        contrasts=len(TI),
+        **kwargs,
+    )
 
 
 def _rand(*shape):
@@ -38,20 +67,20 @@ def _inner(a, b):
 
 
 def test_a_model_maps_parameter_channels_to_one_image_per_contrast():
-    M = nlop.MultiEcho((10.0, 20.0, 40.0, 80.0), (8, 8))
+    M = _multi_echo((10.0, 20.0, 40.0, 80.0), (8, 8))
     assert M.ishape == (3, 8, 8)  # T2, and the amplitude's two halves
     assert M.oshape == (4, 8, 8)
     assert M.names == ("T2", "amplitude.real", "amplitude.imag")
 
 
 def test_turning_the_amplitude_off_drops_its_two_channels():
-    M = nlop.MultiEcho((10.0, 20.0), (4, 4), amplitude=False)
+    M = _multi_echo((10.0, 20.0), (4, 4), amplitude=False)
     assert M.ishape == (1, 4, 4)
     assert M.names == ("T2",)
 
 
 def test_solving_for_more_than_one_property_adds_a_channel_each():
-    M = nlop.MultiEcho(
+    M = _multi_echo(
         (10.0, 20.0, 40.0),
         (4, 4),
         unknown=("T2", "offset"),
@@ -62,7 +91,7 @@ def test_solving_for_more_than_one_property_adds_a_channel_each():
 
 
 def test_a_starting_point_and_the_maps_it_stands_for_round_trip():
-    M = nlop.MultiEcho((10.0, 20.0), (5, 6))
+    M = _multi_echo((10.0, 20.0), (5, 6))
     start = M.initial(T2=80.0)
     assert tuple(start.shape) == M.ishape
     assert start.dtype == torch.complex64
@@ -76,7 +105,7 @@ def test_a_starting_point_and_the_maps_it_stands_for_round_trip():
 def test_a_bound_keeps_every_iterate_physical():
     # The variable solved for is a transform of the property, so no value the
     # solver can reach maps outside the bound.
-    M = nlop.MultiEcho((10.0,), (4,), bounds={"T2": (20.0, 100.0)})
+    M = _multi_echo((10.0,), (4,), bounds={"T2": (20.0, 100.0)})
     for value in (-50.0, 0.0, 50.0):
         wild = torch.full(M.ishape, value, dtype=torch.complex64)
         T2 = M.split(wild)["T2"]
@@ -93,14 +122,14 @@ def test_the_multi_echo_decay_is_what_bart_computes():
     reference = signal(
         S=True, e=TE_ms * 1e-3, n=steps, **{"2": (T2_ms * 1e-3, T2_ms * 1e-3, 1)}
     ).reshape(-1)
-    M = nlop.MultiEcho(tuple(TE_ms * k for k in range(steps)), ())
+    M = _multi_echo(tuple(TE_ms * k for k in range(steps)), ())
     made = M(M.initial(T2=T2_ms)).reshape(-1)
     torch.testing.assert_close(made.real, reference.real, rtol=1e-5, atol=1e-6)
 
 
 def test_the_multi_echo_decay_is_the_exponential_it_says_it_is():
     TE = (5.0, 15.0, 35.0)
-    M = nlop.MultiEcho(TE, (3, 3))
+    M = _multi_echo(TE, (3, 3))
     made = M(M.initial(T2=40.0))
     expected = torch.stack([torch.full((3, 3), math.exp(-t / 40.0)) for t in TE])
     torch.testing.assert_close(made.real, expected, rtol=1e-4, atol=1e-5)
@@ -108,14 +137,14 @@ def test_the_multi_echo_decay_is_the_exponential_it_says_it_is():
 
 def test_the_inversion_recovery_is_the_recovery_it_says_it_is():
     TI = (50.0, 400.0, 1100.0, 2500.0)
-    M = nlop.InversionRecovery(TI, (3, 3))
+    M = _inversion_recovery(TI, (3, 3))
     made = M(M.initial(T1=1000.0))
     expected = torch.stack([torch.full((3, 3), 1.0 - 2.0 * math.exp(-t / 1000.0)) for t in TI])
     torch.testing.assert_close(made.real, expected, rtol=1e-4, atol=1e-5)
 
 
 def test_the_amplitude_scales_the_whole_curve():
-    M = nlop.MultiEcho((10.0, 20.0), (2, 2))
+    M = _multi_echo((10.0, 20.0), (2, 2))
     plain = M(M.initial(T2=50.0))
     scaled = M(M.initial(T2=50.0, amplitude=2.0 - 1.0j))
     torch.testing.assert_close(scaled, plain * (2.0 - 1.0j), rtol=1e-4, atol=1e-5)
@@ -125,7 +154,7 @@ def test_the_amplitude_scales_the_whole_curve():
 
 
 def test_the_derivative_agrees_with_a_finite_difference():
-    M = nlop.MultiEcho((5.0, 15.0, 35.0, 70.0), (4,))
+    M = _multi_echo((5.0, 15.0, 35.0, 70.0), (4,))
     at = M.initial(T2=60.0)
     step = torch.randn(M.ishape, dtype=torch.complex64).real.to(torch.complex64)
     M.forward(at)
@@ -136,7 +165,7 @@ def test_the_derivative_agrees_with_a_finite_difference():
 
 
 def test_the_adjoint_is_the_adjoint_of_the_derivative():
-    M = nlop.MultiEcho((5.0, 15.0, 35.0, 70.0), (4, 4))
+    M = _multi_echo((5.0, 15.0, 35.0, 70.0), (4, 4))
     M.forward(M.initial(T2=60.0))
     u = _rand(*M.ishape).real.to(torch.complex64)
     v = _rand(*M.oshape)
@@ -146,7 +175,7 @@ def test_the_adjoint_is_the_adjoint_of_the_derivative():
 def test_a_model_without_an_amplitude_has_an_adjoint_over_the_reals():
     # Its images are real, so the adjoint reads the real part of a complex
     # cotangent: <J u, v> taken over the reals is <u, J^H v>.
-    M = nlop.MultiEcho((5.0, 15.0, 35.0, 70.0), (4, 4), amplitude=False)
+    M = _multi_echo((5.0, 15.0, 35.0, 70.0), (4, 4), amplitude=False)
     M.forward(M.initial(T2=60.0))
     u = _rand(*M.ishape).real.to(torch.complex64)
     v = _rand(*M.oshape)
@@ -157,7 +186,7 @@ def test_the_imaginary_half_of_the_domain_is_a_null_direction():
     # BlochSim's maps are real; they are carried in the real part of a complex
     # buffer, and nothing reads the other half.  An iterate that starts real
     # therefore stays real, to the bit.
-    M = nlop.MultiEcho((10.0, 20.0), (4, 4))
+    M = _multi_echo((10.0, 20.0), (4, 4))
     at = M.initial(T2=50.0)
     torch.testing.assert_close(M(at + 3.0j * torch.ones_like(at)), M(at), rtol=0, atol=0)
     M.forward(at)
@@ -170,7 +199,7 @@ def test_the_imaginary_half_of_the_domain_is_a_null_direction():
 
 def test_gauss_newton_recovers_the_relaxation_time_it_was_given():
     TE = (5.0, 15.0, 35.0, 70.0, 120.0)
-    M = nlop.MultiEcho(TE, (4, 4))
+    M = _multi_echo(TE, (4, 4))
     truth = M.initial(T2=45.0)
     data = M(truth)
     start = M.initial(T2=120.0)
@@ -183,7 +212,7 @@ def test_gauss_newton_recovers_the_relaxation_time_it_was_given():
 def test_a_model_chains_with_an_encoding_into_one_operator():
     TE = (5.0, 20.0, 60.0)
     shape = (3, 8, 8)
-    M = nlop.MultiEcho(TE, (8, 8))
+    M = _multi_echo(TE, (8, 8))
     E = linop.FFT(shape, axes=(-1, -2))
     F = _chain(M, E.to_nonlinear())
     assert F.ishapes == (M.ishape,)
@@ -195,7 +224,7 @@ def test_a_model_chains_with_an_encoding_into_one_operator():
 def test_a_model_under_an_encoding_is_solved_for_its_parameters():
     TE = (5.0, 20.0, 60.0, 120.0)
     shape = (4, 6, 6)
-    M = nlop.MultiEcho(TE, (6, 6))
+    M = _multi_echo(TE, (6, 6))
     E = linop.FFT(shape, axes=(-1, -2))
     F = _chain(M, E.to_nonlinear())
     truth = M.initial(T2=40.0)
@@ -208,7 +237,7 @@ def test_a_model_under_an_encoding_is_solved_for_its_parameters():
 
 
 def test_a_model_differentiates_in_torch():
-    M = nlop.MultiEcho((10.0, 30.0), (3, 3))
+    M = _multi_echo((10.0, 30.0), (3, 3))
     x = M.initial(T2=50.0).requires_grad_(True)
     M(x).abs().pow(2).sum().backward()
     assert x.grad is not None
@@ -255,7 +284,7 @@ def test_a_model_operator_can_be_handed_over_directly():
     from blochsim.simulators import MultiEchoSimulator
 
     model = ModelOperator(MultiEchoSimulator(TE=(10.0, 40.0)), "T2", bounds={"T2": (1.0, 500.0)})
-    M = nlop.ModelOperator(model, (2, 2))
+    M = nlop.SignalModel(model, (2, 2))
     assert M.ishape == (3, 2, 2) and M.oshape == (2, 2, 2)
     assert "MultiEchoSimulator" in repr(M)
 
@@ -323,7 +352,7 @@ def test_both_fitters_recover_the_relaxation_time_bart_simulated():
     shape = (2, 2)
 
     theirs = _mobafit(torch.tensor(TE, dtype=torch.complex64), curve, shape, 3, G=True, m=3, i=14)
-    ours = _irgnm(nlop.MultiEcho(TE, shape), curve, shape, T2=60.0)
+    ours = _irgnm(_multi_echo(TE, shape), curve, shape, T2=60.0)
 
     # `mobafit -m3` is (rho, R2s, fB0) with R2s in inverse milliseconds,
     # because its encoding is the echo times in milliseconds.
@@ -341,7 +370,7 @@ def test_the_two_fits_move_together_under_noise():
     shape = (2, 2)
 
     theirs = _mobafit(torch.tensor(TE, dtype=torch.complex64), curve, shape, 3, G=True, m=3, i=14)
-    ours = _irgnm(nlop.MultiEcho(TE, shape), curve, shape, T2=60.0)
+    ours = _irgnm(_multi_echo(TE, shape), curve, shape, T2=60.0)
 
     t2_theirs = 1.0 / theirs[1, 0, 0].real.item()
     t2_ours = ours["T2"][0, 0].item()
@@ -358,7 +387,7 @@ def test_bart_fits_the_inversion_recovery_this_package_simulates():
     shape = (2, 2)
     t1 = 800.0
 
-    M = nlop.InversionRecovery(TI, shape)
+    M = _inversion_recovery(TI, shape)
     curve = M(M.initial(T1=t1)).reshape(len(TI), *shape)[:, 0, 0].contiguous()
 
     # `mobafit -I` takes its encoding in seconds, so R1 comes back in 1/s.
@@ -376,7 +405,7 @@ def test_bart_fits_the_inversion_recovery_this_package_simulates():
 def test_the_multi_echo_offset_is_a_baseline_and_not_a_frequency():
     """Which is why the comparison above switches BART's off-resonance off:
     ``mobafit``'s ``fB0`` has no counterpart here."""
-    M = nlop.MultiEcho((0.0, 5.0), (1, 1), unknown=("T2", "offset"), bounds={"T2": (1.0, 500.0)})
+    M = _multi_echo((0.0, 5.0), (1, 1), unknown=("T2", "offset"), bounds={"T2": (1.0, 500.0)})
     flat = M(M.initial(T2=50.0, offset=0.0))[:, 0, 0]
     raised = M(M.initial(T2=50.0, offset=20.0))[:, 0, 0]
     torch.testing.assert_close(raised - flat, torch.full((2,), 20.0 + 0j), rtol=1e-5, atol=1e-4)
@@ -387,8 +416,8 @@ def test_the_multi_echo_offset_is_a_baseline_and_not_a_frequency():
 
 def _models():
     return {
-        "multi-echo": nlop.MultiEcho([10.0, 30.0, 60.0], (6, 6)),
-        "inversion recovery": nlop.InversionRecovery([0.1, 0.5, 1.0, 2.0], (6, 6)),
+        "multi-echo": _multi_echo([10.0, 30.0, 60.0], (6, 6)),
+        "inversion recovery": _inversion_recovery([0.1, 0.5, 1.0, 2.0], (6, 6)),
     }
 
 
@@ -431,7 +460,7 @@ def test_the_bundles_adjoint_is_adjoint_over_the_reals(which):
 def test_a_relaxation_fit_reaches_the_gauss_newton_step():
     """Which is what the bundle is for: the step is BART's, over a torch model."""
     torch.manual_seed(0)
-    M = nlop.MultiEcho([10.0, 30.0, 60.0], (6, 6))
+    M = _multi_echo([10.0, 30.0, 60.0], (6, 6))
     data = M(M.initial(T2=80.0))
     start = M.initial(T2=40.0).reshape(-1)
     assert "torch" == nlop.IRGNMBlock().plan(M).derivative
@@ -451,7 +480,7 @@ def test_a_relaxation_fit_reaches_the_gauss_newton_step():
 def test_the_step_over_a_model_under_an_encoding_answers_the_same():
     """A unitary transform leaves the normal equations alone, so the fit is the same one."""
     torch.manual_seed(0)
-    M = nlop.MultiEcho([10.0, 30.0, 60.0], (6, 6))
+    M = _multi_echo([10.0, 30.0, 60.0], (6, 6))
     E = linop.FFT(M.oshape, axes=(-1, -2))
     data = M(M.initial(T2=80.0))
     start = M.initial(T2=40.0).reshape(-1)
@@ -465,7 +494,7 @@ def test_the_step_over_a_model_under_an_encoding_answers_the_same():
 
 def test_the_step_over_a_model_carries_a_gradient_by_its_iterate():
     torch.manual_seed(0)
-    M = nlop.MultiEcho([10.0, 30.0, 60.0], (4, 4))
+    M = _multi_echo([10.0, 30.0, 60.0], (4, 4))
     data = M(M.initial(T2=80.0))
     start = M.initial(T2=40.0).reshape(-1)
     block = nlop.IRGNMBlock(cg_maxiter=20)
@@ -506,7 +535,7 @@ def test_any_model_with_the_products_is_an_operator():
         def split(self, x):
             return {"R2": x[..., 0]}
 
-    M = nlop.ModelOperator(Decay(), (2, 2))
+    M = nlop.SignalModel(Decay(), (2, 2))
     assert M.ishape == (1, 2, 2) and M.oshape == (3, 2, 2)
     point = M.initial(R2=25.0)
     torch.testing.assert_close(M.split(M.initial(R2=25.0))["R2"], torch.full((2, 2), 25.0))

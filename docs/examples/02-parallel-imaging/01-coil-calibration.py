@@ -107,7 +107,7 @@ COILS = 8
 ACCELERATION = 3
 
 clean = bt.phantom(SIZE, coils=COILS, kspace=True)
-kspace = bt.noise(clean, n=2.0, s=3)
+kspace = bt.noise(clean, variance=2.0, seed=3)
 
 # sphinx_gallery_start_ignore
 # The reference: the root sum of squares of the fully sampled, noise-free coil

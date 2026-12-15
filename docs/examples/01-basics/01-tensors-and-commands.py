@@ -227,8 +227,8 @@ plt.show()
 # takes BART's own command lines and works on CFL files, so a script written
 # for the ``bart`` executable runs against the same library.
 # :func:`bartorch.cli.main` runs one such command line in your process.
-# :func:`bartorch.io.writecfl` wants the array in BART's order, which is the
-# transpose of a C-order array:
+# :func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
+# the array in BART's order, which is the transpose of a C-order array:
 import tempfile
 
 from pathlib import Path
@@ -238,7 +238,7 @@ with tempfile.TemporaryDirectory() as directory:
     target = str(Path(directory) / "kspace")
     bartorch.io.writecfl(source, coil_images.numpy().T)
     status = bartorch.cli.main(["fft", "-u", "3", source, target])
-    from_files = torch.as_tensor(bartorch.cli.read(target))
+    from_files = torch.as_tensor(bartorch.io.readcfl(target).T.copy())
 
 print(f"exit status {status}")
 print(f"identical to bartorch.fft: {torch.equal(from_files, kspace)}")

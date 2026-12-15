@@ -179,11 +179,11 @@ from bartorch import apps, priors
 
 COILS = 8
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 kspace = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-kspace = bt.noise(kspace, n=1e-4, s=42)
+kspace = bt.noise(kspace, variance=1e-4, seed=42)
 print(f"k-space {tuple(kspace.shape)}: (coils, y, x)")
 
 # sphinx_gallery_start_ignore
@@ -255,8 +255,8 @@ plt.show()
 # instead of eight.
 VIRTUAL = 6
 
-matrix = bt.cc(measured, p=VIRTUAL, M=True, r=CALIBRATION)
-compressed = bt.ccapply(measured, matrix, p=VIRTUAL)
+matrix = bt.cc(measured, channels=VIRTUAL, matrix=True, calib_size=CALIBRATION)
+compressed = bt.ccapply(measured, matrix, channels=VIRTUAL)
 print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 
 # %%
@@ -367,7 +367,7 @@ accelerations = (2, 3, 4, 5, 6)
 scores = {"SENSE": [], "wavelet CS": []}
 for R in accelerations:
     acquired = kspace[:, None] * simulate(R, CALIBRATION)
-    data = bt.ccapply(acquired, matrix, p=VIRTUAL)
+    data = bt.ccapply(acquired, matrix, channels=VIRTUAL)
     maps_R = bt.ecalib(data, maps=1, calib_size=CALIBRATION, crop=0.8)
     sense_R = apps.pics(data, maps_R, l2=0.001, maxiter=60)
     wavelet_R = apps.pics(

@@ -40,9 +40,12 @@ class Matrix(LinearOperator):
 
     Examples
     --------
-    A basis ``(k, t)`` applied to ``(1, t, y, x)``, giving ``(k, 1, y, x)``:
-
-    >>> B = Matrix(basis[:, :, None, None], (k, 1, y, x), (1, t, y, x))
+    >>> import torch
+    >>> from bartorch import linop
+    >>> basis = torch.randn(4, 10, dtype=torch.complex64)        # (k, t)
+    >>> B = linop.Matrix(basis[:, :, None, None], (4, 1, 8, 8), (1, 10, 8, 8))
+    >>> B.ishape, B.oshape
+    ((1, 10, 8, 8), (4, 1, 8, 8))
     """
 
     def __init__(self, matrix: torch.Tensor, oshape: Shape, ishape: Shape):
@@ -100,6 +103,15 @@ class Convolve(LinearOperator):
         For an unknown mode or direction, a non-causal ``"valid"`` or
         ``"full"`` convolution, or a kernel whose rank differs from the
         domain's.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> kernel = torch.tensor([1, 2, 1], dtype=torch.complex64)
+    >>> C = linop.Convolve(kernel, (5,), 0)
+    >>> C(torch.tensor([0, 0, 1, 0, 0], dtype=torch.complex64)).real
+    tensor([0., 1., 2., 1., 0.])
     """
 
     def __init__(
@@ -210,6 +222,12 @@ def Gradient(shape: Shape, axes) -> LinearOperator:  # noqa: N802  (it is a cons
     ValueError
         When an axis is named twice, or the new axis would exceed BART's
         dimension count.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Gradient((16, 16), (-2, -1)).oshape
+    (2, 16, 16)
     """
     from bartorch.linop._shape import Flip
 
@@ -253,11 +271,12 @@ class Sobolev(LinearOperator):
 
     Examples
     --------
-    A map on a 64x64 grid under ``moba``'s B1 weighting, started from a
-    constant:
-
-    >>> W = Real((64, 64)) @ Sobolev((64, 64), (0, 1), 440.0, 20.0)
+    >>> import torch
+    >>> from bartorch import linop
+    >>> W = linop.Real((64, 64)) @ linop.Sobolev((64, 64), (0, 1), 440.0, 20.0)
     >>> coefficients = W.H(torch.ones(64, 64, dtype=torch.complex64))
+    >>> coefficients.shape
+    torch.Size([64, 64])
     """
 
     def __init__(self, shape: Shape, axes, a: float, b: float, c: float = 1.0):

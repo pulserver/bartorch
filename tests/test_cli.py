@@ -16,7 +16,8 @@ import torch
 
 import bartorch.tools as bt
 from bartorch._dispatch import run_command
-from bartorch.cli import _argv, main, route
+from bartorch.cli import _argv, main
+from bartorch.cli import _route as route
 from bartorch.io import readcfl, writecfl
 from bartorch.priors._terms import ImageNIHT
 

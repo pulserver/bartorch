@@ -306,7 +306,7 @@ def test_a_model_of_the_algebra_steps_over_its_own_bundle():
 
 def test_a_model_with_no_bundle_is_refused():
     """A tie has no chain rule of its own, so the composition carrying one has no step."""
-    made = _combine(nlop.Exp((4,)), nlop.Log((4,)))._link(1, 0)
+    made = _combine(nlop.Exp((4,)), nlop.Log((4,))).link(1, 0)
     with pytest.raises(TypeError, match="no derivative as a function of the point"):
         nlop.IRGNMBlock().start(torch.zeros(4, dtype=torch.complex64), made)
 
@@ -322,7 +322,7 @@ def test_the_coil_configurations_barts_network_model_refused_are_taken():
     """``noir2_net`` fits coils on the image's grid; the step here does not care."""
     trajectory = bt.traj(x=16, y=8, r=True)
     for extra in ({}, {"oversampling_coils": 1.5}, {"oversampled_coils": True}):
-        model = nlop.NoncartesianSense(trajectory, (COILS, 8, 8), **extra)
+        model = nlop.NoncartesianNlinv(trajectory, (COILS, 8, 8), **extra)
         assert nlop.IRGNMBlock().plan(model).fused
 
 

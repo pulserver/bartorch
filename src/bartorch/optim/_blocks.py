@@ -191,19 +191,13 @@ def _normal(A, x: torch.Tensor, cclambda: float, precond=None) -> torch.Tensor:
 
 
 def _prox(term, w: torch.Tensor, gamma, image_shape, k: int = 0) -> torch.Tensor:
-    """``term``'s proximal step at iteration ``k``, a batch item by item.
+    """``term``'s proximal step at iteration ``k``.
 
-    Each item draws from its own generator.  Only a term that follows the
-    iteration, an :class:`~bartorch.priors.ImplicitPrior`, is told ``k``.
+    Only a term that follows the iteration, an
+    :class:`~bartorch.priors.ImplicitPrior`, is told ``k``.
     """
     if getattr(term, "_iterates", False):
         return term.prox(w, gamma, image_shape=image_shape, iteration=k)
-    if getattr(term, "_batches", False):
-        return term.prox(w, gamma, image_shape=image_shape)
-    if w.ndim == len(term.prox_shape(image_shape)) + 1:
-        return torch.stack(
-            [term.prox(v, gamma, image_shape=image_shape, item=i) for i, v in enumerate(w)]
-        )
     return term.prox(w, gamma, image_shape=image_shape)
 
 

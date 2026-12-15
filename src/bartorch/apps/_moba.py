@@ -7,9 +7,6 @@ from typing import Any
 import torch
 
 from bartorch import linop, nlop, optim
-from bartorch._operator import Shape
-from bartorch.nlop._base import NonlinearOperator, _chain
-from bartorch.nlop._basic import Multiply
 
 __all__ = ["moba"]
 
@@ -31,7 +28,7 @@ _SCALE_CG_MAXITER = 10
 _SOBOLEV = (880.0, 32.0)
 
 
-def _spatial(voxels: Shape) -> Shape:
+def _spatial(voxels: tuple[int, ...]) -> tuple[int, ...]:
     """The voxel shape with BART's third spatial axis written out."""
     return (1, *voxels) if 2 == len(voxels) else tuple(voxels)
 
@@ -41,7 +38,7 @@ def _estimated_pattern(kspace: torch.Tensor) -> torch.Tensor:
     return (kspace != 0).any(dim=1, keepdim=True).to(torch.complex64)
 
 
-def _joint(sense: nlop.NonlinearSense, model: NonlinearOperator) -> NonlinearOperator:
+def _joint(sense: nlop.NonlinearSense, model: nlop.NonlinearOperator) -> nlop.NonlinearOperator:
     """``noir2_join`` with the signal model in front of the image.
 
     The same four stages :class:`~bartorch.nlop.NonlinearSense` is made of --
@@ -52,15 +49,15 @@ def _joint(sense: nlop.NonlinearSense, model: NonlinearOperator) -> NonlinearOpe
     Inputs are the maps, then the coil coefficients.
     """
     image, coils = sense.image, sense.coils
-    product = Multiply(image.oshape, coils.oshape)
-    made = _chain(coils.to_nonlinear(), product, output=0, input=1)
-    made = _chain(image.to_nonlinear(), made, output=0, input=0)
-    made = _chain(model._reshape_output(0, image.ishape), made, output=0, input=1)
-    made = made._permute_inputs([1, 0])
-    return _chain(made, sense.transform.to_nonlinear(), output=0, input=0)
+    product = nlop.Multiply(image.oshape, coils.oshape)
+    made = coils.to_nonlinear().chain(product, output=0, input=1)
+    made = image.to_nonlinear().chain(made, output=0, input=0)
+    made = model.reshape_output(0, image.ishape).chain(made, output=0, input=1)
+    made = made.permute_inputs([1, 0])
+    return made.chain(sense.transform.to_nonlinear(), output=0, input=0)
 
 
-def _scale(model: nlop.ModelOperator, images) -> float:
+def _scale(model: nlop.SignalModel, images) -> float:
     """What the data is divided by: BART's scaling rule over images of the data.
 
     The rule is the one :func:`bartorch.optim.data_scaling` applies, so that
@@ -81,7 +78,7 @@ def _scale(model: nlop.ModelOperator, images) -> float:
 _INSIDE = 1e-3
 
 
-def _inside(model: nlop.ModelOperator, named: dict[str, Any]) -> dict[str, Any]:
+def _inside(model: nlop.SignalModel, named: dict[str, Any]) -> dict[str, Any]:
     """``named`` with each bounded property clamped strictly inside its bound."""
     clamped = dict(named)
     for name, value in named.items():
@@ -98,7 +95,7 @@ def _inside(model: nlop.ModelOperator, named: dict[str, Any]) -> dict[str, Any]:
     return clamped
 
 
-def _smoothing(model: nlop.ModelOperator, smooth) -> linop.LinearOperator | None:
+def _smoothing(model: nlop.SignalModel, smooth) -> linop.LinearOperator | None:
     """The model's input from the variables solved for: the smooth properties
     through the Sobolev weighting, the rest as they are."""
     if not smooth:
@@ -163,7 +160,7 @@ def _given(kspace, sensitivities, model, traj, pattern):
 
 def moba(
     kspace: torch.Tensor,
-    model: nlop.ModelOperator,
+    model: nlop.SignalModel,
     sensitivities: torch.Tensor | None = None,
     *,
     traj: torch.Tensor | None = None,
@@ -189,7 +186,7 @@ def moba(
     Without ``sensitivities`` the coils are a second unknown, shared by the
     contrasts and represented as in :class:`~bartorch.nlop.NonlinearSense`,
     under a Sobolev weighting.  The model is BlochSim's
-    (:class:`~bartorch.nlop.ModelOperator`), so the result is named maps in
+    (:class:`~bartorch.nlop.SignalModel`), so the result is named maps in
     physical units rather than the command's coefficients.
 
     Parameters
@@ -199,7 +196,7 @@ def moba(
         order of the model's acquisition.  ``*samples`` is the voxel shape on
         a grid, and ``traj.shape[:-1]`` without a leading contrast axis along
         a trajectory.
-    model : bartorch.nlop.ModelOperator
+    model : bartorch.nlop.SignalModel
         Signal model on the voxel shape, ``(y, x)`` or ``(z, y, x)``.
     sensitivities : torch.Tensor, default=None
         Coil sensitivities ``(coils, *voxels)``, shared by the contrasts;
@@ -255,7 +252,7 @@ def moba(
         Also return the estimated sensitivities.
     **values
         Starting values ``name=value`` in physical units, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` takes them, with an
+        :meth:`~bartorch.nlop.SignalModel.initial` takes them, with an
         amplitude in the units of ``kspace``.
 
     Returns

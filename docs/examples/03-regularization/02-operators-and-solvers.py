@@ -137,12 +137,14 @@ grid_y, grid_x = torch.meshgrid(
 image = (signal * torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))).to(torch.complex64)
 peak = float(image.abs().max())
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities = sensitivities / bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 # The acquisition of lesson 2 with a tenth of its noise: a variable-density
 # random third of the phase encodes around a fully sampled ACS block.
-kspace = bt.noise(bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True), n=1e-5, s=42)
+kspace = bt.noise(
+    bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True), variance=1e-5, seed=42
+)
 encodes = torch.arange(SIZE) - SIZE // 2
 centre = (encodes.abs() < CALIBRATION // 2).to(torch.float32)
 drawn = torch.multinomial(

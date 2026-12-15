@@ -354,7 +354,9 @@ _SITE_PAGE = re.compile(
     r"https://pulserver\.github\.io/bartorch/(?:latest|stable|v\d+\.\d+\.\d+)/"
     r"([^\s)\"'<>#]+)\.html"
 )
-_RAW_STATIC = re.compile(r"https://raw\.githubusercontent\.com/pulserver/bartorch/main/docs/_static/")
+_RAW_STATIC = re.compile(
+    r"https://raw\.githubusercontent\.com/pulserver/bartorch/main/docs/_static/"
+)
 _PICTURE = re.compile(
     r"<picture>\s*<source[^>]*srcset=\"(?P<dark>[^\"]+)\"[^>]*>\s*"
     r"<img (?P<attributes>[^>]*)src=\"(?P<light>[^\"]+)\"(?P<rest>[^>]*)>\s*</picture>"

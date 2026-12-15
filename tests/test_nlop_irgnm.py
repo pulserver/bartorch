@@ -221,7 +221,7 @@ def test_a_linear_operator_is_taken_as_a_nonlinear_one():
 
 def test_a_two_unknown_model_reaches_it_through_flatten():
     shape = (2, 8, 8)
-    F = nlop.CartesianSense(shape)
+    F = nlop.CartesianNlinv(shape)
     flat = F._flatten(inputs_only=True)
     import math
 

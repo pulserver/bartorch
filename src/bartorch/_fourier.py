@@ -67,7 +67,13 @@ def fft(
 
     Examples
     --------
-    >>> spectrum = fft(image, axes=(-2, -1), unitary=True)
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> kspace = bartorch.fft(image, (-2, -1), unitary=True)
+    >>> kspace.shape
+    torch.Size([16, 16])
+    >>> torch.allclose(kspace.norm(), image.norm())
+    True
     """
     x = _as_input(input)
     flags = axes_flags(axes, x.ndim)
@@ -120,6 +126,14 @@ def ifft(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> kspace = bartorch.fft(image, (-2, -1), unitary=True)
+    >>> torch.allclose(bartorch.ifft(kspace, (-2, -1), unitary=True), image, atol=1e-5)
+    True
     """
     return fft(input, axes, inverse=True, unitary=unitary, uncentred=uncentred)
 
@@ -145,6 +159,15 @@ def fftmod(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> uncentred = bartorch.fft(image, (-2, -1), uncentred=True)
+    >>> centred = bartorch.fftmod(uncentred, (-2, -1))
+    >>> torch.allclose(centred, bartorch.fft(bartorch.fftmod(image, (-2, -1)), (-2, -1)), atol=1e-4)
+    True
     """
     return dispatch("fftmod", [input], None, _pos=[axes_flags(axes, input.ndim)], i=inverse)
 
@@ -169,6 +192,14 @@ def fftshift(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> bartorch.fftshift(torch.arange(5.0).to(torch.complex64), 0).real
+    tensor([3., 4., 0., 1., 2.])
+    >>> bartorch.fftshift(torch.arange(5.0).to(torch.complex64), 0, inverse=True).real
+    tensor([2., 3., 4., 0., 1.])
     """
     return dispatch("fftshift", [input], None, _pos=[axes_flags(axes, input.ndim)], b=inverse)
 
@@ -208,6 +239,14 @@ def nufft(
     torch.Tensor
         Samples ``(..., *traj.shape[:-1], 1)``, the leading axes being those
         of ``input`` before ``(z, y, x)``, such as coils.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> traj = bartorch.tools.traj(readout=16, spokes=8, radial=True)
+    >>> bartorch.nufft(image, traj).shape
+    torch.Size([8, 16, 1])
     """
     flags: dict = dict(extra)
     if weights is not None:
@@ -252,6 +291,15 @@ def nufft_adjoint(
     -------
     torch.Tensor
         Image ``(..., *image_shape)``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> traj = bartorch.tools.traj(readout=16, spokes=8, radial=True)
+    >>> samples = bartorch.nufft(image, traj)
+    >>> bartorch.nufft_adjoint(samples, traj, (16, 16)).shape
+    torch.Size([16, 16])
     """
     flags: dict = dict(extra)
     flags["a"] = True
@@ -355,7 +403,12 @@ def estimate_density(
 
     Examples
     --------
-    >>> weights = estimate_density(traj, (64, 64))  # traj (spokes * samples, 2)
+    >>> import bartorch
+    >>> traj = bartorch.tools.traj(readout=32, spokes=16, radial=True)
+    >>> traj = traj[..., :2].real.reshape(-1, 2)          # (samples, kx ky)
+    >>> weights = bartorch.estimate_density(traj, (32, 32))
+    >>> weights.shape, bool((weights >= 0).all())
+    (torch.Size([512]), True)
     """
     from bartorch.linop import NUFFT
 

@@ -220,9 +220,9 @@ def composed(generator):
         "chain2": _chain(nlop.Exp(SHAPE), nlop.Multiply(SHAPE, SHAPE), output=0, input=1),
         "combine": _combine(exp, log),
         "dup": nlop.Multiply(SHAPE, SHAPE)._dup(0, 1),
-        "permute_inputs": nlop.Multiply((1, 6), (3, 6))._permute_inputs([1, 0]),
-        "reshape_input": nlop.Exp(SHAPE)._reshape_input(0, (1, 6)),
-        "reshape_output": nlop.Exp(SHAPE)._reshape_output(0, (1, 6)),
+        "permute_inputs": nlop.Multiply((1, 6), (3, 6)).permute_inputs([1, 0]),
+        "reshape_input": nlop.Exp(SHAPE).reshape_input(0, (1, 6)),
+        "reshape_output": nlop.Exp(SHAPE).reshape_output(0, (1, 6)),
         "del_out": _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE))._del_out(1),
         "partial": nlop.Multiply(SHAPE, SHAPE).partial(1, rand(SHAPE, generator) + 3.0),
         "nested": _chain(
@@ -310,7 +310,7 @@ def test_a_link_has_no_bundle():
 
     # BART applies a combination back to front, so `Log` produces before `Exp`
     # consumes and the tie is the one the algebra allows.
-    made = _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE))._link(1, 0)
+    made = _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE)).link(1, 0)
     assert made._bundled is None
 
 

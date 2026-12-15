@@ -242,7 +242,7 @@ valid_images = brain_slices(subject=4, count=8)
 # fully sampled centre of eight lines. Complex Gaussian noise of standard
 # deviation 0.02 (relative to an image peak of one) goes into k-space, an SNR
 # at which the unfolding of CG-SENSE amplifies the noise visibly.
-coils = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+coils = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities = coils / bartorch.rss(coils, axes=(0,), keepdim=True)
 
 ky = torch.arange(SIZE) - SIZE / 2

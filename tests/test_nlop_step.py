@@ -339,13 +339,13 @@ def test_barts_noir_model_arrives_lowered_off_the_grid_and_not_on_it():
     import bartorch.tools as bt
     from bartorch.nlop._plan import describe
 
-    assert not describe(nlop.CartesianSense((4, 16, 16))).lowered
-    assert describe(nlop.NoncartesianSense(bt.traj(x=16, y=21), (4, 16, 16))).lowered
+    assert not describe(nlop.CartesianNlinv((4, 16, 16))).lowered
+    assert describe(nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16))).lowered
 
 
 def test_the_planner_lowers_the_model_bart_left_paired():
     """Which is the ground the planner adds: on a grid BART applies the pair."""
-    model = nlop.CartesianSense((4, 16, 16))._composition()
+    model = nlop.CartesianNlinv((4, 16, 16))._composition()
     assert nlop.IRGNMBlock().plan(model).fused
     assert "normal" == nlop.IRGNMBlock().plan(model).domain
     assert not nlop.IRGNMBlock(fuse=False).plan(model).fused

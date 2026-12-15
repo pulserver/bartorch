@@ -9,8 +9,7 @@ import scipy.spatial
 import torch
 
 import bartorch
-from bartorch import _cuda, tools
-from bartorch._dispatch import dispatch
+from bartorch import tools
 
 __all__ = ["nlinv_maps"]
 
@@ -40,7 +39,7 @@ def _upsampled(maps: torch.Tensor, shape: tuple[int, ...]) -> torch.Tensor:
 
 def _on_device(kspace: torch.Tensor, options: dict) -> dict:
     """``options`` with BART's GPU fit (``nlinv -g``) for k-space on a CUDA device BART runs on."""
-    if kspace.device.type == "cuda" and _cuda.available():
+    if kspace.device.type == "cuda" and bartorch.cuda_available():
         return {**options, "g": True}
     return options
 
@@ -162,9 +161,7 @@ def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch
     hull = torch.from_numpy(np.array(_convex_hull(region, shape)))
     mask = hull.to(torch.complex64)[None].contiguous()
     if margin > 0:
-        mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
-            None
-        ]
+        mask = tools.morphop(2 * margin + 1, mask[0], dilation=True, ball=True).reshape(mask.shape)
     return mask.real.to(volume.device)
 
 

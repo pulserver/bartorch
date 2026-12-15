@@ -169,7 +169,7 @@ def _levenberg_marquardt(
 @torch.no_grad()
 def mobafit(
     images: torch.Tensor,
-    model: nlop.ModelOperator,
+    model: nlop.SignalModel,
     *,
     iterations: int = _ITERATIONS,
     magnitude: bool = False,
@@ -180,7 +180,7 @@ def mobafit(
 
     Levenberg-Marquardt over every voxel at once, each with its own damping and
     its own small linear system solved directly, over the model of a
-    :class:`~bartorch.nlop.ModelOperator`.  The model is BlochSim's, in its
+    :class:`~bartorch.nlop.SignalModel`.  The model is BlochSim's, in its
     bounded parameterization, so the result is named maps in physical units
     rather than BART's coefficients, and no iterate leaves the bounds.  The
     answer is a local minimum that depends on the starting point.
@@ -190,7 +190,7 @@ def mobafit(
     images : torch.Tensor
         Contrast images ``(contrasts, *voxels)``, C order, in the order of the
         model's acquisition, in any intensity units.
-    model : bartorch.nlop.ModelOperator
+    model : bartorch.nlop.SignalModel
         Signal model of the acquisition, on the voxel shape of ``images``:
         :func:`~bartorch.nlop.MultiEcho`,
         :func:`~bartorch.nlop.InversionRecovery` or :func:`~bartorch.nlop.Bloch`.
@@ -200,11 +200,11 @@ def mobafit(
         Fit the model's magnitude to the images' magnitude (``-a``).
     start : torch.Tensor, default=None
         Starting point in the model's domain, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` packs it, with the amplitude
+        :meth:`~bartorch.nlop.SignalModel.initial` packs it, with the amplitude
         in the units of ``images``; built from ``**values`` when ``None``.
     **values
         Starting values ``name=value`` in physical units, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` takes them.
+        :meth:`~bartorch.nlop.SignalModel.initial` takes them.
 
     Returns
     -------

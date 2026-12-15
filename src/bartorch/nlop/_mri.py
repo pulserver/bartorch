@@ -5,7 +5,7 @@ the same code ``nlinv`` runs::
 
     kspace = A[ (mask * image) * ifftuc(weights * ksens) ]
 
-:func:`CartesianSense` and :func:`NoncartesianSense` name its two cases the
+:func:`CartesianNlinv` and :func:`NoncartesianNlinv` name its two cases the
 way the linear operators do.  :class:`CoilSense` is the general recipe
 instead: any linear encoding from coil images to data, with a product of two
 unknowns in front of it.
@@ -23,7 +23,7 @@ from bartorch.linop._mri import _spatial
 from bartorch.nlop._base import NonlinearOperator, _built, _chain
 from bartorch.nlop._basic import Multiply
 
-__all__ = ["CartesianSense", "CoilSense", "NoncartesianSense", "NonlinearSense"]
+__all__ = ["CartesianNlinv", "CoilSense", "NoncartesianNlinv", "NonlinearSense"]
 
 #: BART's three spatial axes, as a flag word.
 _FFT_FLAGS = 7
@@ -312,7 +312,7 @@ class NonlinearSense(NonlinearOperator):
         made = _chain(coils.to_nonlinear(), product, output=0, input=1)
         made = _chain(image.to_nonlinear(), made, output=0, input=0)
         # The chain leaves the coil coefficients in front of the image.
-        made = made._permute_inputs([1, 0])
+        made = made.permute_inputs([1, 0])
         last = (
             Asymmetric(transform.gram(), Identity(product.oshape), source=transform)
             if self.noncart
@@ -406,7 +406,7 @@ class NonlinearSense(NonlinearOperator):
         return f"NonlinearSense({self.image_shape}, {where})"
 
 
-def CartesianSense(  # noqa: N802  (it is a constructor)
+def CartesianNlinv(  # noqa: N802  (it is a constructor)
     image_shape: Shape,
     pattern: torch.Tensor | None = None,
     **kwargs,
@@ -438,11 +438,11 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
         If ``trajectory`` is given.
     """
     if kwargs.get("trajectory") is not None:
-        raise ValueError("a trajectory makes the non-Cartesian model; use NoncartesianSense")
+        raise ValueError("a trajectory makes the non-Cartesian model; use NoncartesianNlinv")
     return NonlinearSense(image_shape, pattern=pattern, **kwargs)
 
 
-def NoncartesianSense(  # noqa: N802  (it is a constructor)
+def NoncartesianNlinv(  # noqa: N802  (it is a constructor)
     trajectory: torch.Tensor,
     image_shape: Shape,
     **kwargs,

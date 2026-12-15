@@ -20,7 +20,7 @@ requires_cuda = pytest.mark.skipif(
 
 
 def test_the_cuda_surface_agrees_with_how_the_library_was_built():
-    assert bartorch._cuda.built() == ("cuda=ON" in bartorch.build_info())
+    assert bartorch._cuda.built() == ("ON" == bartorch.show_config(mode="dicts")["build"]["cuda"])
 
 
 def test_device_count_is_zero_when_the_library_has_no_cuda():

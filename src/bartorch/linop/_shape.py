@@ -71,6 +71,13 @@ class Real(LinearOperator):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.Real((2,))(torch.tensor([1 + 2j, 3 - 1j], dtype=torch.complex64)).real
+    tensor([1., 3.])
     """
 
     def __init__(self, shape: Shape):
@@ -95,6 +102,13 @@ class Sum(LinearOperator):
         Domain, C order.
     axes : int or tuple of int
         Axes to sum.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.Sum((4, 2), 0)(torch.ones(4, 2, dtype=torch.complex64)).real
+    tensor([[4., 4.]])
     """
 
     def __init__(self, shape: Shape, axes):
@@ -124,6 +138,13 @@ class ScaledSum(LinearOperator):
         Domain, C order.
     axes : int or tuple of int
         Axes to sum.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.ScaledSum((4, 2), 0)(torch.ones(4, 2, dtype=torch.complex64)).real
+    tensor([[2., 2.]])
     """
 
     # Checked against an exact damped solve in tests/test_linop_shape.py, for
@@ -157,6 +178,14 @@ class Mean(LinearOperator):
         Domain, C order.
     axes : int or tuple of int
         Axes to average.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> M = linop.Mean((2, 3), 0)
+    >>> M.oshape, M(torch.ones(2, 3, dtype=torch.complex64)).real
+    ((1, 3), tensor([[1., 1., 1.]]))
     """
 
     def __init__(self, shape: Shape, axes):
@@ -184,6 +213,12 @@ class Repeat(LinearOperator):
         Codomain, C order.
     axes : int or tuple of int
         Axes to repeat along.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Repeat((3, 4), 0).ishape
+    (1, 4)
     """
 
     def __init__(self, shape: Shape, axes):
@@ -208,6 +243,13 @@ class Flip(LinearOperator):
         Domain and codomain, C order.
     axes : int or tuple of int
         Axes to reverse.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.Flip((4,), 0)(torch.arange(4.0).to(torch.complex64)).real
+    tensor([3., 2., 1., 0.])
     """
 
     def __init__(self, shape: Shape, axes):
@@ -272,8 +314,8 @@ def Hankel(shape: Shape, axis: int, window: int) -> LinearOperator:  # noqa: N80
 
     Examples
     --------
-    >>> H = Hankel((64, 8), axis=0, window=16)
-    >>> H.oshape
+    >>> from bartorch import linop
+    >>> linop.Hankel((64, 8), axis=0, window=16).oshape
     (49, 8, 16)
     """
     from bartorch.linop._shape import Permute  # noqa: PLC0415  (itself, after definition)
@@ -314,6 +356,13 @@ class Reshape(LinearOperator):
     ----------
     oshape, ishape : tuple of int
         Codomain and domain, C order.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> R = linop.Reshape((4, 4), (16,))
+    >>> R.ishape, R.oshape
+    ((16,), (4, 4))
     """
 
     def __init__(self, oshape: Shape, ishape: Shape):
@@ -342,6 +391,12 @@ class Resize(LinearOperator):
     ----------
     oshape, ishape : tuple of int
         Codomain and domain, C order, with the same number of axes.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Resize((8, 8), (4, 4)).oshape
+    (8, 8)
     """
 
     def __init__(self, oshape: Shape, ishape: Shape):
@@ -370,6 +425,14 @@ class Extract(LinearOperator):
         Offset of the block, one per axis of ``ishape``.
     oshape, ishape : tuple of int
         Block shape and domain, C order, with the same rank.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> E = linop.Extract((1,), (2,), (4,))
+    >>> E(torch.arange(4.0).to(torch.complex64)).real
+    tensor([1., 2.])
     """
 
     def __init__(self, start, oshape: Shape, ishape: Shape):
@@ -408,6 +471,12 @@ class Transpose(LinearOperator):
         Domain, C order.
     axis0, axis1 : int
         Axes to exchange.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Transpose((2, 3, 4), 0, 2).oshape
+    (4, 3, 2)
     """
 
     def __init__(self, shape: Shape, axis0: int, axis1: int):
@@ -444,6 +513,12 @@ class Permute(LinearOperator):
     order : sequence of int
         Permutation of ``range(len(shape))``, as for ``torch.permute``: axis
         ``i`` of the output is axis ``order[i]`` of the input.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Permute((2, 3, 4), (2, 0, 1)).oshape
+    (4, 2, 3)
     """
 
     def __init__(self, shape: Shape, order):
@@ -482,6 +557,13 @@ class Roll(LinearOperator):
         Axis to shift along.
     mode : {"wrap", "constant", "symmetric", "reflect"}, default='wrap'
         Fill of the vacated samples, under numpy's padding names.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.Roll((4,), 1)(torch.arange(4.0).to(torch.complex64)).real
+    tensor([3., 0., 1., 2.])
     """
 
     def __init__(self, shape: Shape, shift: int, axis: int = -1, mode: str = "wrap"):
@@ -517,6 +599,12 @@ class Pad(LinearOperator):
         Samples added at the end of each axis; ``None`` takes ``before``.
     mode : {"constant", "wrap", "symmetric", "reflect"}, default='constant'
         Fill under numpy's padding names; ``"constant"`` is zeros.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> linop.Pad((4, 4), (1, 2)).oshape
+    (6, 8)
     """
 
     def __init__(self, shape: Shape, before, after=None, mode: str = "constant"):

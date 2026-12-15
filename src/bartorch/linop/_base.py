@@ -92,6 +92,8 @@ class LinearOperator(Operator):
     --------
     An operator defined in Python, composed with a BART operator into one:
 
+    >>> import torch
+    >>> from bartorch import linop
     >>> class Phase(linop.LinearOperator):
     ...     def __init__(self, phase):
     ...         self.phase = phase
@@ -101,9 +103,10 @@ class LinearOperator(Operator):
     ...         return x * self.phase
     ...     def adjoint(self, y, out=None):
     ...         return y * self.phase.conj()
-    >>> A = linop.FFT((64, 64), axes=(-1, -2)) @ Phase(torch.exp(1j * torch.rand(64, 64)))
-    >>> y = A(x)        # recorded for autograd when x requires a gradient
-    >>> z = A.H(y)      # the adjoint; A.gram() is the normal operator A^H A
+    >>> A = linop.FFT((8, 8), axes=(-1, -2)) @ Phase(torch.exp(1j * torch.rand(8, 8)))
+    >>> x = torch.randn(8, 8, dtype=torch.complex64)
+    >>> torch.allclose(A.H(A(x)), x, atol=1e-5)
+    True
     """
 
     #: Whether BART's closed-form pseudo-inverse for this operator has been
@@ -367,7 +370,13 @@ class LinearOperator(Operator):
         return self.conj().H
 
     def conj(self) -> LinearOperator:
-        """``conj(A)``: conjugate the input, apply, conjugate the output."""
+        """``conj(A)``: conjugate the input, apply, conjugate the output.
+
+        Returns
+        -------
+        LinearOperator
+            Same domain and codomain.
+        """
         from bartorch.linop._basic import Conj
 
         return Conj(self.oshape) @ self @ Conj(self.ishape)
@@ -377,11 +386,22 @@ class LinearOperator(Operator):
 
         BART's normal: for an encoding built with ``toeplitz=True``, the
         convolution with a point spread function.
+
+        Returns
+        -------
+        LinearOperator
+            From and to :attr:`ishape`.
         """
         return _Normal(self)
 
     def cogram(self) -> LinearOperator:
-        """``A A^H`` as an operator."""
+        """``A A^H`` as an operator.
+
+        Returns
+        -------
+        LinearOperator
+            From and to :attr:`oshape`.
+        """
         return _Normal(self.H)
 
     def opnorm(self) -> float:
@@ -476,7 +496,13 @@ class LinearOperator(Operator):
         return len(self.oshape)
 
     def to_nonlinear(self):
-        """The same operator as a :class:`~bartorch.nlop.NonlinearOperator`."""
+        """The same operator as a :class:`~bartorch.nlop.NonlinearOperator`.
+
+        Returns
+        -------
+        NonlinearOperator
+            One input of :attr:`ishape`, one output of :attr:`oshape`.
+        """
         from bartorch.nlop._base import FromLinear
 
         return FromLinear(self)

@@ -10,6 +10,7 @@ from bartorch.linop._basic import (
     Diagonal,
     Identity,
     MultiplySum,
+    Sampling,
     Zero,
 )
 from bartorch.linop._combine import block, block_diag, concatenate, hstack, stack
@@ -74,6 +75,7 @@ __all__ = [
     "RigidTransform",
     "Resize",
     "Roll",
+    "Sampling",
     "ScaledSum",
     "SliceGrappa",
     "Sobolev",

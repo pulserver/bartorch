@@ -12,7 +12,15 @@ from functools import lru_cache
 
 from bartorch._catalogue import BART_VERSION, COMMANDS, Option
 
-__all__ = ["HELP_FLAGS", "describe", "flag_for", "options_by_name", "python_name"]
+__all__ = [
+    "HELP_FLAGS",
+    "WORDS",
+    "describe",
+    "flag_for",
+    "keyword",
+    "options_by_name",
+    "python_name",
+]
 
 #: Flags BART answers with its usage and ``exit``, which in this process would
 #: end the interpreter.  :func:`describe` answers from the catalogue instead.
@@ -32,6 +40,195 @@ def python_name(option: Option) -> str:
     return option.short
 
 
+#: The keyword a derived :mod:`bartorch.tools` wrapper takes for each option
+#: BART names with a letter alone, by command and letter.  ``None`` leaves the
+#: option out of the wrapper: a second letter BART keeps for the same setting
+#: (``-K`` beside ``-k``), or a setting nothing in the command reads.  The
+#: command line takes the letters.
+WORDS: dict[str, dict[str, str | None]] = {
+    "bin": {
+        "l": "cluster_axis",
+        "o": "reorder",
+        "R": "respiratory_bins",
+        "C": "cardiac_bins",
+        "r": "respiratory_eigenvectors",
+        "c": "cardiac_eigenvectors",
+        "a": "moving_average",
+        "A": "cardiac_moving_average",
+        "O": "angle_offset",
+        "x": "filtered_cardiac_eofs",
+        "M": "amplitude",
+    },
+    "calmat": {
+        "k": "kernel_size",
+        "K": None,
+        "r": "calib_size",
+        "R": None,
+        "C": "central_region",
+    },
+    "cc": {
+        "p": "channels",
+        "M": "matrix",
+        "r": "calib_size",
+        "R": None,
+        "A": "all_data",
+        "S": "svd",
+        "G": "geometric",
+        "E": "espirit",
+    },
+    "ccapply": {
+        "p": "channels",
+        "u": "inverse",
+        "t": "no_readout_fft",
+        "S": "svd",
+        "G": "geometric",
+        "E": "espirit",
+        "A": "align_axis",
+        "W": "whitening",
+    },
+    "coils": {
+        "k": "kspace",
+        "L": "legacy_fov",
+        "n": "first_channels",
+        "b": "channels",
+        "t": "grid",
+    },
+    "ecaltwo": {
+        "c": "crop",
+        "m": "maps",
+        "S": "soft_crop",
+        "O": "no_orthogonal_iteration",
+        "g": "gpu",
+    },
+    "estdelay": {
+        "R": "ring",
+        "p": "padding",
+        "n": "intersecting_spokes",
+        "r": "central_region",
+        "B": "b0_eddy_currents",
+    },
+    "estvar": {"k": "kernel_size", "K": None, "r": "calib_size", "R": None},
+    "fakeksp": {"r": "replace_measured"},
+    "grid": {"k": "kspace", "t": "traj", "D": "size", "T": "time_points"},
+    "homodyne": {
+        "r": "ramp_offset",
+        "I": "image_domain",
+        "C": "clear_unacquired",
+        "P": "phase_reference",
+        "n": "uncentred",
+    },
+    "lrmatrix": {
+        "d": "decompose",
+        "i": "maxiter",
+        "m": "matrix_axes",
+        "f": "multiscale_axes",
+        "j": "block_scaling",
+        "k": "min_block_size",
+        "N": "noise_scale",
+        "s": "sparse",
+        "l": "llr_block_size",
+        "o": "denoised",
+        # `remove_mean` is stored by `lrthresh_create` and read nowhere.
+        "u": None,
+        "v": None,
+        "H": "hogwild",
+        "p": "rho",
+        "n": "no_randshift",
+    },
+    "morphop": {
+        "e": "erosion",
+        "d": "dilation",
+        "o": "opening",
+        "c": "closing",
+        "s": "skeleton",
+        "l": "label",
+        "B": "ball",
+    },
+    "ncalib": {
+        "g": "gpu",
+        "t": "traj",
+        "p": "pattern",
+        "B": "basis",
+        "r": "calib_size",
+        "i": "newton_steps",
+        "M": "alpha_min",
+        "a": "sobolev_a",
+        "b": "sobolev_b",
+        "c": "sobolev_c",
+        "w": "scaling",
+        "o": "oversampled_coils",
+        "N": "normalize",
+        "m": "maps",
+    },
+    "noise": {"s": "seed", "S": "spike", "r": "real", "n": "variance"},
+    "pattern": {"s": "squash_axes"},
+    "phasepole": {
+        "c": "curl_map",
+        "w": "weighting_map",
+        "a": "averaged_curl_map",
+        "t": "threshold",
+        "d": "diameter",
+        "n": "normal_axis",
+    },
+    "poisson": {
+        "Y": "size_y",
+        "Z": "size_z",
+        "y": "acceleration_y",
+        "z": "acceleration_z",
+        "C": "calib_size",
+        "v": "variable_density",
+        "V": "density_variation",
+        "e": "elliptical",
+        "D": "min_distance",
+        "T": "frames",
+        "m": "positions",
+        "R": "random_points",
+        "s": "seed",
+    },
+    "rmfreq": {"N": "harmonics", "M": "modulation"},
+    "sake": {"i": "iterations", "s": "subspace_size", "o": "lambda_"},
+    "ssa": {
+        "w": "window",
+        "z": "no_zeropad",
+        "m": "remove_mean",
+        "n": "normalize",
+        "r": "rank",
+        "g": "group",
+    },
+    "trajcor": {"q": "delays", "V": "delay_table", "O": "transverse"},
+    "upat": {
+        "Y": "size_y",
+        "Z": "size_z",
+        "y": "undersampling_y",
+        "z": "undersampling_z",
+        "c": "centre",
+    },
+    "walsh": {"r": "calib_size", "R": None, "b": "block_size", "B": None},
+    "wavepsf": {
+        "c": "cosine",
+        "x": "readout_points",
+        "y": "phase_points",
+        "r": "phase_resolution",
+        "a": "readout_duration",
+        "t": "dwell_time",
+        "g": "max_gradient",
+        "s": "max_slew",
+        "n": "cycles",
+    },
+}
+
+
+def keyword(command: str, option: Option) -> str | None:
+    """The keyword a derived wrapper of ``command`` takes for ``option``; None if it takes none.
+
+    :data:`WORDS` where it names the option, otherwise :func:`python_name`.
+    """
+    words = WORDS.get(command, {})
+    if not option.long and option.short in words:
+        return words[option.short]
+    return python_name(option)
+
+
 @lru_cache(maxsize=None)
 def options_by_name(name: str) -> dict[str, Option]:
     """Every option of one command, by the keyword it is given in Python.
@@ -47,6 +244,9 @@ def options_by_name(name: str) -> dict[str, Option]:
     table: dict[str, Option] = {}
     for option in command.options:
         table.setdefault(python_name(option), option)
+        word = keyword(name, option)
+        if word is not None:
+            table.setdefault(word, option)
     # The letter is a second way in wherever it is not already taken.
     for option in command.options:
         if option.short:
@@ -142,24 +342,24 @@ def describe(name: str) -> str:
         for option in command.options:
             if id(option) in grouped:
                 continue
-            lines.append(f"    {_spelling(option):<28}{option.help.strip()}")
+            lines.append(f"    {_spelling(name, option):<28}{option.help.strip()}")
         for arms in choices.values():
-            names = ", ".join(python_name(o) for o in arms)
+            names = ", ".join(str(keyword(name, o)) for o in arms)
             lines.append(f"    one of: {names}")
             for option in arms:
-                lines.append(f"        {_spelling(option):<24}{option.help.strip()}")
+                lines.append(f"        {_spelling(name, option):<24}{option.help.strip()}")
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _spelling(option: Option) -> str:
+def _spelling(command: str, option: Option) -> str:
     """How an option is written in Python, with the value it takes.
 
-    A letter BART also gives a word to is shown beside it, because that letter
-    is what BART's own documentation and everyone's scripts use.
+    The letter is shown beside a word, because that letter is what BART's own
+    documentation, the command line and everyone's scripts use.
     """
-    written = python_name(option)
+    written = keyword(command, option) or python_name(option)
     if option.takes_value:
         written += f"={option.arg or 'value'}"
-    if option.short and option.long:
+    if option.short and written != option.short:
         written += f"  (-{option.short})"
     return written

@@ -20,7 +20,7 @@ import bartorch.tools as bt
 from bartorch import _backend
 
 requires_mkl_fft = pytest.mark.skipif(
-    bartorch.backend_sources().get("fft", "built-in") == "built-in",
+    bartorch.show_config(mode="dicts")["routines"].get("fft", "built-in") == "built-in",
     reason="no MKL in this process, so there is only one transform to test",
 )
 
@@ -122,6 +122,6 @@ def test_every_plan_a_reconstruction_makes_goes_to_mkl():
 
 
 def test_the_fft_reports_where_it_came_from():
-    source = bartorch.backend_sources().get("fft")
+    source = bartorch.show_config(mode="dicts")["routines"].get("fft")
     assert source, "the FFT was never resolved"
     assert source == "built-in" or "mkl" in source.lower() or "torch" in source.lower(), source

@@ -211,7 +211,7 @@ _ = torch.manual_seed(0)
 train_images = brain_slices(subject=0, count=24)
 valid_images = brain_slices(subject=4, count=16)
 
-coils = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+coils = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities = coils / bartorch.rss(coils, axes=(0,), keepdim=True)
 
 ky = torch.arange(SIZE) - SIZE / 2

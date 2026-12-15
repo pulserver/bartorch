@@ -35,9 +35,9 @@ different model.
 
 **Learning objectives**
 
-- Write a :math:`T_2` decay as a signal model,
-  :class:`bartorch.nlop.MultiEcho`, a BlochSim simulator wrapped as a BART
-  nonlinear operator.
+- Write a :math:`T_2` decay as a signal model: BlochSim's multi-echo
+  simulator wrapped by :func:`bartorch.nlop.Bloch` as a BART nonlinear
+  operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
   :class:`bartorch.nlop.IRGNM`.
@@ -158,7 +158,7 @@ t2 = torch.where(support, T2.clamp(20.0, 400.0), torch.tensor(50.0))
 
 # BART's analytical head coil on the image grid, normalized so that the
 # combination of the coil images is the image itself.
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=8)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=8)[:, 0]
 sensitivities = sensitivities / bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 # sphinx_gallery_end_ignore
 
@@ -177,6 +177,8 @@ import time
 import torch
 
 import bartorch.tools as bt
+
+from blochsim.simulators import MultiEchoSimulator
 
 from bartorch import apps, linop, nlop, optim
 
@@ -229,7 +231,7 @@ encoding = linop.CartesianSense(
 pattern = linop.Diagonal(lines.to(torch.complex64), encoding.oshape)
 E = pattern @ encoding
 
-measured = bt.noise(E(contrasts), n=1e-6, s=9)
+measured = bt.noise(E(contrasts), variance=1e-6, seed=9)
 data = measured / float(E.H(measured).abs().max())
 
 print(f"{E.ishape} -> {E.oshape}")
@@ -261,14 +263,20 @@ plt.show()
 # The signal model
 # ----------------
 #
-# :class:`bartorch.nlop.MultiEcho` is the decay as a nonlinear operator: it
-# maps parameter maps to one image per echo. Its unknowns are :math:`T_2` and
-# a complex amplitude, carried as three real maps in a bounded
+# :func:`bartorch.nlop.Bloch` over BlochSim's ``MultiEchoSimulator`` is the
+# decay as a nonlinear operator: it maps parameter maps to one image per echo.
+# Its unknowns are :math:`T_2`, bounded to 1 to 1000 ms, and a complex
+# amplitude, carried as three real maps in a bounded
 # parameterisation rather than in their own units. So you build a starting
 # point from values in physical units with
-# :meth:`~bartorch.nlop.ModelOperator.initial`, and convert a fit back to
-# milliseconds with :meth:`~bartorch.nlop.ModelOperator.split`.
-M = nlop.MultiEcho([float(te) for te in ECHO_TIMES], (SIZE, SIZE))
+# :meth:`~bartorch.nlop.SignalModel.initial`, and convert a fit back to
+# milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
+M = nlop.Bloch(
+    MultiEchoSimulator(TE=[float(te) for te in ECHO_TIMES]),
+    "T2",
+    shape=(SIZE, SIZE),
+    bounds={"T2": (1.0, 1000.0)},
+)
 start = M.initial(T2=80.0)
 
 print(f"unknowns {M.names}: {M.ishapes[0]} -> {M.oshapes[0]}")
@@ -443,7 +451,8 @@ print(f"voxelwise fit, fully sampled: relative error {error:.3f}")
 #    R = 4 per echo with 8 central lines and a different random pattern per
 #    echo. Encode with linop.CartesianSense over (echo, y, x) followed by a
 #    linop.Diagonal of the patterns. Model the decay with
-#    nlop.MultiEcho(TE, (64, 64)), starting at T2 = 80 ms. Compare (a) CG
+#    nlop.Bloch(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
+#    at T2 = 80 ms. Compare (a) CG
 #    (40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
 #    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
 #    with the sensitivities and patterns (20 steps). Report the median and the

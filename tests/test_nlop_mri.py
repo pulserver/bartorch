@@ -77,7 +77,7 @@ def _fit(F, kspace, steps: int) -> torch.Tensor:
 
 
 def test_the_model_takes_an_image_and_a_set_of_coil_coefficients():
-    F = nlop.CartesianSense((4, 16, 16))
+    F = nlop.CartesianNlinv((4, 16, 16))
     assert F.ishapes == ((1, 1, 16, 16), (4, 1, 16, 16))
     assert F.oshapes == ((4, 1, 16, 16),)
 
@@ -86,25 +86,25 @@ def test_the_third_spatial_axis_is_written_out_so_the_coils_land_on_barts_coil_a
     # (coils, y, x) is three axes, and BART reads a third axis as a slice.
     # Without the expansion the coils would be a z stack and the Sobolev
     # weighting would smooth across them.
-    F = nlop.CartesianSense((4, 16, 16))
+    F = nlop.CartesianNlinv((4, 16, 16))
     assert 4 == F.ishapes[1][0]
     assert (1, 16, 16) == F.ishapes[1][1:]
 
 
 def test_a_three_dimensional_problem_is_taken_as_it_stands():
-    F = nlop.CartesianSense((4, 8, 16, 16))
+    F = nlop.CartesianNlinv((4, 8, 16, 16))
     assert F.ishapes == ((1, 8, 16, 16), (4, 8, 16, 16))
 
 
 def test_the_model_is_asymmetric_off_the_grid_and_returns_coil_images():
     traj = bt.traj(x=16, y=21)
-    F = nlop.NoncartesianSense(traj, (4, 16, 16))
+    F = nlop.NoncartesianNlinv(traj, (4, 16, 16))
     assert F.oshapes == ((4, 1, 16, 16),)
     assert F.kspace_shape == (4, 21, 16, 1)
 
 
 def test_on_the_grid_the_model_returns_kspace():
-    F = nlop.CartesianSense((4, 16, 16))
+    F = nlop.CartesianNlinv((4, 16, 16))
     assert F.oshapes[0] == F.kspace_shape
 
 
@@ -112,7 +112,7 @@ def test_on_the_grid_the_model_returns_kspace():
 
 
 def test_the_coil_operator_maps_coefficients_to_sensitivities():
-    F = nlop.CartesianSense((4, 16, 16))
+    F = nlop.CartesianNlinv((4, 16, 16))
     C = F.coils
     assert isinstance(C, linop.LinearOperator)
     assert C.ishape == F.ishapes[1]
@@ -122,7 +122,7 @@ def test_the_coil_operator_maps_coefficients_to_sensitivities():
 def test_the_coil_weighting_damps_high_spatial_frequencies():
     # The Sobolev weight is (1 + a|k|^2)^(-b/2) with BART's a = 220, b = 32:
     # steep enough that a coefficient far from the centre contributes nothing.
-    F = nlop.CartesianSense((1, 16, 16))
+    F = nlop.CartesianNlinv((1, 16, 16))
     C = F.coils
     centre = torch.zeros(F.ishapes[1], dtype=torch.complex64)
     centre[0, 0, 8, 8] = 1.0
@@ -133,13 +133,13 @@ def test_the_coil_weighting_damps_high_spatial_frequencies():
 
 def test_the_data_operator_grids_a_measurement_into_what_the_model_returns():
     traj = bt.traj(x=16, y=21)
-    F = nlop.NoncartesianSense(traj, (4, 16, 16))
+    F = nlop.NoncartesianNlinv(traj, (4, 16, 16))
     kspace = _rand(*F.kspace_shape)
     assert tuple(F.prepare(kspace).shape) == F.oshapes[0]
 
 
 def test_on_the_grid_preparing_a_measurement_leaves_it_alone():
-    F = nlop.CartesianSense((4, 16, 16))
+    F = nlop.CartesianNlinv((4, 16, 16))
     kspace = _rand(*F.kspace_shape)
     torch.testing.assert_close(F.prepare(kspace), kspace, rtol=0, atol=0)
 
@@ -148,7 +148,7 @@ def test_on_the_grid_preparing_a_measurement_leaves_it_alone():
 
 
 def test_the_model_multiplies_the_image_by_the_weighted_coils():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     image = _rand(*F.ishapes[0])
     coefficients = _rand(*F.ishapes[1])
     made = F(image, coefficients)
@@ -158,7 +158,7 @@ def test_the_model_multiplies_the_image_by_the_weighted_coils():
 
 
 def test_the_derivative_by_the_image_is_the_encoding_with_the_coils_in_it():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     image = _rand(*F.ishapes[0])
     coefficients = _rand(*F.ishapes[1])
     F.forward(image, coefficients)
@@ -173,7 +173,7 @@ def test_the_derivative_by_the_image_is_the_encoding_with_the_coils_in_it():
 
 
 def test_both_jacobians_satisfy_the_adjoint_identity():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     F.forward(_rand(*F.ishapes[0]), _rand(*F.ishapes[1]))
     for at in (0, 1):
         J = F._jacobian(0, at)
@@ -187,14 +187,14 @@ def test_both_jacobians_satisfy_the_adjoint_identity():
 
 
 def test_flattening_lays_the_unknowns_out_one_after_the_other():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     flat = F._flatten(inputs_only=True)
     assert flat.ishapes == ((1 * 8 * 8 + 4 * 8 * 8,),)
     assert flat.oshapes == F.oshapes
 
 
 def test_splitting_gives_back_a_tensor_per_unknown():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     flat = F._flatten(inputs_only=True)
     image, coefficients = flat.split(torch.arange(flat.ishapes[0][0]).to(torch.complex64))
     assert tuple(image.shape) == F.ishapes[0]
@@ -203,7 +203,7 @@ def test_splitting_gives_back_a_tensor_per_unknown():
 
 
 def test_a_flattened_model_computes_what_the_model_computes():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     flat = F._flatten(inputs_only=True)
     image, coefficients = _rand(*F.ishapes[0]), _rand(*F.ishapes[1])
     joined = torch.cat([image.reshape(-1), coefficients.reshape(-1)])
@@ -216,7 +216,7 @@ def test_a_flattened_model_reaches_a_solver():
     # against the operator's own -- so a flattened model handed to a solver
     # asserted inside BART, which takes the process rather than raising.  The
     # vector is restated at the wrapper's rank; this is what says so.
-    F = nlop.CartesianSense((2, 8, 8))
+    F = nlop.CartesianNlinv((2, 8, 8))
     flat = F._flatten(inputs_only=True)
     flat.forward(torch.zeros(flat.ishape, dtype=torch.complex64))
     J = flat._jacobian()
@@ -224,7 +224,7 @@ def test_a_flattened_model_reaches_a_solver():
 
 
 def test_flattening_the_outputs_too_gives_one_vector_each_way():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     flat = F._flatten()
     assert 1 == len(flat.ishapes) == len(flat.oshapes)
     assert flat.oshapes == ((4 * 8 * 8,),)
@@ -253,7 +253,7 @@ def test_a_cartesian_fit_is_the_nlinv_tool_to_the_last_bit(steps):
     # over the same model, and it agrees exactly.
     kspace = _cartesian_data()
     reference = bt.nlinv(kspace, maxiter=steps, normalize=False, w=1.0)
-    F = nlop.CartesianSense((4, 24, 24))
+    F = nlop.CartesianNlinv((4, 24, 24))
     fitted = _fit(F, kspace, steps)
     torch.testing.assert_close(fitted.reshape(-1), reference.reshape(-1), rtol=0.0, atol=0.0)
 
@@ -270,7 +270,7 @@ def test_the_noncartesian_model_is_the_composition_it_claims_to_be():
     # one is a scalar loop and the other whatever SIMD torch has -- and that
     # difference has nothing to do with what is being checked here.
     n, coils, spokes = 16, 4, 21
-    F = nlop.NoncartesianSense(bt.traj(x=n, y=spokes), (coils, n, n))
+    F = nlop.NoncartesianNlinv(bt.traj(x=n, y=spokes), (coils, n, n))
     image = _rand(*F.ishapes[0])
     coefficients = _rand(*F.ishapes[1])
     product = nlop.Multiply(F.ishapes[0], tuple(F.coils.oshape))
@@ -302,7 +302,7 @@ def test_a_noncartesian_fit_converges_to_the_image_it_was_made_from():
 
     errors = []
     for steps in (4, 8, 12):
-        F = nlop.NoncartesianSense(traj, (coils, n, n))
+        F = nlop.NoncartesianNlinv(traj, (coils, n, n))
         flat = F._flatten(inputs_only=True)
         solution = nlop.IRGNM(iterations=steps, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
             F.prepare(kspace), flat, x0=_start(F)
@@ -326,7 +326,7 @@ def test_a_cartesian_fit_recovers_the_image_it_was_made_from():
     coil_maps = _coils(coils, n, n)
     image = _phantom(n, n)
     kspace = _cartesian_data(coils, n)
-    F = nlop.CartesianSense((coils, n, n))
+    F = nlop.CartesianNlinv((coils, n, n))
     flat = F._flatten(inputs_only=True)
     solution = nlop.IRGNM(iterations=10, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
         F.prepare(kspace), flat, x0=_start(F)
@@ -394,9 +394,9 @@ def test_the_nlinv_wrapper_normalizes_unless_told_not_to():
 
 
 def test_the_library_reports_the_model_it_built():
-    F = nlop.CartesianSense((4, 8, 8))
+    F = nlop.CartesianNlinv((4, 8, 8))
     assert "cartesian" in repr(F)
-    assert "noncartesian" in repr(nlop.NoncartesianSense(bt.traj(x=8, y=11), (4, 8, 8)))
+    assert "noncartesian" in repr(nlop.NoncartesianNlinv(bt.traj(x=8, y=11), (4, 8, 8)))
     assert bartorch is not None
 
 
@@ -405,8 +405,8 @@ def test_the_library_reports_the_model_it_built():
 
 def _models():
     return {
-        "cartesian": nlop.CartesianSense((4, 16, 16)),
-        "noncartesian": nlop.NoncartesianSense(bt.traj(x=16, y=21), (4, 16, 16)),
+        "cartesian": nlop.CartesianNlinv((4, 16, 16)),
+        "noncartesian": nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16)),
     }
 
 
@@ -480,7 +480,7 @@ def test_the_normal_is_self_adjoint_either_way(where):
 
 def test_off_the_grid_the_last_stage_carries_the_normal_and_its_adjoint_carries_nothing():
     """``noir2_join``'s asymmetry: the measurement has already been through ``E^H``."""
-    F = nlop.NoncartesianSense(bt.traj(x=16, y=21), (4, 16, 16))
+    F = nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16))
     written = F._composition()
     stage = written.b
     coil_images = _rand(*F.oshapes[0])

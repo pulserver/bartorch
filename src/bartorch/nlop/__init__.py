@@ -29,42 +29,35 @@ from bartorch.nlop._basic import (
 from bartorch.nlop._callback import TorchOperator
 from bartorch.nlop._irgnm import IRGNM, IRGNMBlock, irgnm
 from bartorch.nlop._mri import (
-    CartesianSense,
+    CartesianNlinv,
     CoilSense,
-    NoncartesianSense,
+    NoncartesianNlinv,
     NonlinearSense,
 )
-from bartorch.nlop._simulation import (
-    Bloch,
-    InversionRecovery,
-    ModelOperator,
-    MultiEcho,
-)
+from bartorch.nlop._simulation import Bloch, SignalModel
 
 __all__ = [
     "Abs",
     "Add",
     "Bloch",
-    "CartesianSense",
+    "CartesianNlinv",
     "CoilSense",
     "Constant",
     "Divide",
     "Exp",
     "Inverse",
-    "InversionRecovery",
     "IRGNM",
     "irgnm",
     "IRGNMBlock",
     "Log",
-    "MultiEcho",
     "Multiply",
-    "NoncartesianSense",
+    "NoncartesianNlinv",
     "NonlinearOperator",
     "NonlinearSense",
     "Phase",
     "Power",
     "RootSumOfSquares",
-    "ModelOperator",
+    "SignalModel",
     "SmoothAbs",
     "Sqrt",
     "SumOfSquares",

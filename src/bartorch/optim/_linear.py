@@ -31,7 +31,7 @@ from bartorch.optim._blocks import (
 from bartorch.priors._base import Regularizer, _as_terms
 from bartorch.priors._terms import L2
 
-__all__ = ["ADMM", "CG", "PRIDU", "FISTA", "IST", "NIHT", "Tikhonov"]
+__all__ = ["ADMM", "CG", "PRIDU", "FISTA", "IST", "Tikhonov"]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1370,59 +1370,4 @@ class PRIDU(_Solver):
             hogwild=self.hogwild,
             cclambda=self.cclambda,
             precond=self.precond,
-        )
-
-
-class NIHT(_Solver):
-    """Normalized iterative hard thresholding.
-
-    Cannot be run; see :meth:`__call__`.
-
-    Parameters
-    ----------
-    regularizers : WaveletNIHT or ImageNIHT, or an iterable of them
-        The hard-thresholding terms from :mod:`bartorch.priors`.
-    maxiter : int, default=30
-    cclambda : float, default=0.0
-        Weight of an identity added to the normal operator.
-    precond : LinearOperator, default=None
-        Left preconditioner, ``lsqr2_create``'s ``precond_op``: chained onto
-        the normal operator and onto the adjoint, so the iteration sees
-        ``M(A^H A + lambda) x = M A^H y``.  Must be positive definite --
-        BART composes it without symmetrizing.  BART's own reconstructions
-        pass none.
-    """
-
-    _algorithm = "niht"
-
-    def __init__(
-        self,
-        regularizers: Regularizers,
-        *,
-        maxiter: int = 30,
-        cclambda: float = 0.0,
-        precond=None,
-    ):
-        super().__init__(regularizers, maxiter, cclambda, precond)
-        for term in self.regularizers:
-            if term.kind not in ("H", "N"):
-                raise TypeError(f"NIHT takes WaveletNIHT and ImageNIHT terms, not {term!r}")
-
-    def __call__(self, y: torch.Tensor, A, x0: torch.Tensor | None = None) -> torch.Tensor:
-        """Always raises: BART's ``niht`` cannot run against ``lsqr``'s operator.
-
-        ``niht`` applies the normal operator in place -- ``iter_op_call(op, g,
-        g)`` at ``iter/niht.c:85`` and ``:212`` -- while the operator ``lsqr2``
-        supplies asserts that its arguments are not aliased, ``args[0] !=
-        args[1]`` at ``iter/lsqr.c:60``.  Every NIHT solve therefore terminates
-        in an assertion; here those assertions are
-        ``error()`` calls that unwind rather than ending the process.
-        """
-        raise NotImplementedError(
-            "BART's NIHT cannot run: `niht` applies the normal operator in place "
-            "(iter/niht.c:85, :212) and the operator `lsqr2` hands it asserts that it "
-            "is not (iter/lsqr.c:60), so every solve ends in an assertion.  Nothing here "
-            "can work around it; it needs a BART fix.  "
-            "WaveletNIHT and ImageNIHT terms still reach BART's pics command, which catches "
-            "the assertion rather than ending the process"
         )

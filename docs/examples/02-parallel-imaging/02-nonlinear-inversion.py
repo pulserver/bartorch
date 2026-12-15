@@ -188,11 +188,11 @@ COILS = 8
 ACCELERATION = 3
 CALIBRATION = 6  # lines at the centre, far fewer than ESPIRiT needs
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 kspace = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-kspace = bt.noise(kspace, n=1e-5, s=42)
+kspace = bt.noise(kspace, variance=1e-5, seed=42)
 
 lines = simulate(ACCELERATION, CALIBRATION)
 pattern = lines.reshape(SIZE, 1).to(torch.complex64)

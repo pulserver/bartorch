@@ -108,6 +108,14 @@ def fwt(input: torch.Tensor, axes: int | tuple[int, ...], *, wavelet: str = "dau
     continuing while every transformed axis is longer than 32; one level of an
     even length is PyWavelets' ``"bior4.4"`` in ``mode="periodization"`` with
     the detail band negated.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(32)
+    >>> coefficients = bartorch.fwt(image, (-2, -1))
+    >>> coefficients.shape
+    torch.Size([1, 1267])
     """
     _check_wavelet(wavelet)
     shape = tuple(input.shape)
@@ -164,6 +172,14 @@ def iwt(
     ValueError
         If ``input`` does not have the coefficient layout :func:`fwt` gives
         for ``oshape`` and ``axes``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(32)
+    >>> coefficients = bartorch.fwt(image, (-2, -1))
+    >>> torch.allclose(bartorch.iwt(coefficients, image.shape, (-2, -1)), image, atol=1e-5)
+    True
     """
     _check_wavelet(wavelet)
     oshape = tuple(int(n) for n in oshape)

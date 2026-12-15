@@ -311,7 +311,7 @@ trajectory = bt.traj(
 )
 trajectory = trajectory.reshape(FRAMES, 1, SIZE, 3)
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 frames = linop.NoncartesianSense(
@@ -319,7 +319,7 @@ frames = linop.NoncartesianSense(
     (FRAMES, SIZE, SIZE),
     traj=trajectory,
 )
-measured = bt.noise(frames(series), n=1e-5, s=5)
+measured = bt.noise(frames(series), variance=1e-5, seed=5)
 
 # sphinx_gallery_start_ignore
 # The NUFFT is scaled so that a unitary transform leaves the noise standard

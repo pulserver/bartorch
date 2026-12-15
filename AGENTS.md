@@ -959,7 +959,7 @@ converts the named maps back into rates in 1/s from times in seconds, and
 `moba`'s amplitudes into the units of the data scaling the command applies.
 Measured on the test phantoms, `mobafit` agrees with the command to 1e-05 of
 each coefficient's peak and `moba -T -l2` to 5e-03 in R2, and both with the
-rates the data was made from.  `cli.route` is what says which route ran.
+rates the data was made from.  `cli._route` is what says which route ran.
 
 `moba`'s `-P`, `-G`, `-D` and `--bloch` each carry a map the command keeps
 smooth -- B1 for `-P` and `--bloch`, B0 for `-G` and `-D` -- and the app keeps
@@ -1016,7 +1016,7 @@ Signal simulation is the exception in the other direction: it is BlochSim's,
 not BART's.  `bloch`, `epg`, `sim`, `signal`, `mobasig`, `pulse` and `seq` are
 private, because what a command returns is a curve and what a fit needs is a
 model -- a forward it can differentiate, with bounds and a starting state --
-which is what `nlop.ModelOperator` is over `blochsim.ModelOperator`, or over any
+which is what `nlop.SignalModel` is over `blochsim.ModelOperator`, or over any
 object with the same value, derivative and adjoint products.  The
 commands stay reachable through `_call.build` so a test can pin BlochSim's
 physics against BART's: its closed forms in `tests/test_signal_models.py` and

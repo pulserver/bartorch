@@ -215,12 +215,12 @@ COILS = 8
 ACCELERATION = 4
 CALIBRATION = 16
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 pattern = simulate(ACCELERATION, CALIBRATION)  # (y, 1)
 
 A = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern)
-data = bt.noise(A(image), n=1e-3, s=42) * pattern
+data = bt.noise(A(image), variance=1e-3, seed=42) * pattern
 zero_filled = A.H(data)
 
 # sphinx_gallery_start_ignore

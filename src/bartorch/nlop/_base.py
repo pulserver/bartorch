@@ -95,8 +95,8 @@ def _agree(a: NonlinearOperator, output: int, b: NonlinearOperator, input: int):
     shape = a.oshapes[output]
     padded = (1,) * (max(here, there) - len(shape)) + tuple(shape)
     if here < there:
-        return a._reshape_output(output, padded), b
-    return a, b._reshape_input(input, padded)
+        return a.reshape_output(output, padded), b
+    return a, b.reshape_input(input, padded)
 
 
 def arity(ptr: int) -> tuple[tuple[Shape, ...], tuple[Shape, ...]]:
@@ -476,7 +476,7 @@ class NonlinearOperator(Operator):
 
     # --- the algebra -------------------------------------------------------
 
-    def _link(self, output: int = 0, input: int = 0) -> NonlinearOperator:  # noqa: A002
+    def link(self, output: int = 0, input: int = 0) -> NonlinearOperator:  # noqa: A002
         """Tie an output back into an input; both arguments go away.
 
         ``nlop_link``.  What is left is ``f(..., g(...), ...)`` with the
@@ -484,7 +484,7 @@ class NonlinearOperator(Operator):
         """
         return _Link(self, output, input)
 
-    def _reshape_input(self, input: int, shape: Shape) -> NonlinearOperator:  # noqa: A002
+    def reshape_input(self, input: int, shape: Shape) -> NonlinearOperator:  # noqa: A002
         """This operator with one input's shape written differently.
 
         ``nlop_reshape_in``.  The number of entries has to be the same; what
@@ -494,7 +494,7 @@ class NonlinearOperator(Operator):
         """
         return _Reshape(self, input, shape, output=False)
 
-    def _reshape_output(self, output: int, shape: Shape) -> NonlinearOperator:
+    def reshape_output(self, output: int, shape: Shape) -> NonlinearOperator:
         """This operator with one output's shape written differently.
 
         ``nlop_reshape_out``.  See :meth:`reshape_input`.
@@ -524,21 +524,21 @@ class NonlinearOperator(Operator):
         """
         return _Stack(self, a, b, axis, inputs=False)
 
-    def _permute_inputs(self, perm) -> NonlinearOperator:
+    def permute_inputs(self, perm) -> NonlinearOperator:
         """Reorder the inputs: the new input ``i`` is the old ``perm[i]``."""
         return _Permute(self, perm, outputs=False)
 
-    def _permute_outputs(self, perm) -> NonlinearOperator:
+    def permute_outputs(self, perm) -> NonlinearOperator:
         """Reorder the outputs: the new output ``o`` is the old ``perm[o]``."""
         return _Permute(self, perm, outputs=True)
 
     def _shift_input(self, new: int, old: int) -> NonlinearOperator:
         """Move one input to another position, the rest closing up behind it."""
-        return self._permute_inputs(_shifted(len(self.ishapes), new, old))
+        return self.permute_inputs(_shifted(len(self.ishapes), new, old))
 
     def _shift_output(self, new: int, old: int) -> NonlinearOperator:
         """Move one output to another position, the rest closing up behind it."""
-        return self._permute_outputs(_shifted(len(self.oshapes), new, old))
+        return self.permute_outputs(_shifted(len(self.oshapes), new, old))
 
     def partial(self, input: int, value) -> NonlinearOperator:  # noqa: A002
         """Fix one input to a constant, BART's ``nlop_set_input_const``.
@@ -575,11 +575,11 @@ class NonlinearOperator(Operator):
         """
         return _Flattened(self, inputs_only)
 
-    def _combine(self, other: NonlinearOperator) -> NonlinearOperator:
+    def combine(self, other: NonlinearOperator) -> NonlinearOperator:
         """Place ``self`` and ``other`` side by side, sharing no argument."""
         return _combine(self, other)
 
-    def _chain(
+    def chain(
         self,
         other: NonlinearOperator,
         *,
@@ -853,9 +853,9 @@ class _Link(_Unary):
             shape = x.oshapes[self.output]
             padded = (1,) * (max(here, there) - len(shape)) + tuple(shape)
             x = (
-                x._reshape_output(self.output, padded)
+                x.reshape_output(self.output, padded)
                 if here < there
-                else x._reshape_input(self.input, padded)
+                else x.reshape_input(self.input, padded)
             )
         produced, consumed = x._stages[0][self.output], x._stages[1][self.input]
         if produced >= consumed:
@@ -1131,8 +1131,8 @@ class _Flattened(_Unary):
         derivative, adjoint = made.derivative, made.adjoint
         if not self.inputs_only:
             size = (sum(self.out_sizes),)
-            derivative = derivative._reshape_output(0, size)
-            adjoint = adjoint._reshape_input(0, size)
+            derivative = derivative.reshape_output(0, size)
+            adjoint = adjoint.reshape_input(0, size)
         return Bundle(self, derivative, adjoint, source=inner.source)
 
     def __repr__(self) -> str:

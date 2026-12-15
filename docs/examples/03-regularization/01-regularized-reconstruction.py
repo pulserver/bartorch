@@ -168,7 +168,7 @@ grid_y, grid_x = torch.meshgrid(
 image = (signal * torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))).to(torch.complex64)
 peak = float(image.abs().max())
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities = sensitivities / bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 # sphinx_gallery_end_ignore
 
@@ -194,7 +194,7 @@ ACCELERATION = 3
 CALIBRATION = 24
 
 clean = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-kspace = bt.noise(clean, n=3e-4, s=42)
+kspace = bt.noise(clean, variance=3e-4, seed=42)
 measured = kspace[:, None] * simulate(ACCELERATION, CALIBRATION)
 
 maps = bt.ecalib(measured, maps=1, calib_size=CALIBRATION, crop=0.8)
@@ -362,7 +362,7 @@ levels = {1e-4: {}, 3e-4: scores["wavelet"], 1e-3: {}}
 for level, sweep in levels.items():
     if sweep:
         continue
-    noisy = bt.noise(clean, n=level, s=42)
+    noisy = bt.noise(clean, variance=level, seed=42)
     data = noisy[:, None] * simulate(ACCELERATION, CALIBRATION)
     for weight in sweeps["wavelet"]:
         sweep[weight] = nrmse(reconstruct("wavelet", weight, data))

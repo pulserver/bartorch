@@ -944,12 +944,18 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> A = CartesianSense(maps, (y, x), pattern=mask)          # mask (y, 1)
-    >>> x = bartorch.optim.CG(maxiter=30)(kspace, A)
-
-    >>> A = CartesianSense(maps, (4, y, x), pattern=mask, basis=phi)
-    >>> A.ishape, A.oshape                                       # phi (4, 64)
-    ((4, y, x), (coils, 64, y, x))
+    >>> import torch, bartorch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]               # (coils, y, x)
+    >>> mask = torch.zeros(32, 1, dtype=torch.complex64)
+    >>> mask[::2] = 1
+    >>> A = linop.CartesianSense(maps, (32, 32), pattern=mask)
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 32, 32))
+    >>> image = bartorch.optim.CG(maxiter=10)(kspace[:, 0] * mask, A)
+    >>> image.shape
+    torch.Size([32, 32])
     """
     if kwargs.get("traj") is not None:
         raise ValueError("a trajectory makes this non-Cartesian; use NoncartesianSense for that")
@@ -1104,11 +1110,13 @@ def WaveSense(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> A = WaveSense(maps, (z, y, x), readout=3 * x, pattern=mask,
-    ...               max_grad=2.7, max_slew=18700.0, cycles=5, adc=5.0688,
-    ...               resolution=(0.1, 0.1))
-    >>> A.oshape
-    (coils, z, y, 3 * x)
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> maps = tools.ecalib(tools.phantom(16, coils=4, kspace=True), maps=1)[:, 0]
+    >>> A = linop.WaveSense(maps, (16, 16), readout=48, max_grad=2.0, max_slew=18000.0,
+    ...                     cycles=3, adc=4.0, resolution=0.15)
+    >>> A.ishape, A.oshape
+    ((16, 16), (4, 16, 48))
     """
     from bartorch.linop._sense import _grid_ndim
 
@@ -1231,8 +1239,16 @@ def FieldCorrected(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> E = CartesianSense(maps, (y, x), pattern=mask)
-    >>> A = FieldCorrected(E, b0_hz, readout_time=times, segments=6)
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> E = linop.CartesianSense(maps, (32, 32))
+    >>> field = torch.linspace(-20.0, 20.0, 32).expand(32, 32)   # Hz
+    >>> times = torch.linspace(0, 5e-3, 32).expand(32, 32)       # s, per sample
+    >>> A = linop.FieldCorrected(E, field, readout_time=times, segments=4)
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 32, 32))
     """
     if coefficients is None:
         if field_map is None or readout_time is None:

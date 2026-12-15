@@ -288,6 +288,16 @@ def RigidTransform(  # noqa: N802  (it is a constructor)
     ValueError
         If ``shape`` has fewer than three axes or ``rotation`` is not a
         rotation the shears can split.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> T = linop.RigidTransform((8, 16, 16), (1.0, 1.0, 1.0), shift=(2.0, 0.0, 0.0))
+    >>> x = torch.zeros(8, 16, 16, dtype=torch.complex64)
+    >>> x[4, 8, 8] = 1
+    >>> int(T(x).abs().flatten().argmax()) == 4 * 256 + 8 * 16 + 10
+    True
     """
     shape = tuple(int(n) for n in shape)
     if len(shape) < 3:

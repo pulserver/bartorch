@@ -16,8 +16,8 @@ def _scan(channels=12, lines=24, samples=40):
 
 def test_each_readout_projects_as_ccapply_projects_the_whole_scan(device):
     kspace = _scan()
-    matrix = tools.cc(kspace[:, None], M=True, S=True)
-    whole = tools.ccapply(kspace[:, None], matrix, p=4, S=True)[:, 0]
+    matrix = tools.cc(kspace[:, None], matrix=True, svd=True)
+    whole = tools.ccapply(kspace[:, None], matrix, channels=4, svd=True)[:, 0]
 
     lines = [
         tools.ccapply_readout(kspace[:, line].to(device), matrix, p=4)

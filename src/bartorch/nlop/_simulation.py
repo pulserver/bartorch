@@ -1,14 +1,11 @@
 """Signal models from BlochSim, as BART nonlinear operators.
 
-:class:`ModelOperator` takes a signal model over parameter maps -- its value,
+:class:`SignalModel` takes a signal model over parameter maps -- its value,
 Jacobian-vector product and adjoint product, none of which builds a Jacobian
 -- onto the three things BART's ``nlop_s`` asks for.  BlochSim's
 :class:`~blochsim.ModelOperator` is the model this package is written and
-tested against.
-:func:`InversionRecovery`, :func:`MultiEcho` and :func:`Bloch` are the
-quantitative models built on BlochSim's simulators, in BlochSim's
-parameterisation.  The suite holds their curves and their fits against BART's
-own signal models.
+tested against, and :func:`Bloch` builds one from any BlochSim simulator, in
+BlochSim's parameterisation.
 
 Notes
 -----
@@ -22,7 +19,6 @@ starts real stays real to the bit.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from typing import Any
 
 import torch
@@ -30,7 +26,7 @@ import torch
 from bartorch._operator import Shape
 from bartorch.nlop._callback import _Callback
 
-__all__ = ["Bloch", "ModelOperator", "InversionRecovery", "MultiEcho"]
+__all__ = ["Bloch", "SignalModel"]
 
 
 def _operator(acquisition, unknown, bounds, scale, amplitude, subspace):
@@ -46,7 +42,7 @@ def _operator(acquisition, unknown, bounds, scale, amplitude, subspace):
     )
 
 
-class ModelOperator(_Callback):
+class SignalModel(_Callback):
     """Signal model as a nonlinear operator from parameter maps to contrast images.
 
     The value, derivative and adjoint are the model's ``A``, ``A_jvp`` and
@@ -87,7 +83,7 @@ class ModelOperator(_Callback):
     >>> model = blochsim.ModelOperator(
     ...     MultiEchoSimulator(TE=echo_times), "T2", bounds={"T2": (10.0, 300.0)}
     ... )
-    >>> M = nlop.ModelOperator(model, (128, 128))
+    >>> M = nlop.SignalModel(model, (128, 128))
     >>> M.ishape, M.oshape
     ((3, 128, 128), (8, 128, 128))
     >>> images = M(M.initial(T2=80.0))
@@ -224,130 +220,16 @@ class ModelOperator(_Callback):
     def __repr__(self) -> str:
         acquisition = getattr(self.model, "acquisition", self.model)
         return (
-            f"ModelOperator({type(acquisition).__name__}, {self.voxels}, "
+            f"SignalModel({type(acquisition).__name__}, {self.voxels}, "
             f"unknown={list(getattr(self.model, 'unknown', self.names))})"
         )
 
 
 def _from(acquisition, unknown, shape, bounds, scale, amplitude, subspace, contrasts):
-    return ModelOperator(
+    return SignalModel(
         _operator(acquisition, unknown, bounds, scale, amplitude, subspace),
         shape,
         contrasts,
-    )
-
-
-def InversionRecovery(  # noqa: N802  (it is a constructor)
-    TI: Sequence[float],  # noqa: N803  (BART and the literature spell it this way)
-    shape: Shape = (),
-    *,
-    TR: float | None = None,  # noqa: N803
-    bounds: dict[str, tuple[float | None, float | None]] | None = None,
-    unknown: Sequence[str] = ("T1",),
-    amplitude: bool = True,
-    subspace: Any = None,
-    **scale: float,
-) -> ModelOperator:
-    """Inversion-recovery signal model for T1 mapping.
-
-    The longitudinal magnetization at a series of inversion times, from
-    BlochSim's ``InversionRecoverySimulator``.  The unknowns are ``T1`` and,
-    with ``amplitude``, a complex amplitude.
-
-    Parameters
-    ----------
-    TI : sequence of float
-        Inversion times, in milliseconds.
-    shape : tuple of int, default=()
-        The voxel shape, C order.
-    TR : float, default=None
-        Repetition time in milliseconds; ``None`` is full relaxation before
-        each inversion.
-    bounds : dict, default=None
-        ``{name: (low, high)}`` per unknown, in its units; ``T1`` defaults to
-        ``(10, 5000)`` ms.  Bounds of properties not in ``unknown`` are
-        dropped.
-    unknown : sequence of str, default=('T1',)
-        Properties solved for, e.g. also ``inv_efficiency`` or ``offset``.
-    amplitude : bool, default=True
-        Include a complex amplitude multiplying the signal.
-    subspace : blochsim.Subspace, default=None
-        Temporal basis the prediction is projected through.
-    **scale
-        ``name=value``: step size of an unbounded parameter.
-
-    Returns
-    -------
-    ModelOperator
-        Domain ``(channels, *shape)``, codomain ``(len(TI), *shape)``.
-    """
-    from blochsim.simulators import InversionRecoverySimulator
-
-    bounds = {"T1": (10.0, 5000.0), **(bounds or {})}
-    bounds = {name: bound for name, bound in bounds.items() if name in tuple(unknown)}
-    sequence = (
-        InversionRecoverySimulator(TI=TI)
-        if TR is None
-        else (InversionRecoverySimulator(TI=TI, TR=TR))
-    )
-    return _from(
-        sequence, tuple(unknown), shape, bounds, scale or None, amplitude, subspace, len(TI)
-    )
-
-
-def MultiEcho(  # noqa: N802  (it is a constructor)
-    TE: Sequence[float],  # noqa: N803
-    shape: Shape = (),
-    *,
-    bounds: dict[str, tuple[float | None, float | None]] | None = None,
-    unknown: Sequence[str] = ("T2",),
-    amplitude: bool = True,
-    subspace: Any = None,
-    **scale: float,
-) -> ModelOperator:
-    """Mono-exponential multi-echo signal model for T2 or T2* mapping.
-
-    The transverse decay at a series of echo times, from BlochSim's
-    ``MultiEchoSimulator``.  The fitted constant is T2 for a spin-echo train
-    and T2* for a gradient-echo train; the model is the same.
-
-    Parameters
-    ----------
-    TE : sequence of float
-        Echo times, in milliseconds.
-    shape : tuple of int, default=()
-        The voxel shape, C order.
-    bounds : dict, default=None
-        ``{name: (low, high)}`` per unknown, in its units; ``T2`` defaults to
-        ``(1, 1000)`` ms.  Bounds of properties not in ``unknown`` are
-        dropped.
-    unknown : sequence of str, default=('T2',)
-        Properties solved for, e.g. also ``offset``.
-    amplitude : bool, default=True
-        Include a complex amplitude multiplying the signal.
-    subspace : blochsim.Subspace, default=None
-        Temporal basis the prediction is projected through.
-    **scale
-        ``name=value``: step size of an unbounded parameter.
-
-    Returns
-    -------
-    ModelOperator
-        Domain ``(channels, *shape)``, codomain ``(len(TE), *shape)``.
-    """
-    from blochsim.simulators import MultiEchoSimulator
-
-    bounds = {"T2": (1.0, 1000.0), **(bounds or {})}
-    bounds = {name: bound for name, bound in bounds.items() if name in tuple(unknown)}
-    return _from(
-        MultiEchoSimulator(TE=TE),
-        tuple(unknown),
-        shape,
-        bounds,
-        scale or None,
-        amplitude,
-        subspace,
-        len(TE),
     )
 
 
@@ -360,7 +242,7 @@ def Bloch(  # noqa: N802  (it is a constructor)
     subspace: Any = None,
     contrasts: int | None = None,
     **scale: float,
-) -> ModelOperator:
+) -> SignalModel:
     """Signal model of any BlochSim simulator.
 
     For sequences without a closed-form signal equation, such as a fast
@@ -391,7 +273,7 @@ def Bloch(  # noqa: N802  (it is a constructor)
 
     Returns
     -------
-    ModelOperator
+    SignalModel
         Domain ``(channels, *shape)``, codomain ``(contrasts, *shape)``.
 
     Examples

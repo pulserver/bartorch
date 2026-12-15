@@ -179,13 +179,13 @@ from bartorch import apps, linop, optim, priors
 COILS = 8
 SPOKES = 48
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 trajectory = bt.traj(readout=SIZE, spokes=SPOKES, radial=True, golden=True)
 
 E = linop.NoncartesianSense(sensitivities, (SIZE, SIZE), traj=trajectory)
-measured = bt.noise(E(image), n=1e-4, s=7)
+measured = bt.noise(E(image), variance=1e-4, seed=7)
 
 print(f"{E.ishape} -> {E.oshape}")
 print(E.plan)
@@ -237,7 +237,7 @@ plt.show()
 # the field of view appears in the image as its reciprocal, a smooth intensity
 # shading. ESPIRiT maps are normalized by construction; nonlinear-inversion
 # maps are not.
-maps = bt.ncalib(measured[..., None], t=trajectory, N=True)
+maps = bt.ncalib(measured[..., None], traj=trajectory, normalize=True)
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, 2)
@@ -493,7 +493,7 @@ for count, score in zip(counts, scores):
 #    Reconstruct a 2D golden-angle radial multichannel acquisition (8 coils,
 #    48 spokes of 192 samples, 192x192 matrix) with bartorch. Simulate it with
 #    linop.NoncartesianSense and bt.noise. Estimate normalized sensitivities
-#    with bt.ncalib(kspace[..., None], t=traj, N=True). Reconstruct three ways:
+#    with bt.ncalib(kspace[..., None], traj=traj, normalize=True). Reconstruct three ways:
 #    gridding (ramp-weighted bartorch.nufft_adjoint, root sum of squares),
 #    CG-SENSE (apps.pics, 30 iterations) and SENSE with total variation
 #    (priors.TotalVariation over the last two axes, weight 0.0005, ADMM,

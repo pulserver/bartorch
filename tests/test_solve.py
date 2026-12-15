@@ -17,8 +17,8 @@ import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import _dispatch, linop, optim, priors
+from bartorch.apps._pics import _NIHT
 from bartorch.linop import _basic as basic
-from bartorch.optim._linear import NIHT
 from bartorch.priors._terms import ImageNIHT, WaveletNIHT
 
 
@@ -257,7 +257,7 @@ def test_a_term_that_adds_unknowns_goes_to_the_iterations_given_a_transform(term
 
 
 @pytest.mark.parametrize("term", _extending(), ids=repr)
-@pytest.mark.parametrize("solver", [optim.IST, optim.FISTA, NIHT])
+@pytest.mark.parametrize("solver", [optim.IST, optim.FISTA])
 def test_no_other_iteration_takes_a_term_that_adds_unknowns(term, solver):
     """``italgo_choose`` sends these to the alternating directions for the same
     reason: nothing else is given the transform that reaches the extra
@@ -465,7 +465,7 @@ def test_niht_cannot_run_because_bart_asserts_against_its_own_iteration():
     solve here does not, so the assertion would end the process."""
     A = _unitary()
     with pytest.raises(NotImplementedError, match="iter/niht.c"):
-        NIHT(ImageNIHT((-1, -2), count=8), maxiter=4)(_rand(8, 8), A)
+        _NIHT([ImageNIHT((-1, -2), count=8)], maxiter=4)(_rand(8, 8), A)
 
 
 def test_the_tool_reaches_the_same_assertion_and_survives_it():
@@ -477,7 +477,7 @@ def test_the_tool_reaches_the_same_assertion_and_survives_it():
 
 def test_niht_takes_only_hard_thresholding_terms():
     with pytest.raises(TypeError, match="NIHT"):
-        NIHT(priors.Wavelet(axes=(-1, -2), weight=0.01))
+        _NIHT([priors.Wavelet(axes=(-1, -2), weight=0.01)])
 
 
 def test_something_that_is_not_a_term_is_refused():

@@ -25,8 +25,8 @@ Gauss-Newton steps enter autograd.
 | Object | Inputs | Model |
 | --- | --- | --- |
 | {obj}`~bartorch.nlop.NonlinearSense` | Image, Sobolev-weighted coil coefficients | BART's `noir` model, $y_c = PF(S_c x)$ with sensitivities $S_c$ estimated jointly |
-| {obj}`~bartorch.nlop.CartesianSense` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` on a Cartesian grid |
-| {obj}`~bartorch.nlop.NoncartesianSense` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` along a trajectory |
+| {obj}`~bartorch.nlop.CartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` on a Cartesian grid |
+| {obj}`~bartorch.nlop.NoncartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` along a trajectory |
 | {obj}`~bartorch.nlop.CoilSense` | Image, sensitivities | Product of image and unweighted sensitivities in front of any linear encoding |
 
 ## Signal models
@@ -37,7 +37,7 @@ to one image per contrast.
 
 | Object | Unknowns | Signal |
 | --- | --- | --- |
-| {obj}`~bartorch.nlop.ModelOperator` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
+| {obj}`~bartorch.nlop.SignalModel` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
 | {obj}`~bartorch.nlop.InversionRecovery` | $T_1$, optional complex amplitude | Inversion recovery at a series of inversion times |
 | {obj}`~bartorch.nlop.MultiEcho` | $T_2$ or $T_2^*$, optional complex amplitude | Mono-exponential decay at a series of echo times |
 | {obj}`~bartorch.nlop.Bloch` | Any simulated tissue property | Bloch simulation of a BlochSim sequence |

@@ -167,15 +167,17 @@ class Regularizer(abc.ABC):
         Parameters
         ----------
         x : tensor
-            Of :meth:`prox_shape`, the image's shape for most terms.
+            Of :meth:`prox_shape`, the image's shape for most terms, or of that
+            shape behind a leading batch axis, whose items are thresholded one
+            at a time, item ``i`` with its own generator.
         gamma : float, default=1.0
             Step :math:`\gamma`; the term's weight is already in :math:`g`.
         image_shape : tuple of int, default=None
             Image shape the term is configured for, when it differs from
             ``x.shape``, as for total variation; ``x.shape`` when omitted.
         item : int, default=0
-            Batch item ``x`` is; a term that draws random shifts keeps a generator
-            per item.
+            Batch item an unbatched ``x`` is; a term that draws random shifts
+            keeps a generator per item.
 
         Returns
         -------
@@ -216,6 +218,10 @@ class Regularizer(abc.ABC):
 
         image_shape = tuple(x.shape) if image_shape is None else tuple(image_shape)
         shape = self.prox_shape(image_shape)
+        if x.ndim == len(shape) + 1 and tuple(x.shape[1:]) == shape:
+            return torch.stack(
+                [self.prox(v, gamma, image_shape=image_shape, item=i) for i, v in enumerate(x)]
+            )
         if tuple(x.shape) != shape:
             raise ValueError(
                 f"over an image of {image_shape}, {self!r} works on {shape}, not {tuple(x.shape)}"

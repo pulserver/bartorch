@@ -349,7 +349,7 @@ def rovir_fov(
     Examples
     --------
     >>> matrix = rovir_fov(kspace, traj, coils=6, keep=36)
-    >>> virtual = ccapply(kspace[..., None], matrix, p=6)
+    >>> virtual = ccapply(kspace[..., None], matrix, channels=6)
     """
     from bartorch._fourier import estimate_density
     from bartorch.linop import NUFFT

@@ -86,7 +86,7 @@ dimension vector in Fortran order, trailing singletons dropped, and
 orders without moving data:
 
 ```python
-tensor = torch.from_numpy(readcfl("kspace").T)       # kspace.hdr, kspace.cfl
+tensor = torch.from_numpy(readcfl("kspace").T)  # kspace.hdr, kspace.cfl
 writecfl("result", tensor.detach().cpu().numpy().T)
 ```
 

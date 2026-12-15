@@ -224,7 +224,7 @@ COILS = 8
 ACCELERATION = 4
 CENTRE = 8  # phase encodes always acquired
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 # sphinx_gallery_start_ignore

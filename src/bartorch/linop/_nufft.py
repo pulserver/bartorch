@@ -73,9 +73,14 @@ class NUFFT(LinearOperator):
 
     Examples
     --------
-    >>> A = NUFFT(traj, image_shape=(8, 128, 128))
-    >>> A.adjoint(kspace).shape
-    torch.Size([8, 128, 128])
+    >>> import bartorch
+    >>> from bartorch import linop
+    >>> traj = bartorch.tools.traj(readout=32, spokes=16, radial=True)
+    >>> A = linop.NUFFT(traj, (32, 32))
+    >>> A.ishape, A.oshape
+    ((32, 32), (16, 32))
+    >>> A.H(A(bartorch.tools.phantom(32))).shape
+    torch.Size([32, 32])
     """
 
     def __init__(

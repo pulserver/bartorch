@@ -207,7 +207,7 @@ trajectory = bt.traj(
 )
 trajectory = trajectory.reshape(FRAMES, SPOKES, SIZE, 3)
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 A = linop.NoncartesianSense(
@@ -215,7 +215,7 @@ A = linop.NoncartesianSense(
     (FRAMES, SIZE, SIZE),
     traj=trajectory,
 )
-measured = bt.noise(A(series), n=1e-4, s=3)
+measured = bt.noise(A(series), variance=1e-4, seed=3)
 
 print(f"{A.ishape} -> {A.oshape}")
 print(A.plan)

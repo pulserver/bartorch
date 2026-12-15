@@ -7,11 +7,7 @@ import math
 import torch
 
 import bartorch
-from bartorch import linop, optim, priors
-from bartorch._operator import Shape
-from bartorch.linop import _basic as basic
-from bartorch.optim._blocks import _prox
-from bartorch.tools import _sampling as sampling
+from bartorch import linop, optim, priors, tools
 
 __all__ = ["pocsense"]
 
@@ -72,7 +68,7 @@ class _Sparsity:
     round.
     """
 
-    def __init__(self, term, axes: tuple[int, ...], shape: Shape):
+    def __init__(self, term, axes: tuple[int, ...], shape: tuple[int, ...]):
         self.term = term
         self.axes = axes
         voxels = math.prod(shape[axis] for axis in axes)
@@ -81,11 +77,11 @@ class _Sparsity:
         # `fftmod` is a command, and a command drops the leading axes that are
         # one; the diagonal is broadcast along the coils, so it needs them.
         modulation = bartorch.fftmod(ones, axes).reshape(broadcast)
-        self.modulation = basic.Diagonal(modulation, shape)
+        self.modulation = linop.Diagonal(modulation, shape)
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         image = self.modulation.H(bartorch.ifft(x, self.axes, uncentred=True))
-        image = _prox(self.term, image, 1.0, tuple(x.shape))
+        image = self.term.prox(image, 1.0, image_shape=tuple(x.shape))
         return bartorch.fft(self.modulation(image), self.axes, uncentred=True)
 
 
@@ -150,10 +146,10 @@ def pocsense(
 
     scale = optim.data_scaling(kspace) if scaling is None else scaling
     measured = kspace * (1.0 / scale)
-    pattern = sampling.pattern(measured)
+    pattern = tools.pattern(measured)
 
     A = linop.CartesianSense(maps, image_shape, coil_batch=0, modulated=True)
-    P = basic.Sampling(pattern.squeeze(), A.oshape)
+    P = linop.Sampling(pattern.squeeze(), A.oshape)
     # The axes the transform runs along, counted from the last: every spatial
     # axis of the image that has more than one sample.
     spatial = tuple(-1 - axis for axis, size in enumerate(reversed(image_shape)) if size > 1)

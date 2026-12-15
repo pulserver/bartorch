@@ -7,11 +7,8 @@ from collections.abc import Iterable
 import torch
 
 import bartorch
-from bartorch import linop, optim
-from bartorch.linop import _basic as basic
-from bartorch.optim._linear import NIHT
+from bartorch import linop, optim, tools
 from bartorch.priors import Regularizer
-from bartorch.tools import _sampling as sampling
 
 __all__ = ["image_shape", "pics"]
 
@@ -26,13 +23,39 @@ _ALWAYS_NIHT = frozenset({"H", "N"})
 #: An l2 penalty on the image leaves the choice where it was.
 _KEEPS = frozenset({"Q"})
 
+
+class _NIHT:
+    """BART's ``niht``, which ``pics`` selects for hard-thresholding terms; it cannot run.
+
+    ``niht`` applies the normal operator in place -- ``iter_op_call(op, g, g)``
+    at ``iter/niht.c:85`` and ``:212`` -- while the operator ``lsqr2`` supplies
+    asserts that its arguments are not aliased, ``args[0] != args[1]`` at
+    ``iter/lsqr.c:60``, so every NIHT solve ends in that assertion.
+    """
+
+    def __init__(self, regularizers, *, maxiter: int = _MAXITER, **settings):
+        for term in regularizers:
+            if term.kind not in _ALWAYS_NIHT:
+                raise TypeError(f"NIHT takes WaveletNIHT and ImageNIHT terms, not {term!r}")
+        self.regularizers = list(regularizers)
+
+    def __call__(self, y, A, x0=None):
+        raise NotImplementedError(
+            "BART's NIHT cannot run: `niht` applies the normal operator in place "
+            "(iter/niht.c:85, :212) and the operator `lsqr2` hands it asserts that it "
+            "is not (iter/lsqr.c:60), so every solve ends in an assertion; it needs a "
+            "BART fix.  WaveletNIHT and ImageNIHT terms still reach BART's pics command, "
+            "which catches the assertion rather than ending the process"
+        )
+
+
 _SOLVERS = {
     "cg": optim.CG,
     "ist": optim.IST,
     "fista": optim.FISTA,
     "admm": optim.ADMM,
     "pridu": optim.PRIDU,
-    "niht": NIHT,
+    "niht": _NIHT,
 }
 
 
@@ -216,10 +239,10 @@ def pics(
                 "basis applies along a trajectory; on a grid there is no subspace encoding"
             )
         if pattern is None:
-            pattern = sampling.pattern(kspace)
+            pattern = tools.pattern(kspace)
         measured = bartorch.fftmod(kspace * pattern, axes=(-1, -2, -3), inverse=True)
         encoding = linop.CartesianSense(maps, shape, coil_batch=0, modulated=True)
-        A = basic.Sampling(pattern.squeeze(), encoding.oshape) @ encoding
+        A = linop.Sampling(pattern.squeeze(), encoding.oshape) @ encoding
         scale = scaling or optim.data_scaling(measured) or 1.0
         data = (measured * (1.0 / scale)).squeeze(1)
     else:

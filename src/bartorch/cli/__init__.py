@@ -27,7 +27,7 @@ from bartorch._options import HELP_FLAGS, describe, options_by_name
 from bartorch.cli._apps import ADAPTERS
 from bartorch.cli._argv import Unsupported, parse
 
-__all__ = ["main", "read", "route"]
+__all__ = ["main"]
 
 _USAGE = """\
 Usage: bartorch <command> [options] [arguments]
@@ -53,7 +53,7 @@ def _listing() -> str:
     return "\n".join(lines) + "\n"
 
 
-def route(name: str, argv: list[str]) -> tuple[str, dict | None]:
+def _route(name: str, argv: list[str]) -> tuple[str, dict | None]:
     """Decide whether a command line runs as an app or as the BART command.
 
     The input files are read, since the decision depends on them: the axes a
@@ -90,14 +90,14 @@ def route(name: str, argv: list[str]) -> tuple[str, dict | None]:
         # BART fills its positional arguments in order, so the optional ones
         # a command line leaves out are the trailing ones.
         given = list(zip(files, command.arguments))
-        inputs = [read(path) for path, argument in given if argument.kind == "INFILE"]
+        inputs = [_read(path) for path, argument in given if argument.kind == "INFILE"]
         outputs = [path for path, argument in given if argument.kind == "OUTFILE"]
         # An option that names a file is an array like any other argument, so
         # it is loaded before the reader sees it.
         for keyword, values in options.items():
             option = options_by_name(name).get(keyword)
             if option is not None and option.kind == "INFILE":
-                options[keyword] = [read(path) for path in values]
+                options[keyword] = [_read(path) for path in values]
 
         return "app", {"call": adapter(options, inputs, len(outputs)), "outputs": outputs}
     except (Unsupported, OSError, ValueError):
@@ -142,7 +142,7 @@ def _missing(name: str, argv: list[str]) -> list[str]:
     ]
 
 
-def read(path: str):
+def _read(path: str):
     """Read a CFL pair as a tensor in this package's C-order layout.
 
     Parameters
@@ -217,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"bartorch: {name}: no such input: {path}\n")
         return 1
 
-    where, plan = route(name, rest)
+    where, plan = _route(name, rest)
     if where == "app":
         return _run_app(name, plan)
 

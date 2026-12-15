@@ -127,7 +127,7 @@ def _pics(options: dict[str, list[Any]], inputs: list, outputs: int) -> Call:
 # model.  BART's times are in seconds and its rates in 1/s; BlochSim's times
 # are in milliseconds.
 #
-#   T  (M0, R2)       M0 exp(-t R2)                  MultiEcho:  A exp(-t / T2)
+#   T  (M0, R2)       M0 exp(-t R2)                  multi-echo: A exp(-t / T2)
 #   I  (M0, R1, c)    M0 (1 - exp(c) exp(-t R1))     IR:         A (1 - (1 + e) exp(-t / T1))
 #   L  (Mss, M0, R1s) Mss - (Mss + M0) exp(-t R1s)   IR:         the same, Mss = A, M0 = A e
 #
@@ -141,16 +141,26 @@ _COEFFICIENTS = {"T": 2, "I": 3, "L": 3}
 
 
 def _model(mode: str, times: np.ndarray, voxels: tuple[int, ...]):
+    from blochsim.simulators import InversionRecoverySimulator, MultiEchoSimulator
+
     from bartorch import nlop
 
     milliseconds = [1e3 * float(t) for t in times]
     if mode == "T":
-        return nlop.MultiEcho(milliseconds, voxels)
-    return nlop.InversionRecovery(
-        milliseconds,
-        voxels,
-        unknown=("T1", "inv_efficiency"),
-        bounds={"inv_efficiency": _EFFICIENCY},
+        return nlop.Bloch(
+            MultiEchoSimulator(TE=milliseconds),
+            "T2",
+            shape=voxels,
+            bounds={"T2": (1.0, 1000.0)},
+            contrasts=len(milliseconds),
+        )
+    return nlop.Bloch(
+        InversionRecoverySimulator(TI=milliseconds),
+        "T1",
+        "inv_efficiency",
+        shape=voxels,
+        bounds={"T1": (10.0, 5000.0), "inv_efficiency": _EFFICIENCY},
+        contrasts=len(milliseconds),
     )
 
 

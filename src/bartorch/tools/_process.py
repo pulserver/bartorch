@@ -597,7 +597,7 @@ def roi_stat(
 
 
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
-_DERIVED = ("homodyne",)
+_DERIVED = ("homodyne", "morphop")
 
 for _name in _DERIVED:
     globals()[_name] = _call.build(_name, __name__)

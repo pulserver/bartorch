@@ -71,7 +71,7 @@ PRIVATE: dict[str, str] = {
     **dict.fromkeys(
         ("tee", "multicfl", "tensorflow", "twixread", "toimg", "toraw", "pulseq"), _FILES
     ),
-    **dict.fromkeys(("stl", "pol2mask", "morphop"), "mesh and mask geometry, not needed here"),
+    **dict.fromkeys(("stl", "pol2mask"), "mesh and mask geometry, not needed here"),
     **dict.fromkeys(
         ("cunet", "mnist", "nnet", "reconet", "nlinvnet", "sample", "onehotenc"), _NETWORK
     ),
@@ -122,7 +122,7 @@ PRIVATE: dict[str, str] = {
     "itsense": "bartorch.apps.pics with l2; bartorch._reference runs the command",
     "looklocker": (
         "T1 from Look-Locker maps in closed form; bartorch.apps.moba and "
-        "bartorch.apps.mobafit with nlop.InversionRecovery fit T1 directly"
+        "bartorch.apps.mobafit with nlop.Bloch over an inversion recovery fit T1 directly"
     ),
     **dict.fromkeys(("wave", "wshfl"), _ENCODING),
     "estscaling": "bartorch.optim.data_scaling runs it",

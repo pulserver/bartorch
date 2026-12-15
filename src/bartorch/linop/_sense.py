@@ -325,13 +325,16 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
 
     Examples
     --------
-    >>> traj = bartorch.tools.traj(readout=64, spokes=64, radial=True, golden=True)
-    >>> A = NoncartesianSense(maps, (64, 64), traj=traj)        # maps (4, 64, 64)
-    >>> A.oshape                                                # (coils, spokes, readout)
-    (4, 64, 64)
-    >>> A.plan.normal                                           # A^H A as a convolution
-    'kernel'
-    >>> x = bartorch.optim.CG(lambda_=0.01, maxiter=20)(kspace, A)
+    >>> import bartorch
+    >>> from bartorch import linop, optim, tools
+    >>> traj = tools.traj(readout=32, spokes=24, radial=True, golden=True)
+    >>> maps = tools.ecalib(tools.phantom(32, coils=4, kspace=True), maps=1)[:, 0]
+    >>> A = linop.NoncartesianSense(maps, (32, 32), traj=traj)
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 24, 32))
+    >>> kspace = A(tools.phantom(32))
+    >>> optim.CG(lambda_=0.01, maxiter=5)(kspace, A).shape
+    torch.Size([32, 32])
     """
 
     #: Whether a trajectory is required.  The Cartesian encoding is the same

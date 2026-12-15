@@ -57,7 +57,11 @@ def interpolate(
 
     Examples
     --------
-    >>> line = interpolate(image, torch.tensor([[1.5, 2.0]]), axes=(-2, -1))  # (1, 1)
+    >>> import torch, bartorch
+    >>> image = torch.arange(16.0).to(torch.complex64).reshape(4, 4)
+    >>> coord = torch.tensor([[1.5, 2.0]])
+    >>> bartorch.interpolate(image, coord, axes=(-2, -1)).real
+    tensor([[8.]])
     """
     ndim = input.ndim
     axes = _grid.normalize_axes(axes, ndim)
