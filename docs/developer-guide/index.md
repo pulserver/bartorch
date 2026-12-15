@@ -3,9 +3,8 @@
 ## Development install
 
 ```bash
-git clone --recurse-submodules https://github.com/YOUR-USERNAME/bartorch.git
+git clone --recurse-submodules https://github.com/pulserver/bartorch.git
 cd bartorch
-git remote add upstream https://github.com/pulserver/bartorch.git
 CC=clang CXX=clang++ python -m pip install -e '.[dev]'
 python -m pip install pre-commit 'codespell[toml]' -r docs/requirements.txt
 pre-commit install
@@ -87,7 +86,7 @@ Examples are `.py` files in `docs/gallery/<section>/` with `# %%` cells; the mod
 
 ## Pull requests
 
-1. Fork the repository and create a topic branch.
+1. Fork the repository, add it as a remote and create a topic branch.
 2. Make one coherent change, with the tests and the documentation of the public behaviour it affects.
 3. Run `./scripts/lint.sh`, `./scripts/run_tests.sh` and `./scripts/build_docs.sh`.
 4. Commit, push to the fork and open a pull request against `pulserver/bartorch:main`, as a draft while work remains.
