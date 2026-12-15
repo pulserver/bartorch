@@ -61,9 +61,9 @@ templates_path = ["_templates"]
 # The design notes are maintainers' records rather than documentation.
 exclude_patterns = [
     "_build",
-    "design",
-    "examples/README.rst",
-    "examples/*/README.rst",
+    "developer-guide/internals/design",
+    "gallery/README.rst",
+    "gallery/*/README.rst",
     "Thumbs.db",
     ".DS_Store",
 ]
@@ -218,15 +218,15 @@ copybutton_prompt_is_regexp = True
 
 #: The gallery's sections, in the order a reader meets them.
 GALLERY_SECTIONS = [
-    "examples/01-basics",
-    "examples/02-parallel-imaging",
-    "examples/03-regularization",
-    "examples/04-non-cartesian",
-    "examples/05-model-based",
-    "examples/06-learning",
-    "examples/07-tours",
-    "examples/08-workflows",
-    "examples/09-learning-workflows",
+    "gallery/01-basics",
+    "gallery/02-parallel-imaging",
+    "gallery/03-regularization",
+    "gallery/04-non-cartesian",
+    "gallery/05-model-based",
+    "gallery/06-learning",
+    "gallery/07-tours",
+    "gallery/08-workflows",
+    "gallery/09-learning-workflows",
 ]
 
 #: Whether the examples are executed, which `./scripts/build_docs.sh --execute`
@@ -238,7 +238,7 @@ EXECUTE_EXAMPLES = os.environ.get("BARTORCH_DOCS_EXECUTE") == "1"
 sphinx_gallery_conf = {
     "doc_module": "bartorch",
     "backreferences_dir": "generated/backreferences",
-    "examples_dirs": ["examples"],
+    "examples_dirs": ["gallery"],
     "gallery_dirs": ["auto_examples"],
     # Searched against each script's path; nothing matches the second.
     # BARTORCH_DOCS_PATTERN narrows the run to the examples it matches.
@@ -312,14 +312,16 @@ def _unflagged(content: str) -> str:
     )
 
 
-def _compact_signature(_app, what, _name, _obj, _options, _signature, return_annotation):
+def _compact_signature(_app, what, _name, _obj, _options, signature, return_annotation):
     """Head an object's page with ``Name()`` rather than its whole signature.
 
     The Parameters section below states every argument with its type and
     default, which is the readable form of the signature; ``inspect.signature``
-    is unchanged.  Properties and data keep what autodoc gives them.
+    is unchanged.  Properties and data keep what autodoc gives them, and so
+    does an object with no signature to introspect, such as an exception
+    defined on a builtin constructor.
     """
-    if what in {"function", "method", "class", "exception"}:
+    if signature is not None and what in {"function", "method", "class", "exception"}:
         return "()", return_annotation
     return None
 

@@ -56,6 +56,13 @@ def test_stream_count_is_rejected_outside_barts_range():
         bartorch._cuda.set_streams(99)
 
 
+def test_a_command_given_inputs_on_two_devices_is_refused_before_bart_sees_them():
+    kspace = bt.phantom(32, coils=4, kspace=True)
+    matrix = bt.cc(kspace, channels=2, matrix=True)
+    with pytest.raises(ValueError, match="same device"):
+        bt.ccapply(kspace, matrix.to("meta"), channels=2)
+
+
 @requires_cuda
 def test_a_tool_on_a_device_tensor_returns_a_device_tensor():
     x = torch.randn(4, 32, dtype=torch.complex64, device="cuda")

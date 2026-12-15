@@ -26,8 +26,8 @@ Foundation; ``docs/misc/license.md`` says so where the logo is shown.
 Four images are written, each in a light and a dark variant: the horizontal
 logo, the compact mark -- BART's brackets around the flame -- used in the sidebar
 and as the favicon, the architecture figure the README and
-``docs/explanation/execution-model.md`` show, and the encoding-form figure of
-``docs/explanation/encoding.md``.  The figures' text is SVG text in the
+``docs/explanations/execution-model.md`` show, and the encoding-form figure of
+``docs/explanations/encoding.md``.  The figures' text is SVG text in the
 reader's sans-serif font; no font is embedded.
 """
 

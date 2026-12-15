@@ -9,7 +9,7 @@ and then runs an encoding from {mod}`bartorch.linop` under a solver from
 runs an app in place of the BART command where one exists and expresses
 every option given.  The BART commands themselves are not public; the table
 states how each app relates to its command.
-{doc}`../explanation/execution-model` compares apps with the composable
+{doc}`../explanations/execution-model` compares apps with the composable
 interface they are assembled from.
 
 ```{eval-rst}

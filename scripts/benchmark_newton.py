@@ -3,7 +3,7 @@
 
 One case per process, each printing the plan it was lowered into beside its
 times, as ``scripts/benchmark_encodings.py`` does for the linear encodings.
-The rows are ``docs/design/nonlinear-fusion.md``'s targets.
+The rows are ``docs/developer-guide/internals/design/nonlinear-fusion.md``'s targets.
 
     python scripts/benchmark_newton.py                 every case
     python scripts/benchmark_newton.py cartesian       one of them

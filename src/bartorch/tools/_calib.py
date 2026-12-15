@@ -430,7 +430,7 @@ def rovir_fov(
     return matrix, (kept, ratio)
 
 
-def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torch.Tensor:
+def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) -> torch.Tensor:
     """Virtual channels of one readout under an SVD compression, as ``ccapply -S`` gives them.
 
     An SVD compression is one matrix for all of k-space, so a readout streamed
@@ -440,23 +440,23 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torc
     Parameters
     ----------
     readout : torch.Tensor
-        ``(channels, ...)`` samples, the channels first.
+        ``(coils, ...)`` samples, the coils first.
     matrix : torch.Tensor
-        The compression matrix of :func:`cc` with ``S=True``, ``(channels,
-        channels)`` or ``(channels, channels, 1, 1, 1)``.
-    p : int
+        The compression matrix of :func:`cc` with ``svd=True``, ``(coils,
+        coils)`` or ``(coils, coils, 1, 1, 1)``.
+    channels : int
         Virtual channels kept.
 
     Returns
     -------
     torch.Tensor
-        ``(p, ...)``, in the dtype of ``readout``.
+        ``(channels, ...)``, in the dtype of ``readout``.
 
     Raises
     ------
     ValueError
-        If ``readout`` and ``matrix`` differ in channels, or ``p`` is not
-        between 1 and the channels.
+        If ``readout`` and ``matrix`` differ in coils, or ``channels`` is not
+        between 1 and the coils.
 
     Examples
     --------
@@ -465,20 +465,19 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torc
     >>> kspace = tools.phantom(16, coils=6, kspace=True)
     >>> matrix = tools.cc(kspace, matrix=True, svd=True)
     >>> line = kspace[:, 0, 0]
-    >>> tools.ccapply_readout(line, matrix, p=4).shape
+    >>> tools.ccapply_readout(line, matrix, channels=4).shape
     torch.Size([4, 16])
     """
-    channels = readout.shape[0]
+    coils = readout.shape[0]
     square = matrix.reshape(matrix.shape[0], matrix.shape[1])
-    if square.shape != (channels, channels):
+    if square.shape != (coils, coils):
         raise ValueError(
-            f"a readout of {channels} channels cannot be projected by a "
-            f"{tuple(square.shape)} matrix"
+            f"a readout of {coils} channels cannot be projected by a {tuple(square.shape)} matrix"
         )
-    if not 1 <= p <= channels:
-        raise ValueError(f"p is {p}; it has to be between 1 and {channels}")
-    virtual = square[:p].conj().to(readout.dtype).to(readout.device)
-    return (virtual @ readout.reshape(channels, -1)).reshape(p, *readout.shape[1:])
+    if not 1 <= channels <= coils:
+        raise ValueError(f"channels is {channels}; it has to be between 1 and {coils}")
+    virtual = square[:channels].conj().to(readout.dtype).to(readout.device)
+    return (virtual @ readout.reshape(coils, -1)).reshape(channels, *readout.shape[1:])
 
 
 def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> torch.Tensor:

@@ -47,7 +47,7 @@ set(FINUFFT_ARCH_FLAGS "${_finufft_arch}" CACHE STRING
 # source build on x86-64 Linux with oneMKL installed (the `mkl` and
 # `mkl-devel` packages), whose library then needs that libmkl_rt at run time.
 # The `mkl` extra is the same installation, so BART's DFTI table and FINUFFT
-# share one MKL.  docs/design/finufft-embedding.md has the measurements behind
+# share one MKL.  docs/developer-guide/internals/design/finufft-embedding.md has the measurements behind
 # the default.
 set(BARTORCH_FINUFFT_FFT "AUTO" CACHE STRING "FFT inside FINUFFT's CPU transform: AUTO (DUCC0), DUCC0 or MKL")
 set_property(CACHE BARTORCH_FINUFFT_FFT PROPERTY STRINGS AUTO DUCC0 MKL)
@@ -143,7 +143,7 @@ endif()
 # opens when the processor runs that level: x86-64-v2 (SSE4.2), x86-64-v3 (AVX2,
 # FMA) and x86-64-v4 (AVX-512) by default.  The baseline stays compiled in, so
 # a processor that runs none of them, or a module that does not load, costs
-# nothing but the speed.  docs/design/finufft-embedding.md has the
+# nothing but the speed.  docs/developer-guide/internals/design/finufft-embedding.md has the
 # measurements.
 #
 # A module is FINUFFT's own targets compiled again with the level's -march:

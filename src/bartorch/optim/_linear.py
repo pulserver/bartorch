@@ -801,7 +801,7 @@ class CG(_Solver):
         When ``y`` requires a gradient the solve is recorded as one operation:
         the forward pass is the library's iteration, and the backward pass a
         second solve with the same normal operator
-        (:doc:`/explanation/learned-reconstruction`).  The warm start receives no
+        (:doc:`/explanations/learned-reconstruction`).  The warm start receives no
         gradient.  For a linearization of a nonlinear operator the gradient also
         reaches the point it was linearized at.  The solve can therefore serve as
         the data-consistency layer of an unrolled network.

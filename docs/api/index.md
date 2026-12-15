@@ -1,8 +1,8 @@
 # API reference
 
 Exact contracts of the public objects: parameters, defaults, shapes, units,
-conventions and restrictions.  Concepts are in {doc}`../explanation/index`,
-complete workflows in the {doc}`examples <../gallery/index>`.
+conventions and restrictions.  Concepts are in {doc}`../explanations/index`,
+complete workflows in the {doc}`examples <../examples/index>`.
 
 | Page | Module | Contents |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ complete workflows in the {doc}`examples <../gallery/index>`.
 bartorch accepts BART's command lines unchanged: `bartorch <command> ...` takes
 the arguments `bart <command> ...` takes ({doc}`cli`).  In Python, arrays are
 C-order tensors whose shape is BART's dimension vector reversed, coils first,
-`(coils, z, y, x)` ({doc}`../explanation/data-layout`), and axes are indices,
+`(coils, z, y, x)` ({doc}`../explanations/data-layout`), and axes are indices,
 never bitmasks.
 
 | BART | bartorch |
