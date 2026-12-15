@@ -1350,10 +1350,10 @@ has no previous or next reference.  The Course is the shortest coherent path
 that gives a new user the framework's core mental model and enough practical
 competence to work independently.  Tours are useful applications, advanced
 branches or specialised workflows that are not necessary for that core
-competence.  `docs/gallery/index.md`, the Examples page, carries a Course
-table and a Tours table listing every lesson and tour; `course.md` and
-`tours.md` beside it carry their own tables and the hidden toctrees over the
-example pages, and `tests/test_docs.py` holds all three to `GALLERY_SECTIONS`.
+competence.  `docs/gallery/index.md`, the Examples page, links the Course
+and Tours pages; `course.md` and `tours.md` beside it carry the tables and the
+hidden toctrees over the example pages, and `tests/test_docs.py` holds all
+three to `GALLERY_SECTIONS`.
 
 Figures use `docs/gallery_style.py`; no script sets font sizes or DPI.  A
 complex image is drawn with `gallery_style.domain` and keyed with
