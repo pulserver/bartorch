@@ -78,9 +78,7 @@ support = bt.phantom(SIZE).abs() > 0
 # sensitivities low-pass filtered out of the images themselves, which removes
 # the coil phase, and converts the phase of the smoothed combination to Hz.
 estimated = bt.field_map_from_phase(coil_images, echo_time=ECHO_TIME)[0]
-for name, image in {"true field": field, "estimated": estimated}.items():
-    inside = image[support]
-    print(f"{name:>10}: {float(inside.min()):.0f} to {float(inside.max()):.0f} Hz")
+print(f"{tuple(estimated.shape)} map in Hz")
 
 # %%
 # - ``echo_time`` is in seconds and the map is in Hz, ``(z, y, x)``.
@@ -95,13 +93,15 @@ for name, image in {"true field": field, "estimated": estimated}.items():
 # -----------------------------------
 #
 # At a longer echo time, or a stronger field, the phase passes through
-# several turns. Here the same field shape is scaled to 300 Hz and the echo
-# time set to 20 ms: up to six turns across the object.
+# several turns. Here a wider bump of 150 Hz at an echo time of 20 ms gives
+# three turns across the object. The simulated phase is defined everywhere;
+# in a measurement the background holds noise, which ``weight`` and the mask
+# keep out of the result.
 LONG_ECHO = 20e-3
-strong = 7.5 * field
+strong = 150.0 * torch.exp(-((x - 0.1) ** 2 + (y + 0.3) ** 2) / 0.18)  # Hz
 truth = 2 * math.pi * strong * LONG_ECHO
 magnitude = bt.phantom(SIZE).abs()
-wrapped = torch.angle(magnitude * torch.exp(1j * truth))
+wrapped = torch.angle(torch.exp(1j * truth))
 
 laplacian = bt.laplacian_unwrap(wrapped, weight=support.float())
 romeo = bt.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
@@ -120,14 +120,16 @@ for name, unwrapped in {"Laplacian": laplacian, "ROMEO": romeo}.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(5)
 shown = {
-    "true field (Hz)": (field, "RdBu_r"),
-    "estimated (Hz)": (estimated, "RdBu_r"),
+    "true field (Hz)": (field * support, "RdBu_r"),
+    "estimated (Hz)": (estimated * support, "RdBu_r"),
     "wrapped phase": (wrapped * support, "twilight"),
     "Laplacian": (laplacian * support, "viridis"),
     "ROMEO": (romeo * support, "viridis"),
 }
+limits = {"RdBu_r": (-50, 50)}
 for axis, (name, (image, colours)) in zip(axes[0], shown.items()):
-    axis.imshow(image, cmap=colours)
+    low, high = limits.get(colours, (None, None))
+    axis.imshow(image, cmap=colours, vmin=low, vmax=high)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore
