@@ -43,6 +43,12 @@ MODULES = (
 #: callable whose signature holds those parameters' defaults.
 FORWARDED = {
     "bartorch.linop._mri.CartesianSense": "bartorch.linop._mri._GridSense",
+    "bartorch.optim._functional.ist": "bartorch.optim._linear.IST",
+    "bartorch.optim._functional.fista": "bartorch.optim._linear.FISTA",
+    "bartorch.optim._functional.admm": "bartorch.optim._linear.ADMM",
+    "bartorch.optim._functional.pridu": "bartorch.optim._linear.PRIDU",
+    "bartorch.optim._functional.cg": "bartorch.optim._linear.CG",
+    "bartorch.optim._functional.pocs": "bartorch.optim._pocs.POCS",
 }
 
 #: Names a documented default may use beyond Python literals.

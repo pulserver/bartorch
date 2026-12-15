@@ -15,7 +15,7 @@ FLAGS = doctest.NORMALIZE_WHITESPACE | doctest.ELLIPSIS
 MODULES = sorted(
     info.name
     for info in pkgutil.walk_packages(bartorch.__path__, "bartorch.")
-    if "triton" not in info.name
+    if "triton" not in info.name and ".libbartorch" not in info.name
 )
 
 #: The wrappers built from BART's catalogue, whose docstrings doctest's module
