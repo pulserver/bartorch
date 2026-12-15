@@ -8,11 +8,11 @@ Nyquist limit is acquired, an inverse FFT per coil and a root-sum-of-squares
 combination do this. Faster scans acquire fewer samples, and the image then has
 to be estimated from incomplete, noisy data: an inverse problem.
 
-The encoding operator $A$ is the linear map from the image to the acquired samples. It is the first object of every reconstruction in bartorch: the other pieces, penalties, solvers and networks, act on it or on its output. The running example of these pages is one slice of the numerical phantom, from 8 coils on a $256\times 256$ matrix, sampled at every fourth phase-encoding line plus 24 calibration lines, with noise.
+The encoding operator $A$ is the linear map from the image to the acquired samples. It is the first object of every reconstruction in bartorch: the other pieces, penalties, solvers and networks, act on it or on its output.
 
 ## A non-ideal acquisition
 
-The running example is one axial slice of the numerical phantom, received by 8
+Consider one axial slice of the numerical phantom, received by 8
 coils on a $256\times 256$ matrix. Every fourth phase-encoding line is acquired,
 plus the 24 central lines for calibration, and each coil adds complex Gaussian
 noise.
