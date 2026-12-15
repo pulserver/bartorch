@@ -7,18 +7,6 @@ served by optimized libraries that bartorch finds at import, and the accuracy
 of the NUFFT is a setting. {doc}`execution-model` states which tools run on a
 CUDA device and how they are ordered against PyTorch's stream.
 
-```{image} ../_static/architecture.svg
-:class: only-light
-:alt: PyTorch tensors enter the tools, apps and operators, which call the bartorch C ABI through ctypes; the ABI runs the embedded BART, whose non-uniform transforms and linear algebra come from substituted backends
-:width: 100%
-```
-
-```{image} ../_static/architecture-dark.svg
-:class: only-dark
-:alt: PyTorch tensors enter the tools, apps and operators, which call the bartorch C ABI through ctypes; the ABI runs the embedded BART, whose non-uniform transforms and linear algebra come from substituted backends
-:width: 100%
-```
-
 ## Library order
 
 At import, each routine is taken from the first source that exports it: MKL

@@ -32,11 +32,12 @@ solver in the chain is differentiable.
 
 PyTorch propagates the conjugate Wirtinger gradient, so the vector-Jacobian
 product of $y = Ax$ is $A^H g$. For $x = (A^H A + \lambda I)^{-1} A^H y$ it is
-$A (A^H A + \lambda I)^{-1} g$, one further solve: exact for the solution of
+$A (A^H A + \lambda I)^{-1} g$, one further solve. Here $g$ is the gradient of the loss with respect to the
+output, $A$ the encoding and $\lambda \ge 0$ the Tikhonov weight. The result is exact for the solution of
 the normal equations, with no gradient to the starting point or to the
 operator's own data. The proximal iterations and ADMM are unrolled and record
 every step. At a fixed point $z^\star = \Phi(z^\star)$ the gradient solves
-$w = J^H w + g$, with $J$ the Jacobian of one step.[^deq]
+$w = J^H w + g$, where $\Phi$ is one iteration, $z^\star$ its fixed point, $J$ the Jacobian of $\Phi$ at $z^\star$ and $w$ the gradient passed back to the network's weights.[^deq]
 
 ## Network placement
 

@@ -48,8 +48,8 @@ depends on the backend.
 | {func}`bartorch.nufft`, {class}`bartorch.linop.NUFFT` | Image centre at index $\lfloor n/2 \rfloor$ | $1/\sqrt{N}$, negative exponent forward |
 
 A centred transform is `fftshift(fftn(ifftshift(x)))` over the transformed
-axes, so `bartorch.ifft(bartorch.fft(x, axes), axes)` returns $N x$ for $N$
-transformed samples, where NumPy's pair returns $x$.
+axes, so `bartorch.ifft(bartorch.fft(x, axes), axes)` returns $N x$, where
+$N$ is the product of the sizes of the transformed axes; NumPy's pair returns $x$.
 
 ## Image geometry
 
