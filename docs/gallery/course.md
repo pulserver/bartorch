@@ -22,6 +22,12 @@ By the end you can reconstruct Cartesian and non-Cartesian data with BART's
 methods, write an encoding BART has no command for, and put a network inside
 the reconstruction.
 
+The Course continues in the sister packages: [BlochSim](https://pulserver.github.io/blochsim/latest/)
+provides the signal models of {mod}`bartorch.nlop`, as in lesson 9, [pypulseqpp](https://pulserver.github.io/pypulseqpp/stable/)
+designs the sequences that acquire the data, and
+[pulserver](https://pulserver.github.io/pulserver/stable/) runs the
+reconstruction on a scanner.
+
 Lessons 10 and 11 also need:
 
 ```bash
