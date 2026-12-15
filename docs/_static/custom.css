@@ -6,6 +6,7 @@
 /* The landing page is the repository README, whose logo already names the
    project; the heading above it names the page in the sidebar and is not
    printed a second time. */
+/* The landing page opens with the logo; its title stays in the page metadata. */
 section#homepage > h1 { display: none; }
 
 /* The logo and the architecture figure come in a light and a dark variant,
@@ -122,9 +123,4 @@ html[data-theme="dark"] .bd-content img.plot {
 /* Table cells are too narrow to justify. */
 .bd-article td p, .bd-article th p {
   text-align: left;
-}
-
-/* The landing page opens with the logo; its title stays in the page metadata. */
-section#homepage > h1 {
-  display: none;
 }
