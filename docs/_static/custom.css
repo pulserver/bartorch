@@ -124,3 +124,16 @@ html[data-theme="dark"] .bd-content img.plot {
 .bd-article td p, .bd-article th p {
   text-align: left;
 }
+
+/* Body text is justified; headings, code, tables, equations and captions stay left-aligned. */
+.bd-article p, .bd-article li > p, .bd-article li {
+  text-align: justify;
+  hyphens: auto;
+}
+.bd-article h1, .bd-article h2, .bd-article h3, .bd-article h4,
+.bd-article figcaption, .bd-article .caption, .bd-article .math,
+.bd-article pre, .bd-article td, .bd-article th,
+.bd-article td p, .bd-article th p, .bd-article dt {
+  text-align: left;
+  hyphens: none;
+}
