@@ -298,7 +298,7 @@ low = bartorch.resize(measured, (coils, 1, CENTRAL, CENTRAL)).contiguous()
 _, low_maps = bt.nlinv(low, maps=1, alpha=220.0 * (CENTRAL / SIZE) ** 2, return_sensitivities=True)
 spectrum = bartorch.fft(low_maps.reshape(low.shape), axes=(-1, -2))
 upsampled = bartorch.ifft(bartorch.resize(spectrum, measured.shape), axes=(-1, -2))
-by_hand = upsampled / bartorch.rss(upsampled, axes=(0,), keepdim=True).clamp_min(1e-12)
+by_hand = upsampled / bartorch.rss(upsampled, axes=(0,), keepdim=True).real.clamp_min(1e-12)
 
 # %%
 # :func:`bartorch.apps.nlinv_maps` runs these three steps, and is the default

@@ -26,7 +26,7 @@ Prerequisites: lesson 6, :doc:`../03-regularization/02-regularized-reconstructio
 
 - Reconstruct with :class:`bartorch.priors.TotalGeneralizedVariation` in
   :func:`bartorch.apps.pics`.
-- Recognize TV staircasing on smooth shading, and its absence with TGV.
+- Compare TV and TGV on smooth shading, each at its best weight.
 """
 
 # %%
@@ -88,25 +88,25 @@ maps = bt.ecalib(measured, maps=1, calib_size=CALIBRATION, crop=0.8)
 #
 # Both terms take the image axes they differentiate and a weight, and both
 # need a splitting method: ADMM here. TGV adds the vector field :math:`z` to
-# the optimization variable, which ``pics`` counts for itself.
-WEIGHT = 0.01
-tv = apps.pics(
-    measured,
-    maps,
-    regularizers=priors.TotalVariation((-1, -2), WEIGHT),
-    solver="admm",
-    maxiter=100,
-)
-tgv = apps.pics(
-    measured,
-    maps,
-    regularizers=priors.TotalGeneralizedVariation((-1, -2), WEIGHT),
-    solver="admm",
-    maxiter=100,
-)
-
-for name, result in {"TV": tv, "TGV": tgv}.items():
-    print(f"{name:>3}: NRMSE {bt.nrmse(image.abs(), result.abs(), scaled=True):.3f}")
+# the optimization variable, which ``pics`` counts for itself. The two
+# weights are not on the same scale, so each term runs over four weights and
+# keeps the one closest to the truth, as lesson 6 chooses a weight.
+terms = {"TV": priors.TotalVariation, "TGV": priors.TotalGeneralizedVariation}
+best = {}
+for name, term in terms.items():
+    for weight in (0.002, 0.005, 0.01, 0.02):
+        result = apps.pics(
+            measured,
+            maps,
+            regularizers=term((-1, -2), weight),
+            solver="admm",
+            maxiter=100,
+        )
+        score = float(bt.nrmse(image.abs(), result.abs(), scaled=True))
+        if name not in best or score < best[name][0]:
+            best[name] = (score, weight, result)
+    print(f"{name:>3}: weight {best[name][1]}, NRMSE {best[name][0]:.3f}")
+tv, tgv = best["TV"][2], best["TGV"][2]
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, rows=2)
@@ -127,9 +127,10 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The bottom row plots the marked row against the truth in grey. TV
-# reconstructs the ramp inside each region as flat steps; TGV follows it,
-# while both keep the edges between regions sharp.
+# The bottom row plots the marked row against the truth in grey: compare
+# how each term renders the ramp inside a region and the edges between
+# regions. The printed NRMSE weighs both, and on this object it need not
+# favour TGV: its gain is in the smooth regions, its cost at the edges.
 #
 # References
 # ----------
