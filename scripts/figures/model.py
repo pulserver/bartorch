@@ -16,7 +16,7 @@ def _irgnm():
     torch.manual_seed(0)
     voxels = (4, T2.numel())
     truth = T2.expand(voxels)
-    M = nlop.Bloch(
+    M = nlop.BlochSignalModel(
         MultiEchoSimulator(TE=ECHOES),
         "T2",
         shape=voxels,
