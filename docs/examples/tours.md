@@ -25,11 +25,18 @@ pip install PyHySCO
 | {doc}`/auto_examples/07-tours/07-epi-susceptibility-distortion` | EPI susceptibility distortion correction from reversed phase encoding |
 | {doc}`/auto_examples/07-tours/08-noise-prewhitening` | Noise prewhitening and SNR |
 
-## Parallel imaging in k-space
+## Parallel imaging and partial Fourier
 
 | Tour | Contents |
 | --- | --- |
 | {doc}`/auto_examples/07-tours/09-grappa-and-spirit` | GRAPPA, SPIRiT and POCSENSE against SENSE |
+| {doc}`/auto_examples/07-tours/10-partial-fourier` | Partial Fourier by homodyne detection and POCS |
+
+## Phase and field maps
+
+| Tour | Contents |
+| --- | --- |
+| {doc}`/auto_examples/07-tours/11-field-maps-and-unwrapping` | Single-echo field maps; Laplacian and ROMEO phase unwrapping |
 
 ## Dynamic and quantitative workflows
 
@@ -72,6 +79,8 @@ pip install lightning torchio monai deepinv
 /auto_examples/07-tours/07-epi-susceptibility-distortion
 /auto_examples/07-tours/08-noise-prewhitening
 /auto_examples/07-tours/09-grappa-and-spirit
+/auto_examples/07-tours/10-partial-fourier
+/auto_examples/07-tours/11-field-maps-and-unwrapping
 /auto_examples/08-workflows/01-dynamic-golden-angle
 /auto_examples/08-workflows/02-subspace-t1-mapping
 /auto_examples/08-workflows/03-maps-from-scanner-images
