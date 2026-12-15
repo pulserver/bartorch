@@ -39,7 +39,7 @@ def _physics_class() -> type:
         """A ``deepinv.physics.LinearPhysics`` over a bartorch operator.
 
         ``A`` and ``A_adjoint`` are the operator's and differentiate through its
-        autograd functions; ``A_dagger`` is :class:`bartorch.optim.CG`.
+        autograd functions; ``A_dagger`` is :func:`bartorch.optim.cg`.
 
         Parameters
         ----------
@@ -63,8 +63,8 @@ def _physics_class() -> type:
             self.tol = tol
 
         def A_dagger(self, y, **kwargs):  # noqa: N802
-            """Least-squares solution by :class:`bartorch.optim.CG`."""
-            from bartorch.optim import CG
+            """Least-squares solution by :func:`bartorch.optim.cg`."""
+            from bartorch.optim._linear import CG
 
             solver = CG(
                 lambda_=kwargs.pop("lambda_", self.lambda_),
@@ -84,7 +84,7 @@ def to_deepinv(op, **kwargs):
 
     ``A`` and ``A_adjoint`` apply the operator and its adjoint, differentiably;
     a tensor with one more axis than the operator's shape is a batch, applied
-    item by item.  ``A_dagger`` solves by :class:`bartorch.optim.CG`.
+    item by item.  ``A_dagger`` solves by :func:`bartorch.optim.cg`.
 
     Parameters
     ----------

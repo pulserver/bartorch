@@ -168,6 +168,7 @@ def moba(
     iterations: int = _ITERATIONS,
     cg_maxiter: int = _CG_MAXITER,
     inner: Any = None,
+    inner_settings: dict | None = None,
     alpha: float = 1.0,
     alpha_min: float = 0.0,
     redu: float = 2.0,
@@ -213,10 +214,11 @@ def moba(
         coefficients, not for the bounded parameterization.
     cg_maxiter : int, default=50
         Conjugate-gradient iterations per linearized problem.
-    inner : solver, default=None
-        Solver from :mod:`bartorch.optim` for the linearized problem, whose
-        regularizers penalize the maps; requires ``sensitivities``.  ``None``
-        is conjugate gradients.
+    inner : callable, default=None
+        Solver function of :mod:`bartorch.optim` for the linearized problem;
+        requires ``sensitivities``.  ``None`` is conjugate gradients.
+    inner_settings : dict, default=None
+        Keyword settings of ``inner``; its ``regularizers`` penalize the maps.
     alpha : float, default=1.0
         Tikhonov weight of the first Gauss-Newton step.
     alpha_min : float, default=0.0
@@ -322,7 +324,8 @@ def moba(
             alpha_min=alpha_min,
             redu=redu,
             cg_maxiter=cg_maxiter,
-            inner=optim.CG(maxiter=cg_maxiter) if inner is None else inner,
+            inner=optim.cg if inner is None else inner,
+            inner_settings={"maxiter": cg_maxiter} if inner is None else inner_settings,
         )
         if coefficients is None:
             fitted = solver(data * (1.0 / scale), F, x0=x0, xref=xref)
@@ -339,7 +342,7 @@ def moba(
         if return_sensitivities:
             raise ValueError("return_sensitivities returns estimated sensitivities, not given ones")
         A, data = _given(kspace, sensitivities, model, traj, pattern)
-        return fit(A @ solved, data, lambda: optim.CG(maxiter=_SCALE_CG_MAXITER)(data, A))[0]
+        return fit(A @ solved, data, lambda: optim.cg(data, A, maxiter=_SCALE_CG_MAXITER))[0]
 
     if traj is not None:
         raise ValueError(

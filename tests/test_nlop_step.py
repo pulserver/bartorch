@@ -535,6 +535,6 @@ def test_an_inner_solver_over_a_model_of_items_is_refused():
     from bartorch import optim
 
     F = nlop.CoilSense(linop.FFT((2, 2, 1, 8, 8), axes=(-1, -2)), items=True)
-    block = nlop.IRGNMBlock(inner=optim.CG())
+    block = nlop.IRGNMBlock(inner=optim.cg)
     with pytest.raises(ValueError, match="several items"):
         block.start(torch.zeros(F.oshapes[0], dtype=torch.complex64), F)

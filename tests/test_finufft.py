@@ -17,6 +17,7 @@ import bartorch.tools as bt
 from bartorch import _dispatch, _finufft, linop, optim
 from bartorch._dispatch import dispatch
 from bartorch._lib import library
+from bartorch.optim._linear import CG
 
 
 def _no_substitution_to_test() -> str:
@@ -173,7 +174,7 @@ def test_bart_solves_against_a_finufft_operator():
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=False)
     y = A(img)
-    x = optim.CG(1e-3, maxiter=30)(y, A)
+    x = CG(1e-3, maxiter=30)(y, A)
     assert x.shape == img.shape
     assert (x - img).norm().item() / img.norm().item() < 0.5
 

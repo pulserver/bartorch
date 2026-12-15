@@ -36,9 +36,9 @@ __all__ = ["ADMM", "CG", "PRIDU", "FISTA", "IST", "Tikhonov"]
 
 @dataclasses.dataclass(frozen=True)
 class Tikhonov:
-    r"""Quadratic penalty :math:`w \| G x - b \|^2` for :class:`CG`.
+    r"""Quadratic penalty :math:`w \| G x - b \|^2` for :func:`~bartorch.optim.cg`.
 
-    Generalized Tikhonov regularization.  :class:`CG` stacks the terms under the
+    Generalized Tikhonov regularization.  :func:`~bartorch.optim.cg` stacks the terms under the
     encoding, so the problem stays linear least squares, the normal operator is
     :math:`A^H A + \sum_i w_i G_i^H G_i`, and a Toeplitz encoding keeps its
     point-spread-function convolution.
@@ -68,11 +68,11 @@ class Tikhonov:
     >>> x = tools.phantom(16)
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
-    >>> xhat = optim.CG(terms=optim.Tikhonov(0.1, bias=x))(y, A)
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.1, bias=x))
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.0
     >>> G = linop.Gradient((16, 16), (-1, -2))
-    >>> xhat = optim.CG(terms=optim.Tikhonov(0.01, operator=G))(y, A)
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.01, operator=G))
     """
 
     weight: float
@@ -732,17 +732,14 @@ class CG(_Solver):
     >>> x = tools.phantom(16)
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
-    >>> xhat = optim.CG(maxiter=10)(y, A)
+    >>> xhat = optim.cg(y, A, maxiter=10)
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.0
 
     Regularized towards a prior image instead of zero, and the normal equations
     solved for a given right-hand side:
 
-    >>> xhat = optim.CG(terms=optim.Tikhonov(0.1, bias=x))(y, A)
-    >>> round(float((xhat - x).norm() / x.norm()), 2)
-    0.0
-    >>> xhat = optim.CG(0.5, maxiter=10).inverse(1.5 * x, A)
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.1, bias=x))
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.0
     """
@@ -997,7 +994,7 @@ class IST(_Solver):
     >>> x = tools.phantom(16)
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
-    >>> xhat = optim.IST(priors.L1(0.001), maxiter=20)(y, A)
+    >>> xhat = optim.ist(y, A, priors.L1(0.001), maxiter=20)
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.0
     """
@@ -1097,16 +1094,16 @@ class FISTA(IST):
     >>> x = tools.phantom(16)
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
-    >>> fista = optim.FISTA(priors.Wavelet((-1, -2), 0.001), maxiter=20)
-    >>> xhat = fista(y, A)
+    >>> term = priors.Wavelet((-1, -2), 0.001)
+    >>> xhat = optim.fista(y, A, term, maxiter=20)
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.0
-    >>> xhat = fista(y, A, x0=xhat)  # warm start
+    >>> xhat = optim.fista(y, A, term, x0=xhat)  # warm start
 
     A term over a transform is refused, since the iteration is not given the
     transform:
 
-    >>> optim.FISTA(priors.TotalVariation((-1, -2), 0.01))(y, A)
+    >>> optim.fista(y, A, priors.TotalVariation((-1, -2), 0.01))
     Traceback (most recent call last):
         ...
     ValueError: FISTA applies the proximal operator to the image...
@@ -1232,7 +1229,7 @@ class ADMM(_Solver):
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
     >>> terms = [priors.TotalVariation((-1, -2), 0.001), priors.L1(0.001)]
-    >>> xhat = optim.ADMM(terms, maxiter=20)(y, A)
+    >>> xhat = optim.admm(y, A, terms, maxiter=20)
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.08
     """
@@ -1387,7 +1384,7 @@ class PRIDU(_Solver):
     >>> x = tools.phantom(16)
     >>> A = linop.FFT((16, 16), axes=(-1, -2))
     >>> y = A(x)
-    >>> xhat = optim.PRIDU(priors.TotalVariation((-1, -2), 0.001), maxiter=50)(y, A)
+    >>> xhat = optim.pridu(y, A, priors.TotalVariation((-1, -2), 0.001), maxiter=50)
     >>> round(float((xhat - x).norm() / x.norm()), 2)
     0.01
     """

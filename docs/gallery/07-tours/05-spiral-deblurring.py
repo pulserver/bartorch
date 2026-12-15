@@ -348,7 +348,7 @@ print(
 # :math:`b_l(t)` and :math:`c_l(r)` fitted to :math:`e^{2\pi i f(r) t}` over
 # the histogram of the field map [#sutton]_. Then you solve that model like
 # any other. :func:`~bartorch.linop.FieldCorrected` builds the operator from
-# the field map and the sample times, and :class:`~bartorch.optim.CG` solves
+# the field map and the sample times, and :func:`~bartorch.optim.cg` solves
 # the normal equations. Unlike a conjugate-phase method, this does not
 # assume the field to be constant over the size of the blurring.
 #
@@ -363,10 +363,9 @@ A = linop.FieldCorrected(
     mask=head,
     segments=transfer.terms,
 )
-solve = optim.CG(maxiter=20)
-model_based = solve(off_resonance[None, ..., 0], A)
-model_uncorrected = solve(off_resonance[None, ..., 0], E)
-model_reference = solve(on_resonance[None, ..., 0], E)
+model_based = optim.cg(off_resonance[None, ..., 0], A, maxiter=20)
+model_uncorrected = optim.cg(off_resonance[None, ..., 0], E, maxiter=20)
+model_reference = optim.cg(on_resonance[None, ..., 0], E, maxiter=20)
 
 # %%
 # Results
@@ -490,7 +489,7 @@ for terms, trial, corrected in rows:
 #    interleaf, bt.fit_transfer over the band of the field map, bt.deblur.
 #    Also reconstruct with linop.FieldCorrected around a single-coil
 #    linop.NoncartesianSense (as many segments as MFI frequencies, masked
-#    to the head) and optim.CG, 20 iterations. Report the brain NRMSE of
+#    to the head) and optim.cg, 20 iterations. Report the brain NRMSE of
 #    each against the on-resonance reconstruction of the same kind, and
 #    tabulate the MFI error for 9 to 25 frequencies.
 

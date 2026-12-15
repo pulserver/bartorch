@@ -180,7 +180,7 @@ def _radial_maps(
     k-space.
     """
     if shape is None:
-        x, y, z = (int(n) for n in tools.estdims(traj.real.cpu()).split())
+        x, y, z = tools.estdims(traj.real.cpu())
         shape = (y, x) if z == 1 else (z, y, x)
     shape = tuple(shape)
     if kspace.shape[0] == 1:

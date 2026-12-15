@@ -135,7 +135,7 @@ def test_an_inner_solver_on_the_card_carries_a_gradient_there():
 
     torch.manual_seed(0)
     F = _bilinear()
-    block = nlop.IRGNMBlock(inner=optim.CG(maxiter=30))
+    block = nlop.IRGNMBlock(inner=optim.cg, inner_settings={"maxiter": 30})
     y = _rand(3, 4)
     x0 = _rand(STATE) * 0.3
     host = _stepped(block, F, y, x0 + 1.0, x0, 2)

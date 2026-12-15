@@ -25,7 +25,7 @@ Python; or a gradient with respect to the data, to train a network.
   lowered into.
 - Check an operator's adjoint with the dot-product test.
 - Prepare the data as ``pics`` does and reproduce
-  :func:`bartorch.apps.pics` bit for bit with :class:`bartorch.optim.FISTA`.
+  :func:`bartorch.apps.pics` bit for bit with :func:`bartorch.optim.fista`.
 - Compose operators, include one defined in Python, and differentiate
   through an application.
 
@@ -237,7 +237,7 @@ scale = optim.data_scaling(measured)
 data = (measured / scale).squeeze(1)
 
 term = priors.Wavelet(axes=(-1, -2), weight=0.002)
-assembled = optim.FISTA(term, maxiter=100)(data, A) * scale
+assembled = optim.fista(data, A, term, maxiter=100) * scale
 
 # %%
 # The solution is multiplied back by the scale, which puts the image into the
@@ -339,7 +339,7 @@ print(f"relative difference from 2 A^H (Ax - y): {float(difference):.2e}")
 # Exercise: FISTA convergence
 # ---------------------------
 #
-# ``optim.FISTA`` is a loop over :class:`bartorch.optim.FISTABlock`, one
+# ``optim.fista`` is a loop over :class:`bartorch.optim.FISTABlock`, one
 # iteration per call. Run the loop yourself for 200 iterations and record the
 # error of the image after each one:
 block = optim.FISTABlock(term)
@@ -379,7 +379,7 @@ plt.show()
 #    shape and the sampling pattern of a 2D Cartesian 8-channel k-space
 #    (modulated=True), print its plan, and check its adjoint with a random
 #    dot-product test. Prepare the data as pics does (pattern, fftmod
-#    inverse, divided by optim.data_scaling), solve with optim.FISTA and
+#    inverse, divided by optim.data_scaling), solve with optim.fista and
 #    priors.Wavelet over the last two axes (weight 0.002, 100 iterations),
 #    and check torch.equal against apps.pics with the same term. Compose the
 #    operator with a Python phase operator from from_callbacks, and check

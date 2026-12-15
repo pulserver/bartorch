@@ -154,7 +154,7 @@ class POCS:
     >>> measured = torch.tensor([1.0, 0.0, 3.0, 0.0]).to(torch.complex64)
     >>> keep = measured != 0
     >>> projections = [lambda k: torch.where(keep, measured, k), lambda k: 0.5 * k]
-    >>> optim.POCS(projections, maxiter=3)(measured).real
+    >>> optim.pocs(measured, projections, maxiter=3).real
     tensor([0.5000, 0.0000, 1.5000, 0.0000])
     """
 

@@ -359,7 +359,7 @@ print(f"NRMSE {bt.nrmse(image.abs(), combined.abs(), scaled=True):.3f}")
 #
 # What the operator form gives you is access to everything around the step.
 # You can hand the linearized problem to a solver from :mod:`bartorch.optim`
-# instead of the conjugate gradients inside the library (``inner=optim.CG()``
+# instead of the conjugate gradients inside the library (``inner=optim.cg``
 # is the same method written out, and a regularized solver makes the step a
 # regularized one), unroll the loop as :class:`bartorch.nlop.IRGNMBlock`, and
 # differentiate a Gauss-Newton step with respect to the data, the iterate,

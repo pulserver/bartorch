@@ -26,7 +26,7 @@ def _irgnm():
     clean = M(M.initial(T2=truth, amplitude=torch.ones(voxels)))
     data = clean + 0.02 * torch.randn_like(clean)
 
-    block = nlop.IRGNMBlock(alpha=1.0, redu=2.0, inner=optim.CG(maxiter=50))
+    block = nlop.IRGNMBlock(alpha=1.0, redu=2.0, inner=optim.cg, inner_settings={"maxiter": 50})
     state = block.start(data, M, x0=M.initial(T2=80.0))
     errors, fits = [], {}
     for k in range(1, STEPS + 1):

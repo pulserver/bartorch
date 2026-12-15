@@ -696,8 +696,11 @@ _EXAMPLES = {
 >>> from bartorch import tools
 >>> kspace = tools.phantom(32, kspace=True)
 >>> kspace[..., :10, :] = 0
->>> tools.homodyne(-2, 0.7, kspace).shape
+>>> image = tools.homodyne(-2, 0.7, kspace)
+>>> image.shape
 torch.Size([32, 32])
+>>> float(image.imag.abs().max())   # the phase is removed: the image is real
+0.0
 """,
     "morphop": """
 >>> import torch

@@ -49,13 +49,17 @@ class _NIHT:
         )
 
 
+def _niht(y, A, regularizers=None, *, x0=None, **settings):
+    return _NIHT(regularizers, **settings)(y, A, x0)
+
+
 _SOLVERS = {
-    "cg": optim.CG,
-    "ist": optim.IST,
-    "fista": optim.FISTA,
-    "admm": optim.ADMM,
-    "pridu": optim.PRIDU,
-    "niht": _NIHT,
+    "cg": optim.cg,
+    "ist": optim.ist,
+    "fista": optim.fista,
+    "admm": optim.admm,
+    "pridu": optim.pridu,
+    "niht": _niht,
 }
 
 
@@ -292,9 +296,9 @@ def pics(
     arguments = [] if solver == "cg" else [terms]
     if solver == "cg" and l2 is not None:
         arguments = [l2]
-    iterate = iteration(*arguments, maxiter=_MAXITER if maxiter is None else maxiter, **extra)
+    settings = {"maxiter": _MAXITER if maxiter is None else maxiter, **extra}
     if not rescale:
-        return iterate(data, A, initial)
+        return iteration(data, A, *arguments, x0=initial, **settings)
     if initial is not None:
         initial = initial * (1.0 / scale)
-    return iterate(data, A, initial) * scale
+    return iteration(data, A, *arguments, x0=initial, **settings) * scale

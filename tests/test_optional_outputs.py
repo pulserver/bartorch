@@ -75,8 +75,8 @@ def test_a_command_that_prints_its_answer_still_prints_it():
     traj = bt.traj(readout=16, spokes=8, radial=True)
     kspace = torch.randn(1, 8, 16, 1, dtype=torch.complex64)
     made = bt.estdelay(traj, kspace)
-    assert isinstance(made, str)
-    assert 3 == len(made.split(":"))
+    assert isinstance(made, tuple)
+    assert 3 == len(made)
 
 
 @pytest.mark.parametrize(

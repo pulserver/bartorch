@@ -311,7 +311,7 @@ def test_the_closed_form_solves_the_damped_normal_equations(damp):
 
 
 def test_the_closed_form_agrees_with_the_solver_it_replaces():
-    from bartorch.optim import CG
+    from bartorch.optim._linear import CG
 
     S = linop.ScaledSum(SHAPE, axes=0)
     y = _rand(1, 4, 5)

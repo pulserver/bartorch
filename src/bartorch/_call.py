@@ -423,7 +423,8 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
     lines += ["", "Returns", "-------"]
     if not returned:
         printed = "The command's printed text; it writes no array."
-        lines.append(f"str\n    {prose.get('returns', printed)}")
+        kind = _NUMBERS[command.name][0] if command.name in _NUMBERS else "str"
+        lines.append(f"{kind}\n    {prose.get('returns', printed)}")
     elif len(returned) == 1:
         lines.append(f"torch.Tensor\n    {prose.get('returns', returned[0].name)}")
     else:
@@ -442,6 +443,15 @@ def _default(parameter: inspect.Parameter) -> str:
     if parameter.default is inspect.Parameter.empty:
         return ""
     return f", default={parameter.default!r}"
+
+
+#: Commands whose printed line is returned as numbers: the type the docstring
+#: states, and the parser of BART's text.
+_NUMBERS = {
+    "estdelay": ("tuple of float", lambda text: tuple(float(v) for v in text.strip().split(":"))),
+    "estdims": ("tuple of int", lambda text: tuple(int(v) for v in text.split())),
+    "estvar": ("float", lambda text: float(text.rsplit(":", 1)[-1])),
+}
 
 
 def build(name: str, module: str, *, passthrough: bool = False, examples: str | None = None):
@@ -490,7 +500,7 @@ def build(name: str, module: str, *, passthrough: bool = False, examples: str | 
         if check is not None:
             check(flags)
 
-        return dispatch(
+        made = dispatch(
             command.name,
             [x for x in inputs if x is not None],
             None if n_out else False,
@@ -498,6 +508,7 @@ def build(name: str, module: str, *, passthrough: bool = False, examples: str | 
             _n_out=max(1, n_out),
             **flags,
         )
+        return _NUMBERS[command.name][1](made) if command.name in _NUMBERS else made
 
     call.__name__ = name
     call.__qualname__ = name

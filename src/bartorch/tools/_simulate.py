@@ -117,8 +117,13 @@ torch.Size([4, 1, 128, 128])
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=4, kspace=True)
 >>> maps = tools.ecalib(kspace, maps=1)
->>> tools.fakeksp(tools.phantom(24), kspace, maps).shape
-torch.Size([4, 1, 24, 24])
+>>> measured = kspace.clone()
+>>> measured[..., ::2, :] = 0
+>>> filled = tools.fakeksp(tools.phantom(24), measured, maps, replace_measured=True)
+>>> bool((filled[..., 1::2, :] == measured[..., 1::2, :]).all())  # measured rows are kept
+True
+>>> float(filled[..., ::2, :].abs().sum()) > 0   # the others are synthesized
+True
 """,
     "noise": """
 >>> import torch

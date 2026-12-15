@@ -333,7 +333,7 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     >>> A.ishape, A.oshape
     ((32, 32), (4, 24, 32))
     >>> kspace = A(tools.phantom(32))
-    >>> optim.CG(lambda_=0.01, maxiter=5)(kspace, A).shape
+    >>> optim.cg(kspace, A, 0.01, maxiter=5).shape
     torch.Size([32, 32])
     """
 

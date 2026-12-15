@@ -274,7 +274,7 @@ agree to the bit; with one they differ in the last bits.
 
 `inner=` selects the second form, `irgnm2`. The solver minimizes
 `||DF u - r||^2 + alpha ||u||^2 + R(u)` with `r = y - F(xn) + DF (xn - x0)`, and
-the step returns `u + x0`. With `optim.CG()` as the solver the loop reproduces
+the step returns `u + x0`. With `optim.cg` as the solver the loop reproduces
 `iter4_irgnm2` to the bit. The second form passes `alpha` to the solver as a
 number, so `alpha` is held fixed there.
 
@@ -428,8 +428,8 @@ that is torch, which can differentiate every primitive in the table:
 | a composed bundle | torch's jvp and vjp of the composition written out |
 | the generic step | a Gauss-Newton loop written out in torch, on a model small enough for its Jacobian to be a matrix, with each inner problem solved exactly rather than by conjugate gradients -- so what is compared is the method and not two paths through one iteration |
 | the step's gradients | torch autograd through that written-out loop, for all four of `y`, `xn`, `x0`, `alpha` |
-| the schedule | `iter4_irgnm` without a centre and, with `optim.CG()` as the solver, `iter4_irgnm2`, both to the bit; a stack of blocks against one block looped, to the bit |
-| a linearization at a point | every proximal block and `optim.CG` over `F.linearize` against the same solver over the derivative written in torch; ADMM, CG and a whole second-form fit against central differences with exact inner solves |
+| the schedule | `iter4_irgnm` without a centre and, with `optim.cg` as the solver, `iter4_irgnm2`, both to the bit; a stack of blocks against one block looped, to the bit |
+| a linearization at a point | every proximal block and `optim.cg` over `F.linearize` against the same solver over the derivative written in torch; ADMM, CG and a whole second-form fit against central differences with exact inner solves |
 | the normal-equation rewrite | the same step with `fuse=False`: to single precision on a grid, and off it to a distance that closes as the transform's tolerance is tightened, which says the transform and not the rewrite separates them |
 | fusion | the plan asserted by `IRGNMBlock.plan`, on a coil composition and on one that is not |
 | a model of items | each item against the same item stepped alone, the items' independence under a change to one item's data, and the gradient of one item by another's data |

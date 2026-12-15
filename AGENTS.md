@@ -857,7 +857,7 @@ returns a real `LinearPhysics`, whose class is built the first time it is asked
 for, so deepinv is an optional extra and nothing else imports it. Inheriting
 instead would put that import in the path of every operator and tie releases
 here to releases there. The wrapper's own work is `deepinv`'s batch axis,
-which a BART operator does not have, and `A_dagger` as `optim.CG`.
+which a BART operator does not have, and `A_dagger` as `optim.cg`.
 
 It is required only for the deepinv algorithms that evaluate a physics: its
 samplers, and the losses defined in terms of the forward model. A denoiser is
@@ -1025,7 +1025,7 @@ SSFP, each after an inversion, and CEST, over up to five pools -- in
 `tests/test_sim_blochsim.py`, and its extended phase graphs -- every sequence
 `epg` plays, with the derivatives it returns -- in `tests/test_epg_blochsim.py`.
 
-`optim.POCS` is the other iteration that is not a least-squares solve: one
+`optim.pocs` is the other iteration that is not a least-squares solve: one
 sweep of a list of projections, applied in turn and in place, which is the
 whole of `italgos.c`'s `pocs` -- it takes no step size, keeps no momentum and
 reads no residual, and `iter2_pocs` is handed an `xupdate_op` that `pocs`

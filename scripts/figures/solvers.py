@@ -45,7 +45,7 @@ def convergence():
     # Haar on even lengths is orthogonal, and without random shifts its
     # threshold is the exact proximal operator, so every solver has one minimizer.
     term = priors.Wavelet((-1, -2), WEIGHT, family="haar", randshift=False)
-    minimizer = optim.FISTA(term, maxiter=500)(y, A)
+    minimizer = optim.fista(y, A, term, maxiter=500)
 
     def distance(x):
         return float((x - minimizer).norm() / minimizer.norm())

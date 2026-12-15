@@ -12,7 +12,7 @@ import pytest
 import torch
 
 from bartorch import linop
-from bartorch.optim import CG
+from bartorch.optim._linear import CG
 
 COILS, Y, X = 4, 16, 12
 

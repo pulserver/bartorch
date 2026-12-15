@@ -292,7 +292,7 @@ print(f"unknowns {M.names}: {M.ishapes[0]} -> {M.oshapes[0]}")
 STEPS = 20
 
 start_time = time.perf_counter()
-images = optim.CG(maxiter=40)(data, E)
+images = optim.cg(data, E, maxiter=40)
 two_step = apps.mobafit(images, M, iterations=STEPS, T2=80.0)
 print(f"reconstruct, then fit: {time.perf_counter() - start_time:5.1f} s")
 

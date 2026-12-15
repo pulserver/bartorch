@@ -552,10 +552,14 @@ _DERIVED = (
 #: The Examples section of each derived wrapper's docstring.
 _EXAMPLES = {
     "calmat": """
+>>> import torch
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=4, kspace=True)
->>> tools.calmat(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1)).shape
+>>> matrix = tools.calmat(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1))
+>>> matrix.shape
 torch.Size([100, 64])
+>>> int(torch.linalg.matrix_rank(matrix)) < 64   # the null space the coil maps live in
+True
 """,
     "cc": """
 >>> from bartorch import tools
@@ -588,8 +592,9 @@ torch.Size([4, 1, 24, 24])
     "estvar": """
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=4, kspace=True)
->>> tools.estvar(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1))  # doctest: +ELLIPSIS
-'Estimated noise variance: 3.642479'
+>>> variance = tools.estvar(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1))
+>>> round(variance, 3)
+3.642
 """,
     "ncalib": """
 >>> from bartorch import tools

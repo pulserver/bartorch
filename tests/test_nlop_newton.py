@@ -28,7 +28,7 @@ N, COILS = 16, 2
 
 #: What goes to the model, and what goes to the block.
 _MODEL = {"pattern", "trajectory", "sobolev", "weights", "basis", "mask", "real", "sos", "c"}
-_BLOCK = {"redu", "alpha_min", "cg_maxiter", "cg_tol", "fuse", "inner"}
+_BLOCK = {"redu", "alpha_min", "cg_maxiter", "cg_tol", "fuse", "inner", "inner_settings"}
 
 
 class _Newton:
@@ -331,7 +331,9 @@ def test_the_coil_configurations_barts_network_model_refused_are_taken():
 def test_an_inner_solver_takes_the_linearized_problem(problem):
     """The second form over BART's own model, differentiable by the iterate."""
     _, _, kspace = problem
-    newton = _cell((COILS, N, N), iterations=2, sobolev=_HOLDS, inner=optim.CG(maxiter=20))
+    newton = _cell(
+        (COILS, N, N), iterations=2, sobolev=_HOLDS, inner=optim.cg, inner_settings={"maxiter": 20}
+    )
     y = newton.prepare(kspace)
     x0 = newton.start()
     tracked = x0.clone().requires_grad_(True)

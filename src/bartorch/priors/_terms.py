@@ -3,7 +3,7 @@
 Total generalized variation and the two infimal convolutions extend the
 optimization variable, which BART counts across the whole set of terms, so
 they cannot be built one at a time; :func:`bartorch.apps.pics`,
-:class:`bartorch.optim.ADMM` and :class:`bartorch.optim.PRIDU` take them.
+:func:`bartorch.optim.admm` and :func:`bartorch.optim.pridu` take them.
 """
 
 from __future__ import annotations
@@ -316,7 +316,7 @@ class L2(Regularizer):
     r"""Squared :math:`\ell_2` norm of the image (BART's ``Q``).
 
     :math:`\tfrac{\lambda}{2} \| x \|_2^2`: Tikhonov regularization as a
-    proximal term.  :class:`~bartorch.optim.CG` takes the same weight as
+    proximal term.  :func:`~bartorch.optim.cg` takes the same weight as
     ``lambda_``.
 
     Parameters
@@ -451,8 +451,8 @@ class TotalGeneralizedVariation(_Weighted):
 
     with :math:`\mathcal{E}` the symmetrized gradient (BART's ``tgv_reg``).
 
-    Accepted by :func:`bartorch.apps.pics`, :class:`bartorch.optim.ADMM` and
-    :class:`bartorch.optim.PRIDU` only: the auxiliary variables extend the
+    Accepted by :func:`bartorch.apps.pics`, :func:`bartorch.optim.admm` and
+    :func:`bartorch.optim.pridu` only: the auxiliary variables extend the
     optimization variable, and BART counts them across the whole set of terms,
     so the term cannot be built alone.
 
@@ -502,8 +502,8 @@ class InfimalConvolutionTV(_Weighted):
     anisotropic derivative scalings of ``pics --tvscales`` and
     ``--tvscales2`` are not carried by the term.
 
-    Accepted by :func:`bartorch.apps.pics`, :class:`bartorch.optim.ADMM` and
-    :class:`bartorch.optim.PRIDU` only: the auxiliary variables extend the
+    Accepted by :func:`bartorch.apps.pics`, :func:`bartorch.optim.admm` and
+    :func:`bartorch.optim.pridu` only: the auxiliary variables extend the
     optimization variable, and BART counts them across the whole set of terms,
     so the term cannot be built alone.
 
@@ -570,8 +570,8 @@ class InfimalConvolutionTGV(_Weighted):
 
     (BART's ``ictgv_reg``), with the same gradient for both components.
 
-    Accepted by :func:`bartorch.apps.pics`, :class:`bartorch.optim.ADMM` and
-    :class:`bartorch.optim.PRIDU` only: the auxiliary variables extend the
+    Accepted by :func:`bartorch.apps.pics`, :func:`bartorch.optim.admm` and
+    :func:`bartorch.optim.pridu` only: the auxiliary variables extend the
     optimization variable, and BART counts them across the whole set of terms,
     so the term cannot be built alone.
 

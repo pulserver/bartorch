@@ -17,6 +17,7 @@ from bartorch import _dispatch, _layout, linop, optim
 from bartorch._dispatch import BartError
 from bartorch._lib import library
 from bartorch.linop import _sense as sense
+from bartorch.optim._linear import CG
 
 
 @pytest.fixture
@@ -370,7 +371,7 @@ def test_an_operator_on_a_card_takes_and_returns_host_arrays():
     assert from_host.normal(x, out=reused) is reused
     torch.testing.assert_close(reused, on_card.normal(x.cuda()).cpu(), rtol=1e-5, atol=1e-6)
 
-    cg = optim.CG(maxiter=5)
+    cg = CG(maxiter=5)
     solved = cg(y, from_host)
     assert solved.device.type == "cpu"
     torch.testing.assert_close(solved, cg(y.cuda(), on_card).cpu(), rtol=1e-4, atol=1e-5)

@@ -23,7 +23,7 @@ network replaces a proximal operator.
   Code: {class}`~bartorch.linop.LinearOperator`, {class}`~bartorch.nlop.NonlinearOperator`. Tests: *the backward pass is the adjoint and not the transpose*; *a nonlinear operator's backward pass is its adjoint derivative* (`test_linop.py`).
 - **Differentiates a conjugate-gradient solve implicitly, by one further solve, whatever the number of iterations it ran.**
 
-  Code: {class}`~bartorch.optim.CG`. Tests: *the solve differentiates to its data*; *the gradient is the solve's and not the iterations it took* (`test_optim_autograd.py`).
+  Code: {func}`~bartorch.optim.cg`. Tests: *the solve differentiates to its data*; *the gradient is the solve's and not the iterations it took* (`test_optim_autograd.py`).
 - **Refuses a gradient through a BART proximal operator rather than dropping it, and holds a term fixed on request.**
 
   Code: {meth}`Regularizer.detach() <bartorch.priors.Regularizer.detach>`. Tests: *a BART term refuses rather than giving a wrong gradient*; *freezing a term changes no numbers* (`test_optim_autograd.py`).

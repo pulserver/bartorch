@@ -953,7 +953,7 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
     >>> A = linop.CartesianSense(maps, (32, 32), pattern=mask)
     >>> A.ishape, A.oshape
     ((32, 32), (4, 32, 32))
-    >>> image = bartorch.optim.CG(maxiter=10)(kspace[:, 0] * mask, A)
+    >>> image = bartorch.optim.cg(kspace[:, 0] * mask, A, maxiter=10)
     >>> image.shape
     torch.Size([32, 32])
     """

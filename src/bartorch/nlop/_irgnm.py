@@ -25,19 +25,33 @@ from bartorch.optim._blocks import _setting, _value
 __all__ = ["IRGNM", "IRGNMBlock", "irgnm"]
 
 
-def _inner_solver(inner):
-    """``inner`` checked to be a configured solver, which is all it may be."""
+def _inner_solver(inner, settings=None):
+    """The solver ``inner`` names, configured by ``settings``.
+
+    ``inner`` is one of the solver functions of :mod:`bartorch.optim`; the
+    positional argument of the solve (``lambda_`` of ``cg``, ``regularizers``
+    of the others) goes in ``settings`` by name.
+    """
+    from bartorch import optim
     from bartorch.optim import _linear as linear
 
-    if isinstance(inner, str):
+    solvers = {
+        optim.cg: linear.CG,
+        optim.ist: linear.IST,
+        optim.fista: linear.FISTA,
+        optim.admm: linear.ADMM,
+        optim.pridu: linear.PRIDU,
+    }
+    if inner not in solvers:
         raise TypeError(
-            f"inner takes a configured solver, not the name of one: pass "
-            f"optim.{inner.upper()}() rather than {inner!r}, so that its terms and "
-            "settings are visible where the solve is written"
+            "inner takes one of optim.cg, optim.ist, optim.fista, optim.admm or "
+            f"optim.pridu, not {inner!r}"
         )
-    if not isinstance(inner, linear._Solver):
-        raise TypeError(f"inner takes a solver from bartorch.optim, not {type(inner).__name__}")
-    return inner
+    return solvers[inner](**(settings or {}))
+
+
+def _inner_name(inner) -> str:
+    return getattr(inner, "__name__", type(inner).__name__.lower()).lower()
 
 
 def _at(solver, alpha: float):
@@ -99,9 +113,11 @@ class IRGNMBlock(nn.Module):
         Their tolerance; must stay zero when the step is differentiated.
     cg_lambda : float, default=0.0
         Their Tikhonov weight (``iter_conjgrad_conf.l2lambda``).
-    inner : solver, default=None
-        Configured solver from :mod:`bartorch.optim` for the linearized
-        problem, selecting the ``irgnm2`` form; its regularizers are ``R``.
+    inner : callable, default=None
+        Solver function of :mod:`bartorch.optim` (``optim.cg``, ``optim.fista``,
+        ...) for the linearized problem, selecting the ``irgnm2`` form.
+    inner_settings : dict, default=None
+        Keyword settings of ``inner``; its ``regularizers`` are ``R``.
     fuse : bool, default=True
         Apply the encoding of a coil model (a product of two unknowns before a
         linear encoding) as its normal operator; see :meth:`plan`.
@@ -111,7 +127,7 @@ class IRGNMBlock(nn.Module):
     ValueError
         If ``alpha_min0`` is nonzero without ``inner``.
     TypeError
-        If ``inner`` is not a solver from :mod:`bartorch.optim`.
+        If ``inner`` is not a solver function of :mod:`bartorch.optim`.
 
     Notes
     -----
@@ -163,10 +179,11 @@ class IRGNMBlock(nn.Module):
         cg_tol: float = 0.0,
         cg_lambda: float = 0.0,
         inner=None,
+        inner_settings=None,
         fuse: bool = True,
     ):
         super().__init__()
-        self.inner = None if inner is None else _inner_solver(inner)
+        self.inner = None if inner is None else _inner_solver(inner, inner_settings)
         if self.inner is None and alpha_min0:
             raise ValueError(
                 "alpha_min0 is the second form's floor; BART's first form has none, so it "
@@ -348,7 +365,7 @@ class IRGNMBlock(nn.Module):
         return alpha
 
     def __repr__(self) -> str:
-        inner = "" if self.inner is None else f", inner={type(self.inner).__name__}(...)"
+        inner = "" if self.inner is None else f", inner={_inner_name(self.inner)}(...)"
         return f"IRGNMBlock(alpha={float(self.alpha)}, redu={float(self.redu)}{inner})"
 
 
@@ -380,10 +397,12 @@ class IRGNM:
         Conjugate-gradient iterations per step without ``inner``.
     cg_tol : float, default=0.0
         Conjugate-gradient tolerance per step without ``inner``.
-    inner : solver, default=None
-        Configured solver from :mod:`bartorch.optim` for the linearized
-        problem, whose regularizers are ``R``.  ``None`` solves it by
+    inner : callable, default=None
+        Solver function of :mod:`bartorch.optim` for the linearized
+        problem.  ``None`` solves it by
         conjugate gradients inside the library, as ``nlinv`` does.
+    inner_settings : dict, default=None
+        Keyword settings of ``inner``.
     fuse : bool, default=True
         Apply the encoding of a coil model as its normal operator; see
         :meth:`IRGNMBlock.plan`.
@@ -392,7 +411,7 @@ class IRGNM:
     -----
     The two forms agree in exact arithmetic but not to the bit: without
     ``inner`` the result matches BART's ``iter4_irgnm``, and with
-    ``inner=optim.CG()`` it matches ``iter4_irgnm2``.
+    ``inner=optim.cg`` it matches ``iter4_irgnm2``.
 
     Examples
     --------
@@ -410,7 +429,7 @@ class IRGNM:
     The linearized problem can go to any solver in :mod:`bartorch.optim`:
 
     >>> from bartorch import optim
-    >>> p = nlop.IRGNM(iterations=10, inner=optim.CG())(y, F, x0=torch.full((8,), 0.1 + 0j))
+    >>> p = nlop.IRGNM(iterations=10, inner=optim.cg)(y, F, x0=torch.full((8,), 0.1 + 0j))
     >>> round(float(p.real.mean()), 2)
     0.69
     """
@@ -426,6 +445,7 @@ class IRGNM:
         cg_maxiter: int = 30,
         cg_tol: float = 0.0,
         inner=None,
+        inner_settings=None,
         fuse: bool = True,
     ):
         self.iterations = int(iterations)
@@ -435,7 +455,10 @@ class IRGNM:
         self.redu = float(redu)
         self.cg_maxiter = int(cg_maxiter)
         self.cg_tol = float(cg_tol)
-        self.inner = None if inner is None else _inner_solver(inner)
+        if inner is not None:
+            _inner_solver(inner, inner_settings)
+        self.inner = inner
+        self.inner_settings = dict(inner_settings or {})
         self.fuse = bool(fuse)
 
     def _block(self) -> IRGNMBlock:
@@ -448,6 +471,7 @@ class IRGNM:
             cg_maxiter=self.cg_maxiter,
             cg_tol=self.cg_tol,
             inner=self.inner,
+            inner_settings=self.inner_settings,
             fuse=self.fuse,
         )
 
@@ -514,7 +538,7 @@ class IRGNM:
         self, y: torch.Tensor, F, x0: torch.Tensor, xref: torch.Tensor | None = None
     ) -> torch.Tensor:
         """``iter4_irgnm2`` with BART's own conjugate gradients: the reference
-        ``inner=optim.CG()`` is held against."""
+        ``inner=optim.cg`` is held against."""
         from bartorch.linop._base import LinearOperator
 
         if isinstance(F, LinearOperator):
@@ -542,14 +566,14 @@ class IRGNM:
         return x
 
     def __repr__(self) -> str:
-        inner = "" if self.inner is None else f", inner={type(self.inner).__name__}(...)"
+        inner = "" if self.inner is None else f", inner={_inner_name(self.inner)}(...)"
         return (
             f"IRGNM(iterations={self.iterations}, alpha={self.alpha}, "
             f"alpha_min={self.alpha_min}, redu={self.redu}{inner})"
         )
 
 
-def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, **settings):
+def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, inner_settings=None, **settings):
     """Solve ``F(x) = y`` by iteratively regularized Gauss-Newton.
 
     Functional form of :class:`IRGNM`.
@@ -565,9 +589,12 @@ def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, **settings):
         as ``nlinv`` does.  See :meth:`IRGNMBlock.start`.
     xref : torch.Tensor or tuple of torch.Tensor, default=None
         Regularization centre; ``None`` regularizes towards zero.
-    inner : solver, default=None
-        Solver from :mod:`bartorch.optim` for the linearized problem; ``None``
-        uses conjugate gradients inside the library.
+    inner : callable, default=None
+        Solver function of :mod:`bartorch.optim` (``optim.cg``, ``optim.fista``,
+        ...) for the linearized problem; ``None`` uses conjugate gradients
+        inside the library.
+    inner_settings : dict, default=None
+        Keyword settings of ``inner``, such as ``maxiter`` and ``regularizers``.
     **settings
         Other parameters of :class:`IRGNM`: ``iterations``, ``alpha``,
         ``alpha_min``, ``alpha_min0``, ``redu``, ``cg_maxiter``, ``cg_tol``,
@@ -588,4 +615,4 @@ def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, **settings):
     >>> round(float(p.real.mean()), 2)
     0.69
     """
-    return IRGNM(inner=inner, **settings)(y, F, x0=x0, xref=xref)
+    return IRGNM(inner=inner, inner_settings=inner_settings, **settings)(y, F, x0=x0, xref=xref)

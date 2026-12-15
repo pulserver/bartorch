@@ -10,6 +10,7 @@ import bartorch
 import bartorch.tools as bt
 from bartorch import linop, nlop, optim
 from bartorch.linop import _basic as basic
+from bartorch.optim._linear import CG
 
 
 def _rand(*shape):
@@ -69,7 +70,7 @@ def test_least_squares_recovers_the_image_from_coil_data():
     F = linop.FFT((ncoils, n, n), axes=(-1, -2))
     A = F @ S
     y = A(img)
-    x = optim.CG(maxiter=50, tol=1e-8)(y, A)
+    x = CG(maxiter=50, tol=1e-8)(y, A)
     assert ((x - img).norm() / img.norm()).item() < 1e-3
 
 

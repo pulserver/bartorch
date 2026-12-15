@@ -25,20 +25,11 @@ independent problems.
 Terms are the objects of {mod}`bartorch.priors`; an {obj}`~bartorch.priors.ImplicitPrior` is
 accepted wherever a regularization term is.
 
-## Configured solvers
-
-A configured solver holds its settings and is applied to any data, `solver(y, A, x0=None)`.
-`optim.fista(y, A, term, maxiter=30)` is `optim.FISTA(term, maxiter=30)(y, A)`.
+## Quadratic penalty
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.optim.CG` | Conjugate gradients on the normal equations, with Tikhonov terms |
-| {obj}`~bartorch.optim.Tikhonov` | Quadratic penalty $w \lVert G x - b\rVert^2$ for {obj}`~bartorch.optim.CG` |
-| {obj}`~bartorch.optim.IST` | Iterative soft thresholding (proximal gradient) |
-| {obj}`~bartorch.optim.FISTA` | Fast iterative soft thresholding (accelerated proximal gradient) |
-| {obj}`~bartorch.optim.ADMM` | Alternating direction method of multipliers |
-| {obj}`~bartorch.optim.PRIDU` | Chambolle-Pock primal-dual iteration |
-| {obj}`~bartorch.optim.POCS` | Projection onto convex sets, repeated sweeps |
+| {obj}`~bartorch.optim.Tikhonov` | Quadratic penalty $w \lVert G x - b\rVert^2$ for {obj}`~bartorch.optim.cg` |
 
 ## Unrolled iterations
 

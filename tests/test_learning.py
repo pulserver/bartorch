@@ -13,6 +13,7 @@ import torch
 from torch import nn
 
 from bartorch import learning, linop, optim, priors
+from bartorch.optim._linear import ADMM
 from bartorch.priors._implicit import _Planes
 
 SHAPE = (1, 8, 8)
@@ -257,7 +258,7 @@ def test_a_frozen_stack_is_the_solver_to_the_bit(problem):
     denoiser = _Seen(0.9)
     term = priors.ImplicitPrior(denoiser)
     stack = learning.Unrolled(optim.ADMMBlock(term, rho=0.5, cg_maxiter=20), iterations=5)
-    solver = optim.ADMM(term, maxiter=5, rho=0.5, cg_maxiter=20)
+    solver = ADMM(term, maxiter=5, rho=0.5, cg_maxiter=20)
     assert torch.equal(stack(y, A), solver(y, A))
 
 

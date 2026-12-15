@@ -24,7 +24,7 @@ unrolled network.
   Code: {mod}`bartorch.optim`. Tests: *ist is barts ist*; *fista is barts fista*; *admm is barts admm*; *pridu is barts pridu* (`test_optim_iterators.py`).
 - **Solves quadratic penalties, generalized Tikhonov included, by conjugate gradients, and refuses a proximal term there.**
 
-  Code: {class}`~bartorch.optim.CG`, {class}`~bartorch.optim.Tikhonov`. Tests: *a quadratic penalty is the normal equations it claims*; *cg takes quadratic terms and not proximal ones* (`test_solve.py`).
+  Code: {func}`~bartorch.optim.cg`, {class}`~bartorch.optim.Tikhonov`. Tests: *a quadratic penalty is the normal equations it claims*; *cg takes quadratic terms and not proximal ones* (`test_solve.py`).
 - **Chooses the iteration from the terms in `apps.pics`, as BART's `pics` chooses it.**
 
   Code: `_chosen` in `apps/_pics.py`. Tests: *the iteration is the one the terms choose*; *the app is the tool to the last bit* (`test_apps.py`).
@@ -42,7 +42,7 @@ unrolled network.
   Code: {func}`~bartorch.optim.data_scaling`. Tests: *the estimated scaling is the one the tool estimates*; *the scaling for a trajectory is the other branch* (`test_solve.py`).
 - **Counts ADMM's `maxiter` in inner conjugate-gradient iterations, as BART does.**
 
-  Code: {class}`~bartorch.optim.ADMM`. Tests: *barts budget is inner applications and not outer steps* (`test_optim_iterators.py`).
+  Code: {func}`~bartorch.optim.admm`. Tests: *barts budget is inner applications and not outer steps* (`test_optim_iterators.py`).
 - **Exposes each iteration as a block with `start`, a step and `output`, whose loop is the solver.**
 
   Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
@@ -101,7 +101,7 @@ $\kappa(A^HA) = \kappa(A)^2$.
 
 ### Conjugate gradients and early stopping
 
-{class}`~bartorch.optim.CG` on the normal equations, started from $x_0 = 0$,
+{func}`~bartorch.optim.cg` on the normal equations, started from $x_0 = 0$,
 keeps its iterates in the range of $A^H$ and so converges to $x^\dagger$; a
 nonzero $x_0$ keeps its null-space component.  On noisy data the iteration
 shows semi-convergence: early iterates recover the components with large
@@ -114,9 +114,9 @@ noise level.
 
 | Terms | Solver | Each iteration costs |
 | --- | --- | --- |
-| None, or quadratic only ({class}`~bartorch.optim.Tikhonov`, {class}`~bartorch.priors.L2`) | {class}`~bartorch.optim.CG` | one application of $A^HA$ |
-| One term with $G = I$: {class}`~bartorch.priors.Wavelet`, {class}`~bartorch.priors.L1`, {class}`~bartorch.priors.LocallyLowRank` | {class}`~bartorch.optim.FISTA`[^beck] or {class}`~bartorch.optim.IST` | one $A^HA$ and one proximal operator |
-| A term on $Gx$ (total variation, Fourier $\ell_1$, Laplace), several terms, or TGV | {class}`~bartorch.optim.ADMM`[^boyd] or {class}`~bartorch.optim.PRIDU`[^chambolle] | ADMM: a CG solve with $A^HA + \rho\sum_j G_j^HG_j$; PRIDU: $A$, $G_j$ and their adjoints, no inner solve |
+| None, or quadratic only ({class}`~bartorch.optim.Tikhonov`, {class}`~bartorch.priors.L2`) | {func}`~bartorch.optim.cg` | one application of $A^HA$ |
+| One term with $G = I$: {class}`~bartorch.priors.Wavelet`, {class}`~bartorch.priors.L1`, {class}`~bartorch.priors.LocallyLowRank` | {func}`~bartorch.optim.fista`[^beck] or {func}`~bartorch.optim.ist` | one $A^HA$ and one proximal operator |
+| A term on $Gx$ (total variation, Fourier $\ell_1$, Laplace), several terms, or TGV | {func}`~bartorch.optim.admm`[^boyd] or {func}`~bartorch.optim.pridu`[^chambolle] | ADMM: a CG solve with $A^HA + \rho\sum_j G_j^HG_j$; PRIDU: $A$, $G_j$ and their adjoints, no inner solve |
 | A forward model nonlinear in the unknowns | {class}`~bartorch.nlop.IRGNM` | a linear solve per Gauss-Newton step |
 
 FISTA applies the proximal operator to the image after each gradient step on the

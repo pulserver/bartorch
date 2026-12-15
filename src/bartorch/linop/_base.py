@@ -519,7 +519,7 @@ class LinearOperator(Operator):
 
         :class:`~bartorch.linop.ScaledSum` is solved by BART's closed-form
         pseudo-inverse; every other operator, including compositions, by
-        :class:`~bartorch.optim.CG`.
+        :func:`~bartorch.optim.cg`.
 
         Parameters
         ----------
@@ -528,7 +528,7 @@ class LinearOperator(Operator):
         damp : float, default=0.0
             Tikhonov weight, ``CG``'s ``lambda_``.
         **kwargs
-            Passed to :class:`~bartorch.optim.CG`; ``x0`` is the warm start.
+            Passed to :func:`~bartorch.optim.cg`; ``x0`` is the warm start.
 
         Returns
         -------
@@ -561,7 +561,7 @@ class LinearOperator(Operator):
 
             return op._apply(solve, y, self.oshape, self.ishape)
 
-        from bartorch.optim import CG
+        from bartorch.optim._linear import CG
 
         x0 = kwargs.pop("x0", None)
         return CG(damp, **kwargs)(y, self, x0)

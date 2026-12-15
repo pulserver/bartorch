@@ -103,13 +103,13 @@ tensor([[0., 2., 4., 6.],
 >>> from bartorch import tools
 >>> traj = tools.traj(readout=32, spokes=21, radial=True, golden=False)
 >>> kspace = tools.phantom(traj=traj)
->>> tools.estdelay(traj, kspace)
-'0.000000:0.000000:-0.000000'
+>>> tuple(round(abs(d), 3) for d in tools.estdelay(traj, kspace))
+(0.0, 0.0, 0.0)
 """,
     "estdims": """
 >>> from bartorch import tools
 >>> tools.estdims(tools.traj(readout=32, spokes=48, radial=True))
-'32 32 1'
+(32, 32, 1)
 """,
     "grid": """
 >>> from bartorch import tools
@@ -125,8 +125,11 @@ tensor([-0.5000, -0.2500,  0.0000,  0.2500])
 >>> kspace = tools.phantom(coils=4, traj=traj)
 >>> import torch
 >>> on_grid = torch.complex(traj.real.round(), traj.imag)
->>> tools.grog(traj, kspace, on_grid).shape
+>>> gridded = tools.grog(traj, kspace, on_grid)
+>>> gridded.shape
 torch.Size([4, 32, 32, 1])
+>>> round(float(gridded.norm() / kspace.norm()), 1)   # the data's energy is carried to the grid
+1.2
 """,
     "pattern": """
 >>> import torch
@@ -168,8 +171,11 @@ from the end), and the spoke directions:
 >>> traj[..., 0] = torch.cos(angle).reshape(16, *(1,) * 9)
 >>> traj[..., 1] = torch.sin(angle).reshape(16, *(1,) * 9)
 >>> centre = (1 + 0.1 * torch.cos(angle)).to(torch.complex64).reshape(16, *(1,) * 10)
->>> tools.rmfreq(traj, centre).shape
+>>> corrected = tools.rmfreq(traj, centre)
+>>> corrected.shape
 torch.Size([16, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+>>> corrected.real.flatten()[:3].round(decimals=3)
+tensor([0.6000, 0.8970, 1.1378])
 """,
     "ssa": """
 >>> import torch
@@ -179,6 +185,9 @@ torch.Size([16, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
 >>> eofs = tools.ssa(signal, window=8)
 >>> eofs.shape
 torch.Size([2, 2])
+>>> eofs.abs().round(decimals=2)   # two unit-norm components of equal weight
+tensor([[0.7100, 0.7100],
+        [0.7100, 0.7100]])
 """,
     "trajcor": """
 >>> from bartorch import tools
@@ -196,8 +205,11 @@ tensor([1., 0., 1., 1., 1., 1., 1., 0.])
 """,
     "wavepsf": """
 >>> from bartorch import tools
->>> tools.wavepsf(readout_points=64, phase_points=16, cycles=4).shape
+>>> psf = tools.wavepsf(readout_points=64, phase_points=16, cycles=4)
+>>> psf.shape
 torch.Size([16, 64])
+>>> float(psf.abs().min()), float(psf.abs().max())   # a phase-only point-spread function
+(1.0, 1.0)
 """,
 }
 

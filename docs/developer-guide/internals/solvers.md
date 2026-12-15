@@ -20,7 +20,7 @@ and `tests/test_apps.py`.
 | Locally low rank | $\sum_b \lVert B_b x \rVert_*$ | Image blocks, as matrices over a contrast or coefficient axis, of low rank |
 
 The quadratic functionals keep the problem linear least squares, which
-{class}`~bartorch.optim.CG` solves with {class}`~bartorch.optim.Tikhonov`
+{func}`~bartorch.optim.cg` solves with {class}`~bartorch.optim.Tikhonov`
 terms stacked beneath the encoding.  The others are not differentiable.
 
 ## Proximal operators

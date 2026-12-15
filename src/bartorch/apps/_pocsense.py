@@ -99,7 +99,7 @@ def pocsense(
 
     The steps of BART's POCSENSE application: data scaling, the sampling
     pattern read off the k-space, modulation into BART's uncentred
-    convention, and :class:`bartorch.optim.POCS` sweeps of the projections
+    convention, and :func:`bartorch.optim.pocs` sweeps of the projections
     onto data consistency, the range of the coil sensitivities and, with
     ``alpha``, a sparsity projection.
 
@@ -174,6 +174,6 @@ def pocsense(
         else:
             sweep.append(priors.L2(alpha))
 
-    iterate = optim.POCS(sweep, maxiter=_MAXITER if maxiter is None else maxiter)
-    answer = bartorch.fftmod(iterate(data), spatial, inverse=True)
+    solved = optim.pocs(data, sweep, maxiter=_MAXITER if maxiter is None else maxiter)
+    answer = bartorch.fftmod(solved, spatial, inverse=True)
     return (answer * scale).reshape(shape)

@@ -948,7 +948,7 @@ def estimate_rigid_motion(
         single = fixed_single() if fixed_coils else reads(None)[0]
         joint = _joint(single, jacobian, owner, sizes, grid)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
-        solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
+        solved = optim.cg(data, joint, lambda_, x0=start, maxiter=iterations)
         image = solved[:size].reshape(grid).to(on)
         step = (solved[size:].real.reshape(count - 1, 6) / norms[1:]).double().cpu()
         turn[1:] = turn[1:] @ torch.linalg.matrix_exp(_skew(step[:, :3]))

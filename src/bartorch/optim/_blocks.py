@@ -230,8 +230,8 @@ def _refuse_transform(term, image_shape, name: str) -> None:
     if not term.transform_is_identity(tuple(image_shape)):
         raise ValueError(
             f"{name} applies the proximal operator to the image, and {term!r} penalizes a "
-            "transform of it, which this iteration is not given; optim.ADMM and "
-            "optim.PRIDU apply the transform"
+            "transform of it, which this iteration is not given; optim.admm and "
+            "optim.pridu apply the transform"
         )
 
 
@@ -589,7 +589,7 @@ class ADMMBlock(nn.Module):
     the previous :math:`x`, then updates each term's split :math:`z_j` and
     scaled dual :math:`u_j`.  The state's ``done`` is the residual stopping
     test, and ``invokes`` counts the conjugate-gradient iterations spent, the
-    quantity :class:`~bartorch.optim.ADMM`'s ``maxiter`` budgets.
+    quantity :func:`~bartorch.optim.admm`'s ``maxiter`` budgets.
 
     Parameters
     ----------

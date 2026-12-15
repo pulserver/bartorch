@@ -27,6 +27,7 @@ import bartorch
 import bartorch.tools as bt
 from bartorch import linop, nlop, optim
 from bartorch.linop import _basic as basic
+from bartorch.optim._linear import CG
 
 
 def _rand(*shape):
@@ -220,7 +221,7 @@ def test_a_flattened_model_reaches_a_solver():
     flat = F._flatten(inputs_only=True)
     flat.forward(torch.zeros(flat.ishape, dtype=torch.complex64))
     J = flat._jacobian()
-    assert torch.isfinite(optim.CG(maxiter=3)(_rand(*J.oshape), J)).all()
+    assert torch.isfinite(CG(maxiter=3)(_rand(*J.oshape), J)).all()
 
 
 def test_flattening_the_outputs_too_gives_one_vector_each_way():

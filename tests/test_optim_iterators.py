@@ -13,6 +13,7 @@ import pytest
 import torch
 
 from bartorch import linop, optim, priors
+from bartorch.optim._linear import ADMM, FISTA, IST, PRIDU
 
 
 def _rand(*shape):
@@ -45,7 +46,7 @@ def test_ist_is_barts_ist(problem, iters):
     A, y = problem
     term = priors.L1(0.05)
     ours = _drive(optim.ISTBlock(term, step=0.7), A, y, iters)
-    assert torch.equal(ours, optim.IST(term, maxiter=iters, step=0.7)._in_library(y, A))
+    assert torch.equal(ours, IST(term, maxiter=iters, step=0.7)._in_library(y, A))
 
 
 @pytest.mark.parametrize("iters", [1, 2, 6, 13, 25, 60])
@@ -59,7 +60,7 @@ def test_fista_is_barts_fista(problem, iters):
     A, y = problem
     term = priors.L1(0.05)
     ours = _drive(optim.FISTABlock(term, step=0.7), A, y, iters)
-    assert torch.equal(ours, optim.FISTA(term, maxiter=iters, step=0.7)._in_library(y, A))
+    assert torch.equal(ours, FISTA(term, maxiter=iters, step=0.7)._in_library(y, A))
 
 
 @pytest.mark.parametrize("step", [0.25, 0.95, 1.5])
@@ -67,7 +68,7 @@ def test_the_step_is_the_one_bart_takes(problem, step):
     A, y = problem
     term = priors.Wavelet((-1, -2), 0.02)
     ours = _drive(optim.FISTABlock(term, step=step), A, y, 20)
-    assert torch.equal(ours, optim.FISTA(term, maxiter=20, step=step)._in_library(y, A))
+    assert torch.equal(ours, FISTA(term, maxiter=20, step=step)._in_library(y, A))
 
 
 def test_the_acceleration_parameters_are_barts(problem):
@@ -88,14 +89,14 @@ def test_the_acceleration_parameters_are_barts(problem):
     A, y = problem
     term = priors.L1(0.05)
 
-    theirs = optim.FISTA(term, maxiter=20, step=0.7)._in_library(y, A)
+    theirs = FISTA(term, maxiter=20, step=0.7)._in_library(y, A)
     ours = _drive(optim.FISTABlock(term, step=0.7, pqr=(1.0, 1.0, 4.0)), A, y, 20)
     assert torch.equal(ours, theirs), "BART's own acceleration parameters are not platform-bound"
 
     pqr = (1.0, 1.0, 2.0)
     ours = _drive(optim.FISTABlock(term, step=0.7, pqr=pqr), A, y, 20)
-    theirs = optim.FISTA(term, maxiter=20, step=0.7, pqr=pqr)._in_library(y, A)
-    assert not torch.equal(ours, optim.FISTA(term, maxiter=20, step=0.7)._in_library(y, A)), (
+    theirs = FISTA(term, maxiter=20, step=0.7, pqr=pqr)._in_library(y, A)
+    assert not torch.equal(ours, FISTA(term, maxiter=20, step=0.7)._in_library(y, A)), (
         "the parameters changed nothing, so this proves nothing about them"
     )
     torch.testing.assert_close(ours, theirs, rtol=1e-5, atol=1e-6)
@@ -152,15 +153,13 @@ def test_hogwild_halves_the_step_where_bart_halves_it(problem, iters):
     A, y = problem
     term = priors.L1(0.05)
     ours = _drive(optim.FISTABlock(term, step=0.7, hogwild=True), A, y, iters)
-    assert torch.equal(
-        ours, optim.FISTA(term, maxiter=iters, step=0.7, hogwild=True)._in_library(y, A)
-    )
+    assert torch.equal(ours, FISTA(term, maxiter=iters, step=0.7, hogwild=True)._in_library(y, A))
 
 
 def test_barts_iterative_soft_thresholding_refuses_hogwild():
     """It asserts rather than declines, and an assertion is the process."""
     with pytest.raises(ValueError, match="refuses hogwild"):
-        optim.IST(priors.L1(0.05), hogwild=True)
+        IST(priors.L1(0.05), hogwild=True)
 
 
 @pytest.mark.parametrize(
@@ -169,7 +168,7 @@ def test_barts_iterative_soft_thresholding_refuses_hogwild():
 def test_any_term_that_thresholds_an_image_goes_through(problem, term):
     A, y = problem
     ours = _drive(optim.FISTABlock(term, step=0.7), A, y, 15)
-    assert torch.equal(ours, optim.FISTA(term, maxiter=15, step=0.7)._in_library(y, A))
+    assert torch.equal(ours, FISTA(term, maxiter=15, step=0.7)._in_library(y, A))
 
 
 # --- the public proximal solvers run these loops -------------------------------
@@ -181,28 +180,24 @@ def _solver_agrees(solver, ours, theirs):
     `_pridu_agrees` says why that exception exists and which builds it
     applies to; every other iteration is the same bits everywhere.
     """
-    if isinstance(solver, optim.PRIDU):
+    if isinstance(solver, PRIDU):
         _pridu_agrees(ours, theirs)
     else:
         assert torch.equal(ours, theirs)
 
 
 _THRESHOLDING = {
-    "ist": lambda term, **kw: optim.IST(term, maxiter=12, step=0.7, **kw),
-    "fista": lambda term, **kw: optim.FISTA(term, maxiter=12, step=0.7, **kw),
-    "fista hogwild": lambda term, **kw: optim.FISTA(term, maxiter=12, step=0.7, hogwild=True, **kw),
-    "fista pqr": lambda term, **kw: optim.FISTA(
-        term, maxiter=12, step=0.7, pqr=(1.0, 1.0, 2.0), **kw
-    ),
+    "ist": lambda term, **kw: IST(term, maxiter=12, step=0.7, **kw),
+    "fista": lambda term, **kw: FISTA(term, maxiter=12, step=0.7, **kw),
+    "fista hogwild": lambda term, **kw: FISTA(term, maxiter=12, step=0.7, hogwild=True, **kw),
+    "fista pqr": lambda term, **kw: FISTA(term, maxiter=12, step=0.7, pqr=(1.0, 1.0, 2.0), **kw),
 }
 _PRIMAL_DUAL = {
-    "pridu": lambda term, **kw: optim.PRIDU(term, maxiter=12, step=0.95, **kw),
-    "pridu adaptive": lambda term, **kw: optim.PRIDU(
+    "pridu": lambda term, **kw: PRIDU(term, maxiter=12, step=0.95, **kw),
+    "pridu adaptive": lambda term, **kw: PRIDU(
         term, maxiter=12, step=0.95, adaptive_step=True, **kw
     ),
-    "pridu ratio": lambda term, **kw: optim.PRIDU(
-        term, maxiter=12, step=0.95, sigma_tau_ratio=3.0, **kw
-    ),
+    "pridu ratio": lambda term, **kw: PRIDU(term, maxiter=12, step=0.95, sigma_tau_ratio=3.0, **kw),
 }
 #: Terms over the image, which every proximal iteration takes, and a term over
 #: a transform, which only the primal-dual one is given the transform of.
@@ -236,7 +231,7 @@ def test_the_public_solvers_are_the_library_they_replaced(make, term, weight):
     _solver_agrees(solver, solver(y, A), solver._in_library(y, A))
 
 
-@pytest.mark.parametrize("solver", [optim.IST, optim.FISTA], ids=["ist", "fista"])
+@pytest.mark.parametrize("solver", [IST, FISTA], ids=["ist", "fista"])
 @pytest.mark.parametrize(
     "term",
     [
@@ -259,7 +254,7 @@ def test_the_thresholding_iterations_refuse_a_term_over_a_transform(solver, term
         solver(term, maxiter=3)(y, A)
     with pytest.raises(ValueError, match="penalizes a transform"):
         solver(term, maxiter=3)._in_library(y, A)
-    block = optim.FISTABlock(term) if solver is optim.FISTA else optim.ISTBlock(term)
+    block = optim.FISTABlock(term) if solver is FISTA else optim.ISTBlock(term)
     with pytest.raises(ValueError, match="penalizes a transform"):
         block.start(y, A)
 
@@ -279,7 +274,7 @@ def test_a_fourier_l1_term_thresholds_the_fourier_coefficients():
     y = F.adjoint(coefficients)
     weight = 0.01
 
-    got = optim.ADMM(priors.FourierL1((-1, -2), weight), maxiter=1000)(y, linop.Identity(shape))
+    got = ADMM(priors.FourierL1((-1, -2), weight), maxiter=1000)(y, linop.Identity(shape))
 
     threshold = weight * n
     c = F(y)
@@ -292,9 +287,9 @@ def test_the_proximal_iterations_take_one_term():
     """`iter2_ist` and `iter2_fista` assert it, and an assertion is the
     process; this is the same refusal, said in Python."""
     with pytest.raises(ValueError, match="exactly one term"):
-        optim.FISTA([priors.L1(0.05), priors.L1(0.02)], maxiter=5)
+        FISTA([priors.L1(0.05), priors.L1(0.02)], maxiter=5)
     with pytest.raises(ValueError, match="exactly one term"):
-        optim.IST(maxiter=5)
+        IST(maxiter=5)
 
 
 def test_a_term_kept_across_solves_is_rewound_as_the_tool_rewinds_it():
@@ -307,10 +302,10 @@ def test_a_term_kept_across_solves_is_rewound_as_the_tool_rewinds_it():
     term = priors.Wavelet((-1, -2), 0.02)
 
     for solver in (
-        optim.FISTA(term, maxiter=8, step=0.7),
-        optim.IST(term, maxiter=8, step=0.7),
-        optim.ADMM(term, maxiter=8, cg_maxiter=4),
-        optim.PRIDU(term, maxiter=8, step=0.95),
+        FISTA(term, maxiter=8, step=0.7),
+        IST(term, maxiter=8, step=0.7),
+        ADMM(term, maxiter=8, cg_maxiter=4),
+        PRIDU(term, maxiter=8, step=0.95),
     ):
         assert torch.equal(solver(y, A), solver(y, A)), f"{solver!r} did not rewind its term"
 
@@ -319,7 +314,7 @@ def test_data_whose_adjoint_has_no_norm_is_left_alone():
     """`checkeps`: BART warns and returns without iterating."""
     A = linop.FFT(SHAPE, axes=(-1, -2))
     zero = torch.zeros(SHAPE, dtype=torch.complex64)
-    solver = optim.FISTA(priors.L1(0.05), maxiter=8, step=0.7)
+    solver = FISTA(priors.L1(0.05), maxiter=8, step=0.7)
     assert torch.equal(solver(zero, A), solver._in_library(zero, A))
 
 
@@ -344,7 +339,7 @@ def test_the_penalty_adaptation_is_barts(dynamic_rho, dynamic_tau, relative_norm
     diag = torch.linspace(0.2, 1.0, n * n).to(torch.complex64).reshape(1, n, n)
     A = linop.Diagonal(diag, (1, n, n))
     y = A(_rand(1, n, n))
-    solver = optim.ADMM(
+    solver = ADMM(
         term,
         maxiter=12,
         cg_maxiter=4,
@@ -361,16 +356,16 @@ def test_fast_mode_skips_the_residuals_and_is_barts():
     torch.manual_seed(0)
     A = linop.FFT(SHAPE, axes=(-1, -2))
     y = A(_rand(*SHAPE))
-    solver = optim.ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=4, fast=True)
+    solver = ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=4, fast=True)
     assert torch.equal(solver(y, A), solver._in_library(y, A))
 
 
 def test_what_bart_asserts_apart_is_refused_here():
     """An assertion in the library takes the process; these come back."""
     with pytest.raises(ValueError, match="hogwild or a dynamic rho"):
-        optim.ADMM(priors.L1(0.05), hogwild=True, dynamic_rho=True)
+        ADMM(priors.L1(0.05), hogwild=True, dynamic_rho=True)
     with pytest.raises(ValueError, match="fast mode does not compute"):
-        optim.ADMM(priors.L1(0.05), fast=True, dynamic_rho=True)
+        ADMM(priors.L1(0.05), fast=True, dynamic_rho=True)
 
 
 @pytest.mark.parametrize(
@@ -394,15 +389,15 @@ def test_what_the_tool_cannot_be_told_is_refused_by_its_loop(settings):
     diag = torch.linspace(0.2, 1.0, n * n).to(torch.complex64).reshape(1, n, n)
     A = linop.Diagonal(diag, (1, n, n))
     y = A(_rand(1, n, n))
-    solver = optim.ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=2, **settings)
+    solver = ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=2, **settings)
 
     with pytest.raises(ValueError, match="cannot be set on BART's own loop"):
         solver._in_library(y, A)
 
     # The same solver but for the setting the tool cannot be told, so what is
     # compared is that setting and nothing else.
-    reachable = {k: v for k, v in settings.items() if k not in optim.ADMM._beyond_the_tool}
-    plain = optim.ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=2, **reachable)
+    reachable = {k: v for k, v in settings.items() if k not in ADMM._beyond_the_tool}
+    plain = ADMM(priors.L1(0.05), maxiter=12, cg_maxiter=2, **reachable)
     assert not torch.equal(solver(y, A), plain(y, A)), f"{settings} changed nothing"
 
 
@@ -426,20 +421,20 @@ def test_a_first_step_budget_is_rieslings_iters0():
     )
 
     # One outer step, so what is counted is that step's inner solve.
-    optim.ADMM(priors.L1(0.05), maxiter=1, cg_maxiter=1, cg_maxiter_first=8)(y, P)
+    ADMM(priors.L1(0.05), maxiter=1, cg_maxiter=1, cg_maxiter_first=8)(y, P)
     generous = len(applications)
 
     applications.clear()
-    optim.ADMM(priors.L1(0.05), maxiter=1, cg_maxiter=1)(y, P)
+    ADMM(priors.L1(0.05), maxiter=1, cg_maxiter=1)(y, P)
     assert generous > len(applications)
 
     # And after the first step it is the ordinary budget again, so the whole
     # run spends its budget sooner rather than later.
     applications.clear()
-    optim.ADMM(priors.L1(0.05), maxiter=40, cg_maxiter=1, cg_maxiter_first=8)(y, P)
+    ADMM(priors.L1(0.05), maxiter=40, cg_maxiter=1, cg_maxiter_first=8)(y, P)
     front_loaded = len(applications)
     applications.clear()
-    optim.ADMM(priors.L1(0.05), maxiter=40, cg_maxiter=1)(y, P)
+    ADMM(priors.L1(0.05), maxiter=40, cg_maxiter=1)(y, P)
     assert front_loaded < len(applications)
 
 
@@ -452,13 +447,13 @@ def test_a_bias_is_the_offset_bart_solves_with():
     term = priors.L1(0.05)
     bias = _rand(*SHAPE)
 
-    pulled = optim.ADMM(term, maxiter=12, cg_maxiter=4, biases=[bias])(y, A)
-    plain = optim.ADMM(term, maxiter=12, cg_maxiter=4)(y, A)
+    pulled = ADMM(term, maxiter=12, cg_maxiter=4, biases=[bias])(y, A)
+    plain = ADMM(term, maxiter=12, cg_maxiter=4)(y, A)
     assert not torch.equal(pulled, plain)
     assert (pulled - bias).abs().sum() < (plain - bias).abs().sum()
 
     with pytest.raises(ValueError, match="one bias per term"):
-        optim.ADMM([term, term], biases=[bias])
+        ADMM([term, term], biases=[bias])
 
 
 # --- the primal-dual split -----------------------------------------------------
@@ -487,7 +482,7 @@ def test_several_terms_split_the_way_the_library_splits_them(steps):
     A = linop.FFT(SHAPE, axes=(-1, -2))
     y = A(_rand(*SHAPE))
     terms = [priors.L1(0.05), priors.TotalVariation((-1, -2), 0.01)]
-    solver = optim.PRIDU(terms, maxiter=steps, step=0.95)
+    solver = PRIDU(terms, maxiter=steps, step=0.95)
 
     _pridu_agrees(solver(y, A), solver._in_library(y, A))
 
@@ -512,7 +507,7 @@ def test_the_adaptive_step_with_a_dual_term_is_barts(term, steps):
     diag = torch.linspace(0.2, 1.0, n * n).to(torch.complex64).reshape(1, n, n)
     A = linop.Diagonal(diag, (1, n, n))
     y = A(_rand(1, n, n))
-    solver = optim.PRIDU(term, maxiter=steps, step=0.95, adaptive_step=True)
+    solver = PRIDU(term, maxiter=steps, step=0.95, adaptive_step=True)
 
     _pridu_agrees(solver(y, A), solver._in_library(y, A))
 
@@ -557,16 +552,16 @@ def test_the_estimate_is_a_random_draw_and_the_library_does_not_repeat_it():
     draws = [maxeigen(A) for _ in range(4)]
     assert len(set(draws)) > 1
 
-    solver = optim.FISTA(priors.L1(0.05), maxiter=12, step=0.7, eigen=True)
+    solver = FISTA(priors.L1(0.05), maxiter=12, step=0.7, eigen=True)
     assert not torch.equal(solver._in_library(y, A), solver._in_library(y, A))
 
 
 @pytest.mark.parametrize(
     "make",
     [
-        lambda term: optim.IST(term, maxiter=12, step=0.7, eigen=True),
-        lambda term: optim.FISTA(term, maxiter=12, step=0.7, eigen=True),
-        lambda term: optim.PRIDU(term, maxiter=12, step=0.95, eigen=True),
+        lambda term: IST(term, maxiter=12, step=0.7, eigen=True),
+        lambda term: FISTA(term, maxiter=12, step=0.7, eigen=True),
+        lambda term: PRIDU(term, maxiter=12, step=0.95, eigen=True),
     ],
     ids=["ist", "fista", "pridu"],
 )
@@ -584,7 +579,7 @@ def test_the_step_is_divided_by_the_estimate(make):
 
     # And it is the estimate doing it: a step four times larger is a
     # different answer.
-    assert not torch.equal(ours, optim.FISTA(term, maxiter=12, step=0.7)(y, A))
+    assert not torch.equal(ours, FISTA(term, maxiter=12, step=0.7)(y, A))
 
 
 # --- the encoding keeps its own normal ----------------------------------------
@@ -645,7 +640,7 @@ def test_the_adjoint_data_is_computed_once_per_solve():
 
     A.adjoint = counting
     try:
-        optim.FISTA(priors.L1(0.05), maxiter=5, step=0.7)(y, A)
+        FISTA(priors.L1(0.05), maxiter=5, step=0.7)(y, A)
     finally:
         del A.adjoint
     assert len(calls) == 1
@@ -679,7 +674,7 @@ def test_admm_is_barts_admm(steps):
     term = priors.L1(0.05)
 
     ours = _admm_steps(A, y, [term], steps)
-    theirs = optim.ADMM(term, maxiter=steps, cg_maxiter=10, rho=0.5)._in_library(y, A)
+    theirs = ADMM(term, maxiter=steps, cg_maxiter=10, rho=0.5)._in_library(y, A)
     assert torch.equal(ours, theirs)
 
 
@@ -694,7 +689,7 @@ def test_one_admm_step_is_barts_step_on_a_harder_problem():
     term = priors.L1(0.05)
 
     ours = _admm_steps(A, y, [term], 1)
-    theirs = optim.ADMM(term, maxiter=1, cg_maxiter=10, rho=0.5)._in_library(y, A)
+    theirs = ADMM(term, maxiter=1, cg_maxiter=10, rho=0.5)._in_library(y, A)
     assert torch.equal(ours, theirs)
 
 
@@ -718,7 +713,7 @@ def test_barts_budget_is_inner_applications_and_not_outer_steps():
         base.adjoint,
         lambda v: (applications.append(1), base.normal(v))[1],
     )
-    optim.ADMM(priors.L1(0.05), maxiter=30, cg_maxiter=10, rho=0.5)._in_library(y, P)
+    ADMM(priors.L1(0.05), maxiter=30, cg_maxiter=10, rho=0.5)._in_library(y, P)
 
     # Thirty outer steps at ten inner iterations would be hundreds.
     assert 30 < len(applications) < 100
@@ -760,7 +755,7 @@ def test_several_terms_are_split_apart():
 
 # --- the public solver runs this loop ------------------------------------------
 #
-# `optim.ADMM` no longer hands the whole solve to `lsqr2`: it drives
+# `ADMM` no longer hands the whole solve to `lsqr2`: it drives
 # `ADMMBlock` step by step.
 # What follows is the claim that buys: the two paths answer with the same bits.
 
@@ -773,7 +768,7 @@ def test_the_public_solver_is_the_library_it_replaced(budget):
     diag = torch.linspace(0.2, 1.0, n * n).to(torch.complex64).reshape(1, n, n)
     A = linop.Diagonal(diag, (1, n, n))
     y = A(_rand(1, n, n))
-    solver = optim.ADMM(priors.L1(0.05), maxiter=budget, cg_maxiter=4, rho=0.5)
+    solver = ADMM(priors.L1(0.05), maxiter=budget, cg_maxiter=4, rho=0.5)
 
     assert torch.equal(solver(y, A), solver._in_library(y, A))
 
@@ -791,7 +786,7 @@ def test_the_terms_are_summed_before_the_encoding_is_added():
     A = linop.FFT(SHAPE, axes=(-1, -2))
     y = A(_rand(*SHAPE))
     terms = [priors.L1(0.05), priors.L1(0.02)]
-    solver = optim.ADMM(terms, maxiter=8, cg_maxiter=4, rho=0.5)
+    solver = ADMM(terms, maxiter=8, cg_maxiter=4, rho=0.5)
 
     assert torch.equal(solver(y, A), solver._in_library(y, A))
 
@@ -807,7 +802,7 @@ def test_the_loop_crosses_into_python_where_the_library_would_not():
     prox_of = term.prox
     term.prox = lambda *a, **kw: (seen.append(1), prox_of(*a, **kw))[1]
 
-    optim.ADMM(term, maxiter=5, cg_maxiter=4)(y, A)
+    ADMM(term, maxiter=5, cg_maxiter=4)(y, A)
     assert seen, "the threshold was applied without passing through Python"
 
 
@@ -961,7 +956,7 @@ def _library_fuses() -> bool:
     A = linop.FFT(SHAPE, axes=(-1, -2))
     y = A(_rand(*SHAPE))
     term = priors.L1(0.05)
-    theirs = optim.PRIDU(term, maxiter=2, step=0.95)._in_library(y, A)
+    theirs = PRIDU(term, maxiter=2, step=0.95)._in_library(y, A)
 
     plain = _replay(A, y, term, 2, fused=False)
     assert torch.equal(plain, _pridu_steps(A, y, 2, primal=term)), (
@@ -1032,7 +1027,7 @@ def test_pridu_is_barts_pridu(problem, steps):
     A, y = problem
     term = priors.L1(0.05)
     ours = _pridu_steps(A, y, steps, primal=term)
-    _pridu_agrees(ours, optim.PRIDU(term, maxiter=steps, step=0.95)._in_library(y, A))
+    _pridu_agrees(ours, PRIDU(term, maxiter=steps, step=0.95)._in_library(y, A))
 
 
 @pytest.mark.parametrize("steps", [1, 3, 8])
@@ -1042,7 +1037,7 @@ def test_a_term_with_a_transform_becomes_a_dual(problem, steps):
     A, y = problem
     term = priors.TotalVariation((-1, -2), 0.05)
     ours = _pridu_steps(A, y, steps, terms=[term])
-    _pridu_agrees(ours, optim.PRIDU(term, maxiter=steps, step=0.95)._in_library(y, A))
+    _pridu_agrees(ours, PRIDU(term, maxiter=steps, step=0.95)._in_library(y, A))
 
 
 @pytest.mark.parametrize("steps", [1, 3, 8, 20])
@@ -1052,7 +1047,7 @@ def test_hogwild_is_a_decay_here_rather_than_a_halving(problem, steps):
     A, y = problem
     term = priors.L1(0.05)
     ours = _pridu_steps(A, y, steps, primal=term, hogwild=True)
-    _pridu_agrees(ours, optim.PRIDU(term, maxiter=steps, step=0.95, hogwild=True)._in_library(y, A))
+    _pridu_agrees(ours, PRIDU(term, maxiter=steps, step=0.95, hogwild=True)._in_library(y, A))
 
 
 @pytest.mark.parametrize("steps", [1, 3, 8])
@@ -1060,9 +1055,7 @@ def test_the_adaptive_step_is_barts(problem, steps):
     A, y = problem
     term = priors.L1(0.05)
     ours = _pridu_steps(A, y, steps, primal=term, adaptive_step=True)
-    _pridu_agrees(
-        ours, optim.PRIDU(term, maxiter=steps, step=0.95, adaptive_step=True)._in_library(y, A)
-    )
+    _pridu_agrees(ours, PRIDU(term, maxiter=steps, step=0.95, adaptive_step=True)._in_library(y, A))
 
 
 @pytest.mark.parametrize("ratio", [0.5, 2.0])
@@ -1070,6 +1063,4 @@ def test_the_step_ratio_splits_sigma_and_tau_the_way_pics_does(problem, ratio):
     A, y = problem
     term = priors.L1(0.05)
     ours = _pridu_steps(A, y, 10, primal=term, ratio=ratio)
-    _pridu_agrees(
-        ours, optim.PRIDU(term, maxiter=10, step=0.95, sigma_tau_ratio=ratio)._in_library(y, A)
-    )
+    _pridu_agrees(ours, PRIDU(term, maxiter=10, step=0.95, sigma_tau_ratio=ratio)._in_library(y, A))

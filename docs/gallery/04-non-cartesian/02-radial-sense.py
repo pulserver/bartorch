@@ -38,7 +38,7 @@ on this incoherent aliasing.
 - Reconstruct by gridding, by CG-SENSE and by SENSE with total variation, and
   name the residual artefact of each.
 - Rebuild the same reconstruction from the operator and
-  :class:`bartorch.optim.ADMM`, and compare the two forms of the normal
+  :func:`bartorch.optim.admm`, and compare the two forms of the normal
   operator.
 
 Previous: :doc:`01-trajectories-and-transforms`. Next:
@@ -402,7 +402,7 @@ scale = optim.data_scaling(measured[..., None], A=A)
 data = measured / scale
 
 start = time.perf_counter()
-assembled = optim.ADMM(term, maxiter=ITERATIONS)(data, A) * scale
+assembled = optim.admm(data, A, term, maxiter=ITERATIONS) * scale
 print(f"operator and solver: {time.perf_counter() - start:.2f} s")
 
 difference = (assembled.squeeze() - reconstruction.squeeze()).abs().max()
@@ -433,7 +433,7 @@ pair = linop.NoncartesianSense(
 )
 
 start = time.perf_counter()
-paired = optim.ADMM(term, maxiter=ITERATIONS)(data, pair) * scale
+paired = optim.admm(data, pair, term, maxiter=ITERATIONS) * scale
 print(f"without the Toeplitz normal: {time.perf_counter() - start:.2f} s")
 
 relative = float((paired - assembled).abs().max() / assembled.abs().max())
@@ -498,7 +498,7 @@ for count, score in zip(counts, scores):
 #    CG-SENSE (apps.pics, 30 iterations) and SENSE with total variation
 #    (priors.TotalVariation over the last two axes, weight 0.0005, ADMM,
 #    30 iterations). Repeat the TV reconstruction with optim.data_scaling and
-#    optim.ADMM over the operator, with and without the Toeplitz normal, and
+#    optim.admm over the operator, with and without the Toeplitz normal, and
 #    report the differences. Report NRMSE and SSIM of the magnitudes against
 #    the reference after a global least-squares scale.
 

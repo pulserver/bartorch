@@ -18,6 +18,8 @@ import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import _dispatch, _finufft, apps, linop, nlop, priors
+from bartorch.optim._linear import CG
+from bartorch.optim._pocs import POCS
 from bartorch.priors._terms import ImageNIHT
 
 
@@ -718,7 +720,7 @@ def test_moba_refuses_what_it_cannot_estimate(arguments, match):
         "sensitivities": coils,
         "return_sensitivities": True,
         "traj": bt.traj(readout=MOBA_SIZE, spokes=4),
-        "inner": optim.CG(),
+        "inner": CG(),
     }
     with pytest.raises(ValueError, match=match):
         apps.moba(_moba_kspace(images, coils), model, **{name: given[name] for name in arguments})
@@ -788,7 +790,7 @@ def test_the_sweep_is_the_projections_in_order():
         steps.append("half")
         return x * 0.5
 
-    answer = optim.POCS([one, half], maxiter=3)(first)
+    answer = POCS([one, half], maxiter=3)(first)
 
     assert steps == ["one", "half", "one", "half", "one", "half"]
     # x -> (x + 1) / 2 from zero: 1/2, 3/4, 7/8.
@@ -814,7 +816,7 @@ def test_a_term_is_taken_as_its_projection():
     x = torch.tensor([4.0, -2.0, 0.5], dtype=torch.complex64)
     term = priors.L2(0.25)
 
-    swept = optim.POCS([term], maxiter=1)(x, None, x)
+    swept = POCS([term], maxiter=1)(x, None, x)
 
     assert torch.allclose(swept, x / 1.25)
 
@@ -823,7 +825,7 @@ def test_a_sweep_of_nothing_is_refused():
     from bartorch import optim
 
     with pytest.raises(ValueError, match="no projections"):
-        optim.POCS([], maxiter=1)(torch.zeros(2, dtype=torch.complex64))
+        POCS([], maxiter=1)(torch.zeros(2, dtype=torch.complex64))
 
 
 def test_a_projection_has_to_be_one():

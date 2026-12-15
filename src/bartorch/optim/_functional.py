@@ -1,8 +1,4 @@
-"""The solvers as functions, for a reconstruction written in one expression.
-
-Each function constructs the corresponding solver and calls it;
-``optim.fista(y, A, term, maxiter=30)`` is ``optim.FISTA(term, maxiter=30)(y, A)``.
-"""
+"""The solvers: one function per algorithm, ``optim.fista(y, A, term, maxiter=30)``."""
 
 from __future__ import annotations
 
@@ -32,8 +28,21 @@ def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     x0 : tensor, default=None
         Warm start of ``A.ishape``; without one the iteration starts at zero.
     **settings
-        Settings of :class:`~bartorch.optim.IST`, among them ``maxiter``
-        (30), ``step`` and ``eigen``.
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    maxiter : int, default=30
+        Number of iterations.
+    step : float, default=0.95
+        Step size :math:`\tau` of the gradient step.
+    eigen : bool, default=False
+        Divide the step by :func:`maxeigen` of the normal operator.
+    cclambda : float, default=0.0
+        Weight of an identity added to the normal operator.
+    precond : LinearOperator, default=None
+        Left preconditioner :math:`M` from ``A.ishape`` to itself, positive
+        definite.
 
     Returns
     -------
@@ -73,8 +82,28 @@ def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     x0 : tensor, default=None
         Warm start of ``A.ishape``; without one the iteration starts at zero.
     **settings
-        Settings of :class:`~bartorch.optim.FISTA`, among them ``maxiter``
-        (30), ``step`` and ``eigen``.
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    maxiter : int, default=30
+        Number of iterations.
+    step : float, default=0.95
+        Step size :math:`\tau` of the gradient step.
+    eigen : bool, default=False
+        Divide the step by :func:`maxeigen` of the normal operator.
+    hogwild : bool, default=False
+        Halve the step after 10 iterations, and again after each further 20,
+        40, ... iterations.
+    pqr : tuple of float, default=None
+        :math:`(p, q, r)` of the momentum update
+        :math:`t_{k+1} = (p + \sqrt{q + r t_k^2}) / 2`; ``None`` is BART's
+        ``(1, 1, 4)``.
+    cclambda : float, default=0.0
+        Weight of an identity added to the normal operator.
+    precond : LinearOperator, default=None
+        Left preconditioner :math:`M` from ``A.ishape`` to itself, positive
+        definite.
 
     Returns
     -------
@@ -116,8 +145,51 @@ def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     x0 : tensor, default=None
         Warm start of ``A.ishape``; without one the iteration starts at zero.
     **settings
-        Settings of :class:`~bartorch.optim.ADMM`, among them ``maxiter``
-        (30), ``rho`` and ``cg_maxiter`` (10).
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    maxiter : int, default=30
+        Budget of conjugate-gradient iterations over the whole run, not of
+        outer iterations; the run stops once the inner iterations spent
+        exceed it.
+    rho : float, default=0.5
+        Penalty parameter :math:`\rho`.
+    cg_maxiter : int, default=10
+        Conjugate-gradient iterations per x-update.
+    cg_maxiter_first : int, default=None
+        Conjugate-gradient iterations of the first x-update; ``cg_maxiter``
+        when omitted.
+    hogwild : bool, default=False
+        Double :math:`\rho` after iteration 1, 3, 7, 15, ...  Excludes
+        ``dynamic_rho``.
+    biases : sequence of tensor, default=None
+        The :math:`b_j` in :math:`g_j(G_j x - b_j)`, one per term.
+    dynamic_rho : bool, default=False
+        Multiply :math:`\rho` by ``tau`` when the primal residual exceeds ``mu``
+        times the dual, divide it when the dual exceeds ``mu`` times the primal.
+    dynamic_tau : bool, default=False
+        Set ``tau`` from the residuals, clipped to ``tau_max`` (residual
+        balancing).
+    relative_norm : bool, default=False
+        Compare the residuals each relative to its scaling.
+    fast : bool, default=False
+        Skip the residuals, and with them the stopping test.  Excludes
+        ``dynamic_rho``.
+    alpha : float, default=1.6
+        Over-relaxation parameter.
+    mu : float, default=3.0
+        Residual ratio beyond which ``dynamic_rho`` rescales :math:`\rho`.
+    tau_max : float, default=20.0
+        Upper bound of ``tau``.
+    abstol, reltol : float, default=0.0
+        Absolute and relative tolerance of the residual stopping test; with
+        both zero only ``maxiter`` ends the run.
+    cclambda : float, default=0.0
+        Weight of an identity added to the normal operator.
+    precond : LinearOperator, default=None
+        Left preconditioner :math:`M` from ``A.ishape`` to itself, positive
+        definite.
 
     Returns
     -------
@@ -158,8 +230,28 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     x0 : tensor, default=None
         Warm start of ``A.ishape``; without one the iteration starts at zero.
     **settings
-        Settings of :class:`~bartorch.optim.PRIDU`, among them ``maxiter``
-        (30), ``step`` and ``sigma_tau_ratio``.
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    maxiter : int, default=30
+        Maximum number of iterations.
+    step : float, default=0.95
+        Product of the dual and primal step sizes, :math:`\sigma \tau`.
+    sigma_tau_ratio : float, default=1.0
+        :math:`\sigma / \tau`.
+    adaptive_step : bool, default=False
+        Adapt :math:`\sigma` and :math:`\tau` at every iteration.
+    eigen : bool, default=False
+        Divide :math:`\sigma` and :math:`\tau` by the square root of
+        :func:`maxeigen` over the encoding and the dual terms.
+    hogwild : bool, default=False
+        Relax iteration :math:`k` by :math:`0.95^k`.
+    cclambda : float, default=0.0
+        Weight of an identity added to the normal operator.
+    precond : LinearOperator, default=None
+        Left preconditioner :math:`M` from ``A.ishape`` to itself, positive
+        definite.
 
     Returns
     -------
@@ -199,8 +291,24 @@ def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
     x0 : tensor, default=None
         Warm start of ``A.ishape``; without one the iteration starts at zero.
     **settings
-        Settings of :class:`~bartorch.optim.CG`, among them ``terms``,
-        ``maxiter`` (30) and ``tol``.
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    terms : Tikhonov or iterable of Tikhonov, default=None
+        Quadratic penalties :math:`w_i \| G_i x - b_i \|^2` added to the problem.
+    maxiter : int, default=30
+        Maximum number of iterations.
+    tol : float, default=0.0
+        Stop once the residual of the normal equations is at most
+        ``tol * ||A^H y||``; zero runs every iteration.
+    cclambda : float, default=0.0
+        Weight of an identity added to the normal operator.
+    precond : LinearOperator, default=None
+        Left preconditioner :math:`M` from ``A.ishape`` to itself, positive
+        definite.
+    device : torch.device or str, default=None
+        Where the vectors of the solve live; ``None`` solves where the data is.
 
     Returns
     -------
@@ -227,7 +335,7 @@ def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
 
 
 def pocs(y: torch.Tensor, projections, *, x0=None, **settings):
-    """Projection onto convex sets in one call: ``optim.POCS(projections, **settings)(y, x0=x0)``.
+    """Projection onto convex sets: repeated sweeps of a list of projections.
 
     The function takes no encoding: the data and the sets belong to the
     projections.
@@ -243,7 +351,12 @@ def pocs(y: torch.Tensor, projections, *, x0=None, **settings):
     x0 : tensor, default=None
         Starting iterate; zero of ``y``'s shape when omitted.
     **settings
-        Settings of :class:`~bartorch.optim.POCS`: ``maxiter`` (50).
+        Keyword settings, listed below.
+
+    Other Parameters
+    ----------------
+    maxiter : int, default=50
+        Number of sweeps of the projections.
 
     Returns
     -------

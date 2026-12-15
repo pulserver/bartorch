@@ -44,21 +44,21 @@ PROSE: dict[str, dict[str, str]] = {
     "estdelay": {
         "trajectory": "Radial trajectory, in units of 1/FOV.",
         "data": "K-space sampled along ``trajectory``.",
-        "returns": 'The estimated gradient delays as BART\'s text, ``"x:y:xy"``, in samples.',
+        "returns": "The estimated gradient delays ``(x, y, xy)``, in samples.",
     },
     "estdims": {
         "traj": "Non-Cartesian trajectory scaled to ``-DIM/2 ... DIM/2``.",
-        "returns": 'The estimated image size as BART\'s text, ``"x:y:z"``, in voxels.',
+        "returns": "The estimated image size ``(x, y, z)``, in voxels.",
     },
     "estvar": {
         "kspace": "Multi-coil k-space with a fully sampled calibration region.",
-        "returns": "The estimated noise variance as BART's text.",
+        "returns": "The estimated noise variance.",
     },
     "fakeksp": {
         "image": "Image to transform to k-space.",
-        "kspace": "Measured k-space whose sampling pattern is kept.",
+        "kspace": "Measured k-space, which sets the grid and, with ``replace_measured``, the samples kept.",
         "sens": "Coil sensitivity maps.",
-        "returns": "K-space of ``image`` times ``sens`` at the sampling pattern of ``kspace``.",
+        "returns": "K-space of ``image`` times ``sens`` on the grid of ``kspace``.",
     },
     "grid": {
         "traj": "Sampling trajectory, for the k-space grid.",

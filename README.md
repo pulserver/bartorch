@@ -91,7 +91,7 @@ import torch
 from bartorch import linop, optim, priors
 
 A = linop.CartesianSense(maps, (128, 128), pattern)  # A = P F S
-image = optim.FISTA(priors.Wavelet((-1, -2), 0.005), maxiter=100)(kspace, A)
+image = optim.fista(kspace, A, priors.Wavelet((-1, -2), 0.005), maxiter=100)
 
 B = A @ linop.Diagonal(phase)  # one more factor, still one BART operator
 loss = (B(x) - kspace).abs().pow(2).sum()
