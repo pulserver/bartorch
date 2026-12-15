@@ -19,6 +19,7 @@ PYTHON="${PYTHON:-python3}"
 clean=0
 serve=""
 strict="-W --keep-going"
+nitpicky=""
 
 usage() {
     sed -n '3,11p' "${BASH_SOURCE[0]}" | sed 's/^#\{1,\} \{0,1\}//'
@@ -28,7 +29,8 @@ Options:
   --execute       Run the gallery's examples and render their output.  Off by
                   default: it needs a built library and the example
                   dependencies, and it takes minutes rather than seconds.
-  --online        Resolve intersphinx against python.org, numpy and torch.
+  --online        Resolve intersphinx against python.org, numpy and torch, and
+                  check every cross-reference (nitpicky).
                   Off by default so the build works without a network.
   --clean         Remove the built HTML and everything generated into the
                   source tree before building.
@@ -43,7 +45,7 @@ EOF
 while [ $# -gt 0 ]; do
     case "$1" in
         --execute) export BARTORCH_DOCS_EXECUTE=1 ;;
-        --online) export BARTORCH_DOCS_ONLINE=1 ;;
+        --online) export BARTORCH_DOCS_ONLINE=1; nitpicky="-n" ;;
         --clean) clean=1 ;;
         --lax) strict="" ;;
         --serve)
@@ -78,7 +80,7 @@ fi
 # The doctree cache is kept beside the output rather than inside it, so the
 # directory the workflow publishes is the site and nothing else.
 # shellcheck disable=SC2086
-"${PYTHON}" -m sphinx -b html ${strict} -d "${ROOT}/docs/_build/doctrees" "${ROOT}/docs" "${OUT}"
+"${PYTHON}" -m sphinx -b html ${strict} ${nitpicky} -d "${ROOT}/docs/_build/doctrees" "${ROOT}/docs" "${OUT}"
 
 echo
 echo "build_docs.sh: ${OUT}/index.html"
