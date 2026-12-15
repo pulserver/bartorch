@@ -176,12 +176,25 @@ class TorchOperator(_Callback):
         state: dict = {}
 
         def forward(*xs: torch.Tensor):
-            tracked = tuple(x.detach().clone().requires_grad_(True) for x in xs)
-            with torch.enable_grad():
-                made = fn(*tracked)
+            # The graph the adjoint walks back is built on its first call at
+            # this point, not here: a forward alone (a Gauss-Newton normal
+            # whose members are these operators) records nothing.
+            xs = tuple(x.detach().clone() for x in xs)
+            with torch.no_grad():
+                made = fn(*xs)
             made = (made,) if isinstance(made, torch.Tensor) else tuple(made)
-            state["xs"], state["ys"] = tracked, made
-            return tuple(y.detach() for y in made) if 1 != len(made) else made[0].detach()
+            state.clear()
+            state["xs"] = xs
+            return made if 1 != len(made) else made[0]
+
+        def graph():
+            if "ys" not in state:
+                tracked = tuple(x.clone().requires_grad_(True) for x in state["xs"])
+                with torch.enable_grad():
+                    made = fn(*tracked)
+                made = (made,) if isinstance(made, torch.Tensor) else tuple(made)
+                state["tracked"], state["ys"] = tracked, made
+            return state["tracked"], state["ys"]
 
         def derivative(o: int, i: int, dx: torch.Tensor) -> torch.Tensor:
             # The tangent is zero in every argument but `i`, which is what
@@ -196,7 +209,7 @@ class TorchOperator(_Callback):
             return jvp[o]
 
         def adjoint(o: int, i: int, dy: torch.Tensor) -> torch.Tensor:
-            xs, ys = state["xs"], state["ys"]
+            xs, ys = graph()
             with torch.enable_grad():
                 (g,) = torch.autograd.grad(
                     ys[o],

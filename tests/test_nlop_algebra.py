@@ -508,6 +508,26 @@ def test_a_gradient_reaches_every_argument():
     assert w.grad is not None and 0.0 != w.grad
 
 
+def test_a_torch_function_runs_without_autograd_until_an_adjoint_needs_it():
+    """A forward and a derivative record no graph, so a function whose memory
+    is bounded only outside autograd (a per-voxel Bloch model, streamed in
+    chunks) stays bounded inside a Gauss-Newton normal."""
+    recording = []
+
+    def fn(x):
+        recording.append(torch.is_grad_enabled() and x.requires_grad)
+        return torch.exp(x)
+
+    F = nlop.TorchOperator(fn, (4,), (4,))
+    x, dx, dy = _rand(4), _rand(4), _rand(4)
+    F(x)
+    J = F._jacobian(0, 0)
+    J(dx)
+    assert not any(recording)
+    torch.testing.assert_close(J.H(dy), torch.exp(x).conj() * dy, rtol=1e-5, atol=1e-6)
+    assert recording[-1]
+
+
 def test_a_function_of_one_tensor_is_the_operator_it_always_was():
     """The single-argument form goes through BART's single-argument
     constructor, unchanged: this is what says nothing moved under it."""
