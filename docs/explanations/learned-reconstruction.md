@@ -12,8 +12,7 @@ A reconstruction becomes part of a larger PyTorch computation in three ways: a
 denoiser in place of a regularizer, an unrolled network trained through its
 iterations, or a loss on the image differentiated with respect to the data.
 The encoding, the data-consistency step and the iteration stay BART's; the
-network replaces a proximal operator. Lessons 10 and 11 of the
-{doc}`Course <../examples/course>` run plug-and-play and MoDL.
+network replaces a proximal operator.
 
 ## Capabilities
 

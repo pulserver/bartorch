@@ -12,9 +12,7 @@ The encoding operator $A$ maps the estimated image to the samples the
 scanner acquired, and every assembled reconstruction starts from one. The
 standard encodings are built with a constructor, extended with diagonals, sums
 and user-defined operators, and handed to a solver or to autograd as one BART
-operator. Lesson 6 of the
-{doc}`Course <../examples/course>` builds the SENSE operator, checks its
-adjoint and extends it with an operator written in Python.
+operator.
 
 ## Capabilities
 

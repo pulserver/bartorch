@@ -12,9 +12,7 @@ An undersampled or noisy acquisition does not determine the image on its own,
 so a penalty adds what is known about it: few significant
 wavelet coefficients, piecewise-constant intensity, low rank across a contrast
 axis. The term and its weight $\lambda$ are chosen; the solver
-({doc}`solvers`) does the rest. Lesson 5 of the
-{doc}`Course <../examples/course>` compares three terms and sweeps their
-weights, and lesson 10 replaces the term with a denoising network.
+({doc}`solvers`) does the rest.
 
 ## Capabilities
 
