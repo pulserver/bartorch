@@ -1,62 +1,10 @@
 # Non-Cartesian transform
 
-```{admonition} TL;DR
-:class: tldr
-
-- Every NUFFT, in an operator or inside a BART command, is FINUFFT's on the CPU and cuFINUFFT's on a CUDA device; BART's gridder is never built.
-- The transform is computed to a tolerance, $10^{-3}$ on a grid oversampled by 1.25 by default, set through `-o` and `-w` or `oversampling` and `width`.
-- The normal operator is a convolution with a point spread function that FINUFFT computes and BART stores and applies.
-```
-
 A radial, spiral or other non-Cartesian readout samples k-space off the grid,
 so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. It
 runs in {class}`~bartorch.linop.NUFFT` and
 {class}`~bartorch.linop.NoncartesianSense`, and inside `nufft`, `pics`, `nlinv`
 and `moba` whenever a trajectory is passed.
-
-## Capabilities
-
-:::{container} capabilities
-
-- **Computes the forward and adjoint NUFFT with FINUFFT on the CPU and cuFINUFFT on a CUDA device, to the transform's tolerance.**
-
-  Code: {class}`~bartorch.linop.NUFFT`, `src/csrc/substitute/finufft.c`. Tests: *matches an explicit dft on a radial trajectory*; *adjoint identity holds*; *a trajectory on a card is transformed by cufinufft* (`test_finufft.py`).
-- **Answers every NUFFT BART's commands build, and builds BART's gridder zero times.**
-
-  Code: `src/csrc/substitute/nufft_finufft.c`. Tests: *nothing builds barts own nufft*; *barts nufft tool matches an explicit dft with finufft underneath*; *pics reconstructs the same image either way* (`test_finufft.py`).
-- **Refuses a transform FINUFFT cannot serve, with the reason, instead of falling back to BART's gridder.**
-
-  Code: {class}`~bartorch.BartError`, `bartorch_nufft_decline_text`. Tests: *a transform finufft cannot serve is an error rather than barts gridder*; *barts own gridder is reachable only from inside the package* (`test_finufft.py`).
-- **Takes the requested oversampling and kernel width, as BART's `-o` and `-w` or as `oversampling` and `width`.**
-
-  Code: {class}`~bartorch.linop.NUFFT`. Tests: *barts oversampling is finuffts upsampling*; *a kernel width asked for buys the accuracy that width buys*; *precision can be traded for a transform that fits* (`test_finufft.py`).
-- **Runs coil calibration (`nlinv`, `ncalib`) at a tolerance of $10^{-6}$ on a grid oversampled by 2.**
-
-  Code: `_CALIBRATES` in `_dispatch.py`. Tests: *a tool that calibrates gets the careful transform* (`test_finufft.py`).
-- **Estimates density compensation weights for any trajectory, and carries weights inside the operator.**
-
-  Code: {func}`~bartorch.estimate_density`, `weights=` of {class}`~bartorch.linop.NUFFT`. Tests: *the weight rises with radius*; *it beats the ramp on the image* (`test_density.py`); *weights multiply the transform and their conjugate its adjoint* (`test_finufft.py`).
-- **Applies the normal operator as a convolution with a point spread function computed by FINUFFT, in every storage BART offers.**
-
-  Code: `src/csrc/substitute/psf.c`, `toeplitz=`. Tests: *the toeplitz normal is the transform pair it stands for*; *a point spread function is the substituted transforms*; *every way bart stores a point spread function is served* (`test_finufft.py`).
-- **Applies one operator to host and device arrays alike, planning on each side the first time it is used there.**
-
-  Code: `src/csrc/substitute/nufft_finufft.c`. Tests: *one operator serves both sides of the bus* (`test_finufft.py`).
-
-:::
-
-## Division of responsibility
-
-- **BART**: the NUFFT operator its commands build, and the storage and
-  application of the point spread function's transfer function.
-- **bartorch**: the substitution of FINUFFT under BART's NUFFT and point spread
-  function, the conversion of `-o` and `-w`, and density estimation.
-- **Other libraries**: FINUFFT and cuFINUFFT compute the transform. Gradients
-  with respect to the trajectory or a field map are not computed here (the
-  backward pass of an operator is its adjoint in the image or the samples);
-  mri-nufft provides them.
-
-## Method
 
 ```{image} ../_static/figures/nufft-accuracy.svg
 :class: plot
@@ -71,7 +19,7 @@ the error of the forward transform follows the tolerance down to
 single-precision round-off, at either oversampling; BART's own gridder is
 drawn for comparison.
 
-### Sampling off the grid
+## Sampling off the grid
 
 A Cartesian acquisition samples k-space on a regular grid, so an FFT relates the
 samples to the image. A radial, spiral or other readout follows a curve through
@@ -86,7 +34,7 @@ samples back to an image has a further difficulty, treated under density
 compensation: a trajectory samples some regions of k-space more densely than
 others.
 
-### Spreading, FFT and deapodization
+## Spreading, FFT and deapodization
 
 For an image $x$ of $N$ voxels and sample positions $k_j$ in grid units
 (multiples of $1/\mathrm{FOV}$, from $-n/2$ to $n/2$),
@@ -106,7 +54,7 @@ $\sigma$, so `-w` is carried across as the tolerance that gives that width.
 cuFINUFFT accepts $\sigma = 2$ and $\sigma = 1.25$ only. A $k_z$ that is zero
 throughout makes the transform two-dimensional.
 
-### Density compensation
+## Density compensation
 
 The adjoint is not an inverse: it adds every sample onto the grid, so densely
 sampled regions are weighted more, and a radial adjoint is blurred by the
@@ -117,7 +65,7 @@ reconstruction needs none; weights passed to the operator multiply the samples
 on the forward pass and their conjugate on the adjoint, so the normal is built
 over $\lvert w_j \rvert^2$.
 
-### Toeplitz normal
+## Toeplitz normal
 
 The transform's normal operator is a convolution with the point spread function
 
@@ -153,7 +101,7 @@ magnitude further from the accurate solve than the same solve through the
 transforms' own normal. {func}`~bartorch.tools.rigid_encoding` therefore plans
 its transforms at `TOEPLITZ_TOLERANCE` when the octet kernels apply its normal.
 
-### Samples on the grid
+## Samples on the grid
 
 Samples moved onto the grid beforehand, by GROG-type gridding for example,
 need no NUFFT. {func}`~bartorch.linop.CartesianSense` takes them as
@@ -166,17 +114,15 @@ each place's samples, is summed straight from the samples and kept only at the
 places they reach; on a card it runs through the same cuFFT callbacks, coil
 kernels and coil slabs as the Cartesian normal.
 
-## Examples
+:::{note}
+- {doc}`../api/linop`: {class}`~bartorch.linop.NUFFT` and {class}`~bartorch.linop.NoncartesianSense`.
+:::
 
-- {doc}`../auto_examples/04-non-cartesian/01-trajectories-and-transforms`:
-  radial and spiral trajectories, the NUFFT, density compensation and the
-  point spread function.
-- {doc}`../auto_examples/04-non-cartesian/02-radial-sense`: golden-angle radial
-  SENSE with coil sensitivities estimated from the radial data.
-- {doc}`../auto_examples/08-workflows/01-dynamic-golden-angle`: a golden-angle
-  series cut into frames after the acquisition and reconstructed jointly.
-- {doc}`../api/linop`: {class}`~bartorch.linop.NUFFT` and
-  {class}`~bartorch.linop.NoncartesianSense`.
+:::{tip}
+- {doc}`../auto_examples/04-non-cartesian/01-trajectories-and-transforms`: radial and spiral trajectories, the NUFFT, density compensation and the point spread function.
+- {doc}`../auto_examples/04-non-cartesian/02-radial-sense`: golden-angle radial SENSE with coil sensitivities estimated from the radial data.
+- {doc}`../auto_examples/08-workflows/01-dynamic-golden-angle`: a golden-angle series cut into frames after the acquisition and reconstructed jointly.
+:::
 
 ## References
 

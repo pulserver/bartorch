@@ -107,14 +107,17 @@ def _sections(page: Path) -> int:
     "page",
     sorted(p.name for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"),
 )
-def test_an_explanation_page_with_several_sections_opens_with_a_tldr(page):
-    """The page's title, then a TL;DR block before anything else; a one-section page may omit it."""
-    path = DOCS / "explanations" / page
-    lines = path.read_text(encoding="utf-8").splitlines()
-    assert lines[0].startswith("# "), page
-    following = [line for line in lines[1:] if line.strip()]
-    has_tldr = following[:2] == ["```{admonition} TL;DR", ":class: tldr"]
-    assert has_tldr or _sections(path) <= 1, page
+def test_an_explanation_page_has_no_tldr_and_ends_in_pointer_boxes(page):
+    text = (DOCS / "explanations" / page).read_text(encoding="utf-8")
+    assert text.startswith("# "), page
+    assert "TL;DR" not in text and "## Capabilities" not in text, page
+    assert ":::{note}" in text and ":::{tip}" in text, page
+
+
+def test_the_explanations_index_is_a_bare_toctree():
+    text = (DOCS / "explanations" / "index.md").read_text(encoding="utf-8")
+    assert text.splitlines()[0] == "# Explanations"
+    assert "|" not in text
 
 
 def test_landing_and_api_pages_carry_no_tldr():

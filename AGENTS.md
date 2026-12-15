@@ -1377,11 +1377,7 @@ it off the page and in the downloadable script and notebook. Anything a reader
 would type themselves stays visible.  Literature is cited with numbered
 footnotes and listed in a *References* section at the bottom of the page.
 
-An explanation page with more than one `##` section opens with a TL;DR admonition
-(```` ```{admonition} TL;DR ```` with `:class: tldr`) directly under its title,
-stating only what the page establishes; a page with a single section may omit
-it, landing pages, API pages and examples have none, and `tests/test_docs.py`
-holds it.  Every example page carries an *Open in Colab*
+An explanation page has no TL;DR and ends in one `note` box naming API objects and one `tip` box naming the gallery example; `tests/test_docs.py` holds both.  Every example page carries an *Open in Colab*
 badge under its title, inserted at build time by `docs/colab.py`, which also
 writes a copy of each gallery notebook into the built site under `_colab/`
 with a note and a `%pip install` cell in front; the notebook the page offers

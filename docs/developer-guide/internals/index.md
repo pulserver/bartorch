@@ -13,6 +13,7 @@ Rules, derivations and measurements behind the explanation pages.
 
 | Page | Contents |
 | --- | --- |
+| {doc}`capabilities` | Behaviours held by tests, and what BART and bartorch each do, per concept |
 | {doc}`source-builds` | Toolchain, CMake options, FINUFFT backends, local builds |
 | {doc}`maintenance` | Generated files, published documentation, submodule updates |
 | {doc}`layout` | Directories of the repository and modules of the package |
@@ -29,6 +30,7 @@ nufft
 solvers
 model-based
 performance
+capabilities
 source-builds
 maintenance
 layout

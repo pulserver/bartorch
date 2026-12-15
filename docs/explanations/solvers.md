@@ -1,13 +1,5 @@
 # Solvers
 
-```{admonition} TL;DR
-:class: tldr
-
-- The terms decide the solver: CG for quadratic terms only, FISTA for one term with a proximal operator on the image, ADMM or the primal-dual method for a term on $Gx$ or several terms, IRGNM for a nonlinear model.
-- {func}`~bartorch.apps.pics` makes this choice when no solver is named, as BART's `pics` does.
-- Divide the data by {func}`~bartorch.optim.data_scaling` so that a weight carries over between datasets.
-```
-
 A solver of {mod}`bartorch.optim` minimizes
 $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda\,g(Gx)$ for an encoding $A$ and the
 terms of {doc}`regularizers`, and is called as `solver(y, A)`. It is chosen
@@ -15,55 +7,7 @@ from the terms, then its step size or penalty parameter and its iteration
 count. Each solver also exists as a step block, for a hand-written loop or an
 unrolled network.
 
-## Capabilities
-
-:::{container} capabilities
-
-- **Runs BART's IST, FISTA, ADMM and primal-dual iterations, with BART's step sizes, penalty updates and stopping rules.**
-
-  Code: {mod}`bartorch.optim`. Tests: *ist is barts ist*; *fista is barts fista*; *admm is barts admm*; *pridu is barts pridu* (`test_optim_iterators.py`).
-- **Solves quadratic penalties, generalized Tikhonov included, by conjugate gradients, and refuses a proximal term there.**
-
-  Code: {func}`~bartorch.optim.cg`, {class}`~bartorch.optim.Tikhonov`. Tests: *a quadratic penalty is the normal equations it claims*; *cg takes quadratic terms and not proximal ones* (`test_solve.py`).
-- **Chooses the iteration from the terms in `apps.pics`, as BART's `pics` chooses it.**
-
-  Code: `_chosen` in `apps/_pics.py`. Tests: *the iteration is the one the terms choose*; *the app is the tool to the last bit* (`test_apps.py`).
-- **Refuses hard-thresholding terms in `apps.pics` with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
-
-  Code: `_NIHT` in `apps/_pics.py`. Tests: *niht cannot run because bart asserts against its own iteration* (`test_solve.py`); *the iteration is the one the terms choose* (`test_apps.py`).
-- **Refuses a term on a transform in IST and FISTA, which BART would threshold on the image instead.**
-
-  Code: `_refuse_transform` in `optim/_blocks.py`. Tests: *the thresholding iterations refuse a term over a transform*; *the proximal iterations take one term* (`test_optim_iterators.py`); *a first term over a transform is not thresholded on the image* (`test_apps.py`).
-- **Estimates the largest eigenvalue of the normal operator by power iteration, and divides the step by it on request.**
-
-  Code: {func}`~bartorch.optim.maxeigen`, `eigen=True`. Tests: *the largest eigenvalue is the operator the step divides by*; *the step is divided by the estimate* (`test_optim_iterators.py`).
-- **Estimates the data scaling BART's reconstructions divide by, on a grid and along a trajectory.**
-
-  Code: {func}`~bartorch.optim.data_scaling`. Tests: *the estimated scaling is the one the tool estimates*; *the scaling for a trajectory is the other branch* (`test_solve.py`).
-- **Counts ADMM's `maxiter` in inner conjugate-gradient iterations, as BART does.**
-
-  Code: {func}`~bartorch.optim.admm`. Tests: *barts budget is inner applications and not outer steps* (`test_optim_iterators.py`).
-- **Exposes each iteration as a block with `start`, a step and `output`, whose loop is the solver.**
-
-  Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
-- **Solves a nonlinear model by IRGNM, with any of these solvers inside each Gauss-Newton step.**
-
-  Code: {class}`~bartorch.nlop.IRGNM`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
-
-:::
-
-## Division of responsibility
-
-- **BART**: the iterations, their step and penalty rules, the power iteration
-  and the scaling estimate, configured through `italgo_config` and `lsqr2` as
-  `pics` configures them.
-- **bartorch**: the solver objects and step blocks, the choice in `apps.pics`,
-  and the refusals of what BART would assert on or compute silently wrong.
-- **BlochSim**: the signal models IRGNM fits ({doc}`nonlinear`).
-
-## Method
-
-### Measurement model
+## Measurement model
 
 The data $y \in \mathbb{C}^M$ and the image $x \in \mathbb{C}^N$ are related by
 $y = Ax + \varepsilon$, with $A$ the encoding operator and $\varepsilon$ noise
@@ -75,7 +19,7 @@ solver needs only applications of $A$ and $A^H$, or of $A^HA$.  $A^Hy$ is the
 simplest estimate; for Cartesian SENSE it is the coil combination of the
 zero-filled inverse FFTs and retains the aliasing.
 
-### Least squares and conditioning
+## Least squares and conditioning
 
 The least-squares estimate solves the normal equations $A^HA\hat{x} = A^Hy$.
 With the singular value decomposition $A = \sum_i \sigma_i u_i v_i^H$, the
@@ -99,7 +43,7 @@ the acceleration the coil geometry supports, and outside the region the coils
 cover, $A$ is rank deficient.  The eigenvalues of $A^HA$ are the $\sigma_i^2$, so
 $\kappa(A^HA) = \kappa(A)^2$.
 
-### Conjugate gradients and early stopping
+## Conjugate gradients and early stopping
 
 {func}`~bartorch.optim.cg` on the normal equations, started from $x_0 = 0$,
 keeps its iterates in the range of $A^H$ and so converges to $x^\dagger$; a
@@ -110,7 +54,7 @@ iteration count acts as a regularization parameter,[^hansen] as in iterative
 SENSE,[^pruessmann2001] with a best value that depends on the data and the
 noise level.
 
-### Choice of solver
+## Choice of solver
 
 | Terms | Solver | Each iteration costs |
 | --- | --- | --- |
@@ -140,7 +84,7 @@ after 62 applications of $A^HA$; after 120, ADMM is at 1.3 % with $\rho = 0.1$
 and 3.7 % with $\rho = 0.5$, and IST at 7 %. ADMM is the solver for the terms
 FISTA cannot take, not a faster alternative to it.
 
-### Step size
+## Step size
 
 The gradient of the data term is Lipschitz continuous with constant
 $L = \lambda_{\max}(A^HA)$, and IST and FISTA converge for steps up to $1/L$.
@@ -154,7 +98,7 @@ starts from a random vector, so two such runs agree to its convergence and not
 to the bit. ADMM has no step; its penalty $\rho$ sets its speed, as the figure
 shows.
 
-### Data scaling
+## Data scaling
 
 $\lambda$ has units: scaling the data and the image by $c$ scales the data
 term by $c^2$ and an $\ell_1$ or TV term by $c$, so the same weight balances the
@@ -170,7 +114,7 @@ $\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless
 image is in the units of the data; `rescale=False` returns the image of the
 divided data.
 
-### Bayesian interpretation
+## Bayesian interpretation
 
 With complex Gaussian noise, white after prewhitening, the data term is the
 negative log-likelihood up to a constant, and $\lambda g(Gx)$ is the negative
@@ -182,13 +126,14 @@ the gradient magnitude total variation.
 The proximal operators and the convergence conditions of each iteration are in
 {doc}`../developer-guide/internals/solvers`.
 
-## Examples
-
-- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: `pics`
-  assembled from an operator, a term and FISTA, and FISTA run block by block.
-- {doc}`../auto_examples/03-regularization/01-regularized-reconstruction`:
-  `apps.pics` with Tikhonov, wavelet and total-variation terms.
+:::{note}
 - {doc}`../api/optim`: every solver, step block and its settings.
+:::
+
+:::{tip}
+- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: `pics` assembled from an operator, a term and FISTA, and FISTA run block by block.
+- {doc}`../auto_examples/03-regularization/01-regularized-reconstruction`: `apps.pics` with Tikhonov, wavelet and total-variation terms.
+:::
 
 ## References
 
