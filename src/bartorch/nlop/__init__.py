@@ -16,15 +16,15 @@ from bartorch.nlop._basic import (
     Divide,
     Exp,
     Inverse,
+    LinearCombination,
     Log,
     Multiply,
-    Phase,
     Power,
     RootSumOfSquares,
-    SmoothAbs,
+    SmoothMagnitude,
     Sqrt,
     SumOfSquares,
-    Weighted,
+    UnitPhase,
 )
 from bartorch.nlop._callback import TorchOperator
 from bartorch.nlop._irgnm import IRGNM, IRGNMBlock, irgnm
@@ -34,12 +34,12 @@ from bartorch.nlop._mri import (
     NoncartesianNlinv,
     NonlinearSense,
 )
-from bartorch.nlop._simulation import Bloch, SignalModel
+from bartorch.nlop._simulation import BlochSignalModel, SignalModel
 
 __all__ = [
     "Abs",
     "Add",
-    "Bloch",
+    "BlochSignalModel",
     "CartesianNlinv",
     "CoilSense",
     "Constant",
@@ -54,13 +54,13 @@ __all__ = [
     "NoncartesianNlinv",
     "NonlinearOperator",
     "NonlinearSense",
-    "Phase",
+    "UnitPhase",
     "Power",
     "RootSumOfSquares",
     "SignalModel",
-    "SmoothAbs",
+    "SmoothMagnitude",
     "Sqrt",
     "SumOfSquares",
     "TorchOperator",
-    "Weighted",
+    "LinearCombination",
 ]

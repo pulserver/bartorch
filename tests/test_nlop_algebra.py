@@ -363,7 +363,7 @@ def test_a_gradient_is_taken_only_where_one_was_asked_for():
         (lambda s: nlop.Log(s), torch.log),
         (lambda s: nlop.Sqrt(s), torch.sqrt),
         (lambda s: nlop.Abs(s), lambda x: x.abs().to(torch.complex64)),
-        (lambda s: nlop.Phase(s), lambda x: x / x.abs()),
+        (lambda s: nlop.UnitPhase(s), lambda x: x / x.abs()),
         (lambda s: nlop.Inverse(s), lambda x: 1 / x),
         (lambda s: nlop.Power(s, 2.0), lambda x: x**2),
         (lambda s: nlop.Add(s, 1 + 2j), lambda x: x + (1 + 2j)),
@@ -376,7 +376,7 @@ def test_an_elementwise_operator_is_what_torch_computes(make, reference):
 
 
 def test_the_smooth_absolute_value_is_differentiable_where_the_sharp_one_is_not():
-    S = nlop.SmoothAbs((4,), eps=1e-2)
+    S = nlop.SmoothMagnitude((4,), eps=1e-2)
     x = torch.zeros(4, dtype=torch.complex64)
     S.forward(x)
     d = _rand(4)
@@ -411,7 +411,7 @@ def test_a_quotient_divides_its_first_input_by_its_second():
 
 
 def test_a_weighted_sum_scales_each_of_its_two_inputs():
-    W = nlop.Weighted((4,), a=2.0, b=-3.0)
+    W = nlop.LinearCombination((4,), a=2.0, b=-3.0)
     x, y = _rand(4), _rand(4)
     torch.testing.assert_close(W(x, y), 2 * x - 3 * y, rtol=1e-5, atol=1e-5)
 

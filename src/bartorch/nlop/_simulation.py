@@ -4,7 +4,7 @@
 Jacobian-vector product and adjoint product, none of which builds a Jacobian
 -- onto the three things BART's ``nlop_s`` asks for.  BlochSim's
 :class:`~blochsim.ModelOperator` is the model this package is written and
-tested against, and :func:`Bloch` builds one from any BlochSim simulator, in
+tested against, and :func:`BlochSignalModel` builds one from any BlochSim simulator, in
 BlochSim's parameterisation.
 
 Notes
@@ -26,7 +26,7 @@ import torch
 from bartorch._operator import Shape
 from bartorch.nlop._callback import _Callback
 
-__all__ = ["Bloch", "SignalModel"]
+__all__ = ["BlochSignalModel", "SignalModel"]
 
 
 def _operator(acquisition, unknown, bounds, scale, amplitude, subspace):
@@ -229,7 +229,7 @@ def _from(acquisition, unknown, shape, bounds, scale, amplitude, subspace, contr
     )
 
 
-def Bloch(  # noqa: N802  (it is a constructor)
+def BlochSignalModel(  # noqa: N802  (it is a constructor)
     acquisition,
     *unknown: str,
     shape: Shape = (),
@@ -276,7 +276,7 @@ def Bloch(  # noqa: N802  (it is a constructor)
     --------
     >>> from blochsim.simulators import MultiEchoSimulator
     >>> from bartorch import nlop
-    >>> M = nlop.Bloch(
+    >>> M = nlop.BlochSignalModel(
     ...     MultiEchoSimulator(TE=[10.0, 20.0, 40.0]),
     ...     "T2",
     ...     shape=(4, 4),

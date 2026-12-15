@@ -32,7 +32,7 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 - Read a multi-echo series stored as one DICOM series per echo, with its
   echo times and its voxel-to-world affine.
-- Fit BlochSim's multi-echo decay, wrapped by :func:`bartorch.nlop.Bloch`,
+- Fit BlochSim's multi-echo decay, wrapped by :func:`bartorch.nlop.BlochSignalModel`,
   to magnitude images with
   :func:`bartorch.apps.mobafit`.
 - Write the map as a DICOM series of the same study, and as NIfTI, in the
@@ -157,7 +157,7 @@ plt.show()
 # Decay fitting
 # -------------
 #
-# Wrap BlochSim's ``MultiEchoSimulator`` with :func:`bartorch.nlop.Bloch`, on
+# Wrap BlochSim's ``MultiEchoSimulator`` with :func:`bartorch.nlop.BlochSignalModel`, on
 # the echo times the files state
 # and on the in-plane shape of the slice. The fit is voxel by voxel, so you
 # can drop the slice axis; for a volume, build the model on
@@ -166,7 +166,7 @@ plt.show()
 # the units of the files. The map is set to zero where the first echo is
 # below 5 % of the peak, outside the head.
 images = echoes.image[:, 0].to(torch.complex64)
-M = nlop.Bloch(
+M = nlop.BlochSignalModel(
     MultiEchoSimulator(TE=te.tolist()),
     "T2",
     shape=tuple(images.shape[1:]),
@@ -249,7 +249,7 @@ plt.show()
 #    series per echo (series 101-108), with bartorch. Read all series with
 #    io.read_dicom, taking the echo times from echoes.timings["echo_time"]
 #    and the geometry from echoes.affine. Fit
-#    nlop.Bloch(MultiEchoSimulator(TE=te), "T2") on those echo times with
+#    nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2") on those echo times with
 #    apps.mobafit(magnitude=True, T2=80.0), and zero the map where the first
 #    echo is below 5 % of the peak. Write the map with
 #    io.write_dicom as series 201 of the same study (header=echoes.header,

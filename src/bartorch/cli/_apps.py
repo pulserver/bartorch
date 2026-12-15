@@ -147,14 +147,14 @@ def _model(mode: str, times: np.ndarray, voxels: tuple[int, ...]):
 
     milliseconds = [1e3 * float(t) for t in times]
     if mode == "T":
-        return nlop.Bloch(
+        return nlop.BlochSignalModel(
             MultiEchoSimulator(TE=milliseconds),
             "T2",
             shape=voxels,
             bounds={"T2": (1.0, 1000.0)},
             contrasts=len(milliseconds),
         )
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         InversionRecoverySimulator(TI=milliseconds),
         "T1",
         "inv_efficiency",
@@ -262,7 +262,7 @@ def _water_fat_model(times, voxels, which: int, field_strength: float, spectrum:
         field_strength=field_strength,
         fat_spectrum=spectrum,
     )
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         sequence,
         *unknown,
         shape=voxels,
@@ -342,7 +342,9 @@ def _diffusion_model(times, voxels):
 
     b = [-1e3 * float(t) for t in times]
     largest = max(abs(value) for value in b) or 1.0
-    return nlop.Bloch(DiffusionSimulator(b=b), "D", shape=voxels, contrasts=len(b), D=1e3 / largest)
+    return nlop.BlochSignalModel(
+        DiffusionSimulator(b=b), "D", shape=voxels, contrasts=len(b), D=1e3 / largest
+    )
 
 
 def _lorentzian_names(pools: int) -> tuple[str, ...]:
@@ -361,7 +363,7 @@ def _lorentzian_model(offsets, voxels, pools: int):
     # A line's width enters squared; bounding it positive keeps the fit on
     # the side the command's start puts it.
     names = _lorentzian_names(pools)
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         LorentzianSimulator(pools, offsets=[float(t) for t in offsets]),
         *names,
         shape=voxels,
@@ -582,7 +584,7 @@ def _look_locker_model(times, voxels, repetition: float, flip: float):
         short_TR=True,
     )
     # A turned angle of 90 degrees leaves no apparent rate.
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         sequence,
         "T1",
         "B1",
@@ -637,7 +639,7 @@ def _inversion_water_fat_model(inversions, echoes, voxels, which: int, field_str
         field_strength=field_strength,
         fat_spectrum=spectrum,
     )
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         sequence,
         *unknown,
         shape=voxels,
@@ -806,7 +808,7 @@ def _bloch_model(sequence, contrasts, grid, scales, initial, field):
             raise Unsupported(f"a start B1 outside the model's bounds {(low, high)}")
     else:
         held["B1"] = (1.0 + initial[3]) * (1.0 if field is None else _b1_map(field, grid))
-    model = nlop.Bloch(
+    model = nlop.BlochSignalModel(
         train.bind(**held),
         *unknown,
         shape=grid,

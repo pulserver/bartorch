@@ -136,7 +136,7 @@ SIZE = 128
 # :class:`~blochsim.simulators.MPnRAGESimulator` is that sequence, an
 # inversion followed by a spoiled gradient-echo train with every shot read,
 # and ``simulate`` evaluates it over an array of parameters at once, giving
-# ``(entries, frames)``. Handed to :func:`bartorch.nlop.Bloch`, the same
+# ``(entries, frames)``. Handed to :func:`bartorch.nlop.BlochSignalModel`, the same
 # object is a model operator, which is how lesson 9 solves for the maps
 # directly; here you only need its forward evaluation.
 #

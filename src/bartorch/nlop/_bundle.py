@@ -295,7 +295,7 @@ def of_combine(node, a, b) -> Bundle | None:
 
 def of_dup(node, x, a: int, b: int) -> Bundle | None:
     """The chain rule for two inputs made one: the tangent paths add, the point is shared."""
-    from bartorch.nlop._basic import Weighted
+    from bartorch.nlop._basic import LinearCombination
 
     inner = x._bundled
     if inner is None or inner.adjoint is None:
@@ -309,7 +309,7 @@ def of_dup(node, x, a: int, b: int) -> Bundle | None:
     made = inner.adjoint._dup(m + a, m + b)
     # Both cotangents survive `nlop_dup`, and the one the merged input takes
     # is their sum.
-    made = _chain(made, Weighted(x.ishapes[a], 1.0, 1.0), output=a, input=0)
+    made = _chain(made, LinearCombination(x.ishapes[a], 1.0, 1.0), output=a, input=0)
     # The sum leads the outputs and the other cotangent has moved up one.
     made = made.link(b, 0)
 
@@ -387,11 +387,11 @@ def of_product(node, out: Shape, a: Shape, b: Shape) -> Bundle:
     summed back onto the other's shape (``:269-287``).
     """
     from bartorch.linop._basic import Conj
-    from bartorch.nlop._basic import Weighted
+    from bartorch.nlop._basic import LinearCombination
 
     made = _combine(_TenMul(out, a, b), _TenMul(out, a, b))  # in: a, db, da, b
     made = made.permute_inputs([2, 1, 0, 3])  # in: da, db, a, b
-    derivative = _chain(made, Weighted(out, 1.0, 1.0), output=0, input=0).link(1, 0)
+    derivative = _chain(made, LinearCombination(out, 1.0, 1.0), output=0, input=0).link(1, 0)
 
     first = _chain(FromLinear(Conj(b)), _TenMul(a, b, out), output=0, input=0)
     second = _chain(FromLinear(Conj(a)), _TenMul(b, a, out), output=0, input=0)

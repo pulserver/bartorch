@@ -39,7 +39,7 @@ to one image per contrast.
 | Object | Unknowns | Signal |
 | --- | --- | --- |
 | {obj}`~bartorch.nlop.SignalModel` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
-| {obj}`~bartorch.nlop.Bloch` | Any property of a BlochSim simulator | Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train |
+| {obj}`~bartorch.nlop.BlochSignalModel` | Any property of a BlochSim simulator | Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train |
 
 ## Elementary operators
 
@@ -47,7 +47,7 @@ to one image per contrast.
 | --- | --- |
 | {obj}`~bartorch.nlop.Multiply` | Pointwise product of two inputs, with broadcasting |
 | {obj}`~bartorch.nlop.Divide` | Pointwise quotient of two inputs |
-| {obj}`~bartorch.nlop.Weighted` | $a x + b z$ of two inputs |
+| {obj}`~bartorch.nlop.LinearCombination` | $a x + b z$ of two inputs |
 | {obj}`~bartorch.nlop.Constant` | Operator of no inputs returning a fixed tensor |
 | {obj}`~bartorch.nlop.Exp` | $e^x$ |
 | {obj}`~bartorch.nlop.Log` | $\log x$ |
@@ -56,8 +56,8 @@ to one image per contrast.
 | {obj}`~bartorch.nlop.Add` | $x + c$ |
 | {obj}`~bartorch.nlop.Inverse` | $1/x$ |
 | {obj}`~bartorch.nlop.Abs` | $\lvert x \rvert$ |
-| {obj}`~bartorch.nlop.SmoothAbs` | $\sqrt{\lvert x \rvert^2 + \epsilon}$ |
-| {obj}`~bartorch.nlop.Phase` | $x / \lvert x \rvert$ |
+| {obj}`~bartorch.nlop.SmoothMagnitude` | $\sqrt{\lvert x \rvert^2 + \epsilon}$ |
+| {obj}`~bartorch.nlop.UnitPhase` | $x / \lvert x \rvert$ |
 | {obj}`~bartorch.nlop.SumOfSquares` | $\sum \lvert x \rvert^2$ over axes |
 | {obj}`~bartorch.nlop.RootSumOfSquares` | $\sqrt{\sum \lvert x \rvert^2}$ over axes |
 

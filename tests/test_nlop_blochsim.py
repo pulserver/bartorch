@@ -27,11 +27,11 @@ blochsim = pytest.importorskip("blochsim")
 
 
 def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: N803
-    """``nlop.Bloch`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
+    """``nlop.BlochSignalModel`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
     from blochsim.simulators import MultiEchoSimulator
 
     bounds = {"T2": (1.0, 1000.0), **(bounds or {})}
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         MultiEchoSimulator(TE=list(TE)),
         *unknown,
         shape=shape,
@@ -42,10 +42,10 @@ def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: 
 
 
 def _inversion_recovery(TI, shape, **kwargs):  # noqa: N803
-    """``nlop.Bloch`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
+    """``nlop.BlochSignalModel`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
     from blochsim.simulators import InversionRecoverySimulator
 
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         InversionRecoverySimulator(TI=list(TI)),
         "T1",
         shape=shape,
@@ -250,7 +250,7 @@ def test_a_model_differentiates_in_torch():
 def test_an_arbitrary_simulator_becomes_an_operator():
     from blochsim.simulators import FSESimulator
 
-    M = nlop.Bloch(
+    M = nlop.BlochSignalModel(
         FSESimulator(flip=torch.full((6,), 180.0), ESP=8.0, TR=3000.0),
         "T1",
         "T2",
@@ -267,7 +267,7 @@ def test_an_arbitrary_simulator_becomes_an_operator():
 def test_an_arbitrary_simulator_has_a_working_adjoint():
     from blochsim.simulators import InversionRecoverySimulator
 
-    M = nlop.Bloch(
+    M = nlop.BlochSignalModel(
         InversionRecoverySimulator(TI=(100.0, 500.0, 2000.0)),
         "T1",
         shape=(3,),

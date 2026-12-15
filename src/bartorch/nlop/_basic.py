@@ -23,13 +23,13 @@ __all__ = [
     "Inverse",
     "Log",
     "Multiply",
-    "Phase",
+    "UnitPhase",
     "Power",
     "RootSumOfSquares",
-    "SmoothAbs",
+    "SmoothMagnitude",
     "Sqrt",
     "SumOfSquares",
-    "Weighted",
+    "LinearCombination",
 ]
 
 
@@ -148,7 +148,7 @@ class Abs(_Elementwise):
     """Elementwise ``|x|``, BART's ``zabs``.
 
     The result is complex with zero imaginary part.  The derivative is
-    undefined at zero; :class:`SmoothAbs` is finite there.
+    undefined at zero; :class:`SmoothMagnitude` is finite there.
 
     Parameters
     ----------
@@ -175,7 +175,7 @@ class Abs(_Elementwise):
         return of_composition(self, self._composition())
 
 
-class SmoothAbs(_Elementwise):
+class SmoothMagnitude(_Elementwise):
     """Elementwise ``sqrt(|x|^2 + eps)``, BART's ``smo_abs``.
 
     Parameters
@@ -189,7 +189,7 @@ class SmoothAbs(_Elementwise):
     --------
     >>> import torch
     >>> from bartorch import nlop
-    >>> nlop.SmoothAbs((1,))(torch.tensor([-2.0 + 0j])).real
+    >>> nlop.SmoothMagnitude((1,))(torch.tensor([-2.0 + 0j])).real
     tensor([2.])
     """
 
@@ -212,7 +212,7 @@ class SmoothAbs(_Elementwise):
         return of_composition(self, self._composition())
 
     def __repr__(self) -> str:
-        return f"SmoothAbs({self._shape}, eps={self.eps})"
+        return f"SmoothMagnitude({self._shape}, eps={self.eps})"
 
 
 class Inverse(_Elementwise):
@@ -573,7 +573,7 @@ class Divide(NonlinearOperator):
         return f"Divide({self._shape}, eps={self.eps})"
 
 
-class Weighted(NonlinearOperator):
+class LinearCombination(NonlinearOperator):
     """Weighted sum ``a * x + b * z`` of two inputs, BART's ``zaxpbz``.
 
     Parameters
@@ -587,7 +587,7 @@ class Weighted(NonlinearOperator):
     --------
     >>> import torch
     >>> from bartorch import nlop
-    >>> F = nlop.Weighted((2,), a=2.0, b=-1.0)
+    >>> F = nlop.LinearCombination((2,), a=2.0, b=-1.0)
     >>> F(torch.ones(2, dtype=torch.complex64), torch.ones(2, dtype=torch.complex64)).real
     tensor([1., 1.])
     """
@@ -610,13 +610,13 @@ class Weighted(NonlinearOperator):
         # `a` and `b` are real, so the adjoint scales by them rather than by
         # their conjugates.
         adjoint = _combine(scaled(self._shape, self.a), scaled(self._shape, self.b))._dup(0, 1)
-        return linear(self, Weighted(self._shape, self.a, self.b), adjoint)
+        return linear(self, LinearCombination(self._shape, self.a, self.b), adjoint)
 
     def __repr__(self) -> str:
-        return f"Weighted({self._shape}, a={self.a}, b={self.b})"
+        return f"LinearCombination({self._shape}, a={self.a}, b={self.b})"
 
 
-def Phase(shape: Shape) -> NonlinearOperator:  # noqa: N802
+def UnitPhase(shape: Shape) -> NonlinearOperator:  # noqa: N802
     """Elementwise ``x / |x|``, BART's ``zphsr``.
 
     The phase of a complex image, with unit magnitude wherever the input is
@@ -636,7 +636,7 @@ def Phase(shape: Shape) -> NonlinearOperator:  # noqa: N802
     --------
     >>> import torch
     >>> from bartorch import nlop
-    >>> nlop.Phase((1,))(torch.tensor([3 + 4j], dtype=torch.complex64))
+    >>> nlop.UnitPhase((1,))(torch.tensor([3 + 4j], dtype=torch.complex64))
     tensor([0.6000+0.8000j])
     """
     shape = tuple(shape)

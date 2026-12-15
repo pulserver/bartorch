@@ -22,11 +22,11 @@ from bartorch.priors._terms import ImageNIHT
 
 
 def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: N803
-    """``nlop.Bloch`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
+    """``nlop.BlochSignalModel`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
     from blochsim.simulators import MultiEchoSimulator
 
     bounds = {"T2": (1.0, 1000.0), **(bounds or {})}
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         MultiEchoSimulator(TE=list(TE)),
         *unknown,
         shape=shape,
@@ -37,10 +37,10 @@ def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: 
 
 
 def _inversion_recovery(TI, shape, **kwargs):  # noqa: N803
-    """``nlop.Bloch`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
+    """``nlop.BlochSignalModel`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
     from blochsim.simulators import InversionRecoverySimulator
 
-    return nlop.Bloch(
+    return nlop.BlochSignalModel(
         InversionRecoverySimulator(TI=list(TI)),
         "T1",
         shape=shape,

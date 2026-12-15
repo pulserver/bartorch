@@ -99,7 +99,7 @@ The rest of what needs declaring is not diagonal:
 | `bartorch` | BART | Bundle |
 | --- | --- | --- |
 | `Multiply` | `tenmul` | `derivative = da·b + a·db`; `adjoint = (conj(b)·dz, conj(a)·dz)` |
-| `Weighted` | `zaxpbz` | linear in both inputs: the derivative is the operator, the point unused |
+| `LinearCombination` | `zaxpbz` | linear in both inputs: the derivative is the operator, the point unused |
 | `Add` | `zsadd`, which is `zaxpbz` against a constant (`someops.c:218`) | the identity |
 | `FromLinear(L)` | `nlop_from_linop` | `L` and `L^H`, the point unused |
 | `Constant` | `nlop_const` | no input, so no tangent |
@@ -121,7 +121,7 @@ so without the declaration the chain rule has nothing to walk into:
 | `Sum` | `tenmul(conj x, x)` duplicated, then `zreal` | `someops.c:539` |
 | `RootSumOfSquares` | `zss`, `zsadd(eps)`, `zsqrt` | `someops.c:562` |
 | `Abs` | `zrss` over no axes | `someops.c:626` |
-| `SmoothAbs` | `zrss` over no axes, with `eps` | `someops.c:621` |
+| `SmoothMagnitude` | `zrss` over no axes, with `eps` | `someops.c:621` |
 | `Phase` | `zabs` into `zdiv`, duplicated | `someops.c:638` |
 
 `Phase` is the row that declares nothing: it is already written here as those

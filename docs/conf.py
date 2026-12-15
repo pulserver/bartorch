@@ -143,7 +143,7 @@ GALLERY_BACKREFERENCES = {
     "bartorch.linop.NUFFT",
     "bartorch.linop.LinearOperator",
     "bartorch.nlop.NonlinearSense",
-    "bartorch.nlop.Bloch",
+    "bartorch.nlop.BlochSignalModel",
     "bartorch.nlop.IRGNM",
     "bartorch.optim.FISTA",
     "bartorch.optim.ADMM",

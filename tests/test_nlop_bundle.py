@@ -342,7 +342,7 @@ DERIVED = {
     "root sum of squares": (nlop.RootSumOfSquares(SHAPE, ()), lambda x: x.abs() + 0j, False),
     "root sum of squares (regularised)": (nlop.RootSumOfSquares(SHAPE, (-1,), 1e-3), None, False),
     "abs": (nlop.Abs(SHAPE), lambda x: x.abs() + 0j, False),
-    "smooth abs": (nlop.SmoothAbs(SHAPE, 1e-6), None, False),
+    "smooth abs": (nlop.SmoothMagnitude(SHAPE, 1e-6), None, False),
 }
 
 
@@ -408,7 +408,7 @@ def test_a_derived_adjoint_is_adjoint_over_the_reals(name, generator):
 
 def test_the_phase_operator_follows_from_the_two_it_is_built_of(generator):
     """``zphsr`` is ``zabs`` into ``zdiv`` duplicated, and declares nothing of its own."""
-    op = nlop.Phase(SHAPE)
+    op = nlop.UnitPhase(SHAPE)
     x, dx, dz = rand(SHAPE, generator) + 3.0, rand(SHAPE, generator), rand(SHAPE, generator)
     want_d, want_a = jacobians(op, [x], [dx], [dz])
     assert torch.allclose(op._bundled.derivative(dx, x), want_d[0], atol=1e-5, rtol=1e-4)
