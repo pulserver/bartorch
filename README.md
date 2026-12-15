@@ -48,8 +48,8 @@ pip install bartorch
 pip install "bartorch[cu12]"  # CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
 ```
 
-Python 3.10 or later and PyTorch 2.2 or later; wheels for Linux x86-64, macOS
-on Apple silicon and Windows x86-64.
+Python 3.10 or later and PyTorch 2.2 or later; wheels for Linux x86-64 and
+Windows x86-64, a source distribution elsewhere.
 
 ## Usage
 
@@ -65,7 +65,7 @@ image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
 
 ## Documentation
 
-- [User guide](https://pulserver.github.io/bartorch/stable/user-guide/index.html): installation, GPU builds, command-line interface.
+- [User guide](https://pulserver.github.io/bartorch/stable/user-guide/index.html): installation, platforms, limits, command line.
 - [Examples](https://pulserver.github.io/bartorch/stable/examples/index.html): course and tours, each opening in Colab.
 - [Explanations](https://pulserver.github.io/bartorch/stable/explanations/index.html): data layout, encoding operators, solvers and the other concepts.
 - [API reference](https://pulserver.github.io/bartorch/stable/api/index.html): every public function and operator.

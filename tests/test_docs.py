@@ -195,19 +195,17 @@ def _toctree(page: Path) -> list[str]:
     return entries
 
 
-def test_the_user_guide_is_one_page_of_platforms_installation_and_help():
-    """Concepts are explanation pages; source builds belong to the developer guide."""
+def test_the_user_guide_sections_follow_the_shared_layout():
     user = DOCS / "user-guide"
-    assert [p.name for p in user.glob("*.md")] == ["index.md"]
+    assert sorted(p.name for p in user.glob("*.md")) == ["command-line.md", "index.md"]
     text = (user / "index.md").read_text(encoding="utf-8")
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == [
-        "## Supported platforms",
         "## Installation",
-        "## Next steps",
+        "## Platforms",
+        "## Limits",
         "## Getting help",
     ]
-    assert "{toctree}" not in text
 
 
 def test_the_developer_guide_lists_its_pages_in_order():
