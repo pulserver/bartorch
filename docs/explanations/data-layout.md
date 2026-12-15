@@ -1,6 +1,6 @@
 # Data layout
 
-Every snippet on these pages assumed one layout: k-space `(coils, z, y, x)` with the readout last, trajectories in grid units, centred FFTs. These conventions decide whether data from a scanner file or from another package reconstructs correctly.
+Before anything is reconstructed, the data have to be in the form bartorch expects: k-space `(coils, z, y, x)` with the readout last, trajectories in grid units, centred FFTs. Every snippet on the following pages uses these conventions.
 
 These conventions apply whenever data enters or leaves bartorch: k-space
 read from a scanner file, a trajectory designed in another package, an image
@@ -65,6 +65,7 @@ positions in LPS, and the readers convert them.
 - A tensor's axes are BART's dimensions reversed; no copy is made.
 - Trajectories are in multiples of $1/\mathrm{FOV}$.
 - Centred transforms, unnormalized unless `unitary=True`; affines in RAS millimetres.
+- With the data in this layout, the next page builds the model that relates them to the image.
 
 :::{note}
 - {doc}`../api/io`: the readers and writers.
