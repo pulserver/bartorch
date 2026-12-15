@@ -28,6 +28,8 @@ def test_the_examples_of_a_module_run_as_written(name):
     if "_training" in name:
         pytest.importorskip("lightning")
         pytest.importorskip("torchio")
+    if name == "bartorch.interop":
+        pytest.importorskip("deepinv")
     module = importlib.import_module(name)
     torch.manual_seed(0)
     failed, _ = doctest.testmod(module, optionflags=FLAGS, verbose=False)

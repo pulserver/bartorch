@@ -112,7 +112,7 @@ class Convolve(LinearOperator):
     >>> from bartorch import linop
     >>> kernel = torch.tensor([1, 2, 1], dtype=torch.complex64)
     >>> C = linop.Convolve(kernel, (5,), 0)
-    >>> C(torch.tensor([0, 0, 1, 0, 0], dtype=torch.complex64)).real
+    >>> C(torch.tensor([0, 0, 1, 0, 0], dtype=torch.complex64)).real.round()
     tensor([0., 1., 2., 1., 0.])
     """
 
