@@ -325,9 +325,32 @@ plt.show()
 # Gauss-Newton solver of lesson 4. The derivative of the composition is the
 # encoding applied to the derivative of the model, which is the derivative a
 # Gauss-Newton step requires.
+#
+# Three choices make the fit well posed, and they are the ones
+# :func:`bartorch.apps.moba` makes:
+#
+# - the data are divided by the scale :func:`bartorch.optim.data_scaling`
+#   reads off ten CG iterations of the echo images, so that the amplitude
+#   starts at the order of the data;
+# - each Gauss-Newton step is regularized towards the starting maps
+#   (``xref``) with a weight that starts at one and halves every step;
+# - each linearized problem gets 50 CG iterations.
 start_time = time.perf_counter()
-solver = nlop.IRGNM(iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
-model_based = solver(data, E @ M, x0=start)
+echo_images = optim.cg(measured, E, maxiter=10)
+scale = optim.data_scaling(echo_images, A=linop.Identity(tuple(echo_images.shape)))
+start = M.initial(T2=80.0)
+solver = nlop.IRGNM(
+    iterations=STEPS,
+    alpha=1.0,
+    alpha_min=0.0,
+    redu=2.0,
+    cg_maxiter=50,
+    inner=optim.cg,
+    inner_settings={"maxiter": 50},
+)
+fitted = solver(measured * (1.0 / scale), E @ M, x0=start, xref=start)
+model_based = M.split(fitted)
+model_based["amplitude"] = model_based["amplitude"] * scale
 print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 
 # %%
@@ -340,13 +363,9 @@ print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 # Model-based reconstruction app
 # ------------------------------
 #
-# :func:`bartorch.apps.moba` assembles the model-based fit from the
-# k-space, the model, the sensitivities and the sampling pattern, and returns
-# the maps in their own units. It scales the data by the rule of
-# :func:`bartorch.optim.data_scaling` and regularizes each Gauss-Newton step
-# towards the starting maps rather than towards zero, so its result is not
-# identical to the fit above.
-start_time = time.perf_counter()
+# :func:`bartorch.apps.moba` is the fit above in one call: it builds ``E``
+# from the sensitivities and the sampling pattern, scales the data, runs
+# :class:`bartorch.nlop.IRGNM` and returns the maps in their own units.
 one_call = apps.moba(
     measured,
     M,
@@ -355,7 +374,7 @@ one_call = apps.moba(
     iterations=STEPS,
     T2=80.0,
 )
-print(f"apps.moba: {time.perf_counter() - start_time:5.1f} s")
+print(f"identical to apps.moba: {torch.equal(model_based['T2'], one_call['T2'])}")
 
 # %%
 # Map comparison
@@ -365,8 +384,7 @@ print(f"apps.moba: {time.perf_counter() - start_time:5.1f} s")
 # inside the head:
 estimates = {
     "two-step": two_step["T2"],
-    "model-based": M.split(model_based)["T2"],
-    "apps.moba": one_call["T2"],
+    "model-based": model_based["T2"],
 }
 
 truth = t2[support]
@@ -377,14 +395,14 @@ for name, estimate in estimates.items():
 print(f"{'phantom':>12}: median {float(truth.median()):5.1f} ms")
 
 # sphinx_gallery_start_ignore
-figure, axes = panels(2, 2, width=0.8 * WIDTH)
+figure, axes = panels(3, 1, width=0.8 * WIDTH)
 t2_map(axes[0, 0], torch.where(support, t2, torch.zeros(())), "reference")
 for axis, (name, values) in zip(axes.flat[1:], estimates.items()):
     t2_map(axis, torch.where(support, values, torch.zeros(())).detach(), name)
 t2_bar(figure, axes)
 plt.show()
 
-figure, axes = panels(3)
+figure, axes = panels(2)
 for axis, (name, values) in zip(axes[0], estimates.items()):
     difference = torch.where(support, (values.detach() - t2).abs(), torch.zeros(()))
     handle = show(axis, difference.numpy(), name, vmax=40.0, cmap="magma")
@@ -397,16 +415,15 @@ plt.show()
 # The two-step map is dominated by the errors of the echo images: a voxelwise
 # fit cannot distinguish residual aliasing from decay, and where a late echo
 # is too bright or too dark the fitted :math:`T_2` is far off. Its median is
-# close to the phantom's, but its relative error is the largest of the three.
-# The model-based fits reach a much lower error from the same data, because
+# close to the phantom's, but its relative error is the larger of the two.
+# The model-based fit reaches a much lower error from the same data, because
 # the model admits only echo images that decay exponentially, and the
 # aliasing of eight different sampling patterns is not such an image.
 #
-# The fit inside the operator reproduces the phantom almost exactly, because
-# every voxel of the phantom decays with a single :math:`T_2`, as the model
-# assumes. A measured voxel holding two tissues decays with two, and a single
-# exponential cannot represent it. :func:`bartorch.apps.moba` regularizes
-# each Gauss-Newton step towards the starting maps, and its residual error is
+# Every voxel of the phantom decays with a single :math:`T_2`, as the model
+# assumes; a measured voxel holding two tissues decays with two, and a single
+# exponential cannot represent it. Each Gauss-Newton step is regularized
+# towards the starting maps, and the residual error is
 # largest where :math:`T_2` is farthest from the starting value of 80 ms: in
 # the cerebrospinal fluid of the ventricles and at the scalp.
 #
