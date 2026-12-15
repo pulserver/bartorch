@@ -168,8 +168,10 @@ class _CartesianNative(_Segmentable, _GridSense):
         pvec = bvec = None
         if p is not None:
             shape = tuple(p.shape)
-            spatial = shape[len(shape) - self.ndim :]
-            z, y, x = spatial if self.ndim == 3 else (1, *spatial)
+            spatial = (1,) * (3 - min(len(shape), self.ndim)) + shape[
+                max(len(shape) - self.ndim, 0) :
+            ]
+            z, y, x = spatial[-3:]
             placed = {0: x, 1: y, 2: z}
             if b is not None:
                 placed[5] = shape[0]
@@ -442,8 +444,10 @@ class _WaveNative(_Segmentable, _GridSense):
         pvec = bvec = None
         if p is not None:
             shape = tuple(p.shape)
-            spatial = shape[len(shape) - self.ndim :]
-            z, y, x = spatial if self.ndim == 3 else (1, *spatial)
+            spatial = (1,) * (3 - min(len(shape), self.ndim)) + shape[
+                max(len(shape) - self.ndim, 0) :
+            ]
+            z, y, x = spatial[-3:]
             placed = {0: x, 1: y, 2: z}
             if b is not None:
                 placed[5] = shape[0]

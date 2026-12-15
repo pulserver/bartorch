@@ -11,6 +11,7 @@ import math
 import pytest
 import torch
 
+import bartorch as bt
 from bartorch import linop
 from bartorch.optim._linear import CG
 
@@ -1415,3 +1416,14 @@ def test_on_a_card_segmented_grid_encodings_are_the_host_ones(maps, wave_parts):
         assert (A.adjoint(y) - want).abs().max() / want.abs().max() < 1e-4
         want = host.normal(x)
         assert (A.normal(x) - want).abs().max() / want.abs().max() < 1e-4
+
+
+def test_a_two_dimensional_pattern_samples_a_single_slice_three_dimensional_image():
+    full = bt.tools.phantom(32, kspace=True, coils=4)
+    maps = bt.tools.ecalib(full, maps=1)
+    image = bt.rss(bt.ifft(full, axes=(-2, -1)), axes=0)
+    pattern = torch.zeros(32, 32)
+    pattern[::2, :] = 1
+    flat = bt.linop.CartesianSense(maps, (1, 32, 32), pattern)(image)
+    shaped = bt.linop.CartesianSense(maps, (1, 32, 32), pattern[None])(image)
+    torch.testing.assert_close(flat, shaped)
