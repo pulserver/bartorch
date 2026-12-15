@@ -11,7 +11,7 @@
 {% if page["inherits"] %}
 Also has the methods and properties of {% for base in page["inherits"] %}:class:`~{{ base }}`{% if not loop.last %}, {% endif %}{% endfor %}.
 {% endif %}
-{% if fullname in gallery_backreferences %}
+{% if fullname not in trivial_in_examples %}
 .. minigallery:: {{ fullname }}
    :add-heading: Examples using ``{{ objname }}``
 {% endif %}

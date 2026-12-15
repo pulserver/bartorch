@@ -137,53 +137,21 @@ nitpick_ignore_regex = [
     ("py:(class|meth)", r"(pydicom|ismrmrd|torchio|lightning|deepinv|blochsim)\..*"),
 ]
 
-#: Objects a gallery example is about, rather than objects every example uses.
-#: Only these pages carry a minigallery of the examples that use them.
-GALLERY_BACKREFERENCES = {
-    "bartorch.nufft",
-    "bartorch.nufft_adjoint",
-    "bartorch.linop.CartesianSense",
-    "bartorch.linop.NoncartesianSense",
-    "bartorch.linop.NUFFT",
-    "bartorch.linop.LinearOperator",
-    "bartorch.nlop.NonlinearSense",
-    "bartorch.nlop.BlochSignalModel",
-    "bartorch.nlop.IRGNM",
-    "bartorch.optim.fista",
-    "bartorch.optim.admm",
-    "bartorch.optim.ADMMBlock",
-    "bartorch.optim.data_scaling",
-    "bartorch.priors.TotalVariation",
-    "bartorch.priors.LocallyLowRank",
-    "bartorch.priors.ImplicitPrior",
-    "bartorch.learning.Unrolled",
-    "bartorch.apps.pics",
-    "bartorch.tools.cc",
-    "bartorch.tools.ecalib",
-    "bartorch.tools.ncalib",
-    "bartorch.tools.nlinv",
-    "bartorch.tools.traj",
-    "bartorch.tools.psf",
-    "bartorch.tools.whiten",
-    "bartorch.tools.caldir",
-    "bartorch.apps.moba",
-    "bartorch.apps.mobafit",
-    "bartorch.estimate_density",
-    "bartorch.remove_readout_oversampling",
-    "bartorch.apodize",
-    "bartorch.tools.estimate_epi_phase",
-    "bartorch.tools.correct_lines",
-    "bartorch.tools.epi_ramp_operator",
-    "bartorch.tools.bias_field_correct",
-    "bartorch.tools.Gradunwarp",
-    "bartorch.tools.fit_transfer",
-    "bartorch.tools.deblur",
-    "bartorch.tools.reconstruct_navigator",
-    "bartorch.tools.NavigatorMotionTracker",
+#: Objects nearly every example calls.  Their pages carry no list of the
+#: examples that use them; every other object's page lists its examples.
+TRIVIAL_IN_EXAMPLES = {
+    "bartorch.fft",
+    "bartorch.ifft",
+    "bartorch.rss",
+    "bartorch.tools.phantom",
+    "bartorch.tools.coils",
+    "bartorch.tools.grid",
+    "bartorch.tools.noise",
+    "bartorch.tools.nrmse",
 }
 
 autosummary_context = {
-    "gallery_backreferences": sorted(GALLERY_BACKREFERENCES),
+    "trivial_in_examples": sorted(TRIVIAL_IN_EXAMPLES),
     "class_pages": api_objects.class_context(api_objects.collect(DOCS / "api")),
 }
 
