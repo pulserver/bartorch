@@ -1,5 +1,12 @@
 # Non-Cartesian transform
 
+```{admonition} TL;DR
+:class: tldr
+
+- The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation equalizes the sampling only for gridding.
+- The normal operator of a trajectory is a convolution, applied exactly on a doubled grid.
+```
+
 A radial acquisition of the same slice samples spokes through the centre of k-space, off the grid. Only the transform $T$ in the encoding changes: the FFT becomes a non-uniform FFT.
 
 A radial, spiral or other non-Cartesian readout samples k-space off the grid,
@@ -105,11 +112,7 @@ kernels and coil slabs as the Cartesian normal.
 
 Both the Cartesian and the radial reconstructions took the coil maps from a separate calibration step and treated them as exact. Errors in the maps, from too few calibration samples or from motion between calibration and scan, pass straight into the image.
 
-## Summary
-
-- The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation equalizes the sampling only for gridding.
-- The normal operator of a trajectory is a convolution, applied exactly on a doubled grid.
-- With the operators in place, the next question is what the image is expected to look like.
+With the operators in place, the next question is what the image is expected to look like.
 
 :::{note}
 - {doc}`../api/linop`: {class}`~bartorch.linop.NUFFT` and {class}`~bartorch.linop.NoncartesianSense`.

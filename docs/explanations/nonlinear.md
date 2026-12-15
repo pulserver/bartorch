@@ -1,5 +1,12 @@
 # Model-based reconstruction
 
+```{admonition} TL;DR
+:class: tldr
+
+- A nonlinear model is linearized at each Gauss-Newton step, and each step is a regularized linear solve of the earlier pages.
+- The iteration count and the decaying weight regularize the estimate.
+```
+
 The coil maps of the slice were estimated once from its calibration lines and then held fixed. Estimating them jointly with the image removes that step, but the product of two unknowns makes the model nonlinear. The same holds when the unknowns are relaxation times fitted to a series of images.
 
 A forward model is nonlinear when the coil sensitivities are unknowns
@@ -73,11 +80,7 @@ nonconvex in $\theta$, so the result depends on the start.[^sumpf] Which
 command lines the apps answer, and why the others go to BART, is listed in
 {doc}`../developer-guide/internals/model-based`.
 
-## Summary
-
-- A nonlinear model is linearized at each Gauss-Newton step, and each step is a regularized linear solve of the earlier pages.
-- The iteration count and the decaying weight regularize the estimate.
-- The penalties so far were formulas tuned by hand; the next page learns them.
+The penalties so far were formulas tuned by hand; the next page learns them.
 
 :::{note}
 - {doc}`../api/nlop` and {doc}`../api/apps`: the operators, the signal models, IRGNM and the apps.

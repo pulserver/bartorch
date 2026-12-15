@@ -107,10 +107,12 @@ def _sections(page: Path) -> int:
     "page",
     sorted(p.name for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"),
 )
-def test_an_explanation_page_has_no_tldr_and_ends_in_pointer_boxes(page):
+def test_an_explanation_page_opens_with_a_tldr_and_ends_in_pointer_boxes(page):
     text = (DOCS / "explanations" / page).read_text(encoding="utf-8")
-    assert text.startswith("# "), page
-    assert "TL;DR" not in text and "## Capabilities" not in text, page
+    lines = [line for line in text.splitlines() if line.strip()]
+    assert lines[0].startswith("# "), page
+    assert lines[1:3] == ["```{admonition} TL;DR", ":class: tldr"], page
+    assert "## Capabilities" not in text, page
     assert ":::{note}" in text and ":::{tip}" in text, page
 
 

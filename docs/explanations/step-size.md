@@ -1,5 +1,12 @@
 # Step size and regularization weight
 
+```{admonition} TL;DR
+:class: tldr
+
+- The step of FISTA and IST is bounded by the largest eigenvalue of $A^HA$, estimated by power iteration.
+- Dividing the data by {func}`~bartorch.optim.data_scaling` makes a weight carry over between datasets.
+```
+
 Proximal-gradient methods converge only with a step below a bound set by the encoding, and the weight $\lambda$ of a penalty means something only relative to the scale of the data. Both are set before a solve.
 
 ## Step size
@@ -32,11 +39,7 @@ $\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless
 image is in the units of the data; `rescale=False` returns the image of the
 divided data.
 
-## Summary
-
-- The step of FISTA and IST is bounded by the largest eigenvalue of $A^HA$, estimated by power iteration.
-- Dividing the data by {func}`~bartorch.optim.data_scaling` makes a weight carry over between datasets.
-- The reconstruction of the slice is now fully specified. How each call runs follows.
+The reconstruction of the slice is now fully specified. How each call runs follows.
 
 :::{note}
 - {doc}`../api/optim`: {func}`~bartorch.optim.maxeigen`, {func}`~bartorch.optim.data_scaling` and the step settings of each solver.

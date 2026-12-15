@@ -1,5 +1,12 @@
 # Solvers
 
+```{admonition} TL;DR
+:class: tldr
+
+- CG minimizes quadratic objectives; FISTA one proximal term on the image; ADMM and the primal-dual method terms on $Gx$ or several terms.
+- {func}`~bartorch.apps.pics` makes this choice from the terms.
+```
+
 An objective built from the encoding and the penalties is minimized by an iterative algorithm, which applies $A$, $A^H$ and the proximal operators but never forms a matrix. The form of the objective, quadratic or not, one term or several, on the image or on $Gx$, decides which algorithm applies.
 
 Reconstruction from undersampled data is the minimization
@@ -115,11 +122,7 @@ x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet((-1, -2), 0.005))
 - The weight $\lambda = 0.005$ applies to data scaled by {func}`~bartorch.optim.data_scaling`, which `pics` does by default.
 - Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.
 
-## Summary
-
-- CG minimizes quadratic objectives; FISTA one proximal term on the image; ADMM and the primal-dual method terms on $Gx$ or several terms.
-- {func}`~bartorch.apps.pics` makes this choice from the terms.
-- Every first-order method needs a step size, and every penalty a weight; both are set next.
+Every first-order method needs a step size, and every penalty a weight; both are set next.
 
 :::{note}
 - {doc}`../api/optim`: every solver, step block and its settings.

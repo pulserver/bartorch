@@ -1,5 +1,12 @@
 # Operator algebra
 
+```{admonition} TL;DR
+:class: tldr
+
+- `@` composes, `+` adds, `.H` is the adjoint, and the dot-product test checks any adjoint.
+- Products of diagonals around one encoding are lowered into the encoding form; other combinations run as a chain.
+```
+
 Encodings and penalty transforms are linear operators, and a reconstruction often needs combinations of them: a field-map correction multiplied into the encoding, two encodings stacked, a gradient in front of a penalty. bartorch operators combine with Python operators, and a combination stays one BART operator.
 
 ## Composition, sums and adjoints
@@ -27,11 +34,7 @@ operators, with the same result at a higher cost; `plan.contraction` is then
 `"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
 field of the plan are in {doc}`../developer-guide/internals/encoding`.
 
-## Summary
-
-- `@` composes, `+` adds, `.H` is the adjoint, and the dot-product test checks any adjoint.
-- Products of diagonals around one encoding are lowered into the encoding form; other combinations run as a chain.
-- An objective is now a set of operators and penalties. Which algorithm minimizes it depends on how they are arranged.
+An objective is now a set of operators and penalties. Which algorithm minimizes it depends on how they are arranged.
 
 :::{note}
 - {doc}`../api/linop`: {func}`~bartorch.linop.concatenate`, {func}`~bartorch.linop.hstack`, {func}`~bartorch.linop.block_diag` and the operator classes.

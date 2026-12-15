@@ -1,5 +1,12 @@
 # Execution model
 
+```{admonition} TL;DR
+:class: tldr
+
+- Tensors cross into BART by pointer; the parallelism is inside each call.
+- Operators and solvers run on the device of their tensors.
+```
+
 Every step of a reconstruction calls BART. Where a call runs, and how its tensors cross into BART, decides whether it can sit inside a training loop or on a GPU.
 
 BART is called as any PyTorch function is: tensors in, on the CPU or on a
@@ -42,11 +49,7 @@ BART and FINUFFT link the OpenMP runtime PyTorch ships, and the wheels carry
 none of their own, because LLVM's runtime ends the process when a second copy
 starts. On Linux this needs PyTorch 2.7.1 or later.
 
-## Summary
-
-- Tensors cross into BART by pointer; the parallelism is inside each call.
-- Operators and solvers run on the device of their tensors.
-- The same call can still differ in speed and in its last digits between machines.
+The same call can still differ in speed and in its last digits between machines.
 
 :::{note}
 - {doc}`../api/functions`: threads, input copies and the CUDA settings.

@@ -1,5 +1,12 @@
 # Regularizers
 
+```{admonition} TL;DR
+:class: tldr
+
+- A reconstruction minimizes $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)$; the penalty $g$ and its transform $G$ carry the prior.
+- A solver uses a penalty only through its proximal operator; for $\ell_1$ it is soft thresholding.
+```
+
 The encoding of the slice does not determine the image: three lines in four are missing, and noise is in every sample. A reconstruction is therefore the minimizer of an objective, a data-consistency term plus penalties that encode what is known about the image.
 
 An undersampled or noisy acquisition does not determine the image on its own,
@@ -106,11 +113,7 @@ estimate.[^pyxu] A Gaussian prior on $x$ gives the $\ell_2$ term, a Laplace
 prior on wavelet coefficients the wavelet $\ell_1$ term, and a Laplace prior on
 the gradient magnitude total variation.
 
-## Summary
-
-- A reconstruction minimizes $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)$; the penalty $g$ and its transform $G$ carry the prior.
-- A solver uses a penalty only through its proximal operator; for $\ell_1$ it is soft thresholding.
-- A term whose $G$ is not the identity needs a solver that applies $G$ itself. Building $G$, $A$ and their combinations is the subject of the next page.
+A term whose $G$ is not the identity needs a solver that applies $G$ itself. Building $G$, $A$ and their combinations is the subject of the next page.
 
 :::{note}
 - {doc}`../api/priors`: every term, its functional, its transform and the solvers that take it.

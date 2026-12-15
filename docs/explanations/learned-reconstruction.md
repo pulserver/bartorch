@@ -1,5 +1,12 @@
 # Learned reconstruction
 
+```{admonition} TL;DR
+:class: tldr
+
+- A denoiser replaces the proximal operator, in a plug-and-play solve or an unrolled network.
+- Gradients pass through operators by their adjoints and through linear solves by one further solve.
+```
+
 A hand-written penalty captures only what fits in a formula, and its weight has to be tuned per protocol. A network trained on images can take the place of the proximal step instead, and a reconstruction becomes one layer of a trained model.
 
 A reconstruction becomes part of a larger PyTorch computation in three ways: a
@@ -60,11 +67,7 @@ of $|x - x_\mathrm{ref}| / s$ at the requested coverage, and $q\,s$ contains the
 error at that rate on average over voxels of new images from the same
 distribution.[^conformal]
 
-## Summary
-
-- A denoiser replaces the proximal operator, in a plug-and-play solve or an unrolled network.
-- Gradients pass through operators by their adjoints and through linear solves by one further solve.
-- Memory grows with unrolled iterations; detaching, checkpointing or a fixed point bound it.
+Memory grows with unrolled iterations; detaching, checkpointing or a fixed point bound it.
 
 :::{note}
 - {doc}`../api/learning`, {doc}`../api/priors` and {doc}`../api/interop`: the networks, the implicit prior and the deepinv adapter.

@@ -1,5 +1,13 @@
 # Data layout
 
+```{admonition} TL;DR
+:class: tldr
+
+- A tensor's axes are BART's dimensions reversed; no copy is made.
+- Trajectories are in multiples of $1/\mathrm{FOV}$.
+- Centred transforms, unnormalized unless `unitary=True`; affines in RAS millimetres.
+```
+
 Before anything is reconstructed, the data have to be in the form bartorch expects: k-space `(coils, z, y, x)` with the readout last, trajectories in grid units, centred FFTs. Every snippet on the following pages uses these conventions.
 
 These conventions apply whenever data enters or leaves bartorch: k-space
@@ -60,12 +68,7 @@ affine from voxel indices `(x, y, z)`, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and `nibabel` define it. MRD and DICOM state
 positions in LPS, and the readers convert them.
 
-## Summary
-
-- A tensor's axes are BART's dimensions reversed; no copy is made.
-- Trajectories are in multiples of $1/\mathrm{FOV}$.
-- Centred transforms, unnormalized unless `unitary=True`; affines in RAS millimetres.
-- With the data in this layout, the next page builds the model that relates them to the image.
+With the data in this layout, the next page builds the model that relates them to the image.
 
 :::{note}
 - {doc}`../api/io`: the readers and writers.

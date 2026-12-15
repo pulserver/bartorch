@@ -1,5 +1,12 @@
 # Encoding operators
 
+```{admonition} TL;DR
+:class: tldr
+
+- The encoding $A = PFS$ predicts the acquired samples of the slice from an image; the coil sensitivities $S$ are what separates the folds.
+- One form, $y = \sum_a O\,T(I\,x)$, covers SENSE, subspace, time-segmented and wave encodings.
+```
+
 An MR scanner does not record an image. Each receive coil records samples of
 the Fourier transform of the transverse magnetization, weighted by that coil's
 sensitivity, at the k-space positions the gradients select. Reconstruction
@@ -145,11 +152,7 @@ function ({doc}`non-cartesian`). `plan.normal` names which applies:
 `"kernel"`, `"transform"`, or `"applications"`, the forward followed by the
 adjoint.
 
-## Summary
-
-- The encoding $A = PFS$ predicts the acquired samples of the slice from an image; the coil sensitivities $S$ are what separates the folds.
-- One form, $y = \sum_a O\,T(I\,x)$, covers SENSE, subspace, time-segmented and wave encodings.
-- The FFT in $A$ assumes samples on the grid. A radial or spiral readout needs another transform.
+The FFT in $A$ assumes samples on the grid. A radial or spiral readout needs another transform.
 
 :::{note}
 - {doc}`../api/linop`: every operator and combinator.
