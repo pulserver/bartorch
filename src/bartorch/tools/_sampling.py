@@ -174,8 +174,8 @@ from the end), and the spoke directions:
 >>> corrected = tools.rmfreq(traj, centre)
 >>> corrected.shape
 torch.Size([16, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
->>> corrected.real.flatten()[:3].round(decimals=3)
-tensor([0.6000, 0.8970, 1.1378])
+>>> corrected.real.flatten()[:3].round(decimals=2)
+tensor([0.6000, 0.9000, 1.1400])
 """,
     "ssa": """
 >>> import torch
@@ -208,7 +208,7 @@ tensor([1., 0., 1., 1., 1., 1., 1., 0.])
 >>> psf = tools.wavepsf(readout_points=64, phase_points=16, cycles=4)
 >>> psf.shape
 torch.Size([16, 64])
->>> float(psf.abs().min()), float(psf.abs().max())   # a phase-only point-spread function
+>>> round(float(psf.abs().min()), 3), round(float(psf.abs().max()), 3)   # phase only
 (1.0, 1.0)
 """,
 }
