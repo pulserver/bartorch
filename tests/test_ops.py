@@ -84,7 +84,7 @@ def test_sampling_operator_zeroes_unsampled_lines():
 
 def test_nufft_operator_agrees_with_the_nufft_tool():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n))
     y = A(img)
@@ -96,7 +96,7 @@ def test_nufft_operator_agrees_with_the_nufft_tool():
 
 def test_toeplitz_normal_operator_matches_adjoint_after_forward():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=True)
     torch.testing.assert_close(A.normal(img), A.adjoint(A(img)), rtol=2e-2, atol=2e-2)

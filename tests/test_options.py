@@ -87,7 +87,7 @@ def test_the_help_is_answered_from_the_catalogue_instead():
 def test_the_description_shows_both_spellings_and_the_value_taken():
     said = _options.describe("pics")
     assert "lowmem  (-U)" in said
-    assert "r=lambda" in said
+    assert "regularization=lambda" in said
 
 
 def test_the_description_gathers_a_choice_into_one_line():

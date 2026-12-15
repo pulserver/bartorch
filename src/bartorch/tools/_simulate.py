@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
@@ -73,7 +73,7 @@ def phantom(
         "tubes": "T",
         "bart": "B",
     }
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("phantom", extra)
     if shape is not None:
         if isinstance(shape, int):
             flags["x"] = shape

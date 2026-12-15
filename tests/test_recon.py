@@ -39,7 +39,7 @@ def test_ecalib_maps_are_normalised_where_the_object_is():
 def test_pics_on_fully_sampled_data_matches_the_direct_inverse():
     ksp = _fully_sampled_coil_kspace()
     maps = bt.ecalib(ksp, calib_size=16, maps=1)
-    reco = ref.pics(ksp, maps, l2=0.001, maxiter=30, l=2).squeeze()
+    reco = ref.pics(ksp, maps, l2=0.001, maxiter=30).squeeze()
     coil_images = bartorch.ifft(ksp, axes=(-1, -2), unitary=True).squeeze()
     direct = (coil_images * maps.squeeze().conj()).sum(0)
     assert reco.shape == direct.shape
@@ -50,7 +50,7 @@ def test_pics_on_fully_sampled_data_matches_the_direct_inverse():
 
 def test_nufft_matches_an_explicit_dft_on_a_radial_trajectory():
     n = 64
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ksp = bartorch.nufft(img, traj).squeeze()
     trj = traj.numpy().real  # (spokes, samples, 3): kx, ky, kz in grid units
@@ -145,9 +145,9 @@ def test_whiten_returns_the_matrix_and_covariance_asked_for_in_barts_order(matri
     assert all(tuple(x.shape) == (4, 4, 1, 1, 1) for x in found[1:])
 
 
-@pytest.mark.parametrize(("option", "index"), [("o", 1), ("c", 2)])
+@pytest.mark.parametrize(("option", "index"), [("matrix", 1), ("covariance", 2)])
 def test_a_returned_matrix_or_covariance_given_back_whitens_other_data_the_same_way(option, index):
-    """``o`` and ``c`` take the arrays as returned.  The other data stand as their own noise
+    """``matrix`` and ``covariance`` take the arrays as returned.  The other data stand as their own noise
     measurement, which is not the one the arrays came from, so the array given back is what
     whitens them."""
     noise = _channel_data(0, (1, 16, 16))

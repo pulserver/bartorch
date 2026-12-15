@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
@@ -56,7 +56,7 @@ def traj(
     --------
     >>> trajectory = traj(readout=256, spokes=64, radial=True, golden=True)
     """
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("traj", extra)
     for keyword, value in (("x", readout), ("y", spokes), ("t", frames), ("m", turns)):
         if value is not None:
             flags[keyword] = value

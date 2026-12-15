@@ -127,7 +127,7 @@ def test_the_unknowns_are_the_models_own():
 
 
 def test_off_the_grid_the_step_is_taken_over_the_asymmetric_stage():
-    trajectory = bt.traj(x=16, y=8, r=True)
+    trajectory = bt.traj(readout=16, spokes=8, radial=True)
     newton = _cell((COILS, 8, 8), trajectory=trajectory)
     assert newton.plan.fused
     assert "normal" == newton.plan.domain
@@ -171,7 +171,9 @@ def test_it_recovers_the_image_as_well_as_the_tool_does(problem):
     combined = made[0].abs() * sensitivities[0].abs().square().sum(0).sqrt().reshape(N, N)
     truth = image.abs()
     ours = _relative(combined, truth)
-    theirs = _relative(bt.nlinv(kspace.reshape(COILS, 1, N, N), i=8).abs().reshape(N, N), truth)
+    theirs = _relative(
+        bt.nlinv(kspace.reshape(COILS, 1, N, N), iterations=8).abs().reshape(N, N), truth
+    )
     assert ours < 0.2
     # The same model, the same number of steps: the two answers are the same
     # reconstruction, not merely both plausible.
@@ -320,7 +322,7 @@ def test_a_model_of_the_algebra_takes_a_batch_too():
 
 def test_the_coil_configurations_barts_network_model_refused_are_taken():
     """``noir2_net`` fits coils on the image's grid; the step here does not care."""
-    trajectory = bt.traj(x=16, y=8, r=True)
+    trajectory = bt.traj(readout=16, spokes=8, radial=True)
     for extra in ({}, {"oversampling_coils": 1.5}, {"oversampled_coils": True}):
         model = nlop.NoncartesianNlinv(trajectory, (COILS, 8, 8), **extra)
         assert nlop.IRGNMBlock().plan(model).fused

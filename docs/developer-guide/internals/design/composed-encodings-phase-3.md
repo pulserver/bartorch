@@ -94,7 +94,7 @@ the trajectory indexes, because that needs one plan per item rather than one
 plan over all of them.
 
 ```python
-per_item = torch.stack([bartorch.tools.traj(x=16, y=9) for _ in range(3)])
+per_item = torch.stack([bartorch.tools.traj(readout=16, spokes=9) for _ in range(3)])
 linop.NoncartesianSense(maps, (3, 16, 16), traj=per_item)
 # BartError: the images vary across frames as well as the trajectory
 ```

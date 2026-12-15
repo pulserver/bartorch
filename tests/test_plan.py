@@ -57,7 +57,7 @@ def _counter(which):
 
 def test_every_encoding_reports_its_transform(maps, pattern):
     """The three built-in encodings, and the coil multiply with no transform."""
-    traj = bartorch.tools.traj(x=X, y=8)
+    traj = bartorch.tools.traj(readout=X, spokes=8)
     psf = _rand(Y, 2 * X)
     cases = {
         "fft": linop.CartesianSense(maps, (Y, X), pattern=pattern),
@@ -257,7 +257,7 @@ def test_a_grid_contraction_is_fused_and_a_coil_varying_one_is_not(maps, pattern
 )
 def test_a_nufft_contraction_becomes_a_subspace_over_the_samples(maps):
     torch.manual_seed(8)
-    traj = bartorch.tools.traj(x=X, y=8)
+    traj = bartorch.tools.traj(readout=X, spokes=8)
     E = linop.NoncartesianSense(maps, (X, X), traj=traj)
     b = _rand(3, *E.oshape[1:])
     c = _rand(3, X, X)
@@ -303,7 +303,7 @@ def test_a_contraction_barts_gridder_cannot_serve_falls_back_to_the_sum(maps):
     sum of chains answers, and the plan says the terms are chained.
     """
     torch.manual_seed(18)
-    traj = bartorch.tools.traj(x=X, y=8)
+    traj = bartorch.tools.traj(readout=X, spokes=8)
     E = linop.NoncartesianSense(maps, (X, X), traj=traj)
     b, c = _rand(3, *E.oshape[1:]), _rand(3, X, X)
 
@@ -357,7 +357,7 @@ def _benchmark_case(case, device=None):
     frames = (torch.rand(8, Z, Y, 1) > 0.4).to(torch.complex64)
     positions = torch.stack([torch.randint(0, Z, (8, 5)), torch.randint(0, Y, (8, 5))], dim=-1)
     wave = _rand(Z, Y, wx)
-    traj = bartorch.tools.traj(x=X, y=8)
+    traj = bartorch.tools.traj(readout=X, spokes=8)
     flat = _rand(COILS, Y, X)
     where = {"device": device}
 
@@ -839,7 +839,7 @@ def test_off_the_grid_a_per_set_image_weight_is_the_sum_it_stands_for():
     torch.manual_seed(36)
     sets = 2
     E = linop.NoncartesianSense(
-        _rand(sets, COILS, Y, Y), (sets, Y, Y), traj=bartorch.tools.traj(x=Y, y=8)
+        _rand(sets, COILS, Y, Y), (sets, Y, Y), traj=bartorch.tools.traj(readout=Y, spokes=8)
     )
     b, c = _rand(sets, 1, 8, Y), _rand(sets, sets, 1, 1)
     A = _terms(E, b, c)
@@ -937,7 +937,11 @@ def _stack_of_stars(z, n, spokes, planes=None):
     ``planes`` is the in-plane trajectory of each block, the same one by default.
     """
     if planes is None:
-        planes = bartorch.tools.traj(x=n, y=spokes, r=True).unsqueeze(0).repeat(z, 1, 1, 1)
+        planes = (
+            bartorch.tools.traj(readout=n, spokes=spokes, radial=True)
+            .unsqueeze(0)
+            .repeat(z, 1, 1, 1)
+        )
     traj = planes.clone()
     traj[..., 2] = (torch.arange(z) - z // 2).to(torch.float32)[:, None, None]
     return traj.reshape(z * spokes, n, 3)
@@ -995,7 +999,7 @@ def test_an_odd_stack_is_decoupled_about_the_same_centre():
 
 def _partial_stack(positions, n, spokes):
     """``(len(positions) * spokes, n, 3)``: one radial plane at each whole kz, block after block."""
-    plane = bartorch.tools.traj(x=n, y=spokes, r=True)
+    plane = bartorch.tools.traj(readout=n, spokes=spokes, radial=True)
     traj = plane.unsqueeze(0).repeat(len(positions), 1, 1, 1)
     traj[..., 2] = torch.tensor(positions, dtype=torch.float32)[:, None, None]
     return traj.reshape(len(positions) * spokes, n, 3)
@@ -1083,7 +1087,9 @@ def test_a_stack_off_the_image_grid_along_kz_stays_three_dimensional():
 
 def test_a_stack_whose_planes_differ_is_not_decoupled():
     torch.manual_seed(54)
-    planes = bartorch.tools.traj(x=PLANE, y=SPOKES * STACK, r=True).reshape(STACK, SPOKES, PLANE, 3)
+    planes = bartorch.tools.traj(readout=PLANE, spokes=SPOKES * STACK, radial=True).reshape(
+        STACK, SPOKES, PLANE, 3
+    )
     traj = _stack_of_stars(STACK, PLANE, SPOKES, planes=planes)
     A = _three_dimensional(_rand(COILS, STACK, PLANE, PLANE), traj)
     assert A.plan.cartesian == ()
@@ -1140,7 +1146,7 @@ def test_a_function_over_a_volume_too_thin_to_spread_along_is_compressed(z):
     torch.manual_seed(59)
     frames, coeffs, spokes = 4, 2, 6
     # Half the plane's extent, so most of each plane goes unreached.
-    traj = bartorch.tools.traj(x=PLANE // 2, y=spokes * frames * z, r=True)
+    traj = bartorch.tools.traj(readout=PLANE // 2, spokes=spokes * frames * z, radial=True)
     traj = traj.reshape(frames, spokes * z, PLANE // 2, 3).clone()
     traj[..., 2] = (torch.rand(frames, spokes * z, 1) - 0.5) * z
     basis = _rand(coeffs, frames)
@@ -1163,7 +1169,9 @@ def test_a_function_over_a_volume_too_thin_to_spread_along_is_compressed(z):
 
 def _per_item_radial(items, n, spokes):
     """``(items, spokes, n, 3)``: a different set of spokes for each item."""
-    return bartorch.tools.traj(x=n, y=spokes * items, r=True).reshape(items, spokes, n, 3)
+    return bartorch.tools.traj(readout=n, spokes=spokes * items, radial=True).reshape(
+        items, spokes, n, 3
+    )
 
 
 FRAMES = 3

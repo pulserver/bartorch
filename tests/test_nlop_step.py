@@ -247,7 +247,7 @@ def _coil_model(n=16, coils=4, off_grid=False):
 
     shape = (coils, 1, n, n)
     if off_grid:
-        return nlop.CoilSense(linop.NUFFT(bt.traj(x=n, y=21), shape))
+        return nlop.CoilSense(linop.NUFFT(bt.traj(readout=n, spokes=21), shape))
     return nlop.CoilSense(linop.FFT(shape, axes=(-1, -2)))
 
 
@@ -340,7 +340,7 @@ def test_barts_noir_model_arrives_lowered_off_the_grid_and_not_on_it():
     from bartorch.nlop._plan import describe
 
     assert not describe(nlop.CartesianNlinv((4, 16, 16))).lowered
-    assert describe(nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16))).lowered
+    assert describe(nlop.NoncartesianNlinv(bt.traj(readout=16, spokes=21), (4, 16, 16))).lowered
 
 
 def test_the_planner_lowers_the_model_bart_left_paired():
@@ -454,7 +454,7 @@ def _encodings(off_grid, n=16):
     import bartorch.tools as bt
 
     if off_grid:
-        trajectory = bt.traj(x=n, y=21)
+        trajectory = bt.traj(readout=n, spokes=21)
         return lambda shape: linop.NUFFT(trajectory, shape)
     return lambda shape: linop.FFT(shape, axes=(-1, -2))
 

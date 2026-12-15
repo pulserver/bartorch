@@ -1209,7 +1209,7 @@ def segmented():
     torch.manual_seed(31)
     n, coils, segments = 16, 3, 3
     maps = _rand(coils, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     t = torch.arange(n, dtype=torch.float64) / n
     b = torch.stack([torch.exp(-2j * torch.pi * (s + 1) * t) for s in range(segments)])
     b = b.to(torch.complex64).reshape(segments, 1, n)

@@ -72,7 +72,7 @@ def test_a_command_that_prints_its_answer_still_prints_it():
     # `estdelay` prints the delays when it is given no output name and writes
     # a quadratic fit when it is; passing one so that `morphop` stops crashing
     # must not quietly turn the one into the other.
-    traj = bt.traj(x=16, y=8, r=True)
+    traj = bt.traj(readout=16, spokes=8, radial=True)
     kspace = torch.randn(1, 8, 16, 1, dtype=torch.complex64)
     made = bt.estdelay(traj, kspace)
     assert isinstance(made, str)

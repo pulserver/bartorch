@@ -134,7 +134,7 @@ def test_every_tool_kept_on_the_card_answers_there_and_agrees_with_the_host():
     torch.manual_seed(0)
     img = bt.phantom([n, n], coils=coils)
     ksp_cart = bartorch.fft(img, axes=(-2, -1))
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp_rad = bartorch.nufft(img, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
@@ -149,7 +149,7 @@ def test_every_tool_kept_on_the_card_answers_there_and_agrees_with_the_host():
             lambda d: bartorch.nufft(img.to(d), traj.to(d)),
             5 * bartorch._finufft.tolerance(),
         ),
-        "pics": (lambda d: ref.pics(ksp_rad.to(d), maps.to(d), t=traj.to(d)), 1e-1),
+        "pics": (lambda d: ref.pics(ksp_rad.to(d), maps.to(d), traj=traj.to(d)), 1e-1),
         "estdims": (lambda d: bt.estdims(traj.to(d)), 0.0),
     }
     assert set(cases) == set(_ON_DEVICE), "every tool kept on the card needs a case here"

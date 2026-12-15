@@ -194,7 +194,7 @@ def _radial_maps(
         traj=traj[centre][None],
         maps=1,
         return_sensitivities=True,
-        x=(*grid[::-1], 1)[:3],
+        dims=(*grid[::-1], 1)[:3],
         **options,
     )
     return _upsampled(maps.reshape(kspace.shape[0], *grid).to(kspace.device), shape)

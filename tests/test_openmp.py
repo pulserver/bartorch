@@ -66,7 +66,7 @@ PROBE = textwrap.dedent(
         a = torch.tanh(a @ a.T / 512)
 
     n = 96
-    traj = bt.traj(x=n, y=64, r=True)
+    traj = bt.traj(readout=n, spokes=64, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     _finufft.reset_counters()
     for _ in range(4):

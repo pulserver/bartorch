@@ -101,7 +101,7 @@ def test_a_nufft_runs_where_no_finufft_package_can_be_imported():
         "sys.meta_path.insert(0, Refuse())\n"
         "import bartorch, bartorch.tools as bt\n"
         "from bartorch import _finufft\n"
-        "traj = bt.traj(x=32, y=16, r=True)\n"
+        "traj = bt.traj(readout=32, spokes=16, radial=True)\n"
         "img = bt.phantom([32, 32]).reshape(1, 32, 32)\n"
         "_finufft.reset_counters()\n"
         "y = bartorch.nufft(img, traj)\n"

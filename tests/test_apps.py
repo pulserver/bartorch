@@ -115,7 +115,7 @@ _CONFIGURATIONS = [
 
 #: The app's ``rescale`` and the command's ``-S``: the image in the data's
 #: units, and the image of the scaled data.
-_UNITS = [({}, {"S": True}), ({"rescale": False}, {})]
+_UNITS = [({}, {"rescale": True}), ({"rescale": False}, {})]
 
 
 @pytest.mark.parametrize("ours_units,their_units", _UNITS, ids=["rescaled", "normalized"])
@@ -190,7 +190,9 @@ def test_a_first_term_over_a_transform_is_not_thresholded_on_the_image(term, _wh
     kspace, maps = _cartesian()
     with pytest.raises(ValueError, match="solver='admm'"):
         apps.pics(kspace, maps, regularizers=term)
-    tool = ref.pics(kspace, maps, maxiter=20, regularizers=term, solver="admm", S=True).squeeze()
+    tool = ref.pics(
+        kspace, maps, maxiter=20, regularizers=term, solver="admm", rescale=True
+    ).squeeze()
     ours = apps.pics(kspace, maps, maxiter=20, regularizers=term, solver="admm").squeeze()
     assert torch.equal(ours, tool)
 
@@ -214,7 +216,7 @@ def test_a_warm_start_reaches_the_iteration(solver, ours_units, their_units, _wh
     arguments = {} if solver == "cg" else {"regularizers": _wavelet(), "solver": solver}
     warm = 0.5 * apps.pics(kspace, maps, maxiter=5, **ours_units)
 
-    tool = ref.pics(kspace, maps, maxiter=20, W=warm, **arguments, **their_units).squeeze()
+    tool = ref.pics(kspace, maps, maxiter=20, warm_start=warm, **arguments, **their_units).squeeze()
     ours = apps.pics(kspace, maps, maxiter=20, initial=warm, **arguments, **ours_units).squeeze()
     cold = ref.pics(kspace, maps, maxiter=20, **arguments, **their_units).squeeze()
 
@@ -231,7 +233,7 @@ def test_the_eigenvalue_step_is_the_tools():
     """
     kspace, maps = _cartesian()
     arguments = {"regularizers": _wavelet(), "solver": "fista"}
-    tool = ref.pics(kspace, maps, maxiter=20, eigen_step=True, S=True, **arguments).squeeze()
+    tool = ref.pics(kspace, maps, maxiter=20, eigen_step=True, rescale=True, **arguments).squeeze()
     ours = apps.pics(kspace, maps, maxiter=20, eigen_step=True, **arguments).squeeze()
     plain = apps.pics(kspace, maps, maxiter=20, **arguments).squeeze()
 
@@ -265,7 +267,13 @@ def test_off_the_grid_the_app_is_the_tool_to_round_off():
     traj, maps, measured = _radial()
     term = _tv(0.001)
     tool = ref.pics(
-        measured[..., None], maps, traj=traj, regularizers=term, solver="admm", maxiter=10, S=True
+        measured[..., None],
+        maps,
+        traj=traj,
+        regularizers=term,
+        solver="admm",
+        maxiter=10,
+        rescale=True,
     ).squeeze()
     ours = apps.pics(
         measured, maps, traj=traj, regularizers=term, solver="admm", maxiter=10
@@ -290,7 +298,7 @@ def test_off_the_grid_weights_weight_the_data_term_as_the_tools_do():
         regularizers=term,
         solver="admm",
         maxiter=10,
-        S=True,
+        rescale=True,
     ).squeeze()
     ours = apps.pics(
         measured, maps, traj=traj, pattern=weights, regularizers=term, solver="admm", maxiter=10
@@ -1154,7 +1162,7 @@ def _full_grid_radial_maps(kspace, traj, shape, radius=12.0):
         traj=traj,
         maps=1,
         return_sensitivities=True,
-        x=(*shape[::-1], 1)[:3],
+        dims=(*shape[::-1], 1)[:3],
     )
     maps = maps.reshape(kspace.shape[0], *shape)
     return maps / bartorch.rss(maps, axes=(0,), keepdim=True)

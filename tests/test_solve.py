@@ -945,7 +945,7 @@ def test_stacking_does_not_cost_the_encoding_its_own_normal():
     n, coils = 16, 4
     torch.manual_seed(0)
     maps = _rand(coils, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     A = linop.NoncartesianSense(maps, (n, n), traj=traj, toeplitz=True)
     y = _rand(*A.oshape)
     G = linop.FFT(A.ishape, axes=(-2, -1))

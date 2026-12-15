@@ -195,6 +195,162 @@ WORDS: dict[str, dict[str, str | None]] = {
         "r": "rank",
         "g": "group",
     },
+    "pics": {
+        "l": None,
+        "r": "regularization",
+        "R": None,
+        "c": "real_constraint",
+        "s": "step_size",
+        "i": "maxiter",
+        "t": "traj",
+        "n": "no_cycle_spinning",
+        "N": "overlapping_blocks",
+        "g": "gpu",
+        "p": "pattern",
+        "b": "block_size",
+        "e": "scale_step_by_eigenvalue",
+        "H": "hogwild",
+        "D": "admm_dynamic_step",
+        "F": "fast",
+        "J": "admm_residual_balancing",
+        "T": "truth",
+        "W": "warm_start",
+        "d": "debug_level",
+        "O": "reweighting_iterations",
+        "o": "reweighting_strength",
+        "u": "admm_rho",
+        "C": "admm_cg_iterations",
+        "q": "admm_cg_lambda",
+        "f": "fov_fraction",
+        "w": "data_scaling",
+        "S": "rescale",
+        "L": "batch_axes",
+        "K": "random_shift",
+        "B": "basis",
+        "P": "basis_pursuit",
+        "M": "multislice",
+    },
+    "nufft": {
+        "a": "adjoint",
+        "i": "inverse",
+        "x": "image_shape",
+        "d": None,
+        "D": None,
+        "t": "toeplitz",
+        "r": "no_toeplitz",
+        "c": "precondition",
+        "l": "l2_regularization",
+        "m": "maxiter",
+        "P": "periodic",
+        "s": "dft",
+        "g": "gpu",
+        "1": "no_oversampled_grid",
+        "B": "basis",
+        "p": "weights",
+        "F": "field_map",
+        "T": "time_map",
+    },
+    "nlinv": {
+        "i": "iterations",
+        "M": "alpha_min",
+        "d": "debug_level",
+        "c": "real",
+        "N": "no_normalize",
+        "m": "maps",
+        "U": "no_combine_maps",
+        "f": "fov_fraction",
+        "p": "pattern",
+        "t": "traj",
+        "B": "basis",
+        "I": "initial",
+        "g": "gpu",
+        "S": "rescale",
+        "s": "constant_sensitivity_axes",
+        "a": "sobolev_a",
+        "b": "sobolev_b",
+        "P": "psf_per_coil",
+        "n": "non_cartesian",
+        "w": "data_scaling",
+    },
+    "ecalib": {
+        "t": "threshold",
+        "c": "crop",
+        "k": "kernel_size",
+        "K": None,
+        "r": "calib_size",
+        "R": None,
+        "m": "maps",
+        "S": "soft_crop",
+        "W": "soft_weight",
+        "I": "intensity_correction",
+        "1": "first_step_only",
+        "P": "no_phase_rotation",
+        "N": "phase_normalization",
+        "A": "approximate_eigendecomposition",
+        "O": None,
+        "b": None,
+        "V": None,
+        "C": None,
+        "g": "gpu",
+        "p": None,
+        "n": None,
+        "v": "noise_variance",
+        "a": "auto_threshold",
+        "e": "split_axis",
+        "d": "debug_level",
+    },
+    "phantom": {
+        "k": "kspace",
+        "x": "shape",
+        "s": "coils",
+        "t": "traj",
+        "3": "three_dimensional",
+        "2": "two_dimensional",
+        "b": "basis_geometry",
+        "r": "seed",
+        "S": "output_coils",
+        "c": None,
+        "a": None,
+        "m": None,
+        "G": "geometric",
+        "T": "tubes",
+        "N": "random_tubes",
+        "g": "geometry_index",
+        "B": "bart_logo",
+    },
+    "traj": {
+        "x": "readout",
+        "y": "spokes",
+        "z": "partitions",
+        "d": "full_readout",
+        "e": "echoes",
+        "a": "acceleration",
+        "t": "turns",
+        "m": "multiband",
+        "l": "aligned_partitions",
+        "g": "golden_partitions",
+        "r": "radial",
+        "G": "golden",
+        "H": "half_circle_golden",
+        "s": "tiny_golden",
+        "A": "rational_golden",
+        "D": "full_circle",
+        "o": "oversampling",
+        "R": "rotation",
+        "q": "delays",
+        "Q": "delays_z",
+        "O": "transverse_correction",
+        "3": "three_dimensional",
+        "c": "asymmetric",
+        "E": "multi_echo",
+        "C": "custom_angles",
+        "V": "custom_delays",
+    },
+    "whiten": {
+        "o": "matrix",
+        "c": "covariance",
+        "n": "normalize",
+    },
     "trajcor": {"q": "delays", "V": "delay_table", "O": "transverse"},
     "upat": {
         "Y": "size_y",
@@ -258,6 +414,34 @@ def flag_for(command: str, keyword: str) -> str | None:
     """BART's spelling of the option ``keyword`` names, or None if the catalogue has none."""
     option = options_by_name(command).get(keyword)
     return option.flag if option is not None else None
+
+
+#: What replaces an option a command takes through a different argument.
+_UNWORDED = {("pics", "R"): "regularizers", ("pics", "l"): "l1 or l2"}
+
+
+def words_only(command: str, keywords) -> dict:
+    """``keywords`` as a dict, refusing BART's option letters.
+
+    Letters are the command line's; a Python call names every option in words.
+
+    Raises
+    ------
+    TypeError
+        If a keyword is the letter of an option, where the option has a word.
+    """
+    table = options_by_name(command)
+    for key in keywords:
+        option = table.get(key)
+        if option is not None and key == option.short and keyword(command, option) != key:
+            word = keyword(command, option) or _UNWORDED.get((command, key), "its own keyword")
+            raise TypeError(
+                f"{command}() takes {word}= for BART's -{key}; "
+                "option letters are for the command line"
+            )
+        if option is not None and len(key) == 1 and keyword(command, option) == key:
+            raise TypeError(f"{command}() has no worded keyword for -{key}")
+    return dict(keywords)
 
 
 def check(command: str, keywords) -> None:

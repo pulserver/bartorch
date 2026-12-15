@@ -6,7 +6,7 @@ import math
 
 import torch
 
-from bartorch import _cuda, _marshal
+from bartorch import _cuda, _marshal, _options
 from bartorch._call import curated
 from bartorch._dispatch import BartError, _as_input, _ensure_ready, _lock, _on_device, dispatch
 from bartorch._lib import library
@@ -248,7 +248,7 @@ def nufft(
     >>> bartorch.nufft(image, traj).shape
     torch.Size([8, 16, 1])
     """
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("nufft", extra)
     if weights is not None:
         flags["p"] = weights
     if basis is not None:
@@ -301,7 +301,7 @@ def nufft_adjoint(
     >>> bartorch.nufft_adjoint(samples, traj, (16, 16)).shape
     torch.Size([16, 16])
     """
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("nufft", extra)
     flags["a"] = True
     if image_shape is not None:
         spatial = [int(n) for n in reversed(tuple(image_shape))]

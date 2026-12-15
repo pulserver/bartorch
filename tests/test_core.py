@@ -162,13 +162,13 @@ def test_an_array_passed_as_a_flag_reaches_the_tool_and_is_left_untouched():
     # `pics -t` takes a trajectory, `-p` a pattern, `-B` a basis: a flag's
     # value can be an array, registered like any other input.
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     before = traj.clone()
     image = bt.phantom([n, n]).reshape(1, n, n)
     kspace = bartorch.nufft(image, traj)
     maps = torch.ones(1, n, n, dtype=torch.complex64)
 
-    recon = ref.pics(kspace, maps, t=traj)
+    recon = ref.pics(kspace, maps, traj=traj)
 
     assert recon.shape == (n, n)
     torch.testing.assert_close(traj, before)

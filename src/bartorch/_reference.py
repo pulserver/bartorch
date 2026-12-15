@@ -12,7 +12,7 @@ from collections.abc import Iterable
 
 import torch
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 from bartorch.priors._base import Regularizer, _as_terms, _command_line
@@ -30,10 +30,9 @@ SOLVERS = {
 
 #: ``pics`` options the terms set, and where each is set instead.
 _SET_BY_TERMS = {
-    "R": "the regularizers argument",
-    "n": "the terms' randshift",
-    "N": "LocallyLowRank(overlapping=True)",
-    "b": "LocallyLowRank(block=...)",
+    "no_cycle_spinning": "the terms' randshift",
+    "overlapping_blocks": "LocallyLowRank(overlapping=True)",
+    "block_size": "LocallyLowRank(block=...)",
     "wavelet": "the terms' family",
     "alpha": "the terms' alpha",
     "gamma": "the terms' gamma",
@@ -136,7 +135,9 @@ def pics(
     """
     for keyword in sorted(_SET_BY_TERMS.keys() & extra.keys()):
         raise TypeError(f"pics takes {keyword} from {_SET_BY_TERMS[keyword]}")
-    flags: dict = _call.translate("pics", dict(extra), [kspace, sensitivities])
+    flags: dict = _call.translate(
+        "pics", _options.words_only("pics", extra), [kspace, sensitivities]
+    )
     if regularizers is not None:
         arguments, shared = _command_line(_as_terms(regularizers), kspace.ndim, "pics")
         flags["R"] = arguments

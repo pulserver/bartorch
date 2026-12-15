@@ -69,7 +69,6 @@ class Unrolled(nn.Module):
 
     :class:`bartorch.optim.FixedPoint` is the alternative without an iteration
     count, differentiated at the fixed point.
-    :doc:`/explanations/learned-reconstruction` compares the strategies.
 
     Parameters
     ----------

@@ -156,7 +156,7 @@ def _coil_model(off_grid, device=None):
     maps_shape = (COILS, 1, N, N)
     if not off_grid:
         return nlop.CoilSense(linop.FFT(maps_shape, axes=(-1, -2)))
-    traj = bt.traj(x=N, y=21)
+    traj = bt.traj(readout=N, spokes=21)
     return nlop.CoilSense(linop.NUFFT(traj if device is None else traj.to(device), maps_shape))
 
 

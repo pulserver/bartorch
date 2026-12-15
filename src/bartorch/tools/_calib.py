@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
@@ -75,7 +75,7 @@ def ecalib(
     >>> maps.shape, eigenvalues.shape
     (torch.Size([2, 4, 1, 24, 24]), torch.Size([2, 1, 1, 24, 24]))
     """
-    flags: dict = _call.translate("ecalib", dict(extra), [kspace])
+    flags: dict = _call.translate("ecalib", _options.words_only("ecalib", extra), [kspace])
     if maps is not None:
         flags["m"] = maps
     if calib_size is not None:
@@ -213,7 +213,7 @@ def nlinv(
     >>> maps.shape
     torch.Size([4, 1, 24, 24])
     """
-    flags: dict = _call.translate("nlinv", dict(extra), [kspace])
+    flags: dict = _call.translate("nlinv", _options.words_only("nlinv", extra), [kspace])
     if maxiter is not None:
         flags["i"] = maxiter
     if maps is not None:
@@ -296,7 +296,9 @@ def whiten(
     # BART's outputs are positional: the covariance is the third, so asking for
     # it alone still takes the matrix's slot, which is dropped from the result.
     n_out = 3 if return_covariance else 2 if return_matrix else 1
-    found = dispatch("whiten", [input, ndata], None, _n_out=n_out, **extra)
+    found = dispatch(
+        "whiten", [input, ndata], None, _n_out=n_out, **_options.words_only("whiten", extra)
+    )
     if n_out == 1:
         return found
     white, matrix, *covariance = found

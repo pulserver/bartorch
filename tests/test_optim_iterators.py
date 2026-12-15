@@ -602,7 +602,7 @@ def test_the_gradient_goes_through_the_encodings_own_normal():
     n, coils = 16, 4
     torch.manual_seed(0)
     maps = _rand(coils, 1, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     A = linop.NoncartesianSense(maps, (coils, n, n), traj=traj, toeplitz=True)
     y = _rand(*A.oshape)
 
@@ -829,7 +829,7 @@ def test_the_x_update_asks_the_encoding_for_its_own_normal():
     n, coils = 16, 4
     torch.manual_seed(0)
     maps = _rand(coils, 1, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     A = linop.NoncartesianSense(maps, (coils, n, n), traj=traj, toeplitz=True)
     y = _rand(*A.oshape)
 

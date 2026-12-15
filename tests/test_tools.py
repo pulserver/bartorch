@@ -103,7 +103,7 @@ def test_the_library_still_works_after_a_refusal():
 
 def test_a_real_option_passed_through_by_name_is_not_refused():
     """A curated wrapper takes the command's other options by BART's name."""
-    image = bt.phantom(8, k=True)
+    image = bt.phantom(8, kspace=True)
     assert tuple(image.shape) == (8, 8)
 
 
@@ -222,10 +222,10 @@ def test_what_a_curated_wrapper_passes_through_takes_axes(monkeypatch):
     for module in (ref, calib):
         monkeypatch.setattr(module, "dispatch", lambda *args, **kwargs: seen.update(kwargs))
     kspace = torch.zeros(2, 3, 8, 8, dtype=torch.complex64)
-    ref.pics(kspace, kspace, L=-3)
-    assert seen["L"] == 4
-    bt.nlinv(kspace, s=(0, -1))
-    assert seen["s"] == 8 | 1
+    ref.pics(kspace, kspace, batch_axes=-3)
+    assert seen["batch_axes"] == 4
+    bt.nlinv(kspace, constant_sensitivity_axes=(0, -1))
+    assert seen["constant_sensitivity_axes"] == 8 | 1
 
 
 def _pics_data():
@@ -258,7 +258,7 @@ def test_pics_takes_terms_and_not_strings():
     with pytest.raises(TypeError, match="regularizers"):
         ref.pics(kspace, maps, R="W:3:0:0.01")
     with pytest.raises(TypeError, match="randshift"):
-        ref.pics(kspace, maps, n=True)
+        ref.pics(kspace, maps, no_cycle_spinning=True)
 
 
 def test_a_setting_pics_gives_once_has_to_agree_across_terms():

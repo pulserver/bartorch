@@ -97,7 +97,7 @@ def test_a_three_dimensional_problem_is_taken_as_it_stands():
 
 
 def test_the_model_is_asymmetric_off_the_grid_and_returns_coil_images():
-    traj = bt.traj(x=16, y=21)
+    traj = bt.traj(readout=16, spokes=21)
     F = nlop.NoncartesianNlinv(traj, (4, 16, 16))
     assert F.oshapes == ((4, 1, 16, 16),)
     assert F.kspace_shape == (4, 21, 16, 1)
@@ -132,7 +132,7 @@ def test_the_coil_weighting_damps_high_spatial_frequencies():
 
 
 def test_the_data_operator_grids_a_measurement_into_what_the_model_returns():
-    traj = bt.traj(x=16, y=21)
+    traj = bt.traj(readout=16, spokes=21)
     F = nlop.NoncartesianNlinv(traj, (4, 16, 16))
     kspace = _rand(*F.kspace_shape)
     assert tuple(F.prepare(kspace).shape) == F.oshapes[0]
@@ -252,7 +252,7 @@ def test_a_cartesian_fit_is_the_nlinv_tool_to_the_last_bit(steps):
     # the image as the model fitted it; what is left is the same Gauss-Newton
     # over the same model, and it agrees exactly.
     kspace = _cartesian_data()
-    reference = bt.nlinv(kspace, maxiter=steps, normalize=False, w=1.0)
+    reference = bt.nlinv(kspace, maxiter=steps, normalize=False, data_scaling=1.0)
     F = nlop.CartesianNlinv((4, 24, 24))
     fitted = _fit(F, kspace, steps)
     torch.testing.assert_close(fitted.reshape(-1), reference.reshape(-1), rtol=0.0, atol=0.0)
@@ -270,7 +270,7 @@ def test_the_noncartesian_model_is_the_composition_it_claims_to_be():
     # one is a scalar loop and the other whatever SIMD torch has -- and that
     # difference has nothing to do with what is being checked here.
     n, coils, spokes = 16, 4, 21
-    F = nlop.NoncartesianNlinv(bt.traj(x=n, y=spokes), (coils, n, n))
+    F = nlop.NoncartesianNlinv(bt.traj(readout=n, spokes=spokes), (coils, n, n))
     image = _rand(*F.ishapes[0])
     coefficients = _rand(*F.ishapes[1])
     product = nlop.Multiply(F.ishapes[0], tuple(F.coils.oshape))
@@ -292,7 +292,7 @@ def test_a_noncartesian_fit_converges_to_the_image_it_was_made_from():
     # does not depend on that is the direction -- the error falls at every
     # step, and ends far below where it started.
     n, coils, spokes = 24, 4, 32
-    traj = bt.traj(x=n, y=spokes)
+    traj = bt.traj(readout=n, spokes=spokes)
     truth = (_phantom(n, n) * _coils(coils, n, n)).reshape(coils, 1, n, n)
     # The linear NUFFT answers in the torch layout, (coils, spokes, readout);
     # the nonlinear model reads BART's order, with the coordinate axis a singleton.
@@ -396,7 +396,7 @@ def test_the_nlinv_wrapper_normalizes_unless_told_not_to():
 def test_the_library_reports_the_model_it_built():
     F = nlop.CartesianNlinv((4, 8, 8))
     assert "cartesian" in repr(F)
-    assert "noncartesian" in repr(nlop.NoncartesianNlinv(bt.traj(x=8, y=11), (4, 8, 8)))
+    assert "noncartesian" in repr(nlop.NoncartesianNlinv(bt.traj(readout=8, spokes=11), (4, 8, 8)))
     assert bartorch is not None
 
 
@@ -406,7 +406,7 @@ def test_the_library_reports_the_model_it_built():
 def _models():
     return {
         "cartesian": nlop.CartesianNlinv((4, 16, 16)),
-        "noncartesian": nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16)),
+        "noncartesian": nlop.NoncartesianNlinv(bt.traj(readout=16, spokes=21), (4, 16, 16)),
     }
 
 
@@ -480,7 +480,7 @@ def test_the_normal_is_self_adjoint_either_way(where):
 
 def test_off_the_grid_the_last_stage_carries_the_normal_and_its_adjoint_carries_nothing():
     """``noir2_join``'s asymmetry: the measurement has already been through ``E^H``."""
-    F = nlop.NoncartesianNlinv(bt.traj(x=16, y=21), (4, 16, 16))
+    F = nlop.NoncartesianNlinv(bt.traj(readout=16, spokes=21), (4, 16, 16))
     written = F._composition()
     stage = written.b
     coil_images = _rand(*F.oshapes[0])

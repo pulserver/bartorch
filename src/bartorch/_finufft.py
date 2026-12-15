@@ -563,7 +563,7 @@ def _tools_agree_with_bart(tolerance: float = 1e-2) -> bool:
 
     lib = library()
     n = 64
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     image = bt.phantom([n, n]).reshape(1, n, n)
 
     lib.bartorch_finufft_use_in_tools(1)
