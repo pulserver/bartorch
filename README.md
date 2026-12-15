@@ -1,19 +1,45 @@
-[![Tests](https://github.com/pulserver/bartorch/actions/workflows/tests.yml/badge.svg)](https://github.com/pulserver/bartorch/actions/workflows/tests.yml)
-[![PyPI](https://img.shields.io/pypi/v/bartorch.svg)](https://pypi.org/project/bartorch/)
-[![Docs: stable](https://img.shields.io/badge/docs-stable-2f6f9f)](https://pulserver.github.io/bartorch/stable/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A5%202.2-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f9f.svg)](https://github.com/pulserver/bartorch/blob/main/LICENSE)
-
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-bartorch puts BART, the Berkeley Advanced Reconstruction Toolbox, inside the
-Python process. BART takes PyTorch tensors, on the CPU or on a CUDA device,
-and works on them where they are: no `.cfl` files, no `bart` executable,
-no subprocess. What comes back is a tensor, so a BART reconstruction can sit
-inside any PyTorch code, including the training loop of an unrolled network.
+<p align="center"><b>BART, the Berkeley Advanced Reconstruction Toolbox, as a PyTorch library.</b></p>
+
+<p align="center">
+<a href="https://pulserver.github.io/bartorch/stable/">Documentation</a> ·
+<a href="https://pulserver.github.io/bartorch/stable/examples/course.html">Course</a> ·
+<a href="https://pulserver.github.io/bartorch/stable/api/index.html">API reference</a> ·
+<a href="https://pypi.org/project/bartorch/">PyPI</a>
+</p>
+
+<p align="center">
+[![Tests](https://github.com/pulserver/bartorch/actions/workflows/tests.yml/badge.svg)](https://github.com/pulserver/bartorch/actions/workflows/tests.yml) [![PyPI](https://img.shields.io/pypi/v/bartorch.svg)](https://pypi.org/project/bartorch/) [![Docs: stable](https://img.shields.io/badge/docs-stable-2f6f9f)](https://pulserver.github.io/bartorch/stable/) [![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A5%202.2-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/) [![License: MIT](https://img.shields.io/badge/license-MIT-2f6f9f.svg)](https://github.com/pulserver/bartorch/blob/main/LICENSE)
+</p>
+
+## Features
+
+- **BART in the Python process.** Every BART command, reconstruction and
+  iteration takes PyTorch tensors on the CPU or on a CUDA device and works on
+  them where they are: no `.cfl` files, no `bart` executable, no subprocess.
+- **Differentiable operators.** Encoding operators compose with `@` and `+`,
+  and an operator applied to a tensor that requires a gradient is recorded by
+  autograd, so a network trains through a reconstruction.
+- **Fast non-uniform FFT.** FINUFFT on the host and cuFINUFFT on a card replace
+  BART's gridder; the numbers are BART's everywhere else.
+
+## Installation
+
+```bash
+pip install bartorch
+pip install "bartorch[cu12]"  # with CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
+```
+
+Wheels exist for Linux x86-64, macOS on Apple silicon and Windows x86-64;
+other platforms build from the source distribution. The CUDA build is Linux
+x86-64 only. Extras, GPU builds and source builds are in the
+[user guide](https://pulserver.github.io/bartorch/stable/user-guide/index.html).
+
+## Usage
 
 BART is reached in one of three ways, from the most ready-made to the most
 flexible:
@@ -116,22 +142,6 @@ bartorch phantom -k -s 8 kspace
 bartorch ecalib -m 1 kspace maps
 bartorch pics -R W:3:0:0.005 kspace maps image
 ```
-
-## Installation
-
-```bash
-pip install bartorch
-pip install "bartorch[cu12]"  # with CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
-```
-
-Wheels exist for Linux x86-64, macOS on Apple silicon and Windows x86-64;
-other platforms build from the source distribution. The CUDA build is Linux
-x86-64 only. The other extras are listed under
-[Optional dependencies](https://pulserver.github.io/bartorch/stable/user-guide/index.html#optional-dependencies),
-GPU builds under
-[Installation](https://pulserver.github.io/bartorch/stable/user-guide/index.html#gpu-builds),
-and source builds in the
-[developer guide](https://pulserver.github.io/bartorch/stable/developer-guide/installation.html).
 
 ## Learn more
 
