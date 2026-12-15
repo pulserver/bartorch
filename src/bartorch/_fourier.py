@@ -373,10 +373,8 @@ def estimate_density(
     Parameters
     ----------
     traj : torch.Tensor
-        Trajectory ``(*frames, samples, ndim)`` in grid units of ``shape``,
-        ``kx, ky[, kz]`` with ``kx`` along the last image axis, as for
-        :func:`nufft`.  Each frame is a trajectory of its own and receives its
-        own weights.
+        Trajectory ``(*frames, samples, ndim)`` in grid units of ``shape``, as
+        for :func:`nufft`; each frame gets its own weights.
     shape : tuple of int
         Image grid, ``(y, x)`` or ``(z, y, x)``, relative to which the density
         is estimated.
@@ -386,15 +384,18 @@ def estimate_density(
     Returns
     -------
     torch.Tensor
-        Real, non-negative weights of shape ``traj.shape[:-1]``, for the
-        ``weights`` of :func:`nufft_adjoint` or :class:`bartorch.linop.NUFFT`,
-        or the ``density`` of :func:`bartorch.tools.reconstruct_navigator`.
+        Real non-negative weights ``traj.shape[:-1]``, for the ``weights`` of
+        :func:`nufft_adjoint` or :class:`bartorch.linop.NUFFT`.
 
     Raises
     ------
     ValueError
         If the trajectory does not match the grid's dimensionality or leaves
         :math:`\pm n/2` along an axis.
+
+    Notes
+    -----
+    ``traj``: Each frame is a trajectory of its own and receives its own weights.
 
     References
     ----------

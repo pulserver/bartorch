@@ -101,9 +101,8 @@ def epi_ramp_operator(
         Pixels the object spans along the readout: the reconstructed matrix
         size.
     delay : float, default=0.0
-        Gradient delay, in sample intervals: sample ``i`` is taken where the
-        designed trajectory is at ``i - delay``, interpolated linearly between
-        samples and extrapolated linearly past the first and the last.
+        Gradient delay in sample intervals: sample ``i`` is taken where the
+        trajectory is at ``i - delay``.
     regularization : float, default=1e-06
         Tikhonov weight :math:`\lambda`, relative to the sample count.
 
@@ -173,16 +172,19 @@ def estimate_epi_phase(
     Returns
     -------
     torch.Tensor
-        Float64 coefficients, lowest order first, on the navigator's device,
-        in a coordinate running from -1 to 1 across the readout.  They are the
-        correction :func:`correct_lines` applies to a reversed line: the
-        negative of the phase that line carries.  The constant is defined
-        modulo :math:`2\pi`.
+        Float64 polynomial coefficients, lowest order first, of the correction
+        :func:`correct_lines` applies to a reversed line.
 
     Raises
     ------
     ValueError
         If fewer than three lines are given, or the order is negative.
+
+    Notes
+    -----
+    The returned coefficients are the correction :func:`correct_lines` applies to a
+    reversed line: the negative of the phase that line carries. The constant is
+    defined modulo :math:`2\pi`.
 
     Examples
     --------
@@ -248,11 +250,8 @@ def estimate_epi_echo_phase(
     Returns
     -------
     torch.Tensor
-        Float64 ``(echoes, polynomial_order + 1)`` coefficients, lowest order
-        first, on the reference's device, in the coordinate of
-        :func:`estimate_epi_phase`: row :math:`k` is what
-        :func:`correct_lines` applies to a reversed line of echo :math:`k`,
-        zeros for a forward echo.
+        Float64 ``(echoes, polynomial_order + 1)`` coefficients, one row per
+        echo, as :func:`estimate_epi_phase`.
 
     Raises
     ------

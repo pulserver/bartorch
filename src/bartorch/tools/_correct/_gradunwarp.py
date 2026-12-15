@@ -161,10 +161,8 @@ class GradientCoefficients:
     Parameters
     ----------
     basis : {"unnormalized", "normalized"}
-        ``"unnormalized"``: GE ``.dat`` solid harmonics of the position in
-        centimetres.  ``"normalized"``: Siemens ``.grad`` harmonics,
-        normalized as HCP ``gradunwarp`` normalizes them, of the position
-        relative to ``reference_radius_mm``.
+        ``"unnormalized"`` (GE ``.dat``, position in cm) or ``"normalized"``
+        (Siemens ``.grad``, relative to the reference radius).
     alpha, beta : array_like
         Cosine and sine coefficients.
     reference_radius_mm : float, default=None
@@ -178,6 +176,12 @@ class GradientCoefficients:
         If ``alpha`` and ``beta`` are not matching ``(3, n + 1, n + 1)``
         arrays, ``basis`` is unknown, or a normalized expansion has no
         positive ``reference_radius_mm``.
+
+    Notes
+    -----
+    ``basis``: ``"normalized"``: Siemens ``.grad`` harmonics, normalized as HCP
+    ``gradunwarp`` normalizes them, of the position relative to
+    ``reference_radius_mm``.
 
     Examples
     --------
@@ -238,10 +242,8 @@ class GradientCoefficients:
             break, or naming no file, is taken as text), an open file, or an
             accessor.
         coefficient_format : {"auto", "dat", "grad", "coef"}, default='auto'
-            GE ``.dat`` (``SCALE{X,Y,Z}{n}`` entries), Siemens ``.grad``
-            (``A(n, m)`` and ``B(n, m)`` entries and ``R0``), or a neutral
-            ``Alpha_x n m value`` table.  ``"auto"`` reads ``.dat`` when a
-            ``SCALE`` entry is present and ``.grad`` or ``.coef`` otherwise.
+            GE ``.dat``, Siemens ``.grad`` or a neutral ``.coef`` table;
+            ``"auto"`` reads ``.dat`` when a ``SCALE`` entry is present.
         reference_radius_mm : float, default=None
             ``R0`` for a normalized table that does not state it.
 
@@ -774,17 +776,11 @@ class Gradunwarp:
         Parameters
         ----------
         header : object
-            MRD XML header.  ``header.encoding[k].reconSpace`` gives the matrix
-            and field of view; the table is read from the first entry of
-            ``header.userParameters.userParameterString`` named for gradient
-            coefficients (``GradientCoefficients`` and similar).
+            MRD XML header, giving the reconstructed matrix, field of view
+            and the coefficient table.
         acquisition : object
-            An acquisition or its head: ``encoding_space_ref`` selects the
-            encoding, ``slice_dir``, ``phase_dir`` and ``read_dir`` the
-            orientation of the ``(z, y, x)`` array axes, ``position`` the
-            centre of voxel ``n // 2`` along each axis, where an FFT places
-            the field-of-view centre and as pulserver's DICOM export and
-            :func:`~bartorch.tools.reslice` read it.
+            An acquisition or its head, giving the encoding, the orientation
+            of the axes and the position.
         coefficients : str, pathlib.Path, CoefficientAccessor or GradientCoefficients, default=None
             The table, which takes precedence over the header's; text is also
             accepted as bytes.
@@ -799,6 +795,13 @@ class Gradunwarp:
         ------
         ValueError
             If the header has no such encoding, or no table is given or found.
+
+        Notes
+        -----
+        ``header``: ``header.encoding[k].reconSpace`` gives the matrix and field
+        of view; the table is read from the first entry of
+        ``header.userParameters.userParameterString`` named for gradient
+        coefficients (``GradientCoefficients`` and similar).
         """
         # An MRD Acquisition proxies its head's fields; a bare head does not.
         head = acquisition

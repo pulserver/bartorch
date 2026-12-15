@@ -34,10 +34,7 @@ def interpolate(
         Array to sample.
     coord : torch.Tensor
         Real positions ``(..., len(axes))``: component ``i`` is the position
-        along ``axes[i]``.  The leading shape aligns right against
-        ``input.shape``: the output size along each of ``axes``, and one
-        (shared positions) or the input's size elsewhere.  Along an axis
-        before the last three, the output size must equal the input's.
+        along ``axes[i]``.
     axes : int or tuple of int
         Axes interpolated over.
     order : {0, 1, 3}, default=1
@@ -54,6 +51,13 @@ def interpolate(
     ------
     ValueError
         If ``coord`` does not match ``input`` as described.
+
+    Notes
+    -----
+    ``coord``: The leading shape aligns right against ``input.shape``: the output
+    size along each of ``axes``, and one (shared positions) or the input's size
+    elsewhere. Along an axis before the last three, the output size must equal the
+    input's.
 
     Examples
     --------

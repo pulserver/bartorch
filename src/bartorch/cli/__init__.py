@@ -182,15 +182,19 @@ def main(argv: list[str] | None = None) -> int:
     ----------
     argv : list of str, default=None
         Command and arguments, as ``bart`` takes them; ``None`` reads
-        ``sys.argv[1:]``.  No arguments, ``--help`` or ``--list`` print the
-        command list; ``--version`` prints BART's version;
-        ``<command> --help`` prints the command's help.
+        ``sys.argv[1:]``.
 
     Returns
     -------
     int
         Exit code: 0 on success, 1 for an unknown command, a missing input
         file or a failed command.
+
+    Notes
+    -----
+    ``argv``: No arguments, ``--help`` or ``--list`` print the command list;
+    ``--version`` prints BART's version; ``<command> --help`` prints the command's
+    help.
 
     Examples
     --------

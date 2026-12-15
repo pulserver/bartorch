@@ -161,10 +161,7 @@ def pics(
         Trajectory ``(..., samples, 3)`` in grid units; selects the
         non-Cartesian encoding.
     pattern : torch.Tensor, default=None
-        Sampling pattern.  On a grid, ``None`` takes the support of
-        ``kspace``.  Along a trajectory it weights the data term,
-        ``||W (A x - y)||^2``, and is typically the square root of
-        :func:`~bartorch.estimate_density`.
+        Sampling pattern. On a grid, ``None`` takes the support of ``kspace``.
     basis : torch.Tensor, default=None
         Subspace basis, along a trajectory only.
     initial : torch.Tensor, default=None
@@ -209,6 +206,9 @@ def pics(
     give normalized iterative hard thresholding; total variation, the terms
     with a transform, and any second term give ADMM; any other first term
     gives FISTA.
+
+    ``pattern``: Along a trajectory it weights the data term, ``||W (A x - y)||^2``,
+    and is typically the square root of :func:`~bartorch.estimate_density`.
 
     Examples
     --------

@@ -193,10 +193,8 @@ def moba(
     Parameters
     ----------
     kspace : torch.Tensor
-        Samples ``(contrasts, coils, *samples)``, C order, contrasts in the
-        order of the model's acquisition.  ``*samples`` is the voxel shape on
-        a grid, and ``traj.shape[:-1]`` without a leading contrast axis along
-        a trajectory.
+        Samples ``(contrasts, coils, *samples)``, contrasts in the order of the
+        model's acquisition.
     model : bartorch.nlop.SignalModel
         Signal model on the voxel shape, ``(y, x)`` or ``(z, y, x)``.
     sensitivities : torch.Tensor, default=None
@@ -229,27 +227,18 @@ def moba(
         ``(a, b)`` of the coil weighting ``(1 + a |k|^2)^(-b/2)`` when the
         coils are estimated; the command's defaults.
     smooth : dict of str to tuple of float, default=None
-        ``{name: (a, b)}``: properties solved for as smooth maps, through the
-        weighting ``(1 + a |k|^2)^(-b/2)`` of :class:`~bartorch.linop.Sobolev`,
-        as the command treats its B1 and B0 maps.  The weighting applies to
-        the model's variable, the transformed value for a bounded property.
+        ``{name: (a, b)}``: properties solved as smooth maps through the Sobolev
+        weighting ``(1 + a |k|^2)^(-b/2)``.
     start : torch.Tensor, default=None
         Starting point in the model's domain, with the amplitude divided by
-        ``scaling``; built from ``**values`` when ``None``.  A ``smooth``
-        property enters through the weighting's adjoint, which keeps a
-        constant map and smooths any other.
+        ``scaling``; built from ``**values`` when ``None``.
     reference : dict of str, default=None
         Values each step is regularized towards, ``{name: value}`` in physical
-        units with an amplitude in the units of ``kspace``; unnamed properties
-        take the model's defaults, and values are clamped strictly inside the
-        model's bounds.  ``None`` uses the start.  The coil coefficients are
-        regularized towards zero.
+        units; ``None`` uses the start.
     scaling : float, default=None
-        Factor the data is divided by for the solve; the fitted amplitude is
-        multiplied by it again.  ``None`` applies the rule of
-        :func:`bartorch.optim.data_scaling` to least-squares contrast images
-        (known coils) or zero-filled coil images (estimated coils).  A model
-        without an amplitude is fitted to unscaled data.
+        Factor the data is divided by for the solve, and the amplitude
+        multiplied by after it; ``None`` follows
+        :func:`bartorch.optim.data_scaling`.
     return_sensitivities : bool, default=False
         Also return the estimated sensitivities.
     **values
@@ -282,6 +271,23 @@ def moba(
     the coils starting at zero the data has no derivative by the maps there,
     so the default centre is the start instead.  Its influence decays with
     the Tikhonov weight.
+
+    ``kspace``: ``*samples`` is the voxel shape on a grid, and ``traj.shape[:-1]``
+    without a leading contrast axis along a trajectory.
+
+    ``smooth``: The weighting applies to the model's variable, the transformed value
+    for a bounded property.
+
+    ``start``: A ``smooth`` property enters through the weighting's adjoint, which
+    keeps a constant map and smooths any other.
+
+    ``reference``: unnamed properties take the model's defaults, and values are
+    clamped strictly inside the model's bounds. The coil coefficients are
+    regularized towards zero.
+
+    ``scaling``: ``None`` applies the rule of :func:`bartorch.optim.data_scaling` to
+    least-squares contrast images (known coils) or zero-filled coil images
+    (estimated coils). A model without an amplitude is fitted to unscaled data.
 
     Examples
     --------

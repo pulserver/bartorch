@@ -93,27 +93,13 @@ def read_dicom(path: str | Sequence[str], *, series: Any = None) -> Images:
         are not DICOM are skipped.
     series : int, str or sequence, default=None
         ``SeriesNumber`` or ``SeriesInstanceUID`` of the series to read, or
-        several of either, read as one: a protocol that stores each echo or
-        inversion time as a series of its own.  ``None`` reads the only series
-        the files hold.
+        several read as one; ``None`` reads the only series.
 
     Returns
     -------
     Images
-        A named tuple of
-
-        ``image``
-            ``float32``, ``(contrasts, slices, rows, columns)``, with the
-            rescale slope and intercept applied.
-        ``affine``
-            ``float64`` ``(4, 4)``, from voxel indices ``(column, row, slice)``
-            to RAS coordinates in millimetres.
-        ``timings``
-            ``inversion_time``, ``echo_time`` and ``repetition_time`` in
-            milliseconds and ``flip_angle`` in degrees, one per contrast; NaN
-            where the files do not state one.
-        ``header``
-            The first dataset read, a template for :func:`write_dicom`.
+        Named tuple of ``image`` ``(contrasts, slices, rows, columns)``,
+        ``affine`` to RAS mm, ``timings`` and ``header``.
 
     Raises
     ------
@@ -123,6 +109,15 @@ def read_dicom(path: str | Sequence[str], *, series: Any = None) -> Images:
         slices.
     ImportError
         If ``pydicom`` is not installed.
+
+    Notes
+    -----
+    In the returned tuple, ``image`` is ``float32`` with the rescale slope and
+    intercept applied; ``affine`` is ``float64`` ``(4, 4)``, from voxel indices
+    ``(column, row, slice)`` to RAS millimetres; ``timings`` holds
+    ``inversion_time``, ``echo_time`` and ``repetition_time`` in milliseconds and
+    ``flip_angle`` in degrees, one per contrast, NaN where the files state none;
+    ``header`` is the first dataset read, a template for :func:`write_dicom`.
 
     Examples
     --------
@@ -232,19 +227,14 @@ def to_dicom(image: Any, affine: Any, *, header: Any = None, **fields: Any) -> l
     Parameters
     ----------
     image : torch.Tensor or numpy.ndarray
-        Real, ``(*leading, z, y, x)`` or ``(y, x)``.  Each ``(y, x)`` plane is
-        an image; leading axes are numbered through after the slices.
-        Floating-point values are quantised to ``uint16`` over the whole series
-        and ``RescaleSlope`` and ``RescaleIntercept`` recover them; integer
-        values are stored as they are.
+        Real ``(*leading, z, y, x)`` or ``(y, x)``; each ``(y, x)`` plane is an
+        image, leading axes numbered through after the slices.
     affine : torch.Tensor or numpy.ndarray
         ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS coordinates in
         millimetres.  ``x`` runs along the rows, ``y`` down the columns.
     header : ismrmrd.xsd.ismrmrdHeader or pydicom.Dataset, default=None
-        Where the patient, study, frame-of-reference and equipment fields come
-        from: the MRD header of the scan, or a dataset of it such as
-        ``Images.header``.  The series always gets a new
-        ``SeriesInstanceUID``.
+        Source of the patient, study, frame-of-reference and equipment fields:
+        an MRD header or a dataset such as ``Images.header``.
     **fields
         DICOM keywords and values set on every image, such as
         ``SeriesDescription``, ``SeriesNumber``, ``EchoTime`` or ``ImageType``;
@@ -264,6 +254,13 @@ def to_dicom(image: Any, affine: Any, *, header: Any = None, **fields: Any) -> l
         If the image has fewer than two axes.
     ImportError
         If ``pydicom`` is not installed.
+
+    Notes
+    -----
+    Floating-point values are quantised to ``uint16`` over the whole series,
+    and ``RescaleSlope`` and ``RescaleIntercept`` recover them; integer values
+    are stored as they are.  The series always gets a new
+    ``SeriesInstanceUID``.
 
     Examples
     --------

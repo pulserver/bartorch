@@ -107,10 +107,8 @@ def reslice(
     Returns
     -------
     torch.Tensor or numpy.ndarray
-        Image of shape ``(..., tz, ty, tx)`` on the target grid, in the
-        container type of ``image``; a tensor stays on its device.  Complex
-        input gives complex64 output; real input keeps its floating dtype, and
-        other dtypes give float32.
+        Image ``(..., tz, ty, tx)`` on the target grid, in the container type
+        and device of ``image``.
 
     Raises
     ------
@@ -136,6 +134,9 @@ def reslice(
     slice direction runs from the first position to the second.  A single
     plane takes ``slice_dir`` and ``field_of_view[2]``.  The in-plane geometry
     is the first plane's.
+
+    Complex input gives complex64 output; real input keeps its
+    floating dtype, and other dtypes give float32.
 
     Examples
     --------

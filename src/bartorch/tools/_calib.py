@@ -261,10 +261,7 @@ def whiten(
     return_covariance : bool, default=False
         Also return the noise covariance, BART's optional third output.
     **extra
-        Further BART ``whiten`` options, by name.  ``o`` and ``c`` take a
-        whitening matrix and a noise covariance in the layout returned here, to
-        use in place of the ones estimated from ``ndata``; ``n`` normalizes the
-        variance to one using ``ndata``.
+        Further BART ``whiten`` options by name.
 
     Returns
     -------
@@ -281,6 +278,10 @@ def whiten(
     zero-mean.  The returned matrix is :math:`W`, acting on the channel vector
     from the left, and the returned covariance is the transpose
     :math:`\Psi^T = \overline{\Psi}`.
+
+    ``**extra``: ``o`` and ``c`` take a whitening matrix and a noise covariance in
+    the layout returned here, to use in place of the ones estimated from ``ndata``;
+    ``n`` normalizes the variance to one using ``ndata``.
 
     Examples
     --------

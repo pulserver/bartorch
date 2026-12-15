@@ -48,9 +48,13 @@ def traj(
     Returns
     -------
     torch.Tensor
-        Coordinates ``(..., spokes, readout, 3)``, ``kx, ky, kz`` in grid
-        units, with leading axes for ``frames`` and ``turns`` when they exceed
-        one.  The layout every non-Cartesian transform in this package takes.
+        Coordinates ``(..., spokes, readout, 3)`` in grid units, with leading
+        ``frames`` and ``turns`` axes when they exceed one.
+
+    Notes
+    -----
+    The returned coordinates are the layout every non-Cartesian transform in this package
+    takes.
 
     Examples
     --------

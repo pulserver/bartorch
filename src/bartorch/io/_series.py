@@ -171,35 +171,19 @@ def read_series(
     Parameters
     ----------
     path : str or sequence of str
-        A DICOM directory, searched recursively, or DICOM files; or ``.nii`` and
-        ``.nii.gz`` files, one per part and contrast or with contrasts along the
-        fourth axis, each with an optional JSON sidecar of the same name.
+        A DICOM directory (searched recursively) or files, or NIfTI files with
+        optional JSON sidecars.
     series : int, str or sequence, default=None
-        DICOM only: ``SeriesNumber`` or ``SeriesInstanceUID`` of the series to
-        read, or several, read as one.  ``None`` reads every series the files
-        hold, provided no two hold the same part, as a scanner that stores
-        magnitude and phase as series of their own does.
+        DICOM only: ``SeriesNumber`` or ``SeriesInstanceUID``, or several read
+        as one; ``None`` reads every series.
     phase_range : tuple of float, default=None
         Stored phase values ``(low, high)`` that stand for ``-pi`` and ``pi``.
 
     Returns
     -------
     Series
-        A named tuple of
-
-        ``image``
-            ``complex64`` when the series holds phase or real and imaginary
-            parts, ``float32`` when it holds magnitude only;
-            ``(contrasts, z, y, x)``.  Phase without magnitude reads as unit
-            magnitude.
-        ``affine``
-            ``float64`` ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS
-            millimetres.
-        ``acquisition``
-            The :class:`Acquisition` the files describe.
-        ``header``
-            The first DICOM dataset or NIfTI header read, a template for the
-            writers.
+        Named tuple of ``image`` ``(contrasts, z, y, x)`` (complex when phase is
+        stored), ``affine``, ``acquisition`` and ``header``.
 
     Raises
     ------
@@ -209,6 +193,17 @@ def read_series(
         counterpart (real without imaginary), or ``phase_range`` is empty.
     ImportError
         If ``pydicom`` or ``nibabel`` is not installed.
+
+    Notes
+    -----
+    ``series``: ``None`` reads every series the files hold, provided no two hold the
+    same part, as a scanner that stores magnitude and phase as series of their own
+    does.
+
+    Phase without magnitude reads as unit magnitude. ``affine``
+    ``float64`` ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS millimetres.
+    ``acquisition`` The :class:`Acquisition` the files describe. ``header`` The
+    first DICOM dataset or NIfTI header read, a template for the writers.
 
     Examples
     --------

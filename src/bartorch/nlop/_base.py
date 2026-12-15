@@ -409,11 +409,7 @@ class NonlinearOperator(Operator):
         Returns
         -------
         LinearOperator
-            ``DF(x)``.  It holds the point: later evaluations of the operator do
-            not change it, and it is differentiable by ``x``.  For an operator
-            that does not supply its derivative as a function of the point, it
-            is instead taken at the last evaluated point and follows later
-            evaluations.
+            ``DF(x)``, fixed at ``x`` and differentiable by it.
 
         Raises
         ------
@@ -421,6 +417,14 @@ class NonlinearOperator(Operator):
             If the number of tensors is not the number of inputs.
         IndexError
             If ``input`` or ``output`` is out of range.
+
+        Notes
+        -----
+        The returned operator holds the point: later evaluations of the
+        operator do not change it, and it is differentiable by ``x``. For an
+        operator that does not supply its derivative as a function of the point,
+        it is instead taken at the last evaluated point and follows later
+        evaluations.
         """
         from bartorch.linop._base import LinearOperator
         from bartorch.nlop._derivative import Linearization

@@ -517,10 +517,8 @@ def CoilSense(  # noqa: N802  (it is a constructor)
     coil_shape : tuple of int, default=None
         Sensitivity shape; the encoding's domain.
     items : bool, default=False
-        The encoding's leading axis holds independent items, each with its own
-        image and coils, and the coil axis is the next one.  A Gauss-Newton
-        step applies the model to all items at once and solves each item's
-        inner problem on its own.
+        Treat the leading axis as independent items, each with its own image and
+        coils.
 
     Returns
     -------
@@ -532,6 +530,11 @@ def CoilSense(  # noqa: N802  (it is a constructor)
     ValueError
         If ``items`` is set and the image, coil and encoding shapes do not
         share their leading size.
+
+    Notes
+    -----
+    ``items``: A Gauss-Newton step applies the model to all items at once and solves
+    each item's inner problem on its own.
 
     Examples
     --------

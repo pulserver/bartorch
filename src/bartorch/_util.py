@@ -543,9 +543,13 @@ def casorati(
     Returns
     -------
     torch.Tensor
-        Shape ``(block_size, n_blocks)``: BART's ``[blocks, block elements]``
-        matrix read in C order.  Column ``s`` is block ``s`` flattened in C
-        order, and blocks are numbered in C order of their start index.
+        Shape ``(block_size, n_blocks)``: column ``s`` is block ``s`` flattened,
+        blocks numbered in C order of their start.
+
+    Notes
+    -----
+    In the returned matrix, column ``s`` is block ``s`` flattened in C order, and blocks
+    are numbered in C order of their start index.
 
     Examples
     --------

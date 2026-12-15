@@ -28,10 +28,8 @@ def data_scaling(
     Parameters
     ----------
     y : torch.Tensor
-        Data as the solve takes it: for a Cartesian encoding, after the sampling
-        pattern and ``fftmod(..., inverse=True)``.  Without ``A`` the coils are
-        on their own axis in BART's layout, not squeezed as an operator takes
-        them, since the estimate is read from the k-space centre.
+        Data as the solve takes it; for a Cartesian encoding, after the pattern
+        and ``fftmod(..., inverse=True)``.
     A : LinearOperator, default=None
         Encoding operator.  With one, the estimate is taken from ``|A^H y|``,
         as for a non-Cartesian acquisition; without one, from the k-space
@@ -67,6 +65,10 @@ def data_scaling(
     A solve on the divided data returns the image divided by the same factor;
     multiplying by the scaling restores the data's units, as ``pics -S`` and
     :func:`bartorch.apps.pics` do.
+
+    ``y``: Without ``A`` the coils are on their own axis in BART's layout, not
+    squeezed as an operator takes them, since the estimate is read from the k-space
+    centre.
 
     Examples
     --------

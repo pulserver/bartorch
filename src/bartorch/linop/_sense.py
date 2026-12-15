@@ -256,17 +256,14 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     ----------
     sensitivities : tensor
         Coil sensitivities ``([batch, sets,] coils, [z,] y, x)``, or k-space
-        kernels with ``kernels=True``.  The image carries ``sets``, summed as
-        ``y[c] = sum_m S[m, c] x[m]``; both image and samples carry ``batch``,
-        which is written with its sets axis even for one set.
+        kernels with ``kernels=True``.
     image_shape : tuple of int
         ``(*batches, [batch,] [sets,] *encoding, [z,] y, x)``; with a basis,
         the last encoding axis holds the coefficients.
     traj : tensor, default=None
-        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units
-        (``kx, ky[, kz]``), as :func:`bartorch.tools.traj` returns, shared
-        across all batch axes.  Required unless built through
-        :func:`~bartorch.linop.CartesianSense`.
+        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units (``kx,
+        ky[, kz]``), as :func:`bartorch.tools.traj` returns, shared across all
+        batch axes.
     kspace_shape : tuple of int, default=None
         Sample shape, which must be ``(*batches, [batch,] coils, *encoding,
         shots, samples)``, or ``(*batches, [batch,] coils, *encoding, [z,] y,
@@ -291,10 +288,8 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
         Device the operator is built and computes on; ``None`` takes the
         trajectory's, or the sensitivities' on a grid.
     coil_batch : int, default=1
-        Coils per slab; 0 applies all coils at once as BART's own chain, which
-        is refused with encoding axes.  A value that does not divide the coil
-        count is reduced to the largest divisor of the coil count below it.  Changes memory and
-        speed, not the result.
+        Coils per slab; 0 applies all at once. Changes memory and speed, not the
+        result.
     fold_maps : bool, default=True
         Apply the sensitivities inside the normal's transform where it works
         one coefficient at a time, saving two coil images per slab.
@@ -322,6 +317,16 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     the host: the image crosses once each way per application, the samples
     and sensitivities a slab at a time, and between applications the card
     holds only the operator.
+
+    ``sensitivities``: The image carries ``sets``, summed as ``y[c] = sum_m S[m, c]
+    x[m]``; both image and samples carry ``batch``, which is written with its sets
+    axis even for one set.
+
+    ``traj``: Required unless built through :func:`~bartorch.linop.CartesianSense`.
+
+    ``coil_batch``: A value that does not divide the coil count is reduced to the
+    largest divisor of the coil count below it. Changes memory and speed, not the
+    result.
 
     Examples
     --------

@@ -34,11 +34,8 @@ class NUFFT(LinearOperator):
     Parameters
     ----------
     traj : tensor
-        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units
-        (``kx, ky[, kz]``), as :func:`bartorch.tools.traj` returns.  A ``kz``
-        that is zero everywhere makes the transform two-dimensional.  The
-        encoding axes are any further axes the samples vary along (frames,
-        echoes, cardiac phases).
+        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units (``kx,
+        ky[, kz]``), as :func:`bartorch.tools.traj` returns.
     image_shape : tuple of int
         Image shape ``(*batches, *encoding, [z,] y, x)``.  Leading batch axes
         (coils, slices) are transformed independently.
@@ -70,6 +67,12 @@ class NUFFT(LinearOperator):
     ValueError
         When the trajectory, image, sample shape, weights or basis are
         inconsistent.
+
+    Notes
+    -----
+    ``traj``: A ``kz`` that is zero everywhere makes the transform two-dimensional.
+    The encoding axes are any further axes the samples vary along (frames, echoes,
+    cardiac phases).
 
     Examples
     --------

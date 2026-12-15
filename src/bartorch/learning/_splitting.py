@@ -35,10 +35,8 @@ def split(
     Parameters
     ----------
     pattern : torch.Tensor
-        The acquired samples, nonzero where acquired: a Cartesian sampling
-        pattern over its phase-encode axes, or a mask over the readouts of a
-        non-Cartesian trajectory, broadcast onto the k-space over its leading
-        axes and wherever it has an extent of one.
+        Acquired samples, nonzero where acquired: a Cartesian pattern or a mask
+        over non-Cartesian readouts.
     fraction : float, default=0.4
         Share of the acquired samples outside ``keep`` that is held out.
     density : {"gaussian", "uniform"}, default="gaussian"

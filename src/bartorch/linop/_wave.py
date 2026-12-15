@@ -63,10 +63,8 @@ def wave_psf(
     Parameters
     ----------
     trajectory : array_like
-        Wave k-space coordinates along the phase encodes in cycles/m, one row
-        per ADC sample in acquisition order: ``(readout, encodes)`` with the
-        encodes ``(z, y)`` in 3D or ``(y,)`` in 2D.  ``readout`` is the
-        oversampled readout length.
+        Wave k-space coordinates in cycles/m, ``(readout, encodes)``, one row
+        per ADC sample.
     image_shape : tuple of int
         Spatial image shape ``([z,] y, x)`` before readout oversampling.
     fov : float or tuple of float
@@ -93,6 +91,10 @@ def wave_psf(
     ValueError
         When the trajectory's axes do not match the phase encodes, or the
         readout is shorter than ``x``.
+
+    Notes
+    -----
+    ``trajectory``: ``readout`` is the oversampled readout length.
 
     Examples
     --------

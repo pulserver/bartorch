@@ -334,11 +334,8 @@ def igrog(
     batch : int, default=1048576
         Targets per pass on a card: what it holds besides the samples.
     device : torch.device, default=None
-        Where the kernels are solved; the result is on the host.  ``None``
-        uses the samples' device.  Each target's kernel is solved in single
-        precision by a compiled loop: one target per thread on a card, the
-        targets spread over the cores on the host.  The card holds the samples
-        and ``batch`` targets' indices and results, nothing else.
+        Where the kernels are solved; ``None`` uses the samples' device. The
+        result is on the host.
     double : bool, default=False
         Solve the kernels in double precision, by torch (slow, for checks).
     also : sequence of torch.Tensor, default=()
@@ -348,12 +345,15 @@ def igrog(
     Returns
     -------
     gridded
-        With ``values`` ``(coils, M)`` complex64, their flat grid ``index``
-        ``(M,)``, the ``shot`` (flat index of ``*shots``) and ``sample`` each
-        came from, ``noise`` ``(M,)`` (each value's noise variance per coil for
-        unit white noise on the samples) and ``weights()``, the weights of unit
-        mean square that whiten the values; ``also`` holds the values of the
-        extra samples, in their order.
+        Named tuple with ``values`` ``(coils, M)``, flat grid ``index``, source
+        ``shot`` and ``sample``, ``noise`` and ``weights()``.
+
+    Notes
+    -----
+    ``device``: ``None`` uses the samples' device. Each target's kernel is solved in
+    single precision by a compiled loop: one target per thread on a card, the
+    targets spread over the cores on the host. The card holds the samples and
+    ``batch`` targets' indices and results, nothing else.
 
     References
     ----------

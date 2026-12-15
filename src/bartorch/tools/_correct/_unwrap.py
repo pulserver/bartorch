@@ -358,10 +358,8 @@ def romeo_unwrap(
     mask : torch.Tensor, default=None
         Voxels to unwrap; the others are returned unchanged.
     return_reliability : bool, default=False
-        Also return, per voxel, the weakest edge weight in ``[0, 1]`` on the
-        path from the first seed: low where the voxel was reached only across
-        noise or a phase change near a turn per voxel, so its whole turns are a
-        guess; 0 in every component but the first seed's.
+        Also return each voxel's weakest edge weight in ``[0, 1]`` on its path
+        from the first seed.
 
     Returns
     -------

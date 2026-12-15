@@ -75,16 +75,18 @@ class Patchwise(nn.Module):
     skip_zero : bool, default=False
         Leave the patches that are zero throughout out of the network, zero.
     autotune : bool, default=False
-        Let cuDNN time its convolution algorithms on a card for each new
-        shape (``torch.backends.cudnn.benchmark``) for the length of a call,
-        and restore the setting after it.  The first call pays the timing;
-        the patches of every later one share their shape.
+        Enable ``torch.backends.cudnn.benchmark`` for the length of each call.
 
     Raises
     ------
     ValueError
         ``patch`` not of two or three positive extents, ``batch`` below one,
         or ``shift`` neither a bool nor ``"circular"``.
+
+    Notes
+    -----
+    ``autotune``: The first call pays the timing; the patches of every later one
+    share their shape.
 
     Examples
     --------

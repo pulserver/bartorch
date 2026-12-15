@@ -299,20 +299,23 @@ def register_affine(
     Returns
     -------
     torch.Tensor
-        Real ``(k, k + 1)`` matrix ``[A | t]``, ``k`` two or three, whose rows
-        and columns are the last ``k`` axes in C order.  It maps a position in
-        ``reference`` to the position in ``moved`` that lands there,
-        ``p_moved = A @ p_ref + t``, each in its own grid's field-of-view
-        units ``(index - n // 2) / n``: content of ``moved`` displaced by
-        ``d`` voxels along the last axis gives ``t[-1] = d / n``.
-        ``affine_transform(moved, matrix, axes=tuple(range(-k, 0)))``
-        resamples ``moved`` onto ``reference``.
+        Real ``(k, k + 1)`` matrix ``[A | t]`` mapping a reference position to
+        the moved one, in field-of-view units.
 
     Raises
     ------
     ValueError
         If ``transform`` is unknown, an image has a leading axis above one, or
         only one mask is given or a mask's shape differs from its image's.
+
+    Notes
+    -----
+    The returned matrix maps a position in ``reference`` to the position in
+    ``moved`` that lands there, ``p_moved = A @ p_ref + t``, each in its own grid's
+    field-of-view units ``(index - n // 2) / n``: content of ``moved`` displaced by
+    ``d`` voxels along the last axis gives ``t[-1] = d / n``.
+    ``affine_transform(moved, matrix, axes=tuple(range(-k, 0)))`` resamples
+    ``moved`` onto ``reference``.
 
     Examples
     --------
@@ -392,11 +395,8 @@ def register_nonrigid(
     Returns
     -------
     field : torch.Tensor
-        Real, shape ``(*reference.shape, len(axes))``; component ``i`` is the
-        displacement in voxels along ``axes[i]``, such that
-        ``moved(p + field[p]) ≈ reference(p)``.  What :func:`bartorch.tools.warp`
-        takes: ``warp(moved, field, axes)`` resamples ``moved`` onto
-        ``reference``.
+        Real ``(*reference.shape, len(axes))`` displacement in voxels, as
+        :func:`bartorch.tools.warp` takes it.
     inverse_field : torch.Tensor or None
         Same layout, ``reference(p + inverse_field[p]) ≈ moved(p)``; ``None``
         with ``optical_flow``, for which BART computes no inverse.
@@ -407,6 +407,11 @@ def register_nonrigid(
         If the images differ in shape or have more than eight axes, ``levels``
         is outside one to five, or ``tv_weight`` or ``max_flow`` is given
         without ``optical_flow``.
+
+    Notes
+    -----
+    The returned field is what :func:`bartorch.tools.warp` takes: ``warp(moved, field,
+    axes)`` resamples ``moved`` onto ``reference``.
 
     Examples
     --------
@@ -636,10 +641,8 @@ def roi_stat(
     input : torch.Tensor
         Values the statistic is taken of.
     stat : {"count", "sum", "mean", "std", "energy", "variance"}, default='mean'
-        ``count`` is the sum of the weights, ``sum`` that of the weighted
-        values, ``mean`` their ratio; ``energy`` is the sum of squared
-        deviations from the mean, ``variance`` energy over count, ``std`` its
-        root.
+        Weight sum, weighted sum, their ratio, sum of squared deviations from
+        the mean, that over the count, or its root.
     bessel : bool, default=False
         Divide by count minus one; ``std`` and ``variance`` only.
 

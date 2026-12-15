@@ -880,14 +880,8 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
         Binary sampling mask broadcast over one coil's samples
         ``([frames,] [z,] y, x)``; ``(y, 1)`` samples whole readouts.
     positions : tensor, default=None
-        Alternative to ``pattern``: integer indices of the acquired phase
-        encodes, ``([frames,] shots, d)`` with ``d`` indexing ``(y,)`` in 2D or
-        ``(z, y)`` in 3D, and ``-1`` padding frames with fewer shots.  The
-        samples are then ``(*batches, [batch,] coils, [frames,] shots, x)``.
-        With ``d`` one more, indexing ``(y, x)`` or ``(z, y, x)``, each
-        position is a single sample on the grid -- gridded non-Cartesian
-        samples, say -- and the samples are ``(*batches, [batch,] coils,
-        [frames,] shots)``.
+        Alternative to ``pattern``: integer indices ``([frames,] shots, d)`` of
+        the acquired phase encodes, ``-1`` for padding.
     weights : tensor, default=None
         With ``positions``, a weight per position ``([frames,] shots)``, such
         as the square root of a density compensation: it multiplies the
@@ -945,6 +939,11 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
     form the frames, and a pattern constant along the readout is never
     transformed along it.  The modulated convention differs by a unit-modulus
     phase on the samples and leaves the normal unchanged.
+
+    ``positions``: The samples are then ``(*batches, [batch,] coils, [frames,]
+    shots, x)``. With ``d`` one more, indexing ``(y, x)`` or ``(z, y, x)``, each
+    position is a single sample on the grid -- gridded non-Cartesian samples, say --
+    and the samples are ``(*batches, [batch,] coils, [frames,] shots)``.
 
     Examples
     --------
@@ -1087,10 +1086,7 @@ def WaveSense(  # noqa: N802  (it is a constructor)
     basis : tensor, default=None
         Temporal subspace basis ``(coeffs, frames)``.
     toeplitz : bool, default=True
-        Apply the normal as one coefficient-by-coefficient kernel between the
-        phase-encode transforms, with the point spread function on either
-        side.  A pattern varying along the readout keeps the forward and
-        adjoint applications.
+        Apply the normal in closed form between the phase-encode transforms.
     kernels : bool, default=False
         Read ``sensitivities`` as k-space kernels.
     coil_batch : int, default=1
@@ -1111,6 +1107,11 @@ def WaveSense(  # noqa: N802  (it is a constructor)
         When neither ``psf`` nor all of ``max_grad``, ``max_slew``,
         ``cycles``, ``adc`` and ``resolution`` are given, when both are, when
         both ``pattern`` and ``positions`` are, or when ``readout < x``.
+
+    Notes
+    -----
+    ``toeplitz``: A pattern varying along the readout keeps the forward and adjoint
+    applications.
 
     Examples
     --------

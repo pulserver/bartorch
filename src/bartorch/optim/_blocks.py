@@ -596,10 +596,8 @@ class ADMMBlock(nn.Module):
     priors : Regularizer or ImplicitPrior, or an iterable of them
         The terms :math:`g_j`, with any transform :math:`G_j`.
     rho : float or sequence of float, default=0.5
-        Penalty parameter :math:`\rho`.  A sequence is a schedule, one value
-        per iteration and the last repeated beyond its end; the scaled duals are
-        rescaled at each change so the unscaled ones carry over (annealed
-        plug-and-play, :math:`\rho_k = \lambda / \sigma_k^2`).
+        Penalty parameter :math:`\rho`, or a schedule of one value per
+        iteration.
     alpha : float, default=1.6
         Over-relaxation parameter.
     cg_maxiter : int, default=10
@@ -648,6 +646,10 @@ class ADMMBlock(nn.Module):
     With ``dynamic_rho`` or ``hogwild`` the state carries :math:`\rho`.  With a
     term that has auxiliary variables the state's ``x`` is the image followed by
     those variables, and :meth:`output` returns the image alone.
+
+    ``rho``: A sequence is a schedule, one value per iteration and the last repeated
+    beyond its end; the scaled duals are rescaled at each change so the unscaled
+    ones carry over (annealed plug-and-play, :math:`\rho_k = \lambda / \sigma_k^2`).
 
     Examples
     --------

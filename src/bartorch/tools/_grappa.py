@@ -301,10 +301,7 @@ def grappa_kernel(
     Returns
     -------
     list of tuple
-        One ``(position, offsets, weights)`` per skipped cell position:
-        ``offsets`` ``(sources, ndim)`` from the target, ``weights``
-        ``(coils, coils * sources)``, entry ``c * sources + s`` the weight of
-        coil ``c`` at offset ``s``.
+        One ``(position, offsets, weights)`` per skipped cell position.
 
     Raises
     ------

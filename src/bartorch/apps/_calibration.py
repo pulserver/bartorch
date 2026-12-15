@@ -228,25 +228,14 @@ def nlinv_maps(
         Non-Cartesian: image grid of the maps, ``(y, x)`` or ``(z, y, x)``;
         ``None`` for the one BART estimates from ``traj``.
     phase_pole : int, default=None
-        Gauss-Newton step after which the phase poles the maps share are
-        detected and moved into the image (``nlinv --phase-pole``); 0 after
-        every step, ``None`` never. At a shared phase pole the smoothness of
-        the maps drives every coil's sensitivity towards zero, and a coil
-        combination over them goes dark there. BART refuses the detection on
-        a grid with an axis no longer than a twentieth of its longest, rounded
-        up: the grid of the central lines, so a volume of fewer than 3
-        partitions at the default ``size``.
+        Gauss-Newton step after which shared phase poles are moved into the
+        image (``nlinv --phase-pole``); 0 after every step, ``None`` never.
     sobolev : float, default=None
-        Sobolev weight ``a`` of the sensitivities on the fitting grid
-        (``nlinv -a``); ``None`` for BART's, scaled from the image grid to the
-        fitting grid. A lower weight lets the maps follow sensitivities that
-        change fast across the grid, such as those of a slab whose end
-        partitions carry signal and wrap onto each other.
+        Sobolev weight ``a`` of the sensitivities on the fitting grid (``nlinv
+        -a``); ``None`` scales BART's default to that grid.
     crop : float, default=None
-        Cartesian: the maps are set to zero where the ESPIRiT eigenvalue of
-        ``kspace`` (``ecalib``, the central lines) is at most ``crop``, as
-        ESPIRiT's own crop does; ``None`` keeps them everywhere. Voxels outside
-        the support then leave every aliasing set of a SENSE unfolding.
+        Cartesian only: zero the maps where the ESPIRiT eigenvalue of the
+        central lines is at most ``crop``; ``None`` keeps them everywhere.
     margin : int, default=0
         Cartesian, with ``crop``: voxels, a ball's radius, by which the support
         is grown, so that an object moved by up to that much stays inside it.
@@ -264,6 +253,21 @@ def nlinv_maps(
         If ``phase_pole`` is set for a grid too thin for BART's detection.
     ValueError
         If ``crop`` is set for non-Cartesian data.
+
+    Notes
+    -----
+    ``phase_pole``: At a shared phase pole the smoothness of the maps drives every
+    coil's sensitivity towards zero, and a coil combination over them goes dark
+    there. BART refuses the detection on a grid with an axis no longer than a
+    twentieth of its longest, rounded up: the grid of the central lines, so a volume
+    of fewer than 3 partitions at the default ``size``.
+
+    ``sobolev``: A lower weight lets the maps follow sensitivities that change fast
+    across the grid, such as those of a slab whose end partitions carry signal and
+    wrap onto each other.
+
+    ``crop``: Voxels outside the support then leave every aliasing set of a SENSE
+    unfolding.
 
     Examples
     --------

@@ -142,22 +142,8 @@ def rigid_encoding(
     shifts : torch.Tensor, default=None
         ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
     toeplitz : bool or None, default=False
-        Apply the normal as a convolution with the point spread function of
-        the posed samples rather than as the two transforms; ``None`` does so
-        where the octet Toeplitz kernels apply it (on a card, in a CUDA build
-        with MathDx), and not otherwise. Only a solve that iterates the normal
-        gains: the function is made when the encoding is built, which a
-        forward or an adjoint alone pays for nothing. With the kernels the
-        function is made in double precision from the samples, once for a set
-        of poses -- an encoding over the same poses with other maps takes it
-        over -- and convolved whole: on a 36 x 440 x 440 slab of twelve coils
-        on an A40 the normal takes half the transforms' time and is within
-        1e-6 of the double-precision normal, where the transforms' is within a
-        few 1e-3. The encoding's transforms are then planned at
-        ``TOEPLITZ_TOLERANCE``, so that a solve's right-hand side is the
-        adjoint of the operator whose normal it applies. Without the kernels
-        the function's eight sets are convolved one at a time, which takes
-        almost three times the transforms' time.
+        Apply the normal as a convolution with the posed samples' point spread
+        function; ``None`` where fast kernels exist.
     device : torch.device or str, default=None
         Where the transform runs.
 
@@ -171,6 +157,20 @@ def rigid_encoding(
     ------
     ValueError
         If ``masks`` is not ``(shots, z, y)`` or two shots place one line.
+
+    Notes
+    -----
+    ``toeplitz``: Only a solve that iterates the normal gains: the function is made
+    when the encoding is built, which a forward or an adjoint alone pays for
+    nothing. With the kernels the function is made in double precision from the
+    samples, once for a set of poses -- an encoding over the same poses with other
+    maps takes it over -- and convolved whole: on a 36 x 440 x 440 slab of twelve
+    coils on an A40 the normal takes half the transforms' time and is within 1e-6 of
+    the double-precision normal, where the transforms' is within a few 1e-3. The
+    encoding's transforms are then planned at ``TOEPLITZ_TOLERANCE``, so that a
+    solve's right-hand side is the adjoint of the operator whose normal it applies.
+    Without the kernels the function's eight sets are convolved one at a time, which
+    takes almost three times the transforms' time.
 
     Examples
     --------
@@ -385,13 +385,9 @@ class ShotSense:
         shifts : torch.Tensor, default=None
             ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
         phase : torch.Tensor, default=None
-            ``(z, y, x)`` complex image :math:`p` the image is multiplied by
-            before the turn, so that it moves with the object: the encoding is
-            :math:`A\,\mathrm{diag}(p)` and its normal
-            :math:`\mathrm{diag}(\bar p)\, A^H A\, \mathrm{diag}(p)`, one
-            pass still. The same as composing with
-            :class:`~bartorch.linop.Diagonal`, without its two passes through
-            BART; ``None`` is one.
+            Complex ``(z, y, x)`` image :math:`p` multiplied in before the
+            turn: the encoding is :math:`A\,\mathrm{diag}(p)`; ``None`` is
+            one.
 
         Returns
         -------
@@ -399,6 +395,11 @@ class ShotSense:
             From the ``(z, y, x)`` image to ``(coils, z, y, x)`` k-space,
             centred, zero off the placed lines. Its normal is applied in one
             pass over the shots, never forming k-space.
+
+        Notes
+        -----
+        ``phase``: The same as composing with :class:`~bartorch.linop.Diagonal`,
+        without its two passes through BART; ``None`` is one.
         """
         from bartorch.linop import LinearOperator
         from bartorch.linop._rigid import _Shears

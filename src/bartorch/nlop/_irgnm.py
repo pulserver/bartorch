@@ -229,12 +229,8 @@ class IRGNMBlock(nn.Module):
         Returns
         -------
         Plan
-            ``plan.derivative``: where the derivative comes from (``'declared'``,
-            ``'chain rule'``, ``'linear'`` or ``'torch'``); ``plan.domain``:
-            ``'normal'`` when the step applies the encoding as ``E^H E`` to
-            data taken through ``E^H``, ``'paired'`` when it applies ``E`` and
-            ``E^H``; ``plan.encoding``: the linear encoding's own plan, or
-            ``None``; ``plan.fused``: whether the coil model was rewritten.
+            Named fields ``derivative``, ``domain``, ``encoding`` and
+            ``fused`` describing how a step is computed.
         """
         return self._space(F).plan
 
@@ -249,11 +245,9 @@ class IRGNMBlock(nn.Module):
         F : NonlinearOperator or LinearOperator
             Forward model.
         x0, xref : torch.Tensor or tuple of torch.Tensor, default=None
-            Start and regularization centre: a tuple with one tensor per
-            input, the inputs flattened and concatenated, or for a model of
-            one input that input at its shape.  ``x0=None`` starts as
-            ``nlinv`` does, with the first input ones and the others zero;
-            ``xref=None`` regularizes towards zero.
+            Start and regularization centre, one tensor per input or all
+            flattened; ``x0=None`` starts as ``nlinv`` (first input ones, others
+            zero), ``xref=None`` regularizes towards zero.
 
         Returns
         -------

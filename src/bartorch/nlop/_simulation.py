@@ -56,14 +56,8 @@ class SignalModel(_Callback):
     Parameters
     ----------
     model : object
-        Signal model over real parameter maps stacked on the last axis, such
-        as :class:`blochsim.ModelOperator`.  It provides ``channels`` and
-        ``names``; ``A(x)``, ``(..., channels)`` to ``(..., contrasts)``;
-        ``A_jvp(x, d)`` and ``A_vjp(x, v)``, the Jacobian-vector product and
-        its adjoint under the real inner product; ``initial(shape, **values)``
-        and ``split(x)``, from and to named maps in physical units; and
-        optionally ``bounds``, ``{name: (low, high)}``, which
-        :func:`~bartorch.apps.moba` reads to smooth a map.
+        Signal model over real parameter maps on the last axis, such as
+        :class:`blochsim.ModelOperator`.
     shape : tuple of int, default=()
         Voxel shape, C order.
     contrasts : int, default=None
@@ -75,6 +69,15 @@ class SignalModel(_Callback):
         Number of channels of the domain.
     contrasts : int
         Number of contrast images of the codomain.
+
+    Notes
+    -----
+    ``model``: It provides ``channels`` and ``names``; ``A(x)``, ``(..., channels)``
+    to ``(..., contrasts)``; ``A_jvp(x, d)`` and ``A_vjp(x, v)``, the Jacobian-
+    vector product and its adjoint under the real inner product; ``initial(shape,
+    **values)`` and ``split(x)``, from and to named maps in physical units; and
+    optionally ``bounds``, ``{name: (low, high)}``, which
+    :func:`~bartorch.apps.moba` reads to smooth a map.
 
     Examples
     --------

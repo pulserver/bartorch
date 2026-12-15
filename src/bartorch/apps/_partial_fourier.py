@@ -153,9 +153,7 @@ def partial_fourier(
     ----------
     image : torch.Tensor
         Complex image ``([z,] y, x)`` reconstructed from the sampled k-space,
-        its missing lines zero or filled by a prior.  The Fourier transform
-        relating the two is centred: the zero frequency is at index ``n // 2``
-        of each axis.
+        its missing lines zero or filled by a prior.
     sampled : torch.Tensor
         Boolean sampling mask of that k-space, with the shape of ``image``;
         True where a sample was acquired.
@@ -178,6 +176,11 @@ def partial_fourier(
     ValueError
         If ``sampled`` and ``image`` differ in shape, ``method`` is neither
         method, or ``phase`` is given to ``"homodyne"``.
+
+    Notes
+    -----
+    ``image``: The Fourier transform relating the two is centred: the zero frequency
+    is at index ``n // 2`` of each axis.
 
     Examples
     --------

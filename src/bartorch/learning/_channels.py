@@ -101,10 +101,8 @@ class ComplexNet(nn.Module):
     Parameters
     ----------
     net : callable
-        Called on real ``(batch, 2 * prod(channels), [frames,] *spatial)``
-        tensors as ``net(x)`` or ``net(x, sigma)``, with any further keyword
-        this module is called with, such as ``step``.  Returns its input's
-        shape.
+        Network called on real ``(batch, 2 * prod(channels), [frames,]
+        *spatial)`` tensors as ``net(x)`` or ``net(x, sigma)``.
     spatial : {2, 3}, default=3
         Number of trailing spatial axes.
     channels : int, default=0
@@ -113,12 +111,7 @@ class ComplexNet(nn.Module):
     frames : bool, default=False
         Whether the axis in front of the spatial ones is a frame axis.
     normalize : {"peak", "whiten", None}, default="peak"
-        Scaling of each item around the call, with statistics taken without
-        gradient.  ``"peak"`` divides by the peak modulus, so ``sigma`` is
-        relative to it; ``"whiten"`` subtracts each real channel's mean and
-        decorrelates the channels to unit variance, balancing coefficient maps
-        whose energies differ by orders of magnitude, so ``sigma`` has no fixed
-        unit; ``None`` leaves the item as it is.
+        Per-item scaling around the call: ``"peak"``, ``"whiten"`` or ``None``.
 
     Raises
     ------
@@ -126,6 +119,16 @@ class ComplexNet(nn.Module):
         ``net`` is not callable.
     ValueError
         An unknown ``normalize``.
+
+    Notes
+    -----
+    ``net`` returns its input's shape.
+
+    ``normalize``: ``"peak"`` divides by the peak modulus, so ``sigma`` is relative
+    to it; ``"whiten"`` subtracts each real channel's mean and decorrelates the
+    channels to unit variance, balancing coefficient maps whose energies differ by
+    orders of magnitude, so ``sigma`` has no fixed unit; ``None`` leaves the item as
+    it is.
 
     Examples
     --------

@@ -44,9 +44,7 @@ class RigidMotionEstimate:
     ----------
     parameters : array_like
         ``(angle, tx, ty)`` in 2D or ``(angle_x, angle_y, angle_z, tx, ty, tz)``
-        in 3D, as SimpleITK's ``Euler2DTransform`` and ``Euler3DTransform``
-        take them.  Angles are in radians, translations in the unit of the
-        image spacing.
+        in 3D, radians and image-spacing units.
     center : array_like
         Centre of rotation, in physical ``(x, y[, z])`` order.
     covariance : array_like, default=None
@@ -61,6 +59,9 @@ class RigidMotionEstimate:
     SimpleITK indexes an image in ``(x, y[, z])`` order, the reverse of the
     array's axes: ``tx`` is along the last array axis.  The 3D angles compose as
     :math:`R_z R_x R_y`.  The arrays are stored as float64 NumPy copies.
+
+    ``parameters``: Angles are in radians, translations in the unit of the image
+    spacing.
 
     Examples
     --------

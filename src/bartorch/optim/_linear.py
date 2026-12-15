@@ -266,16 +266,19 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
     seed : int, default=0
         Seed of the generator the probes are drawn from.
     device : torch.device or str, default=None
-        Where the probes are drawn, applied and reduced; on the host when
-        omitted.  On the card the operator was built on, a volume's probe never
-        crosses the bus; the generator is the card's, so the estimate differs
-        from the host's by the probe's spread.  An operator built elsewhere is
-        applied where it was built.
+        Where the probes are drawn and applied; the host when omitted.
 
     Returns
     -------
     float
         The estimate.
+
+    Notes
+    -----
+    ``device``: On the card the operator was built on, a volume's probe never
+    crosses the bus; the generator is the card's, so the estimate differs from the
+    host's by the probe's spread. An operator built elsewhere is applied where it
+    was built.
 
     Examples
     --------

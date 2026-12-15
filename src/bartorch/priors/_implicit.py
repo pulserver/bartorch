@@ -162,12 +162,8 @@ class ImplicitPrior(nn.Module):
     Parameters
     ----------
     denoiser : callable
-        Called as ``denoiser(x)`` or ``denoiser(x, sigma)``, with ``step=k``
-        added under ``step``.  Without ``spatial``, ``x`` is the complex tensor
-        ``(batch, *shape)``, with ``shape`` the image's or the codomain of
-        :math:`G`; with ``spatial``, a network on real
-        ``(n, channels, *spatial)`` tensors of order unity, such as a
-        ``deepinv`` or ``monai`` model.
+        Called as ``denoiser(x)`` or ``denoiser(x, sigma)``; complex ``(batch,
+        *shape)``, or real channels with ``spatial``.
     sigma : float or sequence of float, default=None
         Noise level passed to the denoiser, in its own units.  A sequence is a
         schedule, one per iteration, the last repeated beyond its end.  Held as
@@ -182,10 +178,8 @@ class ImplicitPrior(nn.Module):
         repeated and the three outputs averaged), 2 for the real and imaginary
         parts jointly.  Only with ``spatial``.
     parts : {"channels", "separate", "magnitude"}, default=None
-        Real and imaginary parts as two channels, each part denoised separately
-        in one call, or the modulus denoised with the phase kept.
-        ``"channels"`` for two channels and ``"separate"`` otherwise when
-        omitted.  Only with ``spatial``.
+        ``"channels"``, ``"separate"`` or modulus-only handling of the real and
+        imaginary parts; only with ``spatial``.
     normalize : bool, default=True
         Divide each image by its peak modulus around the call, so ``sigma`` is
         relative to that peak.  Only with ``spatial``.
@@ -207,6 +201,14 @@ class ImplicitPrior(nn.Module):
     map (annealed plug-and-play, or a network shared by the iterations of an
     unrolled reconstruction, such as :class:`bartorch.learning.UNet` with
     ``steps=True``); :class:`bartorch.optim.FixedPoint` refuses both.
+
+    ``denoiser``: Without ``spatial``, ``x`` is the complex tensor ``(batch,
+    *shape)``, with ``shape`` the image's or the codomain of :math:`G`; with
+    ``spatial``, a network on real ``(n, channels, *spatial)`` tensors of order
+    unity, such as a ``deepinv`` or ``monai`` model.
+
+    ``parts``: ``"channels"`` for two channels and ``"separate"`` otherwise when
+    omitted. Only with ``spatial``.
 
     Examples
     --------

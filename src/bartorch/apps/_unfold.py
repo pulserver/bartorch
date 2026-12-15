@@ -67,11 +67,8 @@ class SenseUnfolding:
         Coil sensitivities ``(coils, *grid)``, ``grid`` ``(y, x)`` or
         ``(z, y, x)``.
     pattern : torch.Tensor
-        Sampling pattern broadcast over one coil's samples, periodic along
-        every axis of ``grid`` inside its acquired range.  The lattice is
-        completed over the whole grid, and samples it holds that the pattern
-        omits, such as the lines partial Fourier skips, are taken as zero:
-        the zero-filled solve.
+        Sampling pattern broadcast over one coil's samples, periodic along every
+        axis of ``grid`` inside its acquired range.
     lambda_ : float
         Tikhonov weight.
     max_set : int, default=None
@@ -81,6 +78,12 @@ class SenseUnfolding:
     ------
     ValueError
         When an aliasing set holds more than ``max_set`` voxels.
+
+    Notes
+    -----
+    ``pattern``: The lattice is completed over the whole grid, and samples it holds
+    that the pattern omits, such as the lines partial Fourier skips, are taken as
+    zero: the zero-filled solve.
 
     Examples
     --------
