@@ -59,6 +59,17 @@ weights, and lesson 10 replaces the term with a denoising network.
 
 ## Method
 
+Compressed sensing rests on two observations. Images are compressible: in a
+suitable representation, a wavelet transform or the finite differences of the
+image, most coefficients are close to zero. And an incoherent, random-like
+undersampling turns aliasing into noise-like interference spread over all
+coefficients, unlike the coherent ghosts of regular undersampling. A penalty
+that favours few significant coefficients then separates the image, whose few
+large coefficients stand above the interference, from the aliasing.[^lustig]
+Other penalties encode other knowledge: piecewise-constant intensity (total
+variation), low rank across contrasts or frames (locally low rank), or
+non-negativity.
+
 The regularized estimate is
 
 $$
@@ -141,3 +152,5 @@ it can be trained end to end ({doc}`learned-reconstruction`).
   in place of the term.
 - {doc}`../api/priors`: every term, its functional, its transform and the
   solvers that take it.
+
+[^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)

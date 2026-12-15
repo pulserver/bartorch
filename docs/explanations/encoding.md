@@ -74,6 +74,22 @@ adjoint and extends it with an operator written in Python.
 :width: 100%
 ```
 
+### Signal equation
+
+The scanner measures samples of the Fourier transform of the transverse
+magnetization $x(r)$, the image, at the k-space positions $k$ that the
+gradients select: $y(k) = \int x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r$. A
+receive array of $C$ coils weights the image by the complex sensitivity
+$S_c(r)$ of each coil before the transform, and each coil adds noise, so
+coil $c$ records $y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_c(k)$.
+On a Cartesian grid the transform is an FFT $F$, and an acquisition that
+omits phase-encoding lines applies a sampling pattern $P$ that keeps the
+acquired samples. Reconstruction inverts this model, $y = P F S x + \varepsilon$.
+Omitting lines shortens the scan by roughly the acceleration factor, and the
+omitted lines alias the image: the coil sensitivities differ between the voxels
+that alias onto one another, which is what allows the inversion. The operator is
+never stored as a matrix; a solver only needs to apply it and its adjoint.
+
 ### Encoding form
 
 For coil $c$, frame $t$ and sample $k$,

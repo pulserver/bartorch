@@ -70,6 +70,21 @@ from a start of 80 ms, regularized towards the middle of the $T_2$ bound
 the centre; the error falls once $\alpha_k$ is small enough for the data to
 dominate.
 
+### Signal models
+
+Quantitative mapping estimates tissue parameters from images whose intensity
+depends on them through the sequence: a multi-echo acquisition has the signal
+$S(\mathrm{TE}) = M_0\, e^{-\mathrm{TE}/T_2}$, an inversion-recovery
+acquisition a recovery curve in $T_1$. The conventional route reconstructs one
+image per echo or inversion time and fits each voxel afterwards, so every image
+must be good on its own. Model-based reconstruction puts the signal model
+$M_e(\theta)$ in the forward model and fits the parameter maps $\theta$ to the
+k-space data of all contrasts at once, so the contrasts share the maps and may
+be undersampled differently. The forward model is nonlinear because the signal
+is nonlinear in $\theta$, and, when the coil sensitivities are estimated as well,
+because they multiply the image. A nonlinear problem is solved by a sequence of
+linear ones, which is the Gauss-Newton step below.
+
 ### Gauss-Newton step
 
 Each step linearizes $F$ at the iterate $x_k$ and solves a Tikhonov-regularized

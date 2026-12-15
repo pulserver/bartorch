@@ -74,6 +74,21 @@ the error of the forward transform follows the tolerance down to
 single-precision round-off, at either oversampling; BART's own gridder is
 drawn for comparison.
 
+### Sampling off the grid
+
+A Cartesian acquisition samples k-space on a regular grid, so an FFT relates the
+samples to the image. A radial, spiral or other readout follows a curve through
+k-space that the gradients trace, and its samples lie between grid points. Such
+trajectories cover k-space efficiently, tolerate motion better and allow short
+echo times, but the FFT no longer applies. The exact transform is a sum over
+every voxel for every sample, with a cost of the number of voxels times the
+number of samples. The NUFFT approximates it to a chosen tolerance at the cost
+of an oversampled FFT plus a local interpolation per sample, which is what makes
+iterative reconstruction of non-Cartesian data practical. The transform of
+samples back to an image has a further difficulty, treated under density
+compensation: a trajectory samples some regions of k-space more densely than
+others.
+
 ### Spreading, FFT and deapodization
 
 For an image $x$ of $N$ voxels and sample positions $k_j$ in grid units
