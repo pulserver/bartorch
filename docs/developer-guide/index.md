@@ -75,10 +75,10 @@ Tests are pytest functions and fixtures whose names state the property tested. A
 
 ```bash
 ./scripts/build_docs.sh
-python -m sphinx -n -D plot_gallery=0 -b html docs docs/_build/html
+./scripts/build_docs.sh --online
 ```
 
-Warnings are errors. The first command renders the reference without the compiled library; the second skips gallery execution. Check how the changes render before requesting a review.
+Warnings are errors. The first command builds offline without executing the gallery; `--online` also resolves cross-references to Python, NumPy and PyTorch and checks them (nitpicky). Check how the changes render before requesting a review.
 
 ## Adding new Examples
 
