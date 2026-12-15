@@ -257,7 +257,7 @@ def RigidTransform(  # noqa: N802  (it is a constructor)
 
     with :math:`r` the position of a voxel, :math:`(i - n/\!/2)` voxels from
     the centre along each axis, in the length unit of ``voxel_size``. The turn
-    is five beam shears (:func:`split_rotation`), each a phase ramp between a
+    is five beam shears (``split_rotation``), each a phase ramp between a
     transform along its axis and its inverse, with the shift in the constant
     term of the last shear along each axis: band-limited and circular, what
     leaves one face of the grid enters by the opposite one. Each shear is

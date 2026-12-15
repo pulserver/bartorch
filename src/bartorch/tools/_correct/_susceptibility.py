@@ -443,7 +443,7 @@ def apply_susceptibility(
         Displacement along the phase-encoding axis in the units of
         ``voxel_size``, on cell edges: one sample longer than ``image`` along
         that axis and of its size along the others, as
-        :attr:`SusceptibilityCorrection.field_map`.
+        ``SusceptibilityCorrection.field_map``.
     voxel_size : tuple of float
         Voxel size per axis of the image, in the units of ``field_map``.
     phase_encoding_axis : int, default=0

@@ -6,6 +6,7 @@ library.  Axis arguments are indices into a C-order shape; results are not
 recorded by autograd.
 
 ```{eval-rst}
+.. py:module:: bartorch
 .. currentmodule:: bartorch
 ```
 

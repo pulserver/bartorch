@@ -34,6 +34,7 @@ steps in BART's parameterization, sends either command to BART.
 `bartorch <command> --help` prints BART's help text for the command.
 
 ```{eval-rst}
+.. py:module:: bartorch.cli
 .. currentmodule:: bartorch.cli
 ```
 

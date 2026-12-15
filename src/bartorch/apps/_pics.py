@@ -185,7 +185,7 @@ def pics(
     Returns
     -------
     torch.Tensor
-        Image of the shape :func:`image_shape` gives.
+        Image of the shape ``image_shape`` gives.
 
     Raises
     ------

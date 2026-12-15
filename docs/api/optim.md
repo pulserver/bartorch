@@ -11,6 +11,7 @@ axis of `y` beyond the codomain of `A` is a batch of independent problems.
 {doc}`../explanations/learned-reconstruction` the backward pass of each solver.
 
 ```{eval-rst}
+.. py:module:: bartorch.optim
 .. currentmodule:: bartorch.optim
 ```
 

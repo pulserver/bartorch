@@ -10,6 +10,7 @@ operators model, and {doc}`../explanations/learned-reconstruction` how they and 
 Gauss-Newton steps enter autograd.
 
 ```{eval-rst}
+.. py:module:: bartorch.nlop
 .. currentmodule:: bartorch.nlop
 ```
 

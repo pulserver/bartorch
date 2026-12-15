@@ -4,7 +4,7 @@ A block is the single implementation of its iteration's step: a solver loops
 over one, and a network stacks several.  ``state = block.start(y, A, x0)``
 initializes a run, ``state = block(state, A)`` takes one step, and
 ``block.output(state, A)`` returns the image.  Step sizes and penalty weights
-are :class:`torch.nn.Parameter`, frozen until ``requires_grad_()`` is called;
+are :class:`torch.nn.parameter.Parameter`, frozen until ``requires_grad_()`` is called;
 while frozen, a step reproduces the library's output bit for bit.  ``cclambda``
 and ``precond`` are ``lsqr2_create``'s, so the step sees
 ``M (A^H A + cclambda) x`` and ``M A^H y``.

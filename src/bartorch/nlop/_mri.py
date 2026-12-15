@@ -362,7 +362,7 @@ class NonlinearSense(NonlinearOperator):
 
     @property
     def image(self):
-        """Linear operator applied to the image input: support mask and real constraint."""
+        """Linear operator applied to the image input, holding the support mask and real constraint."""
         shape = self.ishapes[0]
         return self._linop(library().bartorch_noir_image, shape, shape)
 
@@ -394,7 +394,7 @@ class NonlinearSense(NonlinearOperator):
         Parameters
         ----------
         kspace : torch.Tensor
-            Measurement of :attr:`kspace_shape`.
+            Measurement of ``kspace_shape``.
 
         Returns
         -------

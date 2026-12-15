@@ -15,6 +15,7 @@ CFL arrays are NumPy arrays in BART's dimension order, the reverse of a
 C-order tensor shape, so `array.T` converts between the two.
 
 ```{eval-rst}
+.. py:module:: bartorch.io
 .. currentmodule:: bartorch.io
 ```
 

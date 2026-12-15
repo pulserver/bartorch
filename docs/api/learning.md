@@ -12,6 +12,7 @@ describes how gradients pass through an unrolled iteration and the memory each
 backward strategy uses.
 
 ```{eval-rst}
+.. py:module:: bartorch.learning
 .. currentmodule:: bartorch.learning
 ```
 

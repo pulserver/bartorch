@@ -98,6 +98,35 @@ autodoc_preserve_defaults = True
 napoleon_numpy_docstring = True
 napoleon_google_docstring = False
 napoleon_use_admonition_for_references = False
+napoleon_preprocess_types = True
+napoleon_type_aliases = {
+    "tensor": "torch.Tensor",
+    "array_like": ":term:`array_like`",
+    "sequence": ":term:`sequence`",
+    "iterable": ":term:`iterable`",
+    "callable": ":py:class:`~collections.abc.Callable`",
+    "ndarray": "numpy.ndarray",
+    "Tensor": "torch.Tensor",
+    "device": "torch.device",
+    "Path": "pathlib.Path",
+    "nn.Module": "torch.nn.Module",
+    "Module": "torch.nn.Module",
+    "NonlinearOperator": "bartorch.nlop.NonlinearOperator",
+    "LinearOperator": "bartorch.linop.LinearOperator",
+    "Regularizer": "bartorch.priors.Regularizer",
+    "ImplicitPrior": "bartorch.priors.ImplicitPrior",
+}
+nitpick_ignore_regex = [
+    # Type expressions that are not a single name: unions, subscripted generics and literals.
+    ("py:class", r".*[|\[\](){}=,\"'].*"),
+    ("py:class", r"\d.*"),
+    # Shape and description words that name no object.
+    ("py:class", r"(shape [io]shapes?|solver|State|IRGNMBlock\.State|them|an iterable|pi|file object|gridded|Images|MrdRaw|Plan|Module)"),
+    ("py:class", r"bartorch\.(_operator\.Operator|linop\._form\.Plan|priors\.(Image|Wavelet)NIHT)"),
+    ("py:attr", r"[io]shapes?"),
+    # Types of optional dependencies and sister packages whose inventories are not loaded.
+    ("py:(class|meth)", r"(pydicom|ismrmrd|torchio|lightning|deepinv|blochsim)\..*"),
+]
 
 #: Objects a gallery example is about, rather than objects every example uses.
 #: Only these pages carry a minigallery of the examples that use them.

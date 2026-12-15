@@ -13,6 +13,7 @@ states how each app relates to its command.
 interface they are assembled from.
 
 ```{eval-rst}
+.. py:module:: bartorch.apps
 .. currentmodule:: bartorch.apps
 ```
 
