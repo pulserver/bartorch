@@ -10,6 +10,7 @@ denoisers to an image directly.  {doc}`../explanations/regularizers` introduces 
 proximal operators and the splitting that a nontrivial $G$ requires.
 
 ```{eval-rst}
+.. py:module:: bartorch.priors
 .. currentmodule:: bartorch.priors
 ```
 

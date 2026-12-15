@@ -14,6 +14,7 @@ two routes.  The last three sections, corrections and rigid motion, hold
 functions and classes with no BART command behind them.
 
 ```{eval-rst}
+.. py:module:: bartorch.tools
 .. currentmodule:: bartorch.tools
 ```
 

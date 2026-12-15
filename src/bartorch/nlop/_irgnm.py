@@ -123,7 +123,7 @@ class IRGNMBlock(nn.Module):
     such as ``CoilSense(..., items=True)``, is applied to all at once, with
     each item's inner problem solved on its own.
 
-    ``alpha`` and ``redu`` are :class:`torch.nn.Parameter` objects, frozen until
+    ``alpha`` and ``redu`` are :class:`torch.nn.parameter.Parameter` objects, frozen until
     ``requires_grad_()``.  The ``irgnm`` form is differentiable by the data,
     the iterate, ``xref`` and ``alpha``.  The ``irgnm2`` form is differentiable
     by the data, the iterate, ``xref`` and the inner solver's settings and

@@ -70,7 +70,7 @@ def _slicing(key, shape: tuple[int, ...]):
 class LinearOperator(Operator):
     """A linear map between two C-order shapes, with an adjoint.
 
-    A subclass is defined either by :meth:`_create`, which builds one of
+    A subclass is defined either by ``_create``, which builds one of
     BART's operators, or in Python by :meth:`forward` and :meth:`adjoint`, and
     :meth:`normal` where a cheaper form exists.  BART reaches a Python-defined
     operator through callbacks, one crossing into Python per application.

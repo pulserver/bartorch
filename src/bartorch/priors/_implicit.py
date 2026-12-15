@@ -171,7 +171,7 @@ class ImplicitPrior(nn.Module):
     sigma : float or sequence of float, default=None
         Noise level passed to the denoiser, in its own units.  A sequence is a
         schedule, one per iteration, the last repeated beyond its end.  Held as
-        a frozen :class:`torch.nn.Parameter`.
+        a frozen :class:`torch.nn.parameter.Parameter`.
     transform : LinearOperator, default=None
         :math:`G`, with domain the image; the identity when omitted.
     spatial : {2, 3}, default=None
@@ -265,7 +265,7 @@ class ImplicitPrior(nn.Module):
 
     @property
     def stationary(self) -> bool:
-        """Whether every iteration applies the same denoiser: no schedule and no index."""
+        """Whether every iteration applies the same denoiser, with no schedule and no index."""
         return not self.step and (self.sigma is None or 0 == self.sigma.ndim)
 
     def prox(

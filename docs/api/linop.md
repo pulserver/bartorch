@@ -10,6 +10,7 @@ and a composition of BART-backed operators is built as one BART operator.
 implement and {doc}`../explanations/learned-reconstruction` their autograd behaviour.
 
 ```{eval-rst}
+.. py:module:: bartorch.linop
 .. currentmodule:: bartorch.linop
 ```
 

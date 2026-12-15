@@ -243,7 +243,7 @@ def to_dicom(image: Any, affine: Any, *, header: Any = None, **fields: Any) -> l
     header : ismrmrd.xsd.ismrmrdHeader or pydicom.Dataset, default=None
         Where the patient, study, frame-of-reference and equipment fields come
         from: the MRD header of the scan, or a dataset of it such as
-        :attr:`Images.header`.  The series always gets a new
+        ``Images.header``.  The series always gets a new
         ``SeriesInstanceUID``.
     **fields
         DICOM keywords and values set on every image, such as

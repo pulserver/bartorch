@@ -82,7 +82,7 @@ jobs:
         run: pip install -r docs/requirements.txt
 
       - name: Build Sphinx HTML
-        run: ./scripts/build_docs.sh
+        run: ./scripts/build_docs.sh --online
 
       - name: Upload docs artifact
         uses: actions/upload-artifact@v7
