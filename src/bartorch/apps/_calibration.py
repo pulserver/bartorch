@@ -14,15 +14,6 @@ from bartorch import tools
 __all__ = ["nlinv_maps"]
 
 
-def _normalized(maps: torch.Tensor) -> torch.Tensor:
-    return maps / maps.abs().square().sum(dim=0, keepdim=True).sqrt().clamp_min(1e-12)
-
-
-def _centre(n: int, m: int) -> slice:
-    """The ``m`` points of an axis of ``n`` whose centre, ``m // 2``, is the axis's, ``n // 2``."""
-    return slice(n // 2 - m // 2, n // 2 - m // 2 + m)
-
-
 #: ``a`` of BART's Sobolev weighting ``(1 + a |k / n|^2)^(-b/2)`` of the
 #: sensitivities, ``k / n`` the frequency relative to the grid they are on.
 SOBOLEV_A = 220.0
@@ -31,10 +22,9 @@ SOBOLEV_A = 220.0
 def _upsampled(maps: torch.Tensor, shape: tuple[int, ...]) -> torch.Tensor:
     """``(coils, *grid)`` maps zero-filled in k-space to ``(coils, *shape)``, normalized."""
     axes = tuple(-i for i in range(1, len(shape) + 1) if shape[-i] > 1)
-    centre = (slice(None), *(_centre(n, m) for n, m in zip(shape, maps.shape[1:])))
-    spectrum = maps.new_zeros((maps.shape[0], *shape))
-    spectrum[centre] = bartorch.fft(maps, axes)
-    return _normalized(bartorch.fft(spectrum, axes, inverse=True))
+    spectrum = bartorch.resize(bartorch.fft(maps, axes), (maps.shape[0], *shape))
+    maps = bartorch.ifft(spectrum, axes)
+    return maps / bartorch.rss(maps, axes=(0,), keepdim=True).real.clamp_min(1e-12)
 
 
 def _on_device(kspace: torch.Tensor, options: dict) -> dict:
@@ -66,8 +56,7 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
         return torch.ones_like(volume)
     shape = tuple(volume.shape[1:])
     grid = [min(size, n) for n in shape]
-    centre = (slice(None), *(_centre(n, m) for n, m in zip(shape, grid)))
-    low = volume[centre].contiguous()
+    low = bartorch.resize(volume, (volume.shape[0], *grid)).contiguous()
     options = _on_device(volume, _scaled_sobolev(grid, shape, options))
     _, maps = tools.nlinv(low, maps=1, return_sensitivities=True, **options)
     return _upsampled(maps.reshape(low.shape).to(volume.device), shape)
@@ -146,7 +135,7 @@ def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch
     for axis in thin:
         volume = volume.narrow(axis, shape[axis - 1] // 2, 1)
     grid = [min(CROP_GRID, n) for n in volume.shape[1:]]
-    volume = volume[(slice(None), *(_centre(n, m) for n, m in zip(volume.shape[1:], grid)))]
+    volume = bartorch.resize(volume, (volume.shape[0], *grid))
     encoded = [n for n in grid if n > 1]
     calib = min(size, CROP_CALIBRATION, *encoded)
     kernel = CROP_KERNEL if len(encoded) < 3 else CROP_KERNEL_VOLUME
