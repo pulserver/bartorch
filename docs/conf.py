@@ -101,9 +101,6 @@ napoleon_use_admonition_for_references = False
 napoleon_preprocess_types = True
 napoleon_type_aliases = {
     "tensor": "torch.Tensor",
-    "array_like": ":term:`array_like`",
-    "sequence": ":term:`sequence`",
-    "iterable": ":term:`iterable`",
     "callable": ":py:class:`~collections.abc.Callable`",
     "ndarray": "numpy.ndarray",
     "Tensor": "torch.Tensor",
@@ -116,6 +113,14 @@ napoleon_type_aliases = {
     "Regularizer": "bartorch.priors.Regularizer",
     "ImplicitPrior": "bartorch.priors.ImplicitPrior",
 }
+# The glossaries of Python and NumPy are reached through intersphinx, which only
+# an online build loads; offline the words stay plain text.
+if os.environ.get("BARTORCH_DOCS_ONLINE") == "1":
+    napoleon_type_aliases |= {
+        "array_like": ":term:`array_like`",
+        "sequence": ":term:`sequence`",
+        "iterable": ":term:`iterable`",
+    }
 nitpick_ignore_regex = [
     # Type expressions that are not a single name: unions, subscripted generics and literals.
     ("py:class", r".*[|\[\](){}=,\"'].*"),
