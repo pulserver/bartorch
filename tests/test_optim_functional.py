@@ -200,3 +200,11 @@ def test_a_solver_is_a_function_and_not_a_class():
     classes = {n for n in optim.__all__ if n[0].isupper() and not n.endswith("Block")}
     assert classes == {"Tikhonov", "FixedPoint"}
     assert {"admm", "cg", "fista", "ist", "pocs", "pridu"} <= set(optim.__all__)
+
+
+def test_cg_normal_solves_the_normal_equations_from_a_right_hand_side():
+    torch.manual_seed(0)
+    A = linop.FFT((8, 8), axes=(-1, -2))
+    x = torch.randn(8, 8, dtype=torch.complex64)
+    solved = optim.cg_normal(A.H(A(x)) + 0.5 * x, A, 0.5, maxiter=30)
+    torch.testing.assert_close(solved, x, rtol=1e-3, atol=1e-4)

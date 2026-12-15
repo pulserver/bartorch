@@ -16,6 +16,7 @@ independent problems.
 | Object | Problem | Regularization | Backward pass |
 | --- | --- | --- | --- |
 | {obj}`~bartorch.optim.cg` | $\min_x \lVert Ax-y\rVert^2 + \lambda\lVert x\rVert^2 + \sum_i w_i \lVert G_i x - b_i\rVert^2$ | {obj}`~bartorch.optim.Tikhonov` terms | Implicit: one further conjugate-gradient solve |
+| {obj}`~bartorch.optim.cg_normal` | The normal equations $(A^HA + \lambda I + \sum_i w_i G_i^HG_i)\,x = b$ from a right-hand side $b$ | {obj}`~bartorch.optim.Tikhonov` terms | None recorded |
 | {obj}`~bartorch.optim.ist` | $\min_x \tfrac12\lVert Ax-y\rVert^2 + g(x)$ | One term with $G = I$ | Unrolled |
 | {obj}`~bartorch.optim.fista` | As `ist`, with momentum | One term with $G = I$ | Unrolled |
 | {obj}`~bartorch.optim.admm` | $\min_x \tfrac12\lVert Ax-y\rVert^2 + \sum_j g_j(G_j x)$ | Any number of terms, any $G_j$ | Unrolled; each x-update implicit |

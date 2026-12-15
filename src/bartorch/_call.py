@@ -415,7 +415,7 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
         # `|M|` in BART's help would read as a reStructuredText substitution.
         said = rule.help if rule is not None else option.help.strip().replace("|", r"\|")
         said = prose.get(keyword) or said or f"BART's {option.flag}."
-        lines.append(f"    {said}  (``{option.flag}``)")
+        lines.append(f"    {said}")
 
     # What `build` asks the command for: the outputs BART requires, which an
     # optional output of the command is not.

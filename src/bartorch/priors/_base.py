@@ -34,7 +34,7 @@ class Regularizer(abc.ABC):
     Attributes
     ----------
     kind : str
-        BART's letter for the term, as ``-R`` takes it.
+        Short code of the term's kind.
     weight : float
         The term's weight :math:`\lambda`, relative to data divided by
         :func:`~bartorch.optim.data_scaling`.

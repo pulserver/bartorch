@@ -7,7 +7,7 @@ import torch
 from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
 from bartorch.optim._pocs import POCS
 
-__all__ = ["admm", "cg", "fista", "ist", "pocs", "pridu"]
+__all__ = ["admm", "cg", "cg_normal", "fista", "ist", "pocs", "pridu"]
 
 
 def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
@@ -332,6 +332,49 @@ def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
     0.0
     """
     return CG(lambda_, **settings)(y, A, x0)
+
+
+def cg_normal(b: torch.Tensor, A, lambda_=0.0, *, x0=None, **settings):
+    r"""Solve the normal equations from a right-hand side ``b``.
+
+    Solves :math:`(A^H A + \lambda I + \sum_i w_i G_i^H G_i)\, x = b`.
+
+    :func:`cg` forms :math:`A^H y` from data; this takes the right-hand side
+    ``b`` itself, which a splitting method needs when its x-update has a
+    right-hand side of its own.  The biases of Tikhonov terms do not enter:
+    they belong to ``b``.  No gradient is recorded.
+
+    Parameters
+    ----------
+    b : tensor
+        Right-hand side of ``A.ishape``.
+    A : LinearOperator
+        The encoding operator, whose normal is applied; an encoding built with
+        ``toeplitz=True`` applies its point-spread convolution.
+    lambda_ : float, default=0.0
+        Tikhonov weight on the image itself.
+    x0 : tensor, default=None
+        Warm start of ``A.ishape``; zero when omitted.
+    **settings
+        Keyword settings, as for :func:`cg`.
+
+    Returns
+    -------
+    torch.Tensor
+        Complex64 solution of ``A.ishape``, on the device of ``b``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> b = A.H(A(x))
+    >>> xhat = optim.cg_normal(b, A, maxiter=10)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    """
+    return CG(lambda_, **settings).inverse(b, A, x0)
 
 
 def pocs(y: torch.Tensor, projections, *, x0=None, **settings):

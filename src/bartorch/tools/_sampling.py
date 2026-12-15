@@ -26,21 +26,21 @@ def traj(
     Parameters
     ----------
     readout : int, default=None
-        Samples per readout (``-x``); BART's default is 128.
+        Samples per readout; BART's default is 128.
     spokes : int, default=None
-        Readouts per frame (``-y``); BART's default is 128.
+        Readouts per frame; BART's default is 128.
     frames : int, default=None
         Number of frames along BART's time axis, each rotated by a fraction of
-        the angular increment (``-t``, BART's ``turns``); radial only.
+        the angular increment (BART's ``turns``); radial only.
     radial : bool, default=False
-        Radial spokes rather than Cartesian lines (``-r``).
+        Radial spokes rather than Cartesian lines.
     golden : bool, default=False
-        Golden-angle increment between spokes (``-G``); implies ``radial``.
+        Golden-angle increment between spokes; implies ``radial``.
     turns : int, default=None
         Simultaneous multi-slice factor: partitions along BART's slice axis
-        (``-m``); radial only.
+       ; radial only.
     oversampling : bool, default=False
-        Correct the transverse gradient error of a radial trajectory (``-O``).
+        Correct the transverse gradient error of a radial trajectory.
         Readout oversampling is ``traj -o``, passed as ``o=factor``.
     **extra
         Further BART ``traj`` options, by name.

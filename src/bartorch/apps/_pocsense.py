@@ -120,7 +120,7 @@ def pocsense(
         samples.
     robust : float, default=None
         Soft-threshold the residual at measured positions by this amount
-        instead of replacing it with the measurement (``-o``).
+        instead of replacing it with the measurement.
     scaling : float, default=None
         Data scaling; ``None`` estimates it with
         :func:`bartorch.optim.data_scaling`.  The result is in the units of

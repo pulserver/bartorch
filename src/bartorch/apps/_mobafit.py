@@ -196,7 +196,7 @@ def mobafit(
     iterations : int, default=20
         Levenberg-Marquardt steps; a voxel stops earlier once it has converged.
     magnitude : bool, default=False
-        Fit the model's magnitude to the images' magnitude (``-a``).
+        Fit the model's magnitude to the images' magnitude.
     start : torch.Tensor, default=None
         Starting point in the model's domain, as
         :meth:`~bartorch.nlop.SignalModel.initial` packs it, with the amplitude

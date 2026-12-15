@@ -72,13 +72,13 @@ def pics(
         Coil sensitivities, as :func:`bartorch.tools.ecalib` or
         :func:`bartorch.tools.caldir` produce them.
     regularizers : Regularizer or iterable of Regularizer, default=None
-        :mod:`bartorch.priors` terms (``-R``).  Their axes index ``kspace``'s
+        :mod:`bartorch.priors` terms.  Their axes index ``kspace``'s
         shape, negative ones counting from the last axis.  A setting ``pics``
         takes once for every term -- ``randshift``, ``family``, a
         :class:`~bartorch.priors.LocallyLowRank` ``block`` -- has to agree
         across the terms.
     l2 : float, default=None
-        Plain Tikhonov weight (``-r``).
+        Plain Tikhonov weight.
     solver : {'ist', 'fista', 'admm', 'pridu', 'eulermaruyama'}, default=None
         ``None`` lets ``pics`` choose from the regularizers.  ``pics`` passes
         IST and FISTA no transform, and chooses FISTA when the first term is
@@ -87,22 +87,22 @@ def pics(
         applied to the image itself.  :func:`bartorch.apps.pics` and the
         solvers of :mod:`bartorch.optim` refuse that combination.
     maxiter : int, default=None
-        Iterations (``-i``).
+        Iterations.
     step : float, default=None
-        Step size (``-s``).
+        Step size.
     admm_rho : float, default=None
-        ADMM penalty (``-u``); setting it selects ADMM unless ``solver`` says
+        ADMM penalty; setting it selects ADMM unless ``solver`` says
         otherwise.
     cg_maxiter : int, default=None
-        Inner conjugate-gradient steps for ADMM (``-C``).
+        Inner conjugate-gradient steps for ADMM.
     traj : tensor, default=None
-        Non-Cartesian trajectory (``-t``), in grid units.
+        Non-Cartesian trajectory, in grid units.
     pattern : tensor, default=None
-        Sampling pattern or weights (``-p``).
+        Sampling pattern or weights.
     basis : tensor, default=None
-        Subspace basis over frames and coefficients (``-B``).
+        Subspace basis over frames and coefficients.
     initial : tensor, default=None
-        Warm start (``-W``).
+        Warm start.
     psf : tensor, default=None
         A point spread function computed elsewhere (``--psf_import``), the
         route by which a normal operator built outside BART is supplied.
@@ -112,9 +112,9 @@ def pics(
         Hold one set of frequencies of the point spread function at a time
         (``--lowmem``).
     real : bool, default=False
-        Constrain the image to be real (``-c``).
+        Constrain the image to be real.
     eigen_step : bool, default=False
-        Scale the step size by the largest eigenvalue (``-e``).
+        Scale the step size by the largest eigenvalue.
     **extra
         Further BART ``pics`` options, by name.  One that picks dimensions
         (``L``, ``shared_img_dims``) takes axes of ``kspace``.

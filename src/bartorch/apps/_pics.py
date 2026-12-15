@@ -145,30 +145,30 @@ def pics(
     regularizers : Regularizer or iterable of Regularizer, default=None
         Terms from :mod:`bartorch.priors`; their axes index the image.
     l2 : float, default=None
-        Tikhonov weight (``-r``).
+        Tikhonov weight.
     solver : {'cg', 'ist', 'fista', 'admm', 'pridu', 'niht'}, default=None
         Iteration.  ``None`` chooses as the command does: ADMM when
         ``admm_rho`` is given, otherwise from the terms.
     maxiter : int, default=None
-        Iterations (``-i``); ``None`` is BART's 30.
+        Iterations; ``None`` is BART's 30.
     step : float, default=None
-        Step size of the gradient iterations (``-s``).
+        Step size of the gradient iterations.
     admm_rho : float, default=None
-        ADMM penalty (``-u``).
+        ADMM penalty.
     cg_maxiter : int, default=None
-        Conjugate-gradient iterations inside each ADMM step (``-C``).
+        Conjugate-gradient iterations inside each ADMM step.
     traj : torch.Tensor, default=None
         Trajectory ``(..., samples, 3)`` in grid units; selects the
         non-Cartesian encoding.
     pattern : torch.Tensor, default=None
-        Sampling pattern (``-p``).  On a grid, ``None`` takes the support of
+        Sampling pattern.  On a grid, ``None`` takes the support of
         ``kspace``.  Along a trajectory it weights the data term,
         ``||W (A x - y)||^2``, and is typically the square root of
         :func:`~bartorch.estimate_density`.
     basis : torch.Tensor, default=None
-        Subspace basis (``-B``), along a trajectory only.
+        Subspace basis, along a trajectory only.
     initial : torch.Tensor, default=None
-        Starting image (``-W``), in the units of the result: of ``kspace``
+        Starting image, in the units of the result: of ``kspace``
         with ``rescale``, of the scaled data without.
     toeplitz : bool, default=None
         Along a trajectory, ``False`` applies the NUFFT and its adjoint instead
@@ -176,15 +176,15 @@ def pics(
         ``None`` keeps the convolution.  Ignored on a grid.
     eigen_step : bool, default=False
         Step size from the largest eigenvalue of the normal operator, by 30
-        power iterations (``-e``).  The start vector comes from BART's
+        power iterations.  The start vector comes from BART's
         process-global generator, so repeated runs in one process differ.
     scaling : float, default=None
-        Data scaling (``-w``); ``None`` or zero estimates it with
+        Data scaling; ``None`` or zero estimates it with
         :func:`bartorch.optim.data_scaling`, and an estimate of zero is
         replaced by one.
     rescale : bool, default=True
-        Multiply the image by the scaling (``-S``).  ``False`` returns the
-        image of the scaled data, as ``pics`` without ``-S``.
+        Multiply the image by the scaling.  ``False`` returns the
+        image of the scaled data.
 
     Returns
     -------
@@ -203,11 +203,12 @@ def pics(
 
     Notes
     -----
-    Without ``solver``, the command's rule (``italgo_choose``) applies: no
-    term or an L2 term alone gives CG; :class:`~bartorch.priors.WaveletNIHT`
-    and :class:`~bartorch.priors.ImageNIHT` give normalized iterative hard
-    thresholding; total variation, the other terms ``italgo_choose`` assigns
-    to ADMM, and any second term give ADMM; any other first term gives FISTA.
+    Without ``solver``, the algorithm follows BART's ``pics``: no term or an
+    L2 term alone gives conjugate gradients;
+    :class:`~bartorch.priors.WaveletNIHT` and :class:`~bartorch.priors.ImageNIHT`
+    give normalized iterative hard thresholding; total variation, the terms
+    with a transform, and any second term give ADMM; any other first term
+    gives FISTA.
 
     Examples
     --------

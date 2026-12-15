@@ -11,6 +11,7 @@ from bartorch.optim._fixed_point import FixedPoint
 from bartorch.optim._functional import (
     admm,
     cg,
+    cg_normal,
     fista,
     ist,
     pocs,
@@ -30,6 +31,7 @@ __all__ = [
     "Tikhonov",
     "admm",
     "cg",
+    "cg_normal",
     "data_scaling",
     "fista",
     "ist",

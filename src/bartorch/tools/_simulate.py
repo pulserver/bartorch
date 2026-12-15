@@ -28,16 +28,16 @@ def phantom(
     Parameters
     ----------
     shape : int or tuple of int, default=None
-        Spatial size (``-x``).  The phantom is square or cubic: a tuple repeats
+        Spatial size.  The phantom is square or cubic: a tuple repeats
         one size, and three entries select the three-dimensional phantom.
         BART's default is 128.
     kspace : bool, default=False
-        Return the analytical k-space rather than the image (``-k``).
+        Return the analytical k-space rather than the image.
     coils : int, default=None
-        Number of simulated coils (``-s``); adds a leading coil axis.
+        Number of simulated coils; adds a leading coil axis.
     traj : torch.Tensor, default=None
         Trajectory ``(..., samples, 3)`` in grid units to sample the k-space
-        along (``-t``) rather than a grid; implies ``kspace``.
+        along rather than a grid; implies ``kspace``.
     geometry : {'circle', 'brain', 'nist', 'sonar', 'tubes', 'bart'}, default=None
         Phantom geometry, each one of BART's flags; BART's default is the
         Shepp-Logan phantom.

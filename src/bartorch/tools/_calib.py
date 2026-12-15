@@ -33,24 +33,24 @@ def ecalib(
         k-space with a fully sampled centre, ``(coils, z, y, x)``, or
         ``(coils, y, x)`` for one slice.
     maps : int, default=None
-        Number of sets of sensitivities (``-m``); BART's default is 2.
+        Number of sets of sensitivities; BART's default is 2.
     calib_size : int or tuple of int, default=None
-        Size of the calibration region (``-r``), one for every axis or one per
+        Size of the calibration region, one for every axis or one per
         axis in C order; BART's default is 24 on every axis.
     threshold : float, default=None
         Singular-value threshold of the calibration matrix, which sets the
-        size of its null space (``-t``); BART's default is 0.001.
+        size of its null space; BART's default is 0.001.
     crop : float, default=None
-        Eigenvalue below which a sensitivity is set to zero (``-c``); BART's
+        Eigenvalue below which a sensitivity is set to zero; BART's
         default is 0.8.
     kernel_size : int, default=None
-        Size of the calibration kernel (``-k``); BART's default is 6.
+        Size of the calibration kernel; BART's default is 6.
     softsense : bool, default=False
         Weight the maps by a smooth function of the eigenvalue about ``crop``
-        rather than cropping them (Soft-SENSE, ``-S``).
+        rather than cropping them (Soft-SENSE).
     intensity_correction : bool, default=False
         Normalise the maps to unit l1 norm over the coils, times the square
-        root of the coil count, rather than unit l2 norm (``-I``).
+        root of the coil count, rather than unit l2 norm.
     return_eigenvalues : bool, default=False
         Also return the eigenvalue maps, BART's optional second output.
     **extra
@@ -162,26 +162,26 @@ def nlinv(
     kspace : torch.Tensor
         Undersampled k-space, ``(..., coils, z, y, x)``.
     maxiter : int, default=None
-        Number of Gauss-Newton steps (``-i``); BART's default is 8.
+        Number of Gauss-Newton steps; BART's default is 8.
     maps : int, default=None
-        Number of sets of sensitivities, ENLIVE (``-m``).
+        Number of sets of sensitivities, ENLIVE.
     traj : torch.Tensor, default=None
-        Non-Cartesian trajectory ``(..., samples, 3)`` in grid units (``-t``).
+        Non-Cartesian trajectory ``(..., samples, 3)`` in grid units.
     pattern : torch.Tensor, default=None
-        Sampling pattern (``-p``).
+        Sampling pattern.
     basis : torch.Tensor, default=None
-        Temporal subspace basis (``-B``).
+        Temporal subspace basis.
     initial : torch.Tensor, default=None
-        Initial image and sensitivities (``-I``).
+        Initial image and sensitivities.
     alpha : float, default=None
         ``a`` of the Sobolev weighting ``(1 + a |k|^2)^(-b/2)`` of the
-        sensitivities (``-a``).  The regularization weight of the first
+        sensitivities.  The regularization weight of the first
         Gauss-Newton step is ``nlinv --alpha``, passed through ``**extra``.
     real : bool, default=False
-        Constrain the image to be real (``-c``).
+        Constrain the image to be real.
     normalize : bool, default=True
         Multiply the image by the root sum of squares of the sensitivities
-        over the coils (see Notes); ``False`` is BART's ``-N``.
+        over the coils (see Notes); ``False`` leaves them unnormalized.
     return_sensitivities : bool, default=False
         Also return the sensitivities, BART's optional second output.
     **extra

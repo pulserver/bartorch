@@ -57,11 +57,11 @@ class NUFFT(LinearOperator):
         than as the forward and adjoint transforms.  The point spread function
         includes ``weights`` and ``basis``.
     oversampling : float, default=0.0
-        Upsampling factor of FINUFFT's fine grid, BART's ``-o``; 0 takes the
+        Upsampling factor of FINUFFT's fine grid; 0 takes the
         library setting (1.25 by default).  On a card only 2 and 1.25 are
         accepted.
     width : float, default=0.0
-        Spreading-kernel width in fine-grid points, BART's ``-w``, converted to
+        Spreading-kernel width in fine-grid points, converted to
         the FINUFFT tolerance that gives it and clamped at single precision;
         0 keeps the library tolerance.
 
