@@ -23,18 +23,23 @@ $$
 \hat{x} = \arg\min_x \; \tfrac12 \lVert Ax - y \rVert_2^2 + \lambda\, g(Gx),
 $$
 
-and a proximal solver alternates a step on the data term with the proximal
+Where:
+
+- $A$ is the encoding operator, $y$ the measured samples and $x$ the image.
+- $g$ is the penalty, $G$ the transform it acts on and $\lambda \ge 0$ its weight.
+
+A proximal solver alternates a step on the data term with the proximal
 operator of the penalty,
 
 $$
 \operatorname{prox}_{\tau\lambda g}(v) = \arg\min_u \; \tfrac12 \lVert u - v \rVert_2^2 + \tau\lambda\, g(u),
 $$
 
-the point closest to $v$ that also keeps $g$ small. For $g = \lVert\cdot\rVert_1$
+the point closest to $v$ that also keeps $g$ small. Here $\tau > 0$ is the solver's step size and $v$ the current estimate after the data step. For $g = \lVert\cdot\rVert_1$
 it is soft thresholding,
 $\operatorname{prox}(v)_i = \frac{v_i}{\lvert v_i\rvert}\max(\lvert v_i\rvert - \tau\lambda, 0)$:
 entries with modulus below $\tau\lambda$ are set to zero, the others are shrunk
-by $\tau\lambda$, and the phase is kept. Applied to wavelet coefficients, it
+by $\tau\lambda$, and the phase is kept. With $\tau\lambda = 1$, the entries $(0.4,\,-2.5,\,3\mathrm{i})$ become $(0,\,-1.5,\,2\mathrm{i})$. Applied to wavelet coefficients, it
 keeps the few large ones that carry the edges and removes the many small ones
 that carry the noise.
 

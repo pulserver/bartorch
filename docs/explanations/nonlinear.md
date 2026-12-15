@@ -41,9 +41,15 @@ $$
 x_{k+1} = x_k + (DF^H DF + \alpha_k I)^{-1}\left[DF^H (y - F(x_k)) - \alpha_k (x_k - x_{\mathrm{ref}})\right],
 $$
 
-with $DF = DF_{x_k}$. The weight decays geometrically,
+Where:
+
+- $x_k$ is the stacked estimate of the parameter maps and the coil maps at step $k$, and $x_{\mathrm{ref}}$ the reference it is pulled towards.
+- $F$ is the forward model and $DF = DF_{x_k}$ its Jacobian at $x_k$; $DF^H$ is the adjoint of $DF$.
+- $y$ is the measured data and $\alpha_k > 0$ the regularization weight at step $k$.
+
+The weight decays geometrically,
 $\alpha_{k+1} = (\alpha_k - \alpha_{\min})/q + \alpha_{\min}$, with $q = 2$ by
-default.[^bakushinsky] The number of steps
+default.[^bakushinsky] Here $\alpha_{\min}$ is the smallest weight and $q$ the decay factor. The number of steps
 is a regularization parameter: stopping early gives a smoother estimate.
 
 ## Sobolev weighting
