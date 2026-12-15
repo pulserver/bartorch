@@ -1,4 +1,4 @@
-# Development installation
+# Source builds
 
 (source-builds)=
 ## Source builds
@@ -60,72 +60,6 @@ further requirements:
 - optionally MathDx, for the paired and octet Toeplitz kernels (cuFFTDx) the CUDA wheels
   carry: `pip install nvidia-mathdx==25.6.0` and
   `-DBARTORCH_MATHDX_DIR=<site-packages>/nvidia/mathdx`.
-
-## Repository clone
-
-```bash
-git clone --recurse-submodules https://github.com/YOUR-USERNAME/bartorch.git
-cd bartorch
-git remote add upstream https://github.com/pulserver/bartorch.git
-```
-
-`git submodule update --init --recursive` completes an existing clone.
-
-## Editable installation
-
-Install PyTorch first ({doc}`../user-guide/index`), then:
-
-```bash
-CC=clang CXX=clang++ python -m pip install -e '.[dev]'
-python -m pip install pre-commit 'codespell[toml]' -r docs/requirements.txt
-```
-
-The first command compiles the library through scikit-build-core into
-`build/<wheel tag>/` and installs the package with pytest, pytest-xdist,
-numpydoc and ruff; with CUDA, add
-`--config-settings=cmake.define.BARTORCH_CUDA=ON`.  The second installs the
-pre-commit hooks' runner, the spelling check, and the documentation and
-gallery requirements.
-
-Some tests skip unless an optional package is present:
-
-```bash
-python -m pip install 'bartorch[mkl,io,learning]' deepinv PyHySCO PyWavelets
-```
-
-## Pre-commit hooks
-
-`.pre-commit-config.yaml` runs, on the files a commit changes:
-
-| Hook | Check | CI counterpart |
-| --- | --- | --- |
-| `nbstripout` | Removes outputs from Jupyter notebooks | None |
-| `codespell` | Spelling, configured by `[tool.codespell]` in `pyproject.toml` | The Typos workflow, and the Lint workflow through `./scripts/lint.sh` |
-| `ruff` | Lint rules, applying automatic fixes, on `src/`, `tests/` and `docs/gallery/` | The Lint workflow (`./scripts/lint.sh`) |
-| `ruff-format` | Formatting, on the same paths | The Lint workflow |
-
-Install the hooks once per clone, and run them over the whole repository to
-check it independently of a commit:
-
-```bash
-python -m pip install pre-commit
-pre-commit install
-pre-commit run --all-files
-```
-
-A hook that rewrites a file fails the commit; stage the rewritten file and
-commit again.  A deliberate exception is made for one commit, or for one hook
-by its id:
-
-```bash
-git commit --no-verify
-SKIP=codespell git commit
-```
-
-Bypassing a local hook does not bypass CI: the Lint and Typos workflows run
-the same checks on every pull request.  The hook versions are pinned in the
-configuration and CI installs the latest releases of ruff and codespell, so a
-difference between the two is resolved by updating the pinned `rev`.
 
 ## Local builds
 

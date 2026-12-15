@@ -69,7 +69,7 @@ image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
 - [Examples](https://pulserver.github.io/bartorch/stable/examples/index.html): course and tours, each opening in Colab.
 - [Explanations](https://pulserver.github.io/bartorch/stable/explanations/index.html): data layout, encoding operators, solvers and the other concepts.
 - [API reference](https://pulserver.github.io/bartorch/stable/api/index.html): every public function and operator.
-- [Developer guide](https://pulserver.github.io/bartorch/stable/developer-guide/index.html): source builds, tests, contributing.
+- [Developer guide](https://pulserver.github.io/bartorch/stable/developer-guide/index.html): install, testing, pull requests, releases.
 
 ## Citation
 

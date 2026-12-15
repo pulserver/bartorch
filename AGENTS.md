@@ -84,7 +84,7 @@ signatures, or by a compile definition. The submodule is `pulserver/bart`, a
 downstream fork of Codeberg's `mrirecon/bart` whose `downstream` branch
 carries a small patch stack; a generic portability fix or an embedding hook
 belongs there, as a patch of its own, and FINUFFT, cuFFTDx, PyTorch and the
-C ABI stay here (`docs/developer-guide/bart-fork.md`). Moving the submodule
+C ABI stay here (`docs/developer-guide/internals/bart-fork.md`). Moving the submodule
 to a newer BART should be a pointer bump plus regenerating the tool wrappers.
 
 **No torch or Python in the compiled code.** The library exports only the
@@ -177,7 +177,7 @@ beside it cannot bind to them.
 The pin is master rather than a release because 2.6, which consolidates CPU
 and CUDA under one CMake with the options used here, is not released yet; it
 is `b3584138`, whose upstream CMake CI completed green.  A bump is a change of
-its own (`docs/developer-guide/workflow.md`).  A change FINUFFT needs goes
+its own (`docs/developer-guide/internals/maintenance.md`).  A change FINUFFT needs goes
 upstream rather than into the checkout.
 
 The build fetches what FINUFFT's CMake pins -- xsimd, POET and DUCC0, and
@@ -1301,7 +1301,7 @@ Routing BART's device allocations through torch's allocator is a further step:
 
 ## Documentation
 
-`docs/developer-guide/documentation.md` is the authoritative documentation guide for both contributors and agents. Read and follow it before creating or substantially modifying documentation, docstrings, examples, tutorials, or explanatory material.
+`docs/developer-guide/internals/documentation.md` is the authoritative documentation guide for both contributors and agents. Read and follow it before creating or substantially modifying documentation, docstrings, examples, tutorials, or explanatory material.
 
 Treat its distinction between API reference, gallery examples, conceptual explanation, and tutorials/how-to guides as a requirement. Do not transfer the prose style or level of exposition of one documentation type into another.
 
@@ -1326,7 +1326,7 @@ is:
 | Section | Directory | What is in it |
 | --- | --- | --- |
 | User guide | `docs/user-guide/` | One page: supported platforms, installation from wheels, getting help; nothing conceptual |
-| Developer guide | `docs/developer-guide/` | Installation (source builds, pre-commit hooks), workflow (pull requests, code of conduct), style, documentation, terminology, internals, layout, the BART fork |
+| Developer guide | `docs/developer-guide/` | One page: install, repo structure, linting, naming, docstrings, testing, documentation builds, pull requests, releases, compatibility; internals holds source builds, maintenance, layout, the BART fork, documentation rules and terminology |
 | Explanations | `docs/explanations/` | The concepts: execution model, data layout and the conversion of data into it, inverse problems, encoding, non-Cartesian sampling, nonlinear models, differentiation, learned reconstruction |
 | Examples | `docs/examples/`, `docs/gallery/` | The Examples, Course and Tours pages in `docs/examples/`; the executable scripts in `docs/gallery/`, rendered by sphinx-gallery into `docs/auto_examples/` |
 | API reference | `docs/api/` | One page per public module, listing its objects in tables |

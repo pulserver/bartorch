@@ -13,7 +13,7 @@ Python 3.10 or later.
 | Python | 3.10 or later |
 | PyTorch | CPU or CUDA build: 2.7.1 or later on Linux, 2.3 or later on macOS, 2.2 or later on Windows ({ref}`openmp-runtime`) |
 | NumPy, SciPy | 2.2 and 1.13 or later |
-| BlochSim, MRI-NUFFT | 0.0.10 and 1.0 or later |
+| blochsim, MRI-NUFFT | 0.0.10 and 1.0 or later |
 | SimpleITK | 2.3 or later |
 | ismrmrd, pydicom, nibabel | 1.14, 3.0 and 5.0 or later |
 
@@ -66,14 +66,7 @@ python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 python -m pip install 'bartorch[cu12]'
 ```
 
-The CUDA 11.8 build runs on drivers from 450.80 by minor-version compatibility,
-with PyTorch's `cu118` build (PyTorch 2.7 is the last release that has one).
-The CUDA build contains BART's kernels and cuFINUFFT for compute capabilities
-7.5, 8.0 and 9.0, with the 8.0 code serving 8.6 and 8.9 and PTX for newer
-devices. If the CUDA major version of PyTorch and the installed bartorch
-release do not match, import raises an `ImportError` naming the extra to
-install. {func}`bartorch.cuda_available` and `cuda=ON` in
-{func}`bartorch.show_config` report the library loaded.
+Install the extra whose CUDA major version matches `torch.version.cuda`; on a mismatch, import raises an `ImportError` naming the extra to install.
 
 ## Platforms
 
@@ -98,7 +91,6 @@ The source distribution compiles on installation ({ref}`source-builds`).
 | Topic | Where |
 | --- | --- |
 | Bugs, documentation defects, feature requests, questions | [Issue tracker](https://github.com/pulserver/bartorch/issues/new/choose) |
-| GitHub Discussions | Not enabled |
 | Vulnerabilities | [Private vulnerability reporting](https://github.com/pulserver/bartorch/security) |
 
 A bug report contains the traceback, a minimal script on synthetic data

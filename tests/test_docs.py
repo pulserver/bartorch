@@ -208,22 +208,25 @@ def test_the_user_guide_sections_follow_the_shared_layout():
     ]
 
 
-def test_the_developer_guide_lists_its_pages_in_order():
+def test_the_developer_guide_is_one_page_with_the_shared_sections():
     developer = DOCS / "developer-guide"
-    pages = [
-        "installation",
-        "workflow",
-        "style",
-        "documentation",
-        "terminology",
-        "internals/index",
-        "layout",
-        "bart-fork",
+    text = (developer / "index.md").read_text(encoding="utf-8")
+    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    assert headings == [
+        "## Development install",
+        "## Repo structure",
+        "## Linting",
+        "## Naming convention",
+        "## Docstrings",
+        "## Testing",
+        "## Building the Documentation",
+        "## Adding new Examples",
+        "## Pull requests",
+        "## Release strategy",
+        "## Compatibility",
     ]
-    assert _toctree(developer / "index.md") == pages
-    assert sorted(p.stem for p in developer.glob("*.md")) == sorted(
-        [*(page for page in pages if "/" not in page), "index"]
-    )
+    assert sorted(p.name for p in developer.glob("*.md")) == ["index.md"]
+    assert _toctree(developer / "index.md") == ["internals/index"]
 
 
 def _gallery_sections() -> list[str]:

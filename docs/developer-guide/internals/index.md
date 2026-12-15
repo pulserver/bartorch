@@ -11,6 +11,15 @@ Rules, derivations and measurements behind the explanation pages.
 | {doc}`model-based` | {doc}`../../explanations/nonlinear` |
 | {doc}`performance` | {doc}`../../explanations/performance` |
 
+| Page | Contents |
+| --- | --- |
+| {doc}`source-builds` | Toolchain, CMake options, FINUFFT backends, local builds |
+| {doc}`maintenance` | Generated files, published documentation, submodule updates |
+| {doc}`layout` | Directories of the repository and modules of the package |
+| {doc}`bart-fork` | Downstream BART fork: branches, patch scope, synchronisation |
+| {doc}`documentation` | Documentation types, scientific writing, docstrings |
+| {doc}`terminology` | Vocabulary and conventions of code and documentation |
+
 ```{toctree}
 :hidden:
 
@@ -20,4 +29,10 @@ nufft
 solvers
 model-based
 performance
+source-builds
+maintenance
+layout
+bart-fork
+documentation
+terminology
 ```

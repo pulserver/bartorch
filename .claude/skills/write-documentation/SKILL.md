@@ -5,8 +5,8 @@ description: Write, move or audit bartorch documentation — docstrings, user-gu
 
 # Write documentation
 
-`docs/developer-guide/documentation.md` is the documentation guide and
-`docs/developer-guide/terminology.md` the project's terminology; both bind.
+`docs/developer-guide/internals/documentation.md` is the documentation guide and
+`docs/developer-guide/internals/terminology.md` the project's terminology; both bind.
 Read them before writing. The `Documentation` section of `AGENTS.md` states
 the layout rules this procedure applies.
 

@@ -95,7 +95,7 @@ BlochSim each do); *Method*, a figure and a few short subsections; *Examples*;
 Explanations may assume scientific and mathematical literacy without assuming
 the subfield, and introduce the standard terminology instead of avoiding it.
 Implementation design, file layouts, tolerances and test inventories belong to
-{doc}`internals/index`.
+{doc}`./index`.
 
 ## Examples
 

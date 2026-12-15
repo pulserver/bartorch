@@ -63,4 +63,4 @@ stack, and with it every revision an earlier bartorch pinned, reachable after
 
 The submodule pins an exact `downstream` commit, so neither the workflow nor a
 rebase changes what bartorch builds; the submodule is then moved as
-{doc}`workflow` describes.
+{doc}`maintenance` describes.
