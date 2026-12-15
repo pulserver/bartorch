@@ -21,7 +21,7 @@ noise.
 import torch
 import bartorch as bt
 
-full = bt.tools.phantom(256, kspace=True, coils=8)          # (8, 256, 256)
+full = bt.tools.phantom(256, kspace=True, coils=8)          # (8, 1, 256, 256)
 pattern = torch.zeros(256, 256)
 pattern[::4, :] = 1
 pattern[116:140, :] = 1                                      # calibration lines
@@ -29,7 +29,7 @@ noise = 0.01 * full.abs().max() * torch.randn_like(full)
 kspace = pattern * (full + noise)
 ```
 
-- `full` is the fully sampled multi-coil k-space of the phantom, coils first.
+- `full` is the fully sampled multi-coil k-space of the phantom: coils, a single-slice $z$ axis, then $y$ and $x$.
 - `pattern` keeps one phase-encoding line in four and the central block;
   rows are phase encodes, columns readout samples.
 - `kspace` holds zeros where no line was acquired, as a scanner's raw data
@@ -41,7 +41,7 @@ The simplest estimate treats the missing lines as zeros:
 
 ```python
 coil_images = bt.ifft(kspace, axes=(-2, -1))
-image = bt.rss(coil_images, axes=0)                          # (256, 256)
+image = bt.rss(coil_images, axes=0)                          # (1, 256, 256)
 ```
 
 - {func}`bartorch.ifft` is the centred inverse FFT over the two spatial axes.
@@ -64,7 +64,7 @@ $$
 
 Where:
 
-- $y_c(k)$ is the sample of coil $c$ at k-space position $k$ (arbitrary units, $\mathrm{rad}\,\mathrm{m}^{-1}$ per $2\pi$ for $k$).
+- $y_c(k)$ is the sample of coil $c$ at k-space position $k$ ($k$ in cycles per metre).
 - $x(r)$ is the complex image at position $r$.
 - $S_c(r)$ is the dimensionless complex sensitivity of coil $c$.
 - $\varepsilon_c(k)$ is complex Gaussian noise.
@@ -127,13 +127,13 @@ at once.
 The coil maps of the slice come from its 24 calibration lines:
 
 ```python
-maps = bt.tools.ecalib(kspace, maps=1)                       # (8, 256, 256)
-A = bt.linop.CartesianSense(maps, (256, 256), pattern)
+maps = bt.tools.ecalib(kspace, maps=1)                       # (8, 1, 256, 256)
+A = bt.linop.CartesianSense(maps, (1, 256, 256), pattern)
 y = A(image)                                                   # predicted k-space
 ```
 
 - {func}`~bartorch.tools.ecalib` estimates one set of sensitivities by ESPIRiT from the fully sampled centre.
-- `A` is $PFS$ for the slice; applying it to an image predicts the acquired samples, zero elsewhere.
+- `A` is $PFS$ for the slice, with $F$ the centred unitary FFT; applying it to an image predicts the acquired samples, zero elsewhere.
 
 ## Normal operator
 

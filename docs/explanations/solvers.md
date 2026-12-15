@@ -65,13 +65,13 @@ noise level.
 ```python
 import bartorch as bt
 
-A = bt.linop.CartesianSense(maps, (256, 256), pattern)
+A = bt.linop.CartesianSense(maps, (1, 256, 256), pattern)
 x = bt.optim.cg(kspace, A, maxiter=20)
 ```
 
-- `A` is the encoding of the slice ({doc}`encoding`); `kspace` is `(8, 256, 256)`, zero where `pattern` is zero.
+- `A` is the encoding of the slice ({doc}`encoding`); `kspace` is `(8, 1, 256, 256)`, coils then a single-slice z axis, zero where `pattern` is zero.
 - {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero start; `maxiter` is the only regularization.
-- `x` is `(256, 256)`: the folds of the zero-filled image are gone.
+- `x` is `(1, 256, 256)`: the folds of the zero-filled image are gone.
 
 ## Choice of solver
 
@@ -108,10 +108,10 @@ FISTA cannot take, not a faster alternative to it.
 ```python
 import bartorch as bt
 
-x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet(0.005))
+x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet((-1, -2), 0.005))
 ```
 
-- {func}`~bartorch.apps.pics` builds the encoding of the slice and picks FISTA for one wavelet term.
+- {func}`~bartorch.apps.pics` builds the encoding of the slice and picks FISTA for one wavelet term over the two in-plane axes; it returns the `(256, 256)` image.
 - The weight $\lambda = 0.005$ applies to data scaled by {func}`~bartorch.optim.data_scaling`, which `pics` does by default.
 - Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.
 

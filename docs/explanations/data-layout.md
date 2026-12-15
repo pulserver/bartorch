@@ -1,6 +1,6 @@
 # Data layout
 
-Every snippet on these pages assumed one layout: k-space `(coils, y, x)` with the readout last, trajectories in grid units, centred FFTs. These conventions decide whether data from a scanner file or from another package reconstructs correctly.
+Every snippet on these pages assumed one layout: k-space `(coils, z, y, x)` with the readout last, trajectories in grid units, centred FFTs. These conventions decide whether data from a scanner file or from another package reconstructs correctly.
 
 These conventions apply whenever data enters or leaves bartorch: k-space
 read from a scanner file, a trajectory designed in another package, an image
