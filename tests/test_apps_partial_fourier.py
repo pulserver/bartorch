@@ -8,7 +8,7 @@ def _kspace(x, shape):
 
 
 def test_a_margosian_fill_keeps_the_acquired_lines_and_the_constrained_image_elsewhere():
-    from bartorch.apps._partial_fourier import _merge as partial_fourier_merge
+    from bartorch.apps._partial_fourier import _merge
 
     generator = torch.Generator().manual_seed(0)
     shape = (1, 16, 8)
@@ -17,7 +17,7 @@ def test_a_margosian_fill_keeps_the_acquired_lines_and_the_constrained_image_els
     )
     sampled = torch.zeros(shape, dtype=torch.bool)
     sampled[:, 4:, :] = True
-    filled = partial_fourier_merge(image, constrained, sampled)
+    filled = _merge(image, constrained, sampled)
 
     assert torch.allclose(_kspace(filled, shape)[:, 4:], _kspace(image, shape)[:, 4:], atol=1e-5)
     assert torch.allclose(
@@ -26,12 +26,7 @@ def test_a_margosian_fill_keeps_the_acquired_lines_and_the_constrained_image_els
 
 
 def test_pocs_fills_a_partial_fourier_image_of_a_known_phase_and_keeps_its_acquired_lines():
-    from bartorch.apps._partial_fourier import (
-        _acquired as partial_fourier_acquired,
-    )
-    from bartorch.apps._partial_fourier import (
-        _pocs as partial_fourier_pocs,
-    )
+    from bartorch.apps._partial_fourier import _acquired, _pocs
 
     generator = torch.Generator().manual_seed(0)
     shape = (1, 32, 8)
@@ -40,8 +35,8 @@ def test_pocs_fills_a_partial_fourier_image_of_a_known_phase_and_keeps_its_acqui
     truth = phase * (1 + torch.rand(shape, generator=generator)).to(torch.complex64)
     sampled = torch.zeros(shape, dtype=torch.bool)
     sampled[:, 8:, :] = True
-    zero_filled = partial_fourier_acquired(truth, sampled)
-    filled = partial_fourier_pocs(zero_filled, phase, sampled, maxiter=50)
+    zero_filled = _acquired(truth, sampled)
+    filled = _pocs(zero_filled, phase, sampled, maxiter=50)
 
     assert torch.allclose(
         _kspace(filled, shape)[:, 8:], _kspace(zero_filled, shape)[:, 8:], atol=1e-5

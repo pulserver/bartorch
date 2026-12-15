@@ -3,7 +3,7 @@
 Installation and support.  The array layout, trajectory units and
 Fourier-transform conventions are in {doc}`../explanations/data-layout`, the
 other concepts in {doc}`../explanations/index`, and complete reconstructions
-in the {doc}`Examples <../gallery/index>`.  A build from source or from a
+in the {doc}`Examples <../examples/index>`.  A build from source or from a
 checkout is described in {doc}`../developer-guide/installation`.
 
 ## Supported platforms
@@ -35,7 +35,7 @@ build.
 
 Install PyTorch first, with the command the
 [PyTorch installation selector](https://pytorch.org/get-started/locally/) gives
-for the device: the CPU build, or the build for the CUDA version.  If PyTorch
+for the machine: the CPU build, or the build for its CUDA version.  If PyTorch
 is missing, pip installs the default build from PyPI with bartorch.  The
 version floors are listed under *Supported platforms*.
 
@@ -46,8 +46,8 @@ python -m pip install bartorch
 python -m pip install 'bartorch[mkl,io]'   # with extras, comma-separated
 ```
 
-The wheel contains the compiled library with BART and FINUFFT embedded; no BART or
-FINUFFT installation and no compiler is needed.
+The wheel contains the compiled library with BART and FINUFFT embedded; it
+needs no BART or FINUFFT installation and no compiler.
 
 Check the installation by building a phantom:
 
@@ -60,10 +60,11 @@ bartorch.show_config()
 print(bt.phantom(32).shape)
 ```
 
-{func}`bartorch.show_config` prints two tables: how the library was built (compiler,
-OpenMP and CUDA configuration, FINUFFT version), and the library serving each
-BLAS and LAPACK routine, BART's FFT and FINUFFT's FFT: MKL when the `mkl` extra is
-installed, otherwise the routines PyTorch links, and SciPy's for the rest.
+{func}`bartorch.show_config` prints the compiler, the OpenMP and CUDA
+configuration of the library and the FINUFFT version and FFT compiled into it,
+then the library serving each BLAS and LAPACK routine, BART's FFT and
+FINUFFT's FFT: MKL when the `mkl` extra is installed, otherwise the routines
+PyTorch links, and SciPy's for the rest.
 
 ### Optional dependencies
 
@@ -79,7 +80,7 @@ Two packages are used when present and have no extra: DeepInverse
 the spiral deblurring of {func}`~bartorch.tools.deblur` on a CUDA device.
 PyHySCO is not distributed with bartorch and is imported only when
 {func}`~bartorch.tools.correct_susceptibility` is called.  The packages the
-examples import are listed on the {doc}`Examples <../gallery/index>` page.
+examples import are listed on the {doc}`Examples <../examples/index>` page.
 
 (gpu-builds)=
 ### GPU builds
@@ -152,7 +153,7 @@ functions above need the library.  A numerical discrepancy report states the
 reference compared with (an independent implementation, an explicit sum, a
 closed form) and the relative error observed.  A performance report states the
 problem size, the thread count, whether the timing includes warm-up and device
-synchronization, and the peak memory.  Share only data you may publish, and
+synchronization, and the peak memory.  Share only data that may be published, and
 remove patient identifiers, credentials and private paths from logs.
 
 **Questions and proposals.** The repository has no GitHub Discussions;

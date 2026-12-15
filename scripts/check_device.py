@@ -72,7 +72,7 @@ def _time(fn, reps: int = 3) -> float:
 @check("the library was built with CUDA and finds a device")
 def _built():
     if not bartorch._cuda.built():
-        return False, f"built without CUDA: {bartorch.build_info()}"
+        return False, f"built without CUDA: {bartorch.show_config(mode='dicts')['build']}"
     count = bartorch._cuda.device_count()
     if 0 == count:
         return False, "built with CUDA but no device is visible"
@@ -236,7 +236,7 @@ def _needs_g():
 
 
 def main() -> int:
-    print(bartorch.build_info())
+    bartorch.show_config()
     print(f"torch {torch.__version__}, CUDA {torch.version.cuda}\n")
 
     failed = 0

@@ -56,6 +56,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.Real` | Real part (real-linear) |
 | {obj}`~bartorch.linop.FFT` | Unitary Fourier transform along axes, centred by default |
 | {obj}`~bartorch.linop.NUFFT` | Non-uniform Fourier transform along a trajectory, with optional weights and basis |
+| {obj}`~bartorch.linop.Sampling` | Multiplication by a sampling pattern; its own adjoint |
 | {obj}`~bartorch.linop.MultiplySum` | Multiplication by a tensor followed by summation over axes absent from the codomain |
 
 ## Matrix, convolution, finite-difference and smoothing operators

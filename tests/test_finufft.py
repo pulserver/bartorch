@@ -2128,15 +2128,15 @@ def test_a_failed_install_is_reported_as_the_refusal_it_leads_to(monkeypatch, ca
     assert "FINUFFT disagrees with BART" in record.getMessage()
 
 
-def _build_info(key: str) -> str:
+def _build_config(key: str) -> str:
     return bartorch.show_config(mode="dicts")["build"][key]
 
 
 def _finufft_fft() -> str:
-    return _build_info("finufft_fft")
+    return _build_config("finufft_fft")
 
 
-def test_build_info_names_the_fft_inside_finufft():
+def test_the_build_configuration_names_the_fft_inside_finufft():
     assert _finufft_fft() in ("ducc0", "mkl")
 
 
@@ -2175,8 +2175,8 @@ def _levels_this_processor_runs():
     return runs
 
 
-def test_the_simd_levels_built_are_the_ones_build_info_names():
-    assert "+".join(_finufft.simd_built()) == _build_info("finufft_simd")
+def test_the_simd_levels_built_are_the_ones_the_build_configuration_names():
+    assert "+".join(_finufft.simd_built()) == _build_config("finufft_simd")
     assert _finufft.simd() in _finufft.simd_built()
 
 
@@ -2287,10 +2287,10 @@ def _mkl_modules_built() -> bool:
     return "mkl" in _finufft.fft_built() and _finufft_fft() != "mkl"
 
 
-def test_the_ffts_built_are_the_ones_build_info_names():
+def test_the_ffts_built_are_the_ones_the_build_configuration_names():
     ffts = _finufft.fft_built()
     assert ffts[0] == _finufft_fft()
-    assert ("mkl" in ffts[1:]) == bool(_build_info("finufft_simd_mkl"))
+    assert ("mkl" in ffts[1:]) == bool(_build_config("finufft_simd_mkl"))
 
 
 def test_onemkl_is_the_default_fft_where_the_process_has_it(on_fft):

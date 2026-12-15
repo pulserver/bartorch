@@ -105,4 +105,4 @@ recorded by autograd.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.bart_version` | Version of the embedded BART |
-| {obj}`~bartorch.show_config` | How the library was built and the library serving each BLAS, LAPACK and FFT routine |
+| {obj}`~bartorch.show_config` | Compiler, OpenMP and CUDA configuration of the library, and the library serving each BLAS and LAPACK routine and the FFT |

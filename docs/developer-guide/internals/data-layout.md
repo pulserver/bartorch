@@ -26,7 +26,7 @@ spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.
 
 Array inputs are converted to contiguous `complex64`. A command works on a copy
-of each input unless the copy is switched off, because some
+of each input unless `bartorch._dispatch.set_copy_inputs(False)` turns that off, because some
 BART commands write into their inputs.
 
 ## Axis arguments

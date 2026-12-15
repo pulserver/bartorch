@@ -23,7 +23,7 @@ def test_library_reports_the_pinned_bart_version():
     assert bartorch.bart_version().startswith("v1.0")
 
 
-def test_build_info_names_the_nested_function_mode():
+def test_the_build_configuration_names_the_nested_function_mode():
     nested = bartorch.show_config(mode="dicts")["build"]["nested"]
     assert nested in ("clang-blocks", "gcc-heap-trampolines")
 

@@ -6,7 +6,7 @@ inverse of its normal operator plus a weight.  :class:`Linearized` holds the
 three for one model, lowered as :mod:`bartorch.nlop._plan` decides, with what
 prepares the data and lays the unknowns end to end;
 :class:`~bartorch.nlop.IRGNMBlock` applies them.  See
-``docs/design/nonlinear-fusion.md``.
+``docs/developer-guide/internals/design/nonlinear-fusion.md``.
 """
 
 from __future__ import annotations

@@ -116,7 +116,11 @@ inner conjugate-gradient iterations over the whole run, not a count of outer
 steps.  `apps.pics` chooses the iteration as BART's `italgo_choose` does: CG
 without terms or with an $\ell_2$ term only, NIHT for the hard-thresholding
 terms, ADMM when a total-variation-type or imaginary-part term appears, and
-otherwise FISTA for a first term and ADMM once there is a second.
+otherwise FISTA for a first term and ADMM once there is a second.  The NIHT
+choice cannot be assembled from operators: BART's `niht` applies the normal
+operator in place (`iter/niht.c`), which the `lsqr2` operator asserts against
+(`iter/lsqr.c`), so every NIHT solve ends in that assertion, and `apps.pics`
+raises `NotImplementedError` for `WaveletNIHT` and `ImageNIHT` terms.
 
 ## References
 

@@ -8,8 +8,8 @@
 - Arithmetic is single precision complex (`complex64`); the NUFFT is planned at a tolerance of $10^{-3}$ on a grid oversampled by 1.25.
 ```
 
-These settings matter when timing a reconstruction, compare it with BART's
-`bart` executable, or share a machine with other work. The library underneath
+These settings matter when a reconstruction is timed, compared with BART's
+`bart` executable, or run on a machine shared with other work. The library underneath
 is BART's, but the linear algebra, the FFT and the non-uniform transform are
 served by optimized libraries that bartorch finds at import, and the accuracy
 of the NUFFT is a setting. {doc}`execution-model` states which tools run on a

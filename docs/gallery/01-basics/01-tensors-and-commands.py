@@ -222,7 +222,7 @@ plt.show()
 # ----------------
 #
 # A function of :mod:`bartorch.tools` takes BART's options as keyword
-# arguments, under their long names or their single-letter flags, and reverses
+# arguments named in words after their long options, and reverses
 # the shape of every tensor it hands to BART. The ``bartorch`` console command
 # takes BART's own command lines and works on CFL files, so a script written
 # for the ``bart`` executable runs against the same library.
@@ -253,7 +253,7 @@ print(f"identical to bartorch.fft: {torch.equal(from_files, kspace)}")
 # its result has no gradient with respect to its inputs. The operators of
 # :mod:`bartorch.linop` and the solvers of :mod:`bartorch.optim`, which you
 # meet in lesson 6 (:doc:`../03-regularization/02-operators-and-solvers`), are
-# differentiable. :doc:`../../explanations/execution-model` describes both
+# differentiable. :doc:`/explanations/execution-model` describes both
 # routes.
 #
 # Exercise: matrix size

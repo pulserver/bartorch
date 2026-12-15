@@ -9,11 +9,11 @@
 ```
 
 The encoding operator $A$ maps the estimated image to the samples the
-scanner acquired, and every hand-assembled reconstruction starts from
-one. The standard encodings come from a constructor and are extended with
-diagonals, sums and operators of one's own, and the result is handed to a solver or
-to autograd as one BART operator. Lesson 6 of the
-{doc}`Course <../gallery/course>` builds the SENSE operator, checks its
+scanner acquired, and every assembled reconstruction starts from one. The
+standard encodings are built with a constructor, extended with diagonals, sums
+and user-defined operators, and handed to a solver or to autograd as one BART
+operator. Lesson 6 of the
+{doc}`Course <../examples/course>` builds the SENSE operator, checks its
 adjoint and extends it with an operator written in Python.
 
 ## Capabilities
@@ -99,7 +99,7 @@ adjoint, `A.T` the adjoint without conjugation, `A.gram()` is $A^H A$ and
 {func}`~bartorch.linop.concatenate` (vertical stacking) applies every operator
 to one input, {func}`~bartorch.linop.hstack` splits the input and adds the
 outputs, and {func}`~bartorch.linop.block_diag` gives each operator its own
-part of both. A custom operator defines `forward` and `adjoint`, and each
+part of both. A user-defined operator defines `forward` and `adjoint`, and each
 application crosses into Python once. Check any adjoint with the dot-product
 test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
 

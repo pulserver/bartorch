@@ -39,7 +39,7 @@ to one image per contrast.
 | Object | Unknowns | Signal |
 | --- | --- | --- |
 | {obj}`~bartorch.nlop.SignalModel` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
-| {obj}`~bartorch.nlop.Bloch` | Any simulated tissue property | Bloch simulation of a BlochSim sequence |
+| {obj}`~bartorch.nlop.Bloch` | Any property of a BlochSim simulator | Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train |
 
 ## Elementary operators
 

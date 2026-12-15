@@ -185,7 +185,7 @@ exclude = ["src/bartorch/_abi.py", "src/bartorch/_catalogue.py"]
 # introduces what it imports rather than to the top of the file.  Its plain
 # `import` lines are set apart from its `from` lines by a blank line, which the
 # import sorter would join.
-"docs/examples/*" = ["E402", "I001"]
+"docs/gallery/*" = ["E402", "I001"]
 # A help string BART wrote can be longer than any line length on its own.
 "src/bartorch/_catalogue.py" = ["E501"]
 

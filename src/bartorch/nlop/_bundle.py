@@ -4,7 +4,7 @@
 left behind, which is state and so cannot be differentiated by.  A
 :class:`Bundle` gives the same derivative with the point written out as an
 argument, over which a Gauss-Newton step is assembled; see
-``docs/design/nonlinear-fusion.md``.
+``docs/developer-guide/internals/design/nonlinear-fusion.md``.
 """
 
 from __future__ import annotations

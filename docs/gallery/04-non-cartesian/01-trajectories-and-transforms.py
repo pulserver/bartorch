@@ -23,7 +23,7 @@ evaluates
 to a requested tolerance. The sum runs over the :math:`N` voxels :math:`m` of
 an image with :math:`n_d` voxels along dimension :math:`d`, and :math:`k_j` is
 the position of sample :math:`j` in grid units.
-:doc:`../../explanations/non-cartesian` states the conventions and the
+:doc:`/explanations/non-cartesian` states the conventions and the
 accuracy.
 
 **Learning objectives**

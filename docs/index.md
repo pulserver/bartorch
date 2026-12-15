@@ -9,7 +9,7 @@
 user-guide/index
 developer-guide/index
 explanations/index
-gallery/index
+examples/index
 api/index
 misc/index
 ```

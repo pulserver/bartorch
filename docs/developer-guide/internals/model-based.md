@@ -3,7 +3,7 @@
 `bartorch moba ...` and `bartorch mobafit ...` run as the apps
 {func}`~bartorch.apps.moba` and {func}`~bartorch.apps.mobafit` when the
 command line reads into an app call exactly, and as BART's command otherwise.
-`cli.route` makes the decision after reading the input arrays; the adapters
+`cli._route` makes the decision after reading the input arrays; the adapters
 are `_moba` and `_mobafit` in `src/bartorch/cli/_apps.py`. An adapter raises
 `Unsupported` for any argument it does not translate, so an argument is never
 ignored: the whole command line goes to the command.

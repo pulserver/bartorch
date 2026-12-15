@@ -76,6 +76,6 @@ either name is asked for, so `import bartorch.learning` imports neither.
 | {obj}`~bartorch.learning.Reconstruction` | A `LightningModule` training a denoiser, an unrolled network greedily, or an unrolled network end to end, supervised or self-supervised, with the batch left on the host |
 | {obj}`~bartorch.learning.RandomGain` | A `torchio` transform multiplying every image of a subject by one random complex gain |
 
-Lessons 10 and 11 of the {doc}`Course <../gallery/course>` and the learning
-workflows of the {doc}`Tours <../gallery/tours>` train networks built from
+Lessons 10 and 11 of the {doc}`Course <../examples/course>` and the learning
+workflows of the {doc}`Tours <../examples/tours>` train networks built from
 these objects.

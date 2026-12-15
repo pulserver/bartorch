@@ -10,10 +10,10 @@
 
 A solver of {mod}`bartorch.optim` minimizes
 $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda\,g(Gx)$ for an encoding $A$ and the
-terms of {doc}`regularizers`, and is called as `solver(y, A)`. The solver follows
+terms of {doc}`regularizers`, and is called as `solver(y, A)`. It is chosen
 from the terms, then its step size or penalty parameter and its iteration
-count. Each solver also exists as a step block, for a custom loop or an
-unrolled network. Lesson 6 of the {doc}`Course <../gallery/course>` runs
+count. Each solver also exists as a step block, for a hand-written loop or an
+unrolled network. Lesson 6 of the {doc}`Course <../examples/course>` runs
 FISTA by hand and reproduces `pics` with it.
 
 ## Capabilities
@@ -29,6 +29,9 @@ FISTA by hand and reproduces `pics` with it.
 - **Chooses the iteration from the terms in `apps.pics`, as BART's `pics` chooses it.**
 
   Code: `_chosen` in `apps/_pics.py`. Tests: *the iteration is the one the terms choose*; *the app is the tool to the last bit* (`test_apps.py`).
+- **Refuses hard-thresholding terms in `apps.pics` with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
+
+  Code: `_NIHT` in `apps/_pics.py`. Tests: *niht cannot run because bart asserts against its own iteration* (`test_solve.py`); *the iteration is the one the terms choose* (`test_apps.py`).
 - **Refuses a term on a transform in IST and FISTA, which BART would threshold on the image instead.**
 
   Code: `_refuse_transform` in `optim/_blocks.py`. Tests: *the thresholding iterations refuse a term over a transform*; *the proximal iterations take one term* (`test_optim_iterators.py`); *a first term over a transform is not thresholded on the image* (`test_apps.py`).
@@ -44,11 +47,6 @@ FISTA by hand and reproduces `pics` with it.
 - **Exposes each iteration as a block with `start`, a step and `output`, whose loop is the solver.**
 
   Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
-- **Refuses the hard-thresholding terms `WaveletNIHT` and `ImageNIHT` at solve time, with `NotImplementedError`.**
-
-  BART's `niht` applies the normal operator in place, and the operator `lsqr2` supplies asserts that its arguments are distinct, so every NIHT solve ends in that assertion. `apps.pics` still accepts the terms, and BART's own `pics` catches the assertion; the solver needs a fix in BART.
-
-  Code: `_NIHT` in `src/bartorch/apps/_pics.py`.
 - **Solves a nonlinear model by IRGNM, with any of these solvers inside each Gauss-Newton step.**
 
   Code: {class}`~bartorch.nlop.IRGNM`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
@@ -120,7 +118,7 @@ fully sampled k-space centre (at most 32 samples per axis), or their maximum
 when it exceeds that percentile by twice the percentile's distance from the
 median; with an encoding `A`, the same rule on
 $\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless
-`scaling` is passed, and multiplies the image back by it, as `pics -S` does, so that the
+`scaling` is given, and multiplies the image back by it, as `pics -S` does, so that the
 image is in the units of the data; `rescale=False` returns the image of the
 divided data.
 

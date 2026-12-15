@@ -9,7 +9,7 @@ another.
 | Form | Location | Question |
 | --- | --- | --- |
 | API reference | `docs/api/`, docstrings | What exactly does this object do? |
-| Examples | `docs/examples/`, landing pages in `docs/gallery/` | What does a representative workflow look like? |
+| Examples | `docs/gallery/`, landing pages in `docs/examples/` | What does a representative workflow look like? |
 | Explanations | `docs/explanations/` | Why does this concept or method work this way? |
 | User guide | `docs/user-guide/` | How do I install and get help? |
 | Developer guide | `docs/developer-guide/` | How is this repository developed? |
@@ -108,15 +108,15 @@ targets; material moves between the two without being cut.
 - **Course.** The first numbered gallery sections, read in order. A lesson
   picks up from the previous one, lists learning objectives, links its
   neighbours, and ends with an "Exercise" section that varies one parameter.
-  The last lesson points to the Tours. The Course talks to the reader as "you",
+  The last lesson points to the Tours. The Course and the Tours talk to the reader as "you", and no other page does,
   mental model first, then the code that builds it one piece at a time.
-  `docs/examples/01-basics/02-from-kspace-to-image.py` is the model.
+  `docs/gallery/01-basics/02-from-kspace-to-image.py` is the model.
 - **Tours.** The sections after the Course. Each opens with its objective and a
   **Prerequisites** line naming the lessons it assumes, and has no previous or
   next reference.
 
-`docs/gallery/index.md` introduces the Course and the Tours and links their
-pages; `course.md` and `tours.md` carry the tables, one numbered table for the
+`docs/examples/index.md` introduces the Course and the Tours and links their
+pages without repeating their tables; `course.md` and `tours.md` carry the tables, one numbered table for the
 Course and one headed table per Tour group with the packages the group needs,
 and the hidden toctrees over the example pages. `tests/test_docs.py` holds all
 three to `GALLERY_SECTIONS` in `docs/conf.py`.

@@ -10,10 +10,10 @@
 
 A radial, spiral or other non-Cartesian readout samples k-space off the grid,
 so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. It
-appears in {class}`~bartorch.linop.NUFFT` and
+runs in {class}`~bartorch.linop.NUFFT` and
 {class}`~bartorch.linop.NoncartesianSense`, and inside `nufft`, `pics`, `nlinv`
 and `moba` whenever a trajectory is passed. Lesson 7 of the
-{doc}`Course <../gallery/course>` computes the transform, density
+{doc}`Course <../examples/course>` computes the transform, density
 compensation and the point spread function, and lesson 8 reconstructs radial
 SENSE.
 

@@ -2,7 +2,7 @@
 
 The concepts behind bartorch, one page each, from the call into BART to
 learned reconstruction and performance. Exact interfaces are in {doc}`../api/index`, and
-complete workflows in the {doc}`examples <../gallery/index>`.
+complete workflows in the {doc}`examples <../examples/index>`.
 
 | Page | Contents |
 | --- | --- |

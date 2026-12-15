@@ -274,7 +274,7 @@ plt.show()
 #
 # This matters because the pair is determined only up to a common factor:
 # multiply every map by a nonzero function :math:`\gamma(r)`, divide the image
-# by it, and the data do not change (:doc:`../../explanations/nonlinear`). The
+# by it, and the data do not change (:doc:`/explanations/nonlinear`). The
 # weighting restricts :math:`\gamma` to smooth functions, so your estimate can
 # differ from the true maps by a smooth common magnitude and phase. To compare
 # the two, you remove that factor: divide the maps by their root sum of
@@ -364,7 +364,7 @@ print(f"NRMSE {bt.nrmse(image.abs(), combined.abs(), scaled=True):.3f}")
 # regularized one), unroll the loop as :class:`bartorch.nlop.IRGNMBlock`, and
 # differentiate a Gauss-Newton step with respect to the data, the iterate,
 # the regularization centre and :math:`\alpha`
-# (:doc:`../../explanations/learned-reconstruction`). Putting a signal model in front
+# (:doc:`/explanations/learned-reconstruction`). Putting a signal model in front
 # of the same encoding, to reconstruct parameter maps rather than an image, is
 # lesson 9 (:doc:`../05-model-based/01-quantitative-models`).
 #

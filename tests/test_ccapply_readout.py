@@ -20,7 +20,7 @@ def test_each_readout_projects_as_ccapply_projects_the_whole_scan(device):
     whole = tools.ccapply(kspace[:, None], matrix, channels=4, svd=True)[:, 0]
 
     lines = [
-        tools.ccapply_readout(kspace[:, line].to(device), matrix, p=4)
+        tools.ccapply_readout(kspace[:, line].to(device), matrix, channels=4)
         for line in range(kspace.shape[1])
     ]
 
@@ -32,15 +32,15 @@ def test_a_readout_of_other_channels_is_refused():
     matrix = torch.eye(8, dtype=torch.complex64)
 
     with pytest.raises(ValueError, match="channels"):
-        tools.ccapply_readout(torch.zeros(6, 10, dtype=torch.complex64), matrix, p=4)
+        tools.ccapply_readout(torch.zeros(6, 10, dtype=torch.complex64), matrix, channels=4)
 
 
-@pytest.mark.parametrize("p", [0, 9])
-def test_a_virtual_channel_count_outside_the_array_is_refused(p):
+@pytest.mark.parametrize("channels", [0, 9])
+def test_a_virtual_channel_count_outside_the_array_is_refused(channels):
     matrix = torch.eye(8, dtype=torch.complex64)
 
     with pytest.raises(ValueError, match="between"):
-        tools.ccapply_readout(torch.zeros(8, 10, dtype=torch.complex64), matrix, p=p)
+        tools.ccapply_readout(torch.zeros(8, 10, dtype=torch.complex64), matrix, channels=channels)
 
 
 def test_ccregrid_on_its_own_grid_returns_the_compression():

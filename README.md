@@ -9,27 +9,26 @@
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-bartorch puts BART, the Berkeley Advanced Reconstruction Toolbox, inside your
-Python process. You hand it PyTorch tensors, on the CPU or on a CUDA device,
-and BART works on them where they are: no `.cfl` files, no `bart` executable,
+bartorch puts BART, the Berkeley Advanced Reconstruction Toolbox, inside the
+Python process. BART takes PyTorch tensors, on the CPU or on a CUDA device,
+and works on them where they are: no `.cfl` files, no `bart` executable,
 no subprocess. What comes back is a tensor, so a BART reconstruction can sit
 inside any PyTorch code, including the training loop of an unrolled network.
 
-You use BART in one of three ways, from the most ready-made to the most
+BART is reached in one of three ways, from the most ready-made to the most
 flexible:
 
 - **Tools.** Every BART command is a Python function: `bt.ecalib(kspace)`,
-  `bt.phantom(128)`, `bt.traj(...)`. If you know BART's command line, you
-  already know them.
+  `bt.phantom(128)`, `bt.traj(...)`, named as on BART's command line.
 - **Apps.** BART's reconstructions (`pics`, `moba`, `mobafit`, POCSENSE) are
   functions that take k-space and return an image.
-- **Operators and solvers.** You write the encoding yourself, `A = P F S` or
+- **Operators and solvers.** The encoding is written out, `A = P F S` or
   anything else, compose it with `@` and `+`, and solve it with one of BART's
   iterations. This is where a reconstruction BART has no command for lives,
   and it is differentiable.
 
 The three are the same library underneath: `apps.pics` *is* an encoding
-operator and a solver, built for you.
+operator and a solver, assembled from the arguments.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture-dark.svg">
@@ -38,20 +37,20 @@ operator and a solver, built for you.
 
 ## How it works
 
-1. You pass a tensor. A C-order tensor of shape `(coils, z, y, x)` holds the
+1. A tensor goes in. A C-order tensor of shape `(coils, z, y, x)` holds the
    same bytes as a BART array of dimensions `[x, y, z, coils]`, so bartorch
    reverses the shape and hands BART the tensor's memory. Nothing is copied.
 2. BART runs in the same process, compiled into the package. When BART
-   reports an error, you get a Python exception (`bartorch.BartError`) with
-   BART's message, and your interpreter keeps running.
+   reports an error, Python raises `bartorch.BartError` with BART's message,
+   and the interpreter keeps running.
 3. A few parts of BART are swapped for faster ones: every non-uniform FFT is
    FINUFFT (cuFINUFFT on a card), and the FFT, BLAS and LAPACK come from MKL,
    PyTorch's own library or SciPy. The numbers are BART's everywhere else.
 4. A CUDA tensor stays on its card. The operators and solvers run there
    directly, and a tool runs on the card when that has been checked to be
-   safe; otherwise its result is copied back to the card for you.
+   safe; otherwise its result is copied back to the card.
 5. An operator applied to a tensor that requires a gradient is recorded by
-   autograd, and its backward pass is its adjoint. You can train through a
+   autograd, and its backward pass is its adjoint, so a network trains through a
    reconstruction.
 
 ## Tools: BART's commands
@@ -64,9 +63,9 @@ compressed = bt.cc(kspace, channels=4)
 maps = bt.ecalib(compressed, maps=1)
 ```
 
-- Options are keyword arguments, under BART's long name or its one-letter
-  flag.
-- Where BART takes a bitmask of dimensions, you pass tensor axes:
+- Options are keyword arguments named in words, after BART's long option
+  (`channels=` for `-p`, `geometric=` for `-G`).
+- Where BART takes a bitmask of dimensions, a tool takes tensor axes:
   `bartorch.fft(x, axes=(-2, -1))`.
 - Every command BART has is here, as a function or, for the few with a
   reason not to be, listed as such in the documentation.
@@ -102,9 +101,9 @@ loss.backward()  # x.grad is 2 B^H (B x - y)
 - `A(x)` applies the operator, `A.H(y)` its adjoint, and `A.H @ A` its
   normal. A composition is handed to BART as one operator, so a solver
   iterating on it never comes back to Python.
-- `A.plan` tells you how BART will run what you composed: which transform,
+- `A.plan` states how BART runs the composition: which transform,
   which factors were fused, and whether it fell back to a slower path.
-- An operator you write in Python (a forward and an adjoint) joins a
+- An operator written in Python (a forward and an adjoint) joins a
   composition like any other.
 
 ## Command line
@@ -136,7 +135,7 @@ and source builds in the
 
 ## Learn more
 
-- [Course](https://pulserver.github.io/bartorch/stable/gallery/course.html):
+- [Course](https://pulserver.github.io/bartorch/stable/examples/course.html):
   from k-space to an image, then parallel imaging, regularization,
   non-Cartesian and model-based reconstruction, and learned regularization.
   Every lesson opens in Colab.
@@ -147,7 +146,7 @@ and source builds in the
 
 bartorch has no publication of its own. Please cite BART
 ([Uecker et al., doi:10.5281/zenodo.592960](https://doi.org/10.5281/zenodo.592960))
-and the papers behind the methods you used (ESPIRiT, compressed sensing,
+and the papers behind the methods used (ESPIRiT, compressed sensing,
 nonlinear inversion, ...), and report the bartorch version.
 [Contributors and citation](https://pulserver.github.io/bartorch/stable/misc/contributors.html)
 lists the references.

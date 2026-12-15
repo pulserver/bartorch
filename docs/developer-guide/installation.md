@@ -3,8 +3,8 @@
 (source-builds)=
 ## Source builds
 
-pip builds the source distribution where no wheel exists, or when you pass
-`--no-binary bartorch`.  The build needs:
+pip builds the source distribution where no wheel exists, or when
+`--no-binary bartorch` is passed.  The build needs:
 
 | Tool | Requirement |
 | --- | --- |
@@ -39,13 +39,13 @@ FINUFFT computes every non-uniform FFT, and its CPU transform computes its FFT
 with DUCC0.  On x86-64 Linux and Windows the library carries that transform
 compiled for any x86-64 processor and, in modules beside it, for the
 x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512) levels;
-the newest level your processor supports is used.  The environment variable
+the newest level the processor supports is used.  The environment variable
 `BARTORCH_FINUFFT_SIMD` selects another level, `x86-64` for the baseline;
-`finufft_simd` in the `build` table of {func}`bartorch.show_config` lists the levels built.
+`finufft_simd` in {func}`bartorch.show_config` lists the levels built.
 
 On x86-64 Linux each level is also built on oneMKL's FFT, and that module
 replaces the DUCC0 one when oneMKL is installed (the `mkl` extra).
-`bartorch.show_config(mode="dicts")["routines"]["finufft_fft"]` names the FFT in use.
+`bartorch.show_config()` names, under `finufft_fft`, the FFT in use.
 
 ## Toolchain
 
@@ -101,7 +101,7 @@ python -m pip install 'bartorch[mkl,io,learning]' deepinv PyHySCO PyWavelets
 | --- | --- | --- |
 | `nbstripout` | Removes outputs from Jupyter notebooks | None |
 | `codespell` | Spelling, configured by `[tool.codespell]` in `pyproject.toml` | The Typos workflow, and the Lint workflow through `./scripts/lint.sh` |
-| `ruff` | Lint rules, applying automatic fixes, on `src/`, `tests/` and `docs/examples/` | The Lint workflow (`./scripts/lint.sh`) |
+| `ruff` | Lint rules, applying automatic fixes, on `src/`, `tests/` and `docs/gallery/` | The Lint workflow (`./scripts/lint.sh`) |
 | `ruff-format` | Formatting, on the same paths | The Lint workflow |
 
 Install the hooks once per clone, and run them over the whole repository to

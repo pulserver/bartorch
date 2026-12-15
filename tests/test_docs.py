@@ -236,7 +236,8 @@ def _gallery_sections() -> list[str]:
 #: The gallery sections that are the course, read in order; the rest are Tours.
 COURSE_SECTIONS = 6
 
-GALLERY = DOCS / "gallery"
+GALLERY = DOCS / "examples"
+SCRIPTS = DOCS / "gallery"
 
 
 def _examples(sections: list[str]) -> list[str]:
@@ -244,7 +245,7 @@ def _examples(sections: list[str]) -> list[str]:
     return [
         f"/auto_examples/{section}/{script.stem}"
         for section in sections
-        for script in sorted((DOCS / "examples" / section).glob("*.py"))
+        for script in sorted((SCRIPTS / section).glob("*.py"))
     ]
 
 
@@ -258,7 +259,7 @@ def _linked(text: str) -> list[str]:
 
 
 def test_the_gallery_sections_are_the_directories_on_disk():
-    on_disk = sorted(p.parent.name for p in (DOCS / "examples").glob("*/README.rst"))
+    on_disk = sorted(p.parent.name for p in SCRIPTS.glob("*/README.rst"))
     assert sorted(_gallery_sections()) == on_disk
 
 
@@ -275,7 +276,7 @@ def test_the_tours_page_lists_and_holds_every_tour_in_order():
     assert _toctree(GALLERY / "tours.md") == tours
 
 
-def test_the_examples_page_leads_to_the_course_and_then_the_tours():
+def test_the_examples_page_leads_to_the_course_and_then_the_tours_without_repeating_them():
     """Examples > Course > lessons and Examples > Tours > tours, as the sidebar reads."""
     text = (GALLERY / "index.md").read_text(encoding="utf-8")
     assert text.index("\n## Course\n") < text.index("\n## Tours\n")
@@ -296,7 +297,7 @@ def test_the_sidebar_lists_the_six_sections_in_order():
         "user-guide/index",
         "developer-guide/index",
         "explanations/index",
-        "gallery/index",
+        "examples/index",
         "api/index",
         "misc/index",
     ]

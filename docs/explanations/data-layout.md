@@ -13,7 +13,7 @@ read from a scanner file, a trajectory designed in another package, an image
 compared against another reconstruction. Two reconstructions of the same data
 agree only if they agree on where each axis lies in memory, on the units of the
 trajectory, and on the centring and scaling of the Fourier transform. Lesson 1
-of the {doc}`Course <../gallery/course>` shows the shapes a command takes
+of the {doc}`Course <../examples/course>` shows the shapes a command takes
 and returns.
 
 ## Capabilities
@@ -77,7 +77,7 @@ listed in {doc}`../developer-guide/internals/data-layout`.
 A trajectory is in grid units, multiples of $1/\mathrm{FOV}$, so the Nyquist
 interval is one. Its last axis holds `(kx, ky, kz)`, `kx` along the last image
 axis; a `kz` of zero throughout, or two components, makes the transform
-two-dimensional. bartorch provides no conversion function, so the caller rescales,
+two-dimensional. bartorch provides no conversion function; the rescaling is,
 with $N_i$ the matrix size along component $i$:
 
 | Trajectory from | To grid units |

@@ -19,8 +19,8 @@ its scripts under `scripts/`; code from other projects is under `external/`.
 | `scripts/` | Scripts run by hand: tests, lint, documentation, generators, device checks, benchmarks, artwork and figures |
 | `cmake/` | Build helpers: FINUFFT's configuration, and the OpenMP runtime the library binds to |
 | `tests/` | The test suite |
-| `docs/` | Documentation sources, the example gallery under `docs/examples/`, and the Sphinx configuration |
-| `docs/design/` | Design records for maintainers, excluded from the built documentation |
+| `docs/` | Documentation sources, the example gallery under `docs/gallery/`, and the Sphinx configuration |
+| `docs/developer-guide/internals/design/` | Design records for maintainers, excluded from the built documentation |
 
 The compiled library uses no Python or PyTorch C API.  Python passes data
 pointers and reversed dimension vectors through ctypes, which is why one wheel
@@ -61,8 +61,8 @@ with a leading underscore.  `tests/test_namespace.py` holds this.
 | `docs/index.md` | Landing page: the README and the top-level toctree |
 | `docs/user-guide/`, `docs/developer-guide/` | User and developer guides; `docs/developer-guide/internals/` holds the implementation detail behind the explanation pages |
 | `docs/explanations/` | Conceptual explanations |
-| `docs/gallery/` | The Examples page and the Course and Tours pages under it, whose toctrees place the example pages in the navigation |
-| `docs/examples/` | Example scripts, one directory per section with its header `README.rst`, and `README.rst`, the header of sphinx-gallery's orphan root page |
+| `docs/examples/` | The Examples page and the Course and Tours pages under it, whose toctrees place the example pages in the navigation |
+| `docs/gallery/` | Example scripts, one directory per section with its header `README.rst`, and `README.rst`, the header of sphinx-gallery's orphan root page |
 | `docs/api/` | API category pages; their tables list the objects |
 | `docs/api_objects.py` | Collects the objects from the API tables into `docs/api_objects.rst`, which generates one page per object under `docs/generated/` |
 | `docs/_templates/autosummary/` | Templates of the generated object pages |

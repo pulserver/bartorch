@@ -5,7 +5,7 @@ The details behind {doc}`../../explanations/performance`. The code is
 (BART's FFT), `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`
 (FINUFFT's levels, FFT and settings); the tests are `tests/test_core.py`,
 `tests/test_fft.py` and `tests/test_finufft.py`. Measurements of FINUFFT's
-builds are recorded in `docs/design/finufft-embedding.md`.
+builds are recorded in `docs/developer-guide/internals/design/finufft-embedding.md`.
 
 ## Routine table
 

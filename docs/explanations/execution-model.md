@@ -3,17 +3,17 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- BART is compiled into the package and runs in the Python process, on the caller's tensors, with no files and no subprocess.
-- It is reached through tools (BART's commands), apps (its reconstructions) or operators and solvers (a hand-built reconstruction), all over the same library.
+- BART is compiled into the package and runs in the Python process, on PyTorch tensors, with no files and no subprocess.
+- It is reached through tools (BART's commands), apps (its reconstructions) or operators and solvers (an assembled reconstruction), all over the same library.
 - An error inside BART raises {class}`~bartorch.BartError`, and the interpreter keeps running.
 ```
 
-BART is called like any PyTorch function: tensors on the CPU or on a CUDA
-device go in, and tensors come back. Choose the level that fits
-the task. A standard reconstruction is one call to an app. An encoding BART has
+BART is called as any PyTorch function is: tensors in, on the CPU or on a
+CUDA device, and tensors out. The level follows the task. A standard
+reconstruction is one call to an app. An encoding BART has
 no command for, a solver inside an outer loop, or a gradient through the
 reconstruction needs the operators and solvers. Calibration, trajectories and
-simulation are tools. Lesson 1 of the {doc}`Course <../gallery/course>`
+simulation are tools. Lesson 1 of the {doc}`Course <../examples/course>`
 calls a command on a tensor, and lesson 6 assembles `pics` by hand.
 
 ## Capabilities
@@ -35,12 +35,12 @@ calls a command on a tensor, and lesson 6 assembles `pics` by hand.
 - **Runs a solver as one call into BART, however many iterations it takes.**
 
   Code: {mod}`bartorch.optim`. Tests: *the solve is one call into the library*; *a BART operator is handed over as itself* (`test_solve.py`).
-- **Refuses a call whose tensors sit on different devices, with a `ValueError`, rather than moving any of them.**
-
-  Code: `_dispatch.py`.
 - **Keeps a CUDA tensor on its card, ordered against PyTorch's stream without synchronising.**
 
   Code: `src/csrc/abi/cuda.c`, `_ON_DEVICE` in `_dispatch.py`. Tests: *work is ordered against torch's stream without synchronising*; *every tool kept on the card answers there and agrees with the host*; *a tool that is not kept on the card still answers on it* (`test_cuda.py`).
+- **Refuses a call whose tensors are on different devices, or on a device BART cannot reach, before BART sees them.**
+
+  Code: `_dispatch.py`, `check_device` in `_operator.py`. Tests: *a command given inputs on two devices is refused before bart sees them*; *a device operand for a host operator is refused before bart sees it*; *a starting image on another device than the data is refused* (`test_cuda.py`).
 - **Sets one thread count for BART, its FFT and FINUFFT, on the OpenMP runtime PyTorch has already loaded.**
 
   Code: {func}`~bartorch.set_num_threads`, `cmake/openmp.cmake`. Tests: *one thread count covers BART and the transform* (`test_finufft.py`); *threaded torch and threaded FINUFFT share one OpenMP runtime*; *loading modifies no installed file* (`test_openmp.py`).
