@@ -1,8 +1,7 @@
 # Explanations
 
 The concepts behind bartorch, one page each, from the call into BART to
-learned reconstruction and performance. Exact interfaces are in {doc}`../api/index`, and
-complete workflows in the {doc}`examples <../examples/index>`.
+learned reconstruction and performance.
 
 | Page | Contents |
 | --- | --- |

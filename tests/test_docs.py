@@ -201,7 +201,7 @@ def test_the_user_guide_is_one_page_of_platforms_installation_and_help():
     assert [p.name for p in user.glob("*.md")] == ["index.md"]
     text = (user / "index.md").read_text(encoding="utf-8")
     headings = [line for line in text.splitlines() if line.startswith("## ")]
-    assert headings == ["## Supported platforms", "## Installation", "## Getting help"]
+    assert headings == ["## Supported platforms", "## Installation", "## Next steps", "## Getting help"]
     assert "{toctree}" not in text
 
 

@@ -1,9 +1,7 @@
 # Examples
 
 Every example is executed when the documentation is built, so each figure and
-number comes from the code on its page, and each page opens in Colab. The ideas
-behind them are in {doc}`/explanations/index`; every function they call is in
-{doc}`/api/index`.
+number comes from the code on its page, and each page opens in Colab.
 
 ## Course
 

@@ -1,61 +1,13 @@
 # Regularized least squares
 
 The mathematics behind {doc}`../../explanations/solvers` and
-{doc}`../../explanations/regularizers`: the estimation problem, the
-properties of the encoding that make it ill-posed, the proximal operators and
-the convergence conditions of each iteration.  The code is
+{doc}`../../explanations/regularizers` that the explanations do not carry: the
+proximal operators and the convergence conditions of each iteration.  The code is
 `src/bartorch/optim/_linear.py` (the solvers), `src/bartorch/optim/_blocks.py`
 (one step of each), `src/bartorch/priors/` (the terms) and
 `src/bartorch/apps/_pics.py` (the choice of iteration); the tests are
 `tests/test_optim_iterators.py`, `tests/test_solve.py`, `tests/test_priors.py`
 and `tests/test_apps.py`.
-
-## Measurement model
-
-The data $y \in \mathbb{C}^M$ and the image $x \in \mathbb{C}^N$ are related by
-$y = Ax + \varepsilon$, with $A$ the encoding operator and $\varepsilon$ noise
-that is complex Gaussian with independent, identically distributed entries
-after prewhitening.  $A$ is applied without being formed as a matrix.  The
-adjoint $A^H$ is defined by $\langle Ax, y\rangle = \langle x, A^H y\rangle$,
-and the normal operator $A^HA$ is self-adjoint and positive semidefinite.  Every
-solver needs only applications of $A$ and $A^H$, or of $A^HA$.  $A^Hy$ is the
-simplest estimate; for Cartesian SENSE it is the coil combination of the
-zero-filled inverse FFTs and retains the aliasing.
-
-## Least squares and conditioning
-
-The least-squares estimate solves the normal equations $A^HA\hat{x} = A^Hy$.
-With the singular value decomposition $A = \sum_i \sigma_i u_i v_i^H$, the
-minimizer of least norm is
-
-$$
-x^\dagger = \sum_{\sigma_i > 0} \frac{u_i^H y}{\sigma_i} \, v_i .
-$$
-
-| Property | Condition | Consequence |
-| --- | --- | --- |
-| Rank deficiency | some $x_0 \ne 0$ satisfy $Ax_0 = 0$ | $x^\dagger + x_0$ fits the data equally well; the data carry no information about $x_0$ |
-| Ill-conditioning | full column rank, small $\sigma_{\min}$ | unique minimizer, with the noise along $v_i$ amplified by $1/\sigma_i$ |
-
-An undersampled parallel-imaging acquisition measures fewer k-space positions
-than the image has voxels, but each with several coils.  Where the coils
-separate the voxels that alias onto one another, $A$ has full column rank and
-the problem is ill-conditioned rather than underdetermined; the spatially
-resolved noise amplification is the g-factor of SENSE.[^pruessmann1999]  Beyond
-the acceleration the coil geometry supports, and outside the region the coils
-cover, $A$ is rank deficient.  The eigenvalues of $A^HA$ are the $\sigma_i^2$, so
-$\kappa(A^HA) = \kappa(A)^2$.
-
-## Conjugate gradients and early stopping
-
-{class}`~bartorch.optim.CG` on the normal equations, started from $x_0 = 0$,
-keeps its iterates in the range of $A^H$ and so converges to $x^\dagger$; a
-nonzero $x_0$ keeps its null-space component.  On noisy data the iteration
-shows semi-convergence: early iterates recover the components with large
-$\sigma_i$, later ones fit the noise along those with small $\sigma_i$.  The
-iteration count acts as a regularization parameter,[^hansen] as in iterative
-SENSE,[^pruessmann2001] with a best value that depends on the data and the
-noise level.
 
 ## Regularization functionals
 
@@ -124,11 +76,8 @@ raises `NotImplementedError` for `WaveletNIHT` and `ImageNIHT` terms.
 
 ## References
 
-[^pruessmann1999]: Pruessmann KP, Weiger M, Scheidegger MB, Boesiger P. SENSE: sensitivity encoding for fast MRI. *Magn Reson Med* 42(5):952–962 (1999). [doi:10.1002/(SICI)1522-2594(199911)42:5\<952::AID-MRM16\>3.0.CO;2-S](https://doi.org/10.1002/(SICI)1522-2594(199911)42:5%3C952::AID-MRM16%3E3.0.CO;2-S)
 
-[^pruessmann2001]: Pruessmann KP, Weiger M, Börnert P, Boesiger P. Advances in sensitivity encoding with arbitrary k-space trajectories. *Magn Reson Med* 46(4):638–651 (2001). [doi:10.1002/mrm.1241](https://doi.org/10.1002/mrm.1241)
 
-[^hansen]: Hansen PC. *Rank-Deficient and Discrete Ill-Posed Problems: Numerical Aspects of Linear Inversion.* SIAM (1998). [doi:10.1137/1.9780898719697](https://doi.org/10.1137/1.9780898719697)
 
 [^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)
 

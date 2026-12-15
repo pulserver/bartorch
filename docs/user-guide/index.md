@@ -1,10 +1,12 @@
 # User guide
 
-Installation and support.  The array layout, trajectory units and
-Fourier-transform conventions are in {doc}`../explanations/data-layout`, the
-other concepts in {doc}`../explanations/index`, and complete reconstructions
-in the {doc}`Examples <../examples/index>`.  A build from source or from a
-checkout is described in {doc}`../developer-guide/installation`.
+```bash
+python -m pip install bartorch
+```
+
+bartorch runs BART in the Python process, on PyTorch tensors, and ships as a
+wheel with the compiled library inside. GPU builds, extras and source builds
+are covered below.
 
 ## Supported platforms
 
@@ -126,6 +128,16 @@ bartorch --list
 A script written for `bart` runs with the command name replaced, or with a
 `bart` symbolic link to `bartorch` earlier on the `PATH`.  The commands that
 run as {mod}`bartorch.apps` pipelines are listed in {doc}`../api/cli`.
+
+## Next steps
+
+- {doc}`Course <../examples/course>`: eleven lessons from a k-space tensor to a
+  learned reconstruction.
+- {doc}`Explanations <../explanations/index>`: array layout, encoding
+  operators, solvers and the other concepts.
+- {doc}`API reference <../api/index>`: every public function and operator.
+- {doc}`Development installation <../developer-guide/installation>`: building
+  from a checkout.
 
 ## Getting help
 

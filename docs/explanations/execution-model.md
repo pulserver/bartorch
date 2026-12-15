@@ -13,8 +13,7 @@ CUDA device, and tensors out. The level follows the task. A standard
 reconstruction is one call to an app. An encoding BART has
 no command for, a solver inside an outer loop, or a gradient through the
 reconstruction needs the operators and solvers. Calibration, trajectories and
-simulation are tools. Lesson 1 of the {doc}`Course <../examples/course>`
-calls a command on a tensor, and lesson 6 assembles `pics` by hand.
+simulation are tools.
 
 ## Capabilities
 

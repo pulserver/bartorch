@@ -1,8 +1,7 @@
 # Developer guide
 
-Building, testing, documenting and contributing.
-`AGENTS.md` at the repository root records the design rules of the native
-library and the operator layer.
+Building, testing, documenting and contributing. The design rules of the native
+library and the operator layer are in `AGENTS.md` at the repository root.
 
 | Page | Contents |
 | --- | --- |

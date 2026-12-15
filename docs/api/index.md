@@ -1,8 +1,7 @@
 # API reference
 
-Exact contracts of the public objects: parameters, defaults, shapes, units,
-conventions and restrictions.  Concepts are in {doc}`../explanations/index`,
-complete workflows in the {doc}`examples <../examples/index>`.
+Parameters, defaults, shapes, units, conventions and restrictions of every
+public object.
 
 | Page | Module | Contents |
 | --- | --- | --- |

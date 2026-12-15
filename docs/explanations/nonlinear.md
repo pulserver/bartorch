@@ -12,8 +12,7 @@ A forward model is nonlinear when the coil sensitivities are unknowns
 alongside the image, or when the image is a function of tissue parameters such
 as $T_1$ or $T_2$. Model-based reconstruction fits the parameter maps directly
 to k-space, $y_{c,e} = P_e F (S_c \cdot M_e(\theta))$, so every contrast
-constrains the same few maps. Lesson 4 of the {doc}`Course <../examples/course>`
-estimates image and coils jointly, and lesson 9 fits a $T_2$ map to k-space.
+constrains the same few maps.
 
 ## Capabilities
 
@@ -69,6 +68,21 @@ from a start of 80 ms, regularized towards the middle of the $T_2$ bound
 (`scripts/figures/model.py`). The early, strongly weighted steps stay near
 the centre; the error falls once $\alpha_k$ is small enough for the data to
 dominate.
+
+### Signal models
+
+Quantitative mapping estimates tissue parameters from images whose intensity
+depends on them through the sequence: a multi-echo acquisition has the signal
+$S(\mathrm{TE}) = M_0\, e^{-\mathrm{TE}/T_2}$, an inversion-recovery
+acquisition a recovery curve in $T_1$. The conventional route reconstructs one
+image per echo or inversion time and fits each voxel afterwards, so every image
+must be good on its own. Model-based reconstruction puts the signal model
+$M_e(\theta)$ in the forward model and fits the parameter maps $\theta$ to the
+k-space data of all contrasts at once, so the contrasts share the maps and may
+be undersampled differently. The forward model is nonlinear because the signal
+is nonlinear in $\theta$, and, when the coil sensitivities are estimated as well,
+because they multiply the image. A nonlinear problem is solved by a sequence of
+linear ones, which is the Gauss-Newton step below.
 
 ### Gauss-Newton step
 

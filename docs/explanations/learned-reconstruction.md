@@ -12,8 +12,7 @@ A reconstruction becomes part of a larger PyTorch computation in three ways: a
 denoiser in place of a regularizer, an unrolled network trained through its
 iterations, or a loss on the image differentiated with respect to the data.
 The encoding, the data-consistency step and the iteration stay BART's; the
-network replaces a proximal operator. Lessons 10 and 11 of the
-{doc}`Course <../examples/course>` run plug-and-play and MoDL.
+network replaces a proximal operator.
 
 ## Capabilities
 
@@ -78,6 +77,16 @@ Memory autograd holds once the forward pass has returned, for
 `detach=True` keeps one iteration, `checkpoint=True` keeps the states between
 iterations and recomputes one step during the backward pass, and
 {class}`~bartorch.optim.FixedPoint` keeps one step at the fixed point.
+
+### Networks in a reconstruction
+
+A regularizer in a proximal iteration acts as a denoiser: the proximal operator
+of a penalty maps a noisy image to a cleaner one. A trained network can take
+that place, so the prior is learned from images instead of written as a
+formula, while the encoding and the data-consistency step stay those of the
+physics. Learning through the reconstruction needs gradients of the image with
+respect to the network's weights, which PyTorch computes if every operator and
+solver in the chain is differentiable.
 
 ### Backward pass
 
