@@ -56,16 +56,15 @@ import bartorch
 import bartorch.tools as bt
 
 print(bartorch.__version__, bartorch.bart_version())
-print(bartorch.build_info())
-print(bartorch.backend_sources())
+bartorch.show_config()
 print(bt.phantom(32).shape)
 ```
 
-{func}`bartorch.build_info` reports the compiler, the OpenMP and CUDA
-configuration of the library, and the FINUFFT version and FFT compiled into it.
-{func}`bartorch.backend_sources` reports the library serving each BLAS and
-LAPACK routine, BART's FFT and FINUFFT's FFT: MKL when the `mkl` extra is
-installed, otherwise the routines PyTorch links, and SciPy's for the rest.
+{func}`bartorch.show_config` prints the compiler, the OpenMP and CUDA
+configuration of the library and the FINUFFT version and FFT compiled into it,
+then the library serving each BLAS and LAPACK routine, BART's FFT and
+FINUFFT's FFT: MKL when the `mkl` extra is installed, otherwise the routines
+PyTorch links, and SciPy's for the rest.
 
 ### Optional dependencies
 
@@ -108,7 +107,7 @@ with PyTorch's `cu118` build (PyTorch 2.7 is the last release that has one).
 bartorch loads the CUDA build in place of its own library when it matches
 PyTorch's CUDA major version and the installed bartorch release, and raises an
 `ImportError` naming the extra to install otherwise.
-{func}`bartorch.cuda_available` and `cuda=ON` in {func}`bartorch.build_info`
+{func}`bartorch.cuda_available` and `cuda=ON` in {func}`bartorch.show_config`
 report the library loaded.  The CUDA build contains BART's kernels and
 cuFINUFFT for compute capabilities 7.5, 8.0 and 9.0, with the 8.0 code serving
 8.6 and 8.9 and PTX for newer devices, and links the CUDA runtime, cuFFT and
@@ -141,7 +140,7 @@ message and the function name first.  A bug report contains:
 - the shapes, dtypes and devices of the inputs, the axis and trajectory
   conventions assumed, and the options used, including regularization terms
   and Fourier-transform normalization;
-- `bartorch.__version__`, the output of {func}`bartorch.build_info` (which
+- `bartorch.__version__`, the output of {func}`bartorch.show_config` (which
   includes the BART and FINUFFT versions compiled in), the Python and PyTorch
   versions, the operating system and the installation command;
 - for a build from a checkout, `git rev-parse HEAD` and

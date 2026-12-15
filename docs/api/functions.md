@@ -87,7 +87,6 @@ recorded by autograd.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.set_num_threads` | Threads used by BART, its FFT and FINUFFT's host transforms |
-| {obj}`~bartorch.set_copy_inputs` | Whether commands work on copies of their inputs (default) |
 | {obj}`~bartorch.set_debug_level` | BART's verbosity |
 | {obj}`~bartorch.get_debug_level` | Current verbosity |
 
@@ -105,5 +104,4 @@ recorded by autograd.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.bart_version` | Version of the embedded BART |
-| {obj}`~bartorch.build_info` | Compiler, nested-function mode, OpenMP and CUDA configuration of the library |
-| {obj}`~bartorch.backend_sources` | Library serving each BLAS and LAPACK routine and the FFT |
+| {obj}`~bartorch.show_config` | Compiler, OpenMP and CUDA configuration of the library, and the library serving each BLAS and LAPACK routine and the FFT |

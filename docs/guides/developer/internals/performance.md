@@ -17,7 +17,7 @@ which hold the addresses of SciPy's compiled OpenBLAS routines. The library
 carries reference BLAS for a few level-1 and level-2 routines and no LAPACK, so
 a LAPACK routine that no source exports is reported as `missing`.
 
-What each order serves, from {func}`bartorch.backend_sources` on Linux x86-64
+What each order serves, from {func}`bartorch.show_config` on Linux x86-64
 with the `mkl` extra installed (MKL 2026.1.0), counting the 30 BLAS and LAPACK
 routines and the two FFT entries:
 

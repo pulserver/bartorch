@@ -355,7 +355,7 @@ plans are made on DUCC0.
 
 The newest level the processor runs is used on oneMKL where the process has
 it, and on DUCC0 otherwise; `_finufft.use_fft("ducc0")` or `use_fft("mkl")`
-chooses, and `backend_sources()["finufft_fft"]` reports the choice.  The
+chooses, and `show_config()` reports, under `finufft_fft`, the choice.  The
 baseline has no oneMKL module.  oneMKL takes its threading layer from the OpenMP runtime already
 in the process, libgomp, so no `libiomp5` is loaded
 (`tests/test_finufft.py`).

@@ -2,6 +2,7 @@
 
 import matplotlib.pyplot as plt
 import torch
+from blochsim.simulators import MultiEchoSimulator
 
 from bartorch import nlop, optim
 
@@ -15,7 +16,13 @@ def _irgnm():
     torch.manual_seed(0)
     voxels = (4, T2.numel())
     truth = T2.expand(voxels)
-    M = nlop.MultiEcho(ECHOES, voxels)
+    M = nlop.Bloch(
+        MultiEchoSimulator(TE=ECHOES),
+        "T2",
+        shape=voxels,
+        bounds={"T2": (1.0, 1000.0)},
+        contrasts=len(ECHOES),
+    )
     clean = M(M.initial(T2=truth, amplitude=torch.ones(voxels)))
     data = clean + 0.02 * torch.randn_like(clean)
 

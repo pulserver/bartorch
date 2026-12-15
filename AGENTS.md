@@ -667,7 +667,7 @@ vendored runtime.
 and flag set in the fixed-width types of `misc/dimtypes.h` (`bart_dim_t`,
 `bart_stride_t`, `bart_flags_t`, all 64 bits), and the ABI spells them
 `int64_t` and `uint64_t`; `api.c` asserts the two agree, and
-`tests/test_abi.py` holds the header to having no `long` and `build_info()`'s
+`tests/test_abi.py` holds the header to having no `long` and `show_config()`'s
 `long=` to the platform.  The library is clang from MSYS2's CLANG64
 environment: Blocks from the vendored runtime, linked in as objects because
 clang declares it `dllimport`; everything the toolchain would bring as a DLL
@@ -1097,7 +1097,7 @@ array of dims `[c, b, a]` are the same bytes, so the boundary reverses the
 dimension vector and hands over `data_ptr()`; an operator never copies. The
 one copy is defensive and only for tools: BART maps its inputs
 copy-on-write and some tools write into them, so `dispatch` clones unless
-`set_copy_inputs(False)` says not to.
+`_dispatch.set_copy_inputs(False)` says not to.
 
  `pics` turns its arguments into three things
 and hands them to `lsqr2`: the proximal operators its `-R` strings name, the
