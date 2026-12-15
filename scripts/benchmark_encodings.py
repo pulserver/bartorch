@@ -1,4 +1,4 @@
-"""Timings of the MRI encodings, as docs/developer-guide/internals/design/composed-encodings.md records them.
+"""Timings of the MRI encodings, as the composed-encodings design page records them.
 
     python scripts/benchmark_encodings.py CASE
 
