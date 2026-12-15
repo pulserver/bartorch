@@ -29,7 +29,7 @@ pip install PyHySCO
 
 | Tour | Contents |
 | --- | --- |
-| {doc}`/auto_examples/07-tours/09-grappa-and-spirit` | GRAPPA, SPIRiT and POCSENSE against SENSE |
+| {doc}`/auto_examples/07-tours/09-grappa-and-spirit` | GRAPPA, SPIRiT, POCSENSE and closed-form SENSE unfolding against iterative SENSE |
 | {doc}`/auto_examples/07-tours/10-partial-fourier` | Partial Fourier by homodyne detection and POCS |
 
 ## Phase and field maps

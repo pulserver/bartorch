@@ -27,7 +27,8 @@ region to see which of the three still works.
   :func:`bartorch.tools.ecalib` (ESPIRiT) and :func:`bartorch.tools.nlinv`,
   and use each in :func:`bartorch.apps.pics`.
 - Fit the maps to the central lines alone, by hand and with
-  :func:`bartorch.apps.nlinv_maps`.
+  :func:`bartorch.apps.nlinv_maps`, and reconstruct with them in one call
+  with :func:`bartorch.apps.nlinv_pics`.
 - Recognise what a poor set of maps does to a SENSE reconstruction.
 - Explain why ESPIRiT needs an ACS region larger than its kernel, and why
   nonlinear inversion does not.
@@ -102,7 +103,7 @@ import torch
 import bartorch
 import bartorch.tools as bt
 
-from bartorch import apps
+from bartorch import apps, priors
 
 SIZE = 128
 COILS = 8
@@ -311,6 +312,19 @@ print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
 # %%
 # Its error sits beside those of the three full-resolution estimates above;
 # the fit runs on a 24-line grid instead of the full one.
+#
+# :func:`bartorch.apps.nlinv_pics` is the reconstruction the shipped
+# Cartesian recons run: ``nlinv_maps``, then ``pics`` with the wavelet term
+# of lesson 2, then :func:`bartorch.apps.partial_fourier` on an axis acquired
+# on one side only (none here):
+shipped = apps.nlinv_pics(measured, size=CENTRAL, wavelet=0.005, iterations=30)
+by_steps = apps.pics(measured, fitted, regularizers=priors.Wavelet((-1, -2), 0.005), maxiter=30)
+print(f"{'nlinv_pics':>12}  NRMSE {error(shipped):.3f}")
+print(f"{'by steps':>12}  NRMSE {error(by_steps):.3f}")
+
+# %%
+# The two differ only by the random shifts of the wavelet grid that ``pics``
+# draws at each iteration.
 #
 # ACS size
 # --------
