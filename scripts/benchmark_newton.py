@@ -34,7 +34,7 @@ def _encoding(case: str, n: int, coils: int, lead=()):
     shape = (*lead, coils, 1, n, n)
     if "cartesian" == case:
         return linop.FFT(shape, axes=(-1, -2))
-    return linop.NUFFT(bt.traj(x=n, y=401), shape)
+    return linop.NUFFT(bt.traj(readout=n, spokes=401), shape)
 
 
 def _model(case: str, n: int, coils: int, batch: int, items: bool):
