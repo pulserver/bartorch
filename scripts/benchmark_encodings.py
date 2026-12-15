@@ -92,7 +92,8 @@ elif case in ("wave3d", "wave3d_sub", "wave3d_sampled", "field_wave3d"):
                                        kernels=True, ndim=3, device="cuda")
 elif case == "noncart3d_sub":
     n, fr, shots = 256, 500, 48
-    traj = bt.traj(readout=n, spokes=shots * fr, radial=True, three_dimensional=True).reshape(fr, shots, n, 3)
+    traj = bt.traj(readout=n, spokes=shots * fr, radial=True, three_dimensional=True)
+    traj = traj.reshape(fr, shots, n, 3)
     make = lambda: linop.NoncartesianSense(kern(3), (R, n, n, n), traj=traj, basis=cosine_basis(fr), kernels=True, device="cuda")
 elif case == "sos3d":
     # A stack of stars: the same 256^2 radial plane of 200 spokes at each of 64 kz.
@@ -103,7 +104,8 @@ elif case == "sos3d":
     make = lambda: linop.NoncartesianSense(kern(3), (nz, n, n), traj=traj, kernels=True, device="cuda")
 elif case == "field_noncart3d":
     n, spokes = 160, 8000
-    traj = bt.traj(readout=n, spokes=spokes, radial=True, three_dimensional=True).reshape(spokes, n, 3)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True, three_dimensional=True)
+    traj = traj.reshape(spokes, n, 3)
     make = lambda: linop.NoncartesianSense(kern(3), (n, n, n), traj=traj, kernels=True, device="cuda")
 else:
     raise SystemExit(f"unknown case {case}")
