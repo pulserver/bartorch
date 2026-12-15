@@ -1,24 +1,20 @@
+
+
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-<p align="center"><b>BART, the Berkeley Advanced Reconstruction Toolbox, as a PyTorch library.</b></p>
+<p align="center"><b>bartorch is a Python library for running BART reconstructions on PyTorch tensors, on the CPU and on CUDA devices.</b></p>
 
-<p align="center">
-<a href="https://pulserver.github.io/bartorch/stable/">Documentation</a> ·
-<a href="https://pulserver.github.io/bartorch/stable/examples/course.html">Course</a> ·
-<a href="https://pulserver.github.io/bartorch/stable/api/index.html">API reference</a> ·
-<a href="https://pypi.org/project/bartorch/">PyPI</a>
-</p>
+<p align="center">BART runs inside the Python process, and its operators are differentiable.</p>
 
-[![Tests](https://github.com/pulserver/bartorch/actions/workflows/tests.yml/badge.svg)](https://github.com/pulserver/bartorch/actions/workflows/tests.yml)
-[![PyPI](https://img.shields.io/pypi/v/bartorch.svg)](https://pypi.org/project/bartorch/)
-[![Docs: stable](https://img.shields.io/badge/docs-stable-2f6f9f)](https://pulserver.github.io/bartorch/stable/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-%E2%89%A5%202.2-ee4c2c?logo=pytorch&logoColor=white)](https://pytorch.org/get-started/locally/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f6f9f.svg)](https://github.com/pulserver/bartorch/blob/main/LICENSE)
+- [Documentation](https://pulserver.github.io/bartorch/stable/)
+- [Source code](https://github.com/pulserver/bartorch)
+- [Bug reports](https://github.com/pulserver/bartorch/issues)
+- [Try it out](https://pulserver.github.io/bartorch/stable/examples/course.html): the course, every lesson in Colab
 
-## Features
+## Main features
 
 - **Every BART command as a function.** Tools take and return PyTorch tensors, on
   the CPU or on a CUDA device, with options named in words.
@@ -30,6 +26,18 @@
   is recorded by autograd, so a network trains through a reconstruction.
 - **Fast non-uniform FFT.** FINUFFT on the host and cuFINUFFT on a card.
 - **In process.** No `.cfl` files, no `bart` executable, no subprocess.
+
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture-dark.svg">
+  <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760">
+</picture></p>
+
+## How it works
+
+1. A PyTorch tensor goes into a BART tool, app or operator, on the host or on a card.
+2. BART runs in the same process; an error in BART raises `bartorch.BartError`.
+3. FINUFFT, cuFINUFFT and the system's BLAS, LAPACK and FFT libraries serve the transforms.
+4. The result is a tensor, and autograd records it through operators and solvers.
 
 ## Installation
 
@@ -52,18 +60,6 @@ maps = bt.ecalib(bt.cc(kspace, channels=4), maps=1)
 
 image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
 ```
-
-<p align="center"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture-dark.svg">
-  <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760">
-</picture></p>
-
-## How it works
-
-1. A PyTorch tensor goes into a BART tool, app or operator, on the host or on a card.
-2. BART runs in the same process; an error in BART raises `bartorch.BartError`.
-3. FINUFFT, cuFINUFFT and the system's BLAS, LAPACK and FFT libraries serve the transforms.
-4. The result is a tensor, and autograd records it through operators and solvers.
 
 ## Documentation
 
