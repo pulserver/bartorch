@@ -35,6 +35,9 @@ calls a command on a tensor, and lesson 6 assembles `pics` by hand.
 - **Runs a solver as one call into BART, however many iterations it takes.**
 
   Code: {mod}`bartorch.optim`. Tests: *the solve is one call into the library*; *a BART operator is handed over as itself* (`test_solve.py`).
+- **Refuses a call whose tensors sit on different devices, with a `ValueError`, rather than moving any of them.**
+
+  Code: `_dispatch.py`.
 - **Keeps a CUDA tensor on its card, ordered against PyTorch's stream without synchronising.**
 
   Code: `src/csrc/abi/cuda.c`, `_ON_DEVICE` in `_dispatch.py`. Tests: *work is ordered against torch's stream without synchronising*; *every tool kept on the card answers there and agrees with the host*; *a tool that is not kept on the card still answers on it* (`test_cuda.py`).

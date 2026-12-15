@@ -44,6 +44,11 @@ FISTA by hand and reproduces `pics` with it.
 - **Exposes each iteration as a block with `start`, a step and `output`, whose loop is the solver.**
 
   Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
+- **Refuses the hard-thresholding terms `WaveletNIHT` and `ImageNIHT` at solve time, with `NotImplementedError`.**
+
+  BART's `niht` applies the normal operator in place, and the operator `lsqr2` supplies asserts that its arguments are distinct, so every NIHT solve ends in that assertion. `apps.pics` still accepts the terms, and BART's own `pics` catches the assertion; the solver needs a fix in BART.
+
+  Code: `_NIHT` in `src/bartorch/apps/_pics.py`.
 - **Solves a nonlinear model by IRGNM, with any of these solvers inside each Gauss-Newton step.**
 
   Code: {class}`~bartorch.nlop.IRGNM`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
