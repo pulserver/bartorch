@@ -1,5 +1,7 @@
 # Execution model
 
+Every step of a reconstruction calls BART. Where a call runs, and how its tensors cross into BART, decides whether it can sit inside a training loop or on a GPU.
+
 BART is called as any PyTorch function is: tensors in, on the CPU or on a
 CUDA device, and tensors out. The level follows the task. A standard
 reconstruction is one call to an app. An encoding BART has
@@ -33,11 +35,18 @@ cuFINUFFT. A few commands allocate host temporaries and mix them with their
 inputs; those are given host copies, and their results come back on the card.
 
 (openmp-runtime)=
+
 ## OpenMP runtime
 
 BART and FINUFFT link the OpenMP runtime PyTorch ships, and the wheels carry
 none of their own, because LLVM's runtime ends the process when a second copy
 starts. On Linux this needs PyTorch 2.7.1 or later.
+
+## Summary
+
+- Tensors cross into BART by pointer; the parallelism is inside each call.
+- Operators and solvers run on the device of their tensors.
+- The same call can still differ in speed and in its last digits between machines.
 
 :::{note}
 - {doc}`../api/functions`: threads, input copies and the CUDA settings.
@@ -47,4 +56,3 @@ starts. On Linux this needs PyTorch 2.7.1 or later.
 - {doc}`../auto_examples/01-basics/01-tensors-and-commands`: BART commands on tensors.
 - {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: `pics` assembled from an operator and a solver.
 :::
-

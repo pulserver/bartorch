@@ -1,5 +1,7 @@
 # Regularizers
 
+The encoding of the slice does not determine the image: three lines in four are missing, and noise is in every sample. A reconstruction is therefore the minimizer of an objective, a data-consistency term plus penalties that encode what is known about the image.
+
 An undersampled or noisy acquisition does not determine the image on its own,
 so a penalty adds what is known about it: few significant
 wavelet coefficients, piecewise-constant intensity, low rank across a contrast
@@ -95,6 +97,21 @@ on contrast-weighted images while the solver works on subspace coefficients.
 Unlike BART's proximal operators it is differentiable, so a solve containing
 it can be trained end to end ({doc}`learned-reconstruction`).
 
+## Bayesian interpretation
+
+With complex Gaussian noise, white after prewhitening, the data term is the
+negative log-likelihood up to a constant, and $\lambda g(Gx)$ is the negative
+logarithm of a prior density, so the minimizer is a maximum a posteriori
+estimate.[^pyxu] A Gaussian prior on $x$ gives the $\ell_2$ term, a Laplace
+prior on wavelet coefficients the wavelet $\ell_1$ term, and a Laplace prior on
+the gradient magnitude total variation.
+
+## Summary
+
+- A reconstruction minimizes $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)$; the penalty $g$ and its transform $G$ carry the prior.
+- A solver uses a penalty only through its proximal operator; for $\ell_1$ it is soft thresholding.
+- A term whose $G$ is not the identity needs a solver that applies $G$ itself. Building $G$, $A$ and their combinations is the subject of the next page.
+
 :::{note}
 - {doc}`../api/priors`: every term, its functional, its transform and the solvers that take it.
 :::
@@ -104,4 +121,8 @@ it can be trained end to end ({doc}`learned-reconstruction`).
 - {doc}`../auto_examples/06-learning/01-plug-and-play`: a pretrained denoiser in place of the term.
 :::
 
+## References
+
 [^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)
+
+[^pyxu]: Pyxu developers. Pyxu documentation, <https://pyxu-org.github.io/>: the guides on functionals, optimization algorithms and their Bayesian reading.

@@ -1,5 +1,7 @@
 # Performance
 
+The reconstruction of the slice gives the same image on every machine to within single precision, but not in the same time. Three settings decide speed and accuracy.
+
 These settings matter when a reconstruction is timed, compared with BART's
 `bart` executable, or run on a machine shared with other work. The library underneath
 is BART's, but the linear algebra, the FFT and the non-uniform transform are
@@ -33,6 +35,12 @@ whose error is set by its data rather than by its transform. `oversampling` and
 for another grid or kernel width; on a CUDA device only 2 and 1.25 are
 accepted. {doc}`non-cartesian` describes the transform.
 
+## Summary
+
+- The linear algebra and the FFT come from MKL, PyTorch or SciPy, in that order.
+- Every array BART handles is `complex64`.
+- The NUFFT tolerance trades accuracy for speed. The remaining pages extend the linear model of the slice: to unknown coil maps and relaxation times, and to learned priors.
+
 :::{note}
 - {doc}`../api/functions`: threads, backend sources and the CUDA settings.
 :::
@@ -40,4 +48,3 @@ accepted. {doc}`non-cartesian` describes the transform.
 :::{tip}
 - {doc}`../auto_examples/04-non-cartesian/02-radial-sense`: a radial SENSE reconstruction, where the NUFFT dominates the time.
 :::
-

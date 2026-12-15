@@ -1,5 +1,7 @@
 # Learned reconstruction
 
+A hand-written penalty captures only what fits in a formula, and its weight has to be tuned per protocol. A network trained on images can take the place of the proximal step instead, and a reconstruction becomes one layer of a trained model.
+
 A reconstruction becomes part of a larger PyTorch computation in three ways: a
 denoiser in place of a regularizer, an unrolled network trained through its
 iterations, or a loss on the image differentiated with respect to the data.
@@ -58,6 +60,12 @@ of $|x - x_\mathrm{ref}| / s$ at the requested coverage, and $q\,s$ contains the
 error at that rate on average over voxels of new images from the same
 distribution.[^conformal]
 
+## Summary
+
+- A denoiser replaces the proximal operator, in a plug-and-play solve or an unrolled network.
+- Gradients pass through operators by their adjoints and through linear solves by one further solve.
+- Memory grows with unrolled iterations; detaching, checkpointing or a fixed point bound it.
+
 :::{note}
 - {doc}`../api/learning`, {doc}`../api/priors` and {doc}`../api/interop`: the networks, the implicit prior and the deepinv adapter.
 :::
@@ -70,11 +78,11 @@ distribution.[^conformal]
 
 ## References
 
+[^deq]: Bai S, Kolter JZ, Koltun V. Deep equilibrium models. *Advances in Neural Information Processing Systems* 32:688–699 (2019). [arXiv:1909.01377](https://arxiv.org/abs/1909.01377)
+
 [^pnp]: Venkatakrishnan SV, Bouman CA, Wohlberg B. Plug-and-play priors for model based reconstruction. *IEEE Global Conference on Signal and Information Processing* 945–948 (2013). [doi:10.1109/GlobalSIP.2013.6737048](https://doi.org/10.1109/GlobalSIP.2013.6737048)
 
 [^modl]: Aggarwal HK, Mani MP, Jacob M. MoDL: model-based deep learning architecture for inverse problems. *IEEE Trans Med Imaging* 38(2):394–405 (2019). [doi:10.1109/TMI.2018.2865356](https://doi.org/10.1109/TMI.2018.2865356)
-
-[^deq]: Bai S, Kolter JZ, Koltun V. Deep equilibrium models. *Advances in Neural Information Processing Systems* 32:688–699 (2019). [arXiv:1909.01377](https://arxiv.org/abs/1909.01377)
 
 [^urman]: Urman Y, Nishimura M, Abraham DR, Cao X, Setsompop K. Fully 3D unrolled magnetic resonance fingerprinting reconstruction via staged pretraining and implicit gridding. *Magn Reson Med* 96(5):2516–2529 (2026). [doi:10.1002/mrm.70500](https://doi.org/10.1002/mrm.70500)
 

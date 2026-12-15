@@ -1,18 +1,58 @@
 # Encoding operators
 
-The scanner records samples of the Fourier transform of the image, weighted by the receive coils and undersampled to shorten the scan. The encoding operator $A$ is the linear map from the image to those samples; reconstruction inverts it. The page derives $A$ for SENSE, generalizes it to one form that covers non-Cartesian, subspace and time-segmented models, and states the conventions of the operator algebra.
+An MR scanner does not record an image. Each receive coil records samples of
+the Fourier transform of the transverse magnetization, weighted by that coil's
+sensitivity, at the k-space positions the gradients select. Reconstruction
+turns these samples back into an image. When every k-space line up to the
+Nyquist limit is acquired, an inverse FFT per coil and a root-sum-of-squares
+combination do this. Faster scans acquire fewer samples, and the image then has
+to be estimated from incomplete, noisy data: an inverse problem.
 
-```{image} ../_static/encoding.svg
-:class: only-light
-:alt: The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y
-:width: 100%
+The encoding operator $A$ is the linear map from the image to the acquired samples. It is the first object of every reconstruction in bartorch: the other pieces, penalties, solvers and networks, act on it or on its output. The running example of these pages is one slice of the numerical phantom, from 8 coils on a $256\times 256$ matrix, sampled at every fourth phase-encoding line plus 24 calibration lines, with noise.
+
+## A non-ideal acquisition
+
+The running example is one axial slice of the numerical phantom, received by 8
+coils on a $256\times 256$ matrix. Every fourth phase-encoding line is acquired,
+plus the 24 central lines for calibration, and each coil adds complex Gaussian
+noise.
+
+```python
+import torch
+import bartorch as bt
+
+full = bt.tools.phantom(256, kspace=True, coils=8)          # (8, 256, 256)
+pattern = torch.zeros(256, 256)
+pattern[::4, :] = 1
+pattern[116:140, :] = 1                                      # calibration lines
+noise = 0.01 * full.abs().max() * torch.randn_like(full)
+kspace = pattern * (full + noise)
 ```
 
-```{image} ../_static/encoding-dark.svg
-:class: only-dark
-:alt: The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y
-:width: 100%
+- `full` is the fully sampled multi-coil k-space of the phantom, coils first.
+- `pattern` keeps one phase-encoding line in four and the central block;
+  rows are phase encodes, columns readout samples.
+- `kspace` holds zeros where no line was acquired, as a scanner's raw data
+  sorted onto the grid does.
+
+## Zero-filled reconstruction
+
+The simplest estimate treats the missing lines as zeros:
+
+```python
+coil_images = bt.ifft(kspace, axes=(-2, -1))
+image = bt.rss(coil_images, axes=0)                          # (256, 256)
 ```
+
+- {func}`bartorch.ifft` is the centred inverse FFT over the two spatial axes.
+- {func}`bartorch.rss` combines the coils as the root sum of squares.
+
+Omitting three lines in four divides the field of view along the
+phase-encoding direction by four. The phantom folds onto itself four times,
+and the calibration block adds a blurred, unaliased copy on top. No filtering
+of this image removes the folds, because each pixel now holds the sum of four
+voxels a quarter of the field of view apart. Separating them needs a model of
+how the coils saw each of the four.
 
 ## Signal equation
 
@@ -49,6 +89,18 @@ $$
 
 The $2\times 2$ matrix is invertible when the two coils see the two voxels differently, and the noise amplification of its inverse is the g-factor.
 
+```{image} ../_static/encoding.svg
+:class: only-light
+:alt: The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y
+:width: 100%
+```
+
+```{image} ../_static/encoding-dark.svg
+:class: only-dark
+:alt: The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y
+:width: 100%
+```
+
 ## Encoding form
 
 For coil $c$, frame $t$ and sample $k$,
@@ -70,30 +122,18 @@ $O = P$ and one term this is SENSE, $A = PFS$.[^pruessmann] Each application
 is one call into the library, and the coil images are never held for all coils
 at once.
 
-## Operator algebra
+## The encoding of the slice
 
-`A @ B` applies `B` first; `A + B` and `A - B` need equal shapes; `c * A`
-scales by a number, and `*` between two operators is refused. `A.H` is the
-adjoint, `A.T` the adjoint without conjugation, `A.gram()` is $A^H A$ and
-`A.cogram()` is $A A^H$. `A[0]` restricts the output as tensor indexing does.
-{func}`~bartorch.linop.concatenate` (vertical stacking) applies every operator
-to one input, {func}`~bartorch.linop.hstack` splits the input and adds the
-outputs, and {func}`~bartorch.linop.block_diag` gives each operator its own
-part of both. A user-defined operator defines `forward` and `adjoint`, and each
-application crosses into Python once. Check any adjoint with the dot-product
-test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
+The coil maps of the slice come from its 24 calibration lines:
 
 ```python
-lhs = torch.vdot(A(x).flatten(), y.flatten())
-rhs = torch.vdot(x.flatten(), A.H(y).flatten())
+maps = bt.tools.ecalib(kspace, maps=1)                       # (8, 256, 256)
+A = bt.linop.CartesianSense(maps, (256, 256), pattern)
+y = A(image)                                                   # predicted k-space
 ```
 
-A product of diagonals around one encoding, or a sum of such products sharing
-the encoding, is lowered into the form when the operator is first applied,
-solved, or asked for `.plan`. Anything else is built as BART's chain of
-operators, with the same result at a higher cost; `plan.contraction` is then
-`"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
-field of the plan are in {doc}`../developer-guide/internals/encoding`.
+- {func}`~bartorch.tools.ecalib` estimates one set of sensitivities by ESPIRiT from the fully sampled centre.
+- `A` is $PFS$ for the slice; applying it to an image predicts the acquired samples, zero elsewhere.
 
 ## Normal operator
 
@@ -104,6 +144,12 @@ trajectory the transform's own normal is a convolution with a point spread
 function ({doc}`non-cartesian`). `plan.normal` names which applies:
 `"kernel"`, `"transform"`, or `"applications"`, the forward followed by the
 adjoint.
+
+## Summary
+
+- The encoding $A = PFS$ predicts the acquired samples of the slice from an image; the coil sensitivities $S$ are what separates the folds.
+- One form, $y = \sum_a O\,T(I\,x)$, covers SENSE, subspace, time-segmented and wave encodings.
+- The FFT in $A$ assumes samples on the grid. A radial or spiral readout needs another transform.
 
 :::{note}
 - {doc}`../api/linop`: every operator and combinator.
@@ -117,10 +163,10 @@ adjoint.
 
 ## References
 
-[^pruessmann]: Pruessmann KP, Weiger M, Scheidegger MB, Boesiger P. SENSE: sensitivity encoding for fast MRI. *Magn Reson Med* 42(5):952–962 (1999). [doi:10.1002/(SICI)1522-2594(199911)42:5\<952::AID-MRM16\>3.0.CO;2-S](https://doi.org/10.1002/(SICI)1522-2594(199911)42:5%3C952::AID-MRM16%3E3.0.CO;2-S)
+[^sutton]: Sutton BP, Noll DC, Fessler JA. Fast, iterative image reconstruction for MRI in the presence of field inhomogeneities. *IEEE Trans Med Imaging* 22(2):178–188 (2003). [doi:10.1109/TMI.2002.808360](https://doi.org/10.1109/TMI.2002.808360)
 
 [^wave]: Bilgic B, Gagoski BA, Cauley SF, Fan AP, Polimeni JR, Grant PE, Wald LL, Setsompop K. Wave-CAIPI for highly accelerated 3D imaging. *Magn Reson Med* 73(6):2152–2162 (2015). [doi:10.1002/mrm.25347](https://doi.org/10.1002/mrm.25347)
 
 [^tamir]: Tamir JI, Uecker M, Chen W, Lai P, Alley MT, Vasanawala SS, Lustig M. T2 shuffling: sharp, multicontrast, volumetric fast spin-echo imaging. *Magn Reson Med* 77(1):180–195 (2017). [doi:10.1002/mrm.26102](https://doi.org/10.1002/mrm.26102)
 
-[^sutton]: Sutton BP, Noll DC, Fessler JA. Fast, iterative image reconstruction for MRI in the presence of field inhomogeneities. *IEEE Trans Med Imaging* 22(2):178–188 (2003). [doi:10.1109/TMI.2002.808360](https://doi.org/10.1109/TMI.2002.808360)
+[^pruessmann]: Pruessmann KP, Weiger M, Scheidegger MB, Boesiger P. SENSE: sensitivity encoding for fast MRI. *Magn Reson Med* 42(5):952–962 (1999). [doi:10.1002/(SICI)1522-2594(199911)42:5\<952::AID-MRM16\>3.0.CO;2-S](https://doi.org/10.1002/(SICI)1522-2594(199911)42:5%3C952::AID-MRM16%3E3.0.CO;2-S)

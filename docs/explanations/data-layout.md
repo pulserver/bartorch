@@ -1,5 +1,7 @@
 # Data layout
 
+Every snippet on these pages assumed one layout: k-space `(coils, y, x)` with the readout last, trajectories in grid units, centred FFTs. These conventions decide whether data from a scanner file or from another package reconstructs correctly.
+
 These conventions apply whenever data enters or leaves bartorch: k-space
 read from a scanner file, a trajectory designed in another package, an image
 compared against another reconstruction. Two reconstructions of the same data
@@ -58,6 +60,12 @@ affine from voxel indices `(x, y, z)`, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and `nibabel` define it. MRD and DICOM state
 positions in LPS, and the readers convert them.
 
+## Summary
+
+- A tensor's axes are BART's dimensions reversed; no copy is made.
+- Trajectories are in multiples of $1/\mathrm{FOV}$.
+- Centred transforms, unnormalized unless `unitary=True`; affines in RAS millimetres.
+
 :::{note}
 - {doc}`../api/io`: the readers and writers.
 :::
@@ -67,4 +75,3 @@ positions in LPS, and the readers convert them.
 - {doc}`../auto_examples/04-non-cartesian/01-trajectories-and-transforms`: trajectories in grid units and the NUFFT.
 - {doc}`../auto_examples/08-workflows/03-maps-from-scanner-images`: DICOM and NIfTI images with their affine.
 :::
-

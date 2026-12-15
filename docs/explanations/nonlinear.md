@@ -1,5 +1,7 @@
 # Model-based reconstruction
 
+The coil maps of the slice were estimated once from its calibration lines and then held fixed. Estimating them jointly with the image removes that step, but the product of two unknowns makes the model nonlinear. The same holds when the unknowns are relaxation times fitted to a series of images.
+
 A forward model is nonlinear when the coil sensitivities are unknowns
 alongside the image, or when the image is a function of tissue parameters such
 as $T_1$ or $T_2$. Model-based reconstruction fits the parameter maps directly
@@ -71,6 +73,12 @@ nonconvex in $\theta$, so the result depends on the start.[^sumpf] Which
 command lines the apps answer, and why the others go to BART, is listed in
 {doc}`../developer-guide/internals/model-based`.
 
+## Summary
+
+- A nonlinear model is linearized at each Gauss-Newton step, and each step is a regularized linear solve of the earlier pages.
+- The iteration count and the decaying weight regularize the estimate.
+- The penalties so far were formulas tuned by hand; the next page learns them.
+
 :::{note}
 - {doc}`../api/nlop` and {doc}`../api/apps`: the operators, the signal models, IRGNM and the apps.
 :::
@@ -83,8 +91,8 @@ command lines the apps answer, and why the others go to BART, is listed in
 
 ## References
 
+[^bakushinsky]: Bakushinsky AB, Kokurin MY. *Iterative Methods for Approximate Solution of Inverse Problems.* Springer (2004). [doi:10.1007/978-1-4020-3122-9](https://doi.org/10.1007/978-1-4020-3122-9)
+
 [^nlinv]: Uecker M, Hohage T, Block KT, Frahm J. Image reconstruction by regularized nonlinear inversion—joint estimation of coil sensitivities and image content. *Magn Reson Med* 60(3):674–682 (2008). [doi:10.1002/mrm.21691](https://doi.org/10.1002/mrm.21691)
 
 [^sumpf]: Sumpf TJ, Uecker M, Boretius S, Frahm J. Model-based nonlinear inverse reconstruction for T2 mapping using highly undersampled spin-echo MRI. *J Magn Reson Imaging* 34(2):420–428 (2011). [doi:10.1002/jmri.22634](https://doi.org/10.1002/jmri.22634)
-
-[^bakushinsky]: Bakushinsky AB, Kokurin MY. *Iterative Methods for Approximate Solution of Inverse Problems.* Springer (2004). [doi:10.1007/978-1-4020-3122-9](https://doi.org/10.1007/978-1-4020-3122-9)

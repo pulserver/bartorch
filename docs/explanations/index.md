@@ -2,26 +2,30 @@
 
 | Page | Explains |
 | --- | --- |
-| {doc}`execution-model` | How a BART command runs on tensors: tools, apps, operators, devices and threads |
-| {doc}`data-layout` | Tensor axes as BART dimensions, trajectory units and Fourier conventions |
-| {doc}`encoding` | The MRI forward operator, its algebra and its normal operator |
-| {doc}`non-cartesian` | The NUFFT, density compensation and the Toeplitz normal operator |
-| {doc}`regularizers` | Penalties, their proximal operators and implicit priors |
-| {doc}`solvers` | The choice of iteration, step size and regularization weight |
-| {doc}`nonlinear` | Nonlinear signal models, the Gauss-Newton step and parameter maps |
-| {doc}`learned-reconstruction` | Gradients through a reconstruction and networks inside it |
-| {doc}`performance` | Precision, threads and the libraries behind BLAS, LAPACK and the FFT |
+| {doc}`encoding` | The forward model of a scan: the running slice, zero-filling and SENSE encoding |
+| {doc}`non-cartesian` | Samples off the grid: the NUFFT, density compensation and the Toeplitz normal |
+| {doc}`regularizers` | The objective: data consistency, penalties and their proximal operators |
+| {doc}`operator-algebra` | Combining operators: composition, sums, stacking and adjoints |
+| {doc}`solvers` | Least squares by CG, and which algorithm for which form of objective |
+| {doc}`step-size` | Step size from the largest eigenvalue, and data scaling for the weight |
+| {doc}`execution-model` | How each call reaches BART on the CPU or a CUDA device |
+| {doc}`performance` | Precision and the libraries behind BLAS, LAPACK, the FFT and the NUFFT |
+| {doc}`nonlinear` | Coil maps and relaxation times as unknowns: the Gauss-Newton step |
+| {doc}`learned-reconstruction` | Networks in place of the proximal step, and gradients through a reconstruction |
+| {doc}`data-layout` | Conventions: tensor axes, trajectory units, Fourier scaling, image geometry |
 
 ```{toctree}
 :hidden:
 
-execution-model
-data-layout
 encoding
 non-cartesian
 regularizers
+operator-algebra
 solvers
+step-size
+execution-model
+performance
 nonlinear
 learned-reconstruction
-performance
+data-layout
 ```

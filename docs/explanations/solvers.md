@@ -1,5 +1,7 @@
 # Solvers
 
+An objective built from the encoding and the penalties is minimized by an iterative algorithm, which applies $A$, $A^H$ and the proximal operators but never forms a matrix. The form of the objective, quadratic or not, one term or several, on the image or on $Gx$, decides which algorithm applies.
+
 Reconstruction from undersampled data is the minimization
 
 $$
@@ -10,8 +12,6 @@ Where:
 
 - $A$ is the encoding operator ({doc}`encoding`) and $y$ the measured samples.
 - $g$ is a penalty and $G$ the transform it acts on ({doc}`regularizers`); $\lambda \ge 0$ is its weight.
-
-The solvers of {mod}`bartorch.optim` minimize this objective and are called as `solver(y, A)`. The choice depends on the terms, then on the step size or penalty parameter and the iteration count. Each solver also exists as a step block, for a hand-written loop or an unrolled network.
 
 ## Measurement model
 
@@ -60,6 +60,19 @@ iteration count acts as a regularization parameter,[^hansen] as in iterative
 SENSE,[^pruessmann2001] with a best value that depends on the data and the
 noise level.
 
+## Least squares on the slice
+
+```python
+import bartorch as bt
+
+A = bt.linop.CartesianSense(maps, (256, 256), pattern)
+x = bt.optim.cg(kspace, A, maxiter=20)
+```
+
+- `A` is the encoding of the slice ({doc}`encoding`); `kspace` is `(8, 256, 256)`, zero where `pattern` is zero.
+- {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero start; `maxiter` is the only regularization.
+- `x` is `(256, 256)`: the folds of the zero-filled image are gone.
+
 ## Choice of solver
 
 | Terms | Solver | Each iteration costs |
@@ -90,47 +103,23 @@ after 62 applications of $A^HA$; after 120, ADMM is at 1.3 % with $\rho = 0.1$
 and 3.7 % with $\rho = 0.5$, and IST at 7 %. ADMM is the solver for the terms
 FISTA cannot take, not a faster alternative to it.
 
-## Step size
+## Penalized reconstruction of the slice
 
-The gradient of the data term is Lipschitz continuous with constant
-$L = \lambda_{\max}(A^HA)$, and IST and FISTA converge for steps up to $1/L$.
-Their default step, BART's, is 0.95 and is not divided by $L$; it suits
-Cartesian SENSE with a unitary FFT, a binary pattern and sensitivities of unit
-root sum of squares, where $L$ is at most one (0.998 for the problem in the
-figure, from {func}`~bartorch.optim.maxeigen`). For another encoding, a
-non-Cartesian one in particular, pass `eigen=True`, which divides the step by
-a 30-iteration power estimate of $L$, as `pics -e` does. The power iteration
-starts from a random vector, so two such runs agree to its convergence and not
-to the bit. ADMM has no step; its penalty $\rho$ sets its speed, as the figure
-shows.
+```python
+import bartorch as bt
 
-## Data scaling
+x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet(0.005))
+```
 
-$\lambda$ has units: scaling the data and the image by $c$ scales the data
-term by $c^2$ and an $\ell_1$ or TV term by $c$, so the same weight balances the
-two differently. BART's reconstructions therefore divide the data
-by an estimate of its scale before iterating, and a weight is chosen for the
-divided data. {func}`~bartorch.optim.data_scaling` is that estimate: on a grid,
-the 90th percentile of the magnitudes of the root-sum-of-squares image of the
-fully sampled k-space centre (at most 32 samples per axis), or their maximum
-when it exceeds that percentile by twice the percentile's distance from the
-median; with an encoding `A`, the same rule on
-$\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless
-`scaling` is given, and multiplies the image back by it, as `pics -S` does, so that the
-image is in the units of the data; `rescale=False` returns the image of the
-divided data.
+- {func}`~bartorch.apps.pics` builds the encoding of the slice and picks FISTA for one wavelet term.
+- The weight $\lambda = 0.005$ applies to data scaled by {func}`~bartorch.optim.data_scaling`, which `pics` does by default.
+- Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.
 
-## Bayesian interpretation
+## Summary
 
-With complex Gaussian noise, white after prewhitening, the data term is the
-negative log-likelihood up to a constant, and $\lambda g(Gx)$ is the negative
-logarithm of a prior density, so the minimizer is a maximum a posteriori
-estimate.[^pyxu] A Gaussian prior on $x$ gives the $\ell_2$ term, a Laplace
-prior on wavelet coefficients the wavelet $\ell_1$ term, and a Laplace prior on
-the gradient magnitude total variation.
-
-The proximal operators and the convergence conditions of each iteration are in
-{doc}`../developer-guide/internals/solvers`.
+- CG minimizes quadratic objectives; FISTA one proximal term on the image; ADMM and the primal-dual method terms on $Gx$ or several terms.
+- {func}`~bartorch.apps.pics` makes this choice from the terms.
+- Every first-order method needs a step size, and every penalty a weight; both are set next.
 
 :::{note}
 - {doc}`../api/optim`: every solver, step block and its settings.
@@ -144,10 +133,10 @@ The proximal operators and the convergence conditions of each iteration are in
 ## References
 
 [^pruessmann1999]: Pruessmann KP, Weiger M, Scheidegger MB, Boesiger P. SENSE: sensitivity encoding for fast MRI. *Magn Reson Med* 42(5):952–962 (1999). [doi:10.1002/(SICI)1522-2594(199911)42:5\<952::AID-MRM16\>3.0.CO;2-S](https://doi.org/10.1002/(SICI)1522-2594(199911)42:5%3C952::AID-MRM16%3E3.0.CO;2-S)
-[^pruessmann2001]: Pruessmann KP, Weiger M, Börnert P, Boesiger P. Advances in sensitivity encoding with arbitrary k-space trajectories. *Magn Reson Med* 46(4):638–651 (2001). [doi:10.1002/mrm.1241](https://doi.org/10.1002/mrm.1241)
+
 [^hansen]: Hansen PC. *Rank-Deficient and Discrete Ill-Posed Problems: Numerical Aspects of Linear Inversion.* SIAM (1998). [doi:10.1137/1.9780898719697](https://doi.org/10.1137/1.9780898719697)
 
-[^pyxu]: Pyxu developers. Pyxu documentation, <https://pyxu-org.github.io/>: the guides on functionals, optimization algorithms and their Bayesian reading.
+[^pruessmann2001]: Pruessmann KP, Weiger M, Börnert P, Boesiger P. Advances in sensitivity encoding with arbitrary k-space trajectories. *Magn Reson Med* 46(4):638–651 (2001). [doi:10.1002/mrm.1241](https://doi.org/10.1002/mrm.1241)
 
 [^beck]: Beck A, Teboulle M. A fast iterative shrinkage-thresholding algorithm for linear inverse problems. *SIAM J Imaging Sci* 2(1):183–202 (2009). [doi:10.1137/080716542](https://doi.org/10.1137/080716542)
 
