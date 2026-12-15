@@ -123,3 +123,8 @@ html[data-theme="dark"] .bd-content img.plot {
 .bd-article td p, .bd-article th p {
   text-align: left;
 }
+
+/* The landing page opens with the logo; its title stays in the page metadata. */
+section#homepage > h1 {
+  display: none;
+}

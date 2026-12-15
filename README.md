@@ -1,18 +1,20 @@
+<!-- badges -->
 
+<!-- /badges -->
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-<p align="center"><b>bartorch is a Python library for running <a href="https://mrirecon.github.io/bart/">BART</a> reconstructions on <a href="https://pytorch.org/">PyTorch</a> tensors, on the CPU and on CUDA devices.</b></p>
+**bartorch is a Python library for running** [**BART**](https://mrirecon.github.io/bart/) **reconstructions on** [**PyTorch**](https://pytorch.org/) **tensors, on the CPU and on CUDA devices.**
 
-<p align="center">BART runs inside the Python process, and its operators are differentiable.</p>
+BART runs inside the Python process, and its operators are differentiable.
 
-- [Documentation](https://pulserver.github.io/bartorch/stable/)
-- [Source code](https://github.com/pulserver/bartorch)
-- [Bug reports](https://github.com/pulserver/bartorch/issues)
-- [Try it out](https://pulserver.github.io/bartorch/stable/examples/course.html): the course, every lesson in Colab
+- **Documentation:** <https://pulserver.github.io/bartorch/stable/>
+- **Source code:** <img src="https://raw.githubusercontent.com/primer/octicons/main/icons/mark-github-16.svg" alt="GitHub" height="16"> [pulserver/bartorch](https://github.com/pulserver/bartorch)
+- **Bug reports:** <img src="https://raw.githubusercontent.com/primer/octicons/main/icons/mark-github-16.svg" alt="GitHub" height="16"> [pulserver/bartorch#issues](https://github.com/pulserver/bartorch/issues)
+- **Try it out:** [Course, lesson 1](https://pulserver.github.io/bartorch/stable/auto_examples/01-basics/01-tensors-and-commands.html)
 
 ## Main features
 
