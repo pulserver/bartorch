@@ -108,6 +108,14 @@ class Linearization(LinearOperator):
         """The same derivative at another point."""
         return Linearization(self._members, point)
 
+    def shaped(self, ishape) -> LinearOperator:
+        """The same derivative taking and returning its input at ``ishape``.
+
+        A Gauss-Newton step holds the state flat; a prior with spatial axes
+        needs the unknown at its own shape.
+        """
+        return _Shaped(self, ishape)
+
     def forward(self, x, out=None):
         return _written(_evaluate(self._members.derivative, x, self.point), out)
 
@@ -133,3 +141,41 @@ class Linearization(LinearOperator):
 
     def __repr__(self) -> str:
         return f"Linearization({type(self._members.operator).__name__})"
+
+
+class _Shaped(LinearOperator):
+    """A linear operator over a flat input, applied to that input at another shape."""
+
+    _records = True
+
+    def __init__(self, flat, ishape):
+        self.flat = flat
+        self.ishape, self.oshape = tuple(ishape), tuple(flat.oshape)
+        self.device = flat.device
+        super().__init__()
+
+    def forward(self, x, out=None):
+        return _written(self.flat.forward(x.reshape(self.flat.ishape)), out)
+
+    def adjoint(self, y, out=None):
+        return _written(self.flat.adjoint(y).reshape(self.ishape), out)
+
+    def normal(self, x, out=None):
+        return _written(self.flat.normal(x.reshape(self.flat.ishape)).reshape(self.ishape), out)
+
+    def _as_callbacks(self) -> LinearOperator:
+        import torch
+
+        def plain(apply):
+            def run(v):
+                with torch.no_grad():
+                    return apply(v)
+
+            return run
+
+        return LinearOperator.from_callbacks(
+            self.oshape, self.ishape, plain(self.forward), plain(self.adjoint), plain(self.normal)
+        )
+
+    def __repr__(self) -> str:
+        return f"{self.flat!r}.shaped({self.ishape})"

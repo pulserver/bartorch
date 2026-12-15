@@ -310,6 +310,12 @@ class IRGNMBlock(nn.Module):
         residual = data - _evaluate(space.operator, x)
         derivative = space.flat.at(x)
         residual = residual + derivative.forward(x - xref)
+        # A model of one unknown hands the inner solver that unknown at its own
+        # shape, so a prior's axes are the unknown's.
+        unknown = tuple(space.lowered.ishapes[0])
+        if 1 == len(space.lowered.ishapes) and unknown != tuple(x.shape):
+            step = _at(self.inner, self._number(k))(residual, derivative.shaped(unknown))
+            return step.reshape(x.shape) + xref
         return _at(self.inner, self._number(k))(residual, derivative) + xref
 
     def _weight(self, k: int, like: torch.Tensor) -> torch.Tensor:
