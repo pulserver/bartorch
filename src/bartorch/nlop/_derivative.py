@@ -128,10 +128,14 @@ class Linearization(LinearOperator):
     def _as_callbacks(self) -> LinearOperator:
         import torch
 
+        device = self.device
+
         def plain(apply):
+            # BART hands a callback its host buffer; the linearization's point
+            # may sit on a card.
             def run(v):
                 with torch.no_grad():
-                    return apply(v)
+                    return apply(v if device is None else v.to(device)).to(v.device)
 
             return run
 
@@ -166,10 +170,14 @@ class _Shaped(LinearOperator):
     def _as_callbacks(self) -> LinearOperator:
         import torch
 
+        device = self.device
+
         def plain(apply):
+            # BART hands a callback its host buffer; the linearization's point
+            # may sit on a card.
             def run(v):
                 with torch.no_grad():
-                    return apply(v)
+                    return apply(v if device is None else v.to(device)).to(v.device)
 
             return run
 

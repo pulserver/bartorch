@@ -131,14 +131,15 @@ def test_a_proximal_inner_solver_reaches_the_same_answer_at_no_threshold(solver)
     torch.testing.assert_close(made, reference, rtol=2e-2, atol=2e-3)
 
 
-def test_a_prior_over_spatial_axes_sees_the_unknown_at_its_own_shape():
+def test_a_prior_over_spatial_axes_sees_the_unknown_at_its_own_shape(device):
     """The step holds the state flat; a wavelet over the image axes needs the
-    image, so the inner solver is handed the unknown at its shape."""
+    image, so the inner solver is handed the unknown at its shape, on the
+    device of the point."""
     torch.manual_seed(3)
-    truth = 1.0 + 0.2 * torch.rand(8, 8, dtype=torch.complex64)
+    truth = 1.0 + 0.2 * torch.rand(8, 8, dtype=torch.complex64, device=device)
     F = nlop.TorchOperator(lambda x: x * x, (8, 8), (8, 8))
     data = truth * truth
-    start = torch.ones(8, 8, dtype=torch.complex64)
+    start = torch.ones(8, 8, dtype=torch.complex64, device=device)
     reference = nlop.IRGNM(**_SETTINGS, inner=optim.CG())(data, F, x0=start.clone())
     inner = optim.FISTA(priors.Wavelet((-1, -2), 0.0), maxiter=80)
     made = nlop.IRGNM(**_SETTINGS, inner=inner)(data, F, x0=start.clone())
