@@ -39,7 +39,7 @@ A reproducible report states:
 | --- | --- |
 | bartorch version or commit | `bartorch.__version__`, `git rev-parse HEAD` |
 | BART revision | {func}`bartorch.bart_version`; `git -C external/bart rev-parse HEAD` in a source build |
-| Build and backends | {func}`bartorch.build_info`, {func}`bartorch.backend_sources`, the FINUFFT and cuFINUFFT versions |
+| Build and backends | {func}`bartorch.show_config`, the FINUFFT and cuFINUFFT versions |
 | Device | CPU or GPU model, driver and CUDA versions |
 | Data conventions | Array order, trajectory units, Fourier-transform centring and normalization |
 | Calibration and sampling | Sensitivity estimation, sampling pattern or trajectory |

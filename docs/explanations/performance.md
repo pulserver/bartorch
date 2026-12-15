@@ -27,7 +27,7 @@ CUDA device and how they are ordered against PyTorch's stream.
   Code: {func}`~bartorch.set_num_threads`. Tests: *one thread count covers bart and the transform* (`test_finufft.py`).
 - **Takes every BLAS and LAPACK routine from a compiled library in the process, MKL first, and reports which one serves each.**
 
-  Code: `_backend.py`, {func}`~bartorch.backend_sources`. Tests: *every blas and lapack routine comes from a compiled library*; *lapack is served by a library not by the built in reference*; *an installed mkl serves every routine* (`test_core.py`).
+  Code: `_backend.py`, {func}`~bartorch.show_config`. Tests: *every blas and lapack routine comes from a compiled library*; *lapack is served by a library not by the built in reference*; *an installed mkl serves every routine* (`test_core.py`).
 - **Executes BART's FFT with MKL's DFTI where a source has it, and with the transform compiled into the library otherwise.**
 
   Code: `src/csrc/substitute/fft.cpp`. Tests: *mkl and the built in transform agree*; *every plan a reconstruction makes goes to mkl*; *the fft reports where it came from* (`test_fft.py`).

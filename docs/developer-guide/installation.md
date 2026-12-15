@@ -11,7 +11,7 @@ pip builds the source distribution where no wheel exists, or when you pass
 | C and C++ compiler | clang, or GCC 14 or later; older GCC is rejected at configuration, because BART's nested functions need clang's Blocks or GCC 14's heap trampolines.  On Windows, clang from MSYS2's CLANG64 environment with the packages `mingw-w64-clang-x86_64-{clang,cmake,ninja,llvm-openmp,llvm-tools}`, `clang64/bin` on `PATH` and `CMAKE_GENERATOR=Ninja` |
 | CMake | 3.25 or later |
 | Git and network access | FINUFFT's build fetches the xsimd, POET and DUCC0 versions it pins, and CCCL for a CUDA build; `CPM_SOURCE_CACHE` names a directory that keeps them between builds |
-| OpenMP | Linux: the compiler's runtime, for example `libomp-dev` with clang on Debian and Ubuntu; without it the library is built single-threaded (`openmp=FALSE` in {func}`bartorch.build_info`).  macOS: `omp.h` from Homebrew's `libomp`, or a directory named by `BARTORCH_OMP_INCLUDE_DIR`.  Windows: MSYS2's `llvm-openmp`.  On macOS and Windows only the header is used: the library links against PyTorch's runtime |
+| OpenMP | Linux: the compiler's runtime, for example `libomp-dev` with clang on Debian and Ubuntu; without it the library is built single-threaded (`openmp=FALSE` in {func}`bartorch.show_config`).  macOS: `omp.h` from Homebrew's `libomp`, or a directory named by `BARTORCH_OMP_INCLUDE_DIR`.  Windows: MSYS2's `llvm-openmp`.  On macOS and Windows only the header is used: the library links against PyTorch's runtime |
 | CUDA toolkit (optional) | `nvcc`, 12.1 or later for compute capability 9.0 |
 
 The compiler is selected with `CC` and `CXX`, and CMake options are passed
@@ -41,11 +41,11 @@ compiled for any x86-64 processor and, in modules beside it, for the
 x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512) levels;
 the newest level your processor supports is used.  The environment variable
 `BARTORCH_FINUFFT_SIMD` selects another level, `x86-64` for the baseline;
-`finufft_simd=` in {func}`bartorch.build_info` lists the levels built.
+`finufft_simd` in the `build` table of {func}`bartorch.show_config` lists the levels built.
 
 On x86-64 Linux each level is also built on oneMKL's FFT, and that module
 replaces the DUCC0 one when oneMKL is installed (the `mkl` extra).
-`bartorch.backend_sources()["finufft_fft"]` names the FFT in use.
+`bartorch.show_config(mode="dicts")["routines"]["finufft_fft"]` names the FFT in use.
 
 ## Toolchain
 

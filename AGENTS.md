@@ -667,7 +667,7 @@ vendored runtime.
 and flag set in the fixed-width types of `misc/dimtypes.h` (`bart_dim_t`,
 `bart_stride_t`, `bart_flags_t`, all 64 bits), and the ABI spells them
 `int64_t` and `uint64_t`; `api.c` asserts the two agree, and
-`tests/test_abi.py` holds the header to having no `long` and `build_info()`'s
+`tests/test_abi.py` holds the header to having no `long` and `show_config()`'s
 `long=` to the platform.  The library is clang from MSYS2's CLANG64
 environment: Blocks from the vendored runtime, linked in as objects because
 clang declares it `dllimport`; everything the toolchain would bring as a DLL

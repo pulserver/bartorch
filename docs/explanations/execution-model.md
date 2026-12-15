@@ -28,7 +28,7 @@ calls a command on a tensor, and lesson 6 assembles `pics` by hand.
   Code: `bartorch_command` in `src/csrc/abi/api.c`. Tests: *a failing tool raises with BART's message*; *a failed assertion inside BART reaches the caller*; *a failed command leaves the next one free to run* (`test_core.py`).
 - **Hands BART an operator's tensors without copying them, and copies a command's inputs because some commands write into theirs.**
 
-  Code: `_dispatch.py`, {func}`~bartorch.set_copy_inputs`. Tests: *inputs are left untouched by a tool that writes into them*; *scratch inputs skip the copy* (`test_core.py`).
+  Code: `_dispatch.py`. Tests: *inputs are left untouched by a tool that writes into them*; *scratch inputs skip the copy* (`test_core.py`).
 - **Runs an app with the same result as BART's command: bit for bit on a Cartesian grid, to round-off along a trajectory.**
 
   Code: {func}`~bartorch.apps.pics`. Tests: *the app is the tool to the last bit* (`test_apps.py`); *an assembled pics is the tool to the last bit* (`test_solve.py`).
