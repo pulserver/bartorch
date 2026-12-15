@@ -91,7 +91,7 @@ Unlike BART's proximal operators it is differentiable, so a solve containing
 it can be trained end to end ({doc}`learned-reconstruction`).
 
 :::{note}
-- {doc}`../api/priors`: every term, its functional, its transform and the solvers that take it. [^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)
+- {doc}`../api/priors`: every term, its functional, its transform and the solvers that take it.
 :::
 
 :::{tip}
@@ -99,3 +99,4 @@ it can be trained end to end ({doc}`learned-reconstruction`).
 - {doc}`../auto_examples/06-learning/01-plug-and-play`: a pretrained denoiser in place of the term.
 :::
 
+[^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)
