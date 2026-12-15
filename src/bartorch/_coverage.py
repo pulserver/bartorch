@@ -122,7 +122,8 @@ PRIVATE: dict[str, str] = {
     "itsense": "bartorch.apps.pics with l2; bartorch._reference runs the command",
     "looklocker": (
         "T1 from Look-Locker maps in closed form; bartorch.apps.moba and "
-        "bartorch.apps.mobafit with nlop.BlochSignalModel over an inversion recovery fit T1 directly"
+        "bartorch.apps.mobafit with nlop.BlochSignalModel over an inversion recovery "
+        "fit T1 directly"
     ),
     **dict.fromkeys(("wave", "wshfl"), _ENCODING),
     "estscaling": "bartorch.optim.data_scaling runs it",

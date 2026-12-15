@@ -147,9 +147,11 @@ def test_whiten_returns_the_matrix_and_covariance_asked_for_in_barts_order(matri
 
 @pytest.mark.parametrize(("option", "index"), [("matrix", 1), ("covariance", 2)])
 def test_a_returned_matrix_or_covariance_given_back_whitens_other_data_the_same_way(option, index):
-    """``matrix`` and ``covariance`` take the arrays as returned.  The other data stand as their own noise
-    measurement, which is not the one the arrays came from, so the array given back is what
-    whitens them."""
+    """``matrix`` and ``covariance`` take the arrays as returned.
+
+    The other data stand as their own noise measurement, which is not the one the arrays
+    came from, so the array given back is what whitens them.
+    """
     noise = _channel_data(0, (1, 16, 16))
     other = _channel_data(1, (1, 5, 7))
     _, whitening = _whitening_references(noise)
