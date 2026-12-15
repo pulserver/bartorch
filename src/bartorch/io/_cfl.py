@@ -26,6 +26,15 @@ def readcfl(name: str) -> np.ndarray:
     ------
     ValueError
         If the data file does not hold as many elements as the header states.
+
+    Examples
+    --------
+    >>> import numpy as np, tempfile, os
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image")
+    >>> io.writecfl(name, np.arange(6, dtype=np.complex64).reshape(2, 3))
+    >>> io.readcfl(name).shape
+    (2, 3)
     """
     with open(name + ".hdr") as f:
         lines = [ln.strip() for ln in f if not ln.startswith("#")]
@@ -54,6 +63,15 @@ def writecfl(name: str, array: np.ndarray) -> None:
         Array whose shape is BART's dimension vector (``x`` first); written as
         ``complex64`` in Fortran order.  A C-order tensor is written in BART's
         order by passing ``tensor.numpy().T``.
+
+    Examples
+    --------
+    >>> import numpy as np, tempfile, os
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image")
+    >>> io.writecfl(name, np.ones((2, 3), np.complex64))
+    >>> sorted(os.listdir(os.path.dirname(name)))
+    ['image.cfl', 'image.hdr']
     """
     array = np.asarray(array, dtype=np.complex64)
     dims = list(array.shape)

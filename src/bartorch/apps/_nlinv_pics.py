@@ -56,6 +56,13 @@ def nlinv_pics(
         Complex image in the units of ``kspace``: ``([z,] y, x)`` as
         ``kspace`` for Cartesian data, ``(y, x)`` on the image grid of the
         trajectory otherwise.
+
+    Examples
+    --------
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> apps.nlinv_pics(kspace, size=16, iterations=10).shape
+    torch.Size([1, 32, 32])
     """
     kspace = kspace.to(torch.complex64)
     maps = apps.nlinv_maps(kspace, traj, size=size, radius=radius, phase_pole=phase_pole)

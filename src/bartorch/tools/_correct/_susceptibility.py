@@ -45,6 +45,15 @@ class SusceptibilityCorrection:
         phase-encoding axis.  :func:`apply_susceptibility` with ``field_map``
         and the same Jacobian weight resamples the input pair with the cubic
         kernel instead.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.ones(8, 8)
+    >>> result = tools.SusceptibilityCorrection(torch.zeros(9, 8), image, image)
+    >>> result.field_map.shape
+    torch.Size([9, 8])
     """
 
     field_map: torch.Tensor
@@ -256,6 +265,14 @@ def correct_susceptibility(
     ----------
     .. [1] Julian A, Ruthotto L. PyHySCO: GPU-enabled susceptibility artifact
        distortion correction in seconds. Front Neurosci 2024.
+
+    Examples
+    --------
+    Needs PyHySCO; ``up`` and ``down`` are the blip-up and blip-down images:
+
+    >>> from bartorch import tools
+    >>> result = tools.correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
+    >>> result.field_map.shape  # doctest: +SKIP
     """
     if blip_up.shape != blip_down.shape:
         raise ValueError(
@@ -457,6 +474,19 @@ def apply_susceptibility(
         phase-encoding axis and of its size along the others, ``voxel_size``
         does not give one value per axis, ``blip`` or ``order`` is unknown,
         or the Jacobian weight options are out of range or combined wrongly.
+
+    Examples
+    --------
+    A uniform displacement of three voxels along the phase-encoding axis, as the
+    field map on cell edges carries it:
+
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.rand(32, 12, dtype=torch.float64)
+    >>> field = torch.full((33, 12), 3.0 * 2.0, dtype=torch.float64)
+    >>> up = tools.apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
+    >>> torch.allclose(up, torch.roll(image, -3, dims=0))
+    True
     """
     kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):

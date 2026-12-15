@@ -123,6 +123,16 @@ def read_dicom(path: str | Sequence[str], *, series: Any = None) -> Images:
         slices.
     ImportError
         If ``pydicom`` is not installed.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> images = io.read_dicom(folder)
+    >>> images.image.shape, images.timings["echo_time"]
+    (torch.Size([1, 2, 4, 4]), tensor([10.], dtype=torch.float64))
     """
     pydicom = import_module("pydicom")
     datasets = _select(_read_files(pydicom, path), series)
@@ -254,6 +264,14 @@ def to_dicom(image: Any, affine: Any, *, header: Any = None, **fields: Any) -> l
         If the image has fewer than two axes.
     ImportError
         If ``pydicom`` is not installed.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import io
+    >>> datasets = io.to_dicom(torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> len(datasets), float(datasets[0].EchoTime)
+    (2, 10.0)
     """
     pydicom = import_module("pydicom")
     pixels = np.asarray(torch.as_tensor(image).detach().cpu().numpy())
@@ -358,6 +376,14 @@ def write_dicom(
     -------
     list of pathlib.Path
         The files written, in instance order.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> paths = io.write_dicom(tempfile.mkdtemp(), torch.ones(2, 4, 4), torch.eye(4))
+    >>> len(paths)
+    2
     """
     directory = Path(path)
     directory.mkdir(parents=True, exist_ok=True)

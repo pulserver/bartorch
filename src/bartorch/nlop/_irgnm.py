@@ -128,6 +128,19 @@ class IRGNMBlock(nn.Module):
     the iterate, ``xref`` and ``alpha``.  The ``irgnm2`` form is differentiable
     by the data, the iterate, ``xref`` and the inner solver's settings and
     priors, and passes ``alpha`` to the solver as a number.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> t = torch.linspace(0.2, 3.0, 8).to(torch.complex64)
+    >>> F = nlop.Exp((8,)) @ nlop.Multiply((8,), (8,)).partial(0, -t)
+    >>> block = nlop.IRGNMBlock()
+    >>> state = block.start(torch.exp(-t * 0.7), F, torch.full((8,), 0.1 + 0j))
+    >>> for _ in range(10):
+    ...     state = block(state, F)
+    >>> round(float(block.output(state, F).real.mean()), 2)
+    0.69
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -384,28 +397,23 @@ class IRGNM:
 
     Examples
     --------
-    Plain, which is ``nlinv``:
+    A mono-exponential decay ``exp(-t p)`` fitted for ``p``:
 
-    >>> nlop.IRGNM(iterations=8)(kspace, F, x0=start)
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> t = torch.linspace(0.2, 3.0, 8).to(torch.complex64)
+    >>> F = nlop.Exp((8,)) @ nlop.Multiply((8,), (8,)).partial(0, -t)
+    >>> y = torch.exp(-t * 0.7)
+    >>> p = nlop.IRGNM(iterations=10)(y, F, x0=torch.full((8,), 0.1 + 0j))
+    >>> round(float(p.real.mean()), 2)
+    0.69
 
-    The same method with the linearized problem written out here, which is
-    ``iter4_irgnm2`` to the bit:
+    The linearized problem can go to any solver in :mod:`bartorch.optim`:
 
-    >>> nlop.IRGNM(iterations=8, inner=optim.CG())(kspace, F, x0=start)
-
-    Wavelet-regularized:
-
-    >>> nlop.IRGNM(inner=optim.FISTA(priors.Wavelet((-1, -2), 0.001), maxiter=30))(
-    ...     kspace, F, x0=start
-    ... )
-
-    Several terms at once, which is ADMM's job:
-
-    >>> nlop.IRGNM(
-    ...     inner=optim.ADMM(
-    ...         [priors.Wavelet((-1, -2), 0.001), priors.TotalVariation((-1, -2), 0.01)]
-    ...     )
-    ... )(kspace, F, x0=start)
+    >>> from bartorch import optim
+    >>> p = nlop.IRGNM(iterations=10, inner=optim.CG())(y, F, x0=torch.full((8,), 0.1 + 0j))
+    >>> round(float(p.real.mean()), 2)
+    0.69
     """
 
     def __init__(
@@ -570,5 +578,15 @@ def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, **settings):
     -------
     torch.Tensor or tuple of torch.Tensor
         Complex64 solution, one tensor per input of ``F``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> t = torch.linspace(0.2, 3.0, 8).to(torch.complex64)
+    >>> F = nlop.Exp((8,)) @ nlop.Multiply((8,), (8,)).partial(0, -t)
+    >>> p = nlop.irgnm(torch.exp(-t * 0.7), F, x0=torch.full((8,), 0.1 + 0j), iterations=10)
+    >>> round(float(p.real.mean()), 2)
+    0.69
     """
     return IRGNM(inner=inner, **settings)(y, F, x0=x0, xref=xref)

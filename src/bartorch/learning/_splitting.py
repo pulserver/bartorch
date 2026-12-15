@@ -64,6 +64,16 @@ def split(
     Yaman B, Hosseini SAH, Moeller S, Ellermann J, Ugurbil K, Akcakaya M.
     Self-supervised learning of physics-guided reconstruction neural networks
     without fully sampled reference data. Magn Reson Med 2020;84:3172-3191.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> pattern = torch.ones(32, 32)
+    >>> generator = torch.Generator().manual_seed(0)
+    >>> train, loss = learning.split(pattern, 0.4, keep=(8, 8), generator=generator)
+    >>> bool((train * loss).sum() == 0), bool((train + loss == pattern).all())
+    (True, True)
     """
     if not 0.0 < fraction < 1.0:
         raise ValueError(f"the held-out share is strictly between 0 and 1, not {fraction}")

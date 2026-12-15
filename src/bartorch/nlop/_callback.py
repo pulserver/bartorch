@@ -72,13 +72,13 @@ class _Callback(NonlinearOperator):
 
     Examples
     --------
-    >>> NonlinearOperator.from_callbacks(
+    >>> import torch
+    >>> from bartorch.nlop import NonlinearOperator
+    >>> F = NonlinearOperator.from_callbacks(
     ...     (4,), (4,), lambda x: 2 * x, lambda d: 2 * d, lambda v: 2 * v
     ... )
-
-    Two inputs, so that the second can carry a weight a gradient reaches:
-
-    >>> NonlinearOperator.from_callbacks((4,), [(4,), ()], scale, d_scale, adj_scale)
+    >>> F(torch.ones(4, dtype=torch.complex64)).real
+    tensor([2., 2., 2., 2.])
     """
 
     def __init__(
@@ -166,8 +166,12 @@ class TorchOperator(_Callback):
 
     Examples
     --------
-    >>> F = TorchOperator(lambda p: p[0] * torch.exp(-t / p[1]), (2,), t.shape)
-    >>> nlop.IRGNM()(measured, F, x0=torch.tensor([1.0, 20.0]))
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> t = torch.tensor([10.0, 20.0, 40.0]).to(torch.complex64)
+    >>> F = nlop.TorchOperator(lambda p: p[0] * torch.exp(-t * p[1]), (2,), (3,))
+    >>> F(torch.tensor([1.0, 0.02]).to(torch.complex64)).real
+    tensor([0.8187, 0.6703, 0.4493])
     """
 
     def __init__(self, fn: Callable, ishape, oshape):

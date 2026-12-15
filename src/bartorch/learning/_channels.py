@@ -31,8 +31,11 @@ def as_real(input: torch.Tensor) -> torch.Tensor:
 
     Examples
     --------
-    >>> volume = learning.as_real(image)                      # (2, x, y, z)
-    >>> subject = torchio.Subject(image=torchio.ScalarImage(tensor=volume))
+    >>> import torch
+    >>> from bartorch import learning
+    >>> learning.as_real(torch.tensor([1 + 2j, 3 - 4j]))
+    tensor([[ 1.,  3.],
+            [ 2., -4.]])
     """
     if input.is_complex():
         return torch.stack([input.real, input.imag])
@@ -60,6 +63,13 @@ def as_complex(input: torch.Tensor) -> torch.Tensor:
         ``input`` is complex.
     ValueError
         The leading axis is not of length two.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> learning.as_complex(torch.tensor([[1.0, 3.0], [2.0, -4.0]]))
+    tensor([1.+2.j, 3.-4.j])
     """
     if input.is_complex():
         raise TypeError(f"as_complex takes the real pair, and {input.dtype} is complex already")
@@ -119,8 +129,14 @@ class ComplexNet(nn.Module):
 
     Examples
     --------
-    >>> net = learning.ComplexNet(learning.UNet(10, steps=True), channels=1, normalize="whiten")
-    >>> prior = priors.ImplicitPrior(net, step=True)      # (5, z, y, x) coefficient maps
+    A two-dimensional network on a complex image, as real and imaginary planes:
+
+    >>> import torch
+    >>> from bartorch import learning
+    >>> unet = learning.UNet(2, spatial=2, widths=(8, 16), groups=4)
+    >>> net = learning.ComplexNet(unet, spatial=2)
+    >>> net(torch.randn(3, 16, 16, dtype=torch.complex64)).shape
+    torch.Size([3, 16, 16])
     """
 
     def __init__(

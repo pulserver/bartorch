@@ -52,6 +52,15 @@ def read_nifti(path: str | Sequence[str]) -> Images:
         If the files differ in shape or geometry.
     ImportError
         If ``nibabel`` is not installed.
+
+    Examples
+    --------
+    >>> import os, tempfile, torch
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image.nii")
+    >>> path = io.write_nifti(name, torch.ones(2, 4, 4), torch.eye(4))
+    >>> io.read_nifti(str(path)).image.shape
+    torch.Size([1, 2, 4, 4])
     """
     nibabel = import_module("nibabel")
     paths = [Path(path)] if isinstance(path, (str, Path)) else [Path(p) for p in path]
@@ -124,6 +133,15 @@ def write_nifti(
         If ``timings`` has a key other than the four above.
     ImportError
         If ``nibabel`` is not installed.
+
+    Examples
+    --------
+    >>> import os, tempfile, torch
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image.nii")
+    >>> path = io.write_nifti(name, torch.ones(2, 4, 4), torch.eye(4))
+    >>> path.name
+    'image.nii'
     """
     nibabel = import_module("nibabel")
     data = np.asarray(torch.as_tensor(image).detach().cpu().numpy())

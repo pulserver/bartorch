@@ -136,10 +136,14 @@ class NonlinearSense(NonlinearOperator):
 
     Examples
     --------
-    >>> F = NonlinearSense((8, 128, 128), pattern=mask)
+    >>> from bartorch import nlop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> F = nlop.NonlinearSense((4, 32, 32))
     >>> F.ishapes
-    ((1, 128, 128), (8, 128, 128))
-    >>> image, coefficients = nlop.IRGNM()(kspace, F)
+    ((1, 1, 32, 32), (4, 1, 32, 32))
+    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> image.shape
+    torch.Size([1, 1, 32, 32])
     """
 
     def __init__(
@@ -436,6 +440,15 @@ def CartesianNlinv(  # noqa: N802  (it is a constructor)
     ------
     ValueError
         If ``trajectory`` is given.
+
+    Examples
+    --------
+    >>> from bartorch import nlop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> F = nlop.CartesianNlinv((4, 32, 32))
+    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> F.coils(coefficients).shape
+    torch.Size([4, 1, 32, 32])
     """
     if kwargs.get("trajectory") is not None:
         raise ValueError("a trajectory makes the non-Cartesian model; use NoncartesianNlinv")
@@ -467,6 +480,14 @@ def NoncartesianNlinv(  # noqa: N802  (it is a constructor)
     -------
     NonlinearSense
         Inputs: image, coil coefficients.  Output: gridded coil images.
+
+    Examples
+    --------
+    >>> from bartorch import nlop, tools
+    >>> traj = tools.traj(readout=32, spokes=48, radial=True)
+    >>> F = nlop.NoncartesianNlinv(traj, (4, 32, 32))
+    >>> F.ishapes
+    ((1, 1, 32, 32), (4, 1, 32, 32))
     """
     return NonlinearSense(image_shape, trajectory=trajectory, **kwargs)
 
@@ -514,10 +535,12 @@ def CoilSense(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> E = linop.Diagonal(pattern, shape) @ linop.FFT(shape, axes=(-1, -2))
-    >>> F = CoilSense(E)
-    >>> F.ishapes
-    ((1, 128, 128), (8, 128, 128))
+    >>> import torch
+    >>> from bartorch import linop, nlop
+    >>> E = linop.FFT((4, 32, 32), axes=(-1, -2))
+    >>> F = nlop.CoilSense(E)
+    >>> F.ishapes, F.oshape
+    (((1, 32, 32), (4, 32, 32)), (4, 32, 32))
     """
     cim = tuple(encoding.ishape)
     lead = cim[:1] if items else ()

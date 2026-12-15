@@ -275,6 +275,13 @@ def nlinv_maps(
         If ``phase_pole`` is set for a grid too thin for BART's detection.
     ValueError
         If ``crop`` is set for non-Cartesian data.
+
+    Examples
+    --------
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> apps.nlinv_maps(kspace, size=16).shape
+    torch.Size([4, 1, 32, 32])
     """
     kspace = kspace.to(torch.complex64)
     options = {} if phase_pole is None else {"phase_pole": int(phase_pole)}

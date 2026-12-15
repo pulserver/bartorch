@@ -36,6 +36,14 @@ def moments(reconstruct, samples: int = 8) -> tuple[torch.Tensor, torch.Tensor]:
     mean, variance : torch.Tensor
         On the device and with the shape of a reconstruction; the variance is
         real, ``E|x - mean|^2`` with the unbiased ``samples - 1`` divisor.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> mean, variance = learning.moments(lambda: 1.0 + 0.1 * torch.randn(16, 16), samples=32)
+    >>> mean.shape, variance.shape
+    (torch.Size([16, 16]), torch.Size([16, 16]))
     """
     if samples < 2:
         raise ValueError(f"a spread takes at least two reconstructions, not {samples}")
@@ -83,6 +91,14 @@ def calibrate(error: torch.Tensor, spread: torch.Tensor, coverage: float = 0.9) 
     ----------
     Angelopoulos AN, Bates S. Conformal prediction: a gentle introduction.
     Found Trends Mach Learn 2023;16:494-591.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> error = torch.randn(10000)
+    >>> round(learning.calibrate(error, torch.ones(10000), coverage=0.9), 1)
+    1.6
     """
     if not 0.0 < coverage < 1.0:
         raise ValueError(f"coverage is strictly between 0 and 1, not {coverage}")

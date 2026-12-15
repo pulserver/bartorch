@@ -70,9 +70,11 @@ def data_scaling(
 
     Examples
     --------
-    >>> y = bartorch.fftmod(kspace * pattern, axes=(-1, -2, -3), inverse=True)
-    >>> scale = optim.data_scaling(y)
-    >>> x = optim.FISTA(priors.Wavelet((-1, -2), 0.01))((y / scale).squeeze(1), A)
+    >>> from bartorch import optim, tools
+    >>> kspace = tools.phantom(32, kspace=True)
+    >>> scale = optim.data_scaling(kspace)
+    >>> scale > 0
+    True
     """
     if A is None:
         estimate = _estscaling(y, **({} if percentile is None else {"percentile": percentile}))

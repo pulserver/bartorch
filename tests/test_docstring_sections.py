@@ -27,8 +27,18 @@ PACKAGES = (
     "interop",
 )
 
-#: ``torch.nn.Module`` hooks a subclass overrides with the base's contract.
-HOOKS = {"forward", "extra_repr"}
+#: Hooks of ``torch.nn.Module``, ``lightning.LightningModule`` and ``torchio``'s
+#: transforms, which a subclass overrides with the base's contract.
+HOOKS = {
+    "forward",
+    "extra_repr",
+    "transfer_batch_to_device",
+    "configure_optimizers",
+    "training_step",
+    "validation_step",
+    "on_validation_epoch_end",
+    "apply_transform",
+}
 
 
 def _section(doc, name):
@@ -41,6 +51,14 @@ def _takes_arguments(obj):
     except (TypeError, ValueError):
         return False
     return any(name not in ("self", "cls") for name in names)
+
+
+def _returns_nothing(obj):
+    try:
+        annotation = inspect.signature(obj).return_annotation
+    except (TypeError, ValueError):
+        return False
+    return annotation is None or annotation == "None"
 
 
 def _public():
@@ -64,12 +82,15 @@ def _missing(obj, *, method=False):
     doc = inspect.getdoc(obj) or ""
     is_class = inspect.isclass(obj)
     is_enum = is_class and issubclass(obj, enum.Enum)
+    # A protocol states methods to implement; it is never constructed.
+    is_protocol = is_class and getattr(obj, "_is_protocol", False)
     missing = []
     if not method and not _section(doc, "Examples"):
         missing.append("Examples")
-    if not is_enum and _takes_arguments(obj) and not _section(doc, "Parameters"):
+    if not (is_enum or is_protocol) and _takes_arguments(obj) and not _section(doc, "Parameters"):
         missing.append("Parameters")
-    if not is_class and not (_section(doc, "Returns") or _section(doc, "Yields")):
+    documented = _section(doc, "Returns") or _section(doc, "Yields")
+    if not is_class and not documented and not _returns_nothing(obj):
         missing.append("Returns")
     return missing
 

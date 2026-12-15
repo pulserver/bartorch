@@ -85,10 +85,25 @@ class CoefficientAccessor(Protocol):
     or bytes, for a table held by a scanner or a service.
     :meth:`GradientCoefficients.from_file` and :class:`Gradunwarp` accept one
     wherever they accept a path; an optional ``name`` attribute labels it.
+
+    Examples
+    --------
+    >>> from bartorch.tools import CoefficientAccessor
+    >>> class Stored:
+    ...     def read_coefficients(self):
+    ...         return "GRADWARPTYPE 1"
+    >>> isinstance(Stored(), CoefficientAccessor)
+    True
     """
 
     def read_coefficients(self) -> CoefficientPayload:
-        """The contents of the coefficient table, as text or UTF-8 bytes."""
+        """The contents of the coefficient table.
+
+        Returns
+        -------
+        str or bytes
+            The table's text, or its UTF-8 bytes.
+        """
 
 
 CoefficientSource: TypeAlias = (
@@ -688,8 +703,17 @@ class Gradunwarp:
 
     Examples
     --------
-    >>> correct = Gradunwarp("coil.grad", shape=(8, 16, 16), fov_mm=(80.0, 240.0, 240.0))
-    >>> corrected = correct(volume)  # (..., 8, 16, 16)
+    A table whose harmonics are all zero leaves the image as it is:
+
+    >>> import numpy as np, torch
+    >>> from bartorch.tools import GradientCoefficients, Gradunwarp
+    >>> zero = np.zeros((3, 2, 2))
+    >>> table = GradientCoefficients("unnormalized", zero, zero)
+    >>> orientation = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]])
+    >>> correct = Gradunwarp(table, (7, 8), (70.0, 80.0), orientation)
+    >>> image = torch.rand(7, 8)
+    >>> torch.allclose(correct(image), image, atol=1e-4)
+    True
     """
 
     def __init__(

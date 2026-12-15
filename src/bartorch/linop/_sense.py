@@ -755,8 +755,14 @@ class Coils(_SensitivityBatch, LinearOperator):
 
     Examples
     --------
-    >>> S = Coils(kernels, (y, x), kernels=True, ndim=2)
-    >>> A = FFT(S.oshape, axes=(-2, -1)) @ S
+    >>> from bartorch.linop._sense import Coils
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> S = Coils(maps, (32, 32))
+    >>> A = linop.FFT(S.oshape, axes=(-1, -2)) @ S
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 32, 32))
     """
 
     def __init__(

@@ -283,9 +283,20 @@ def moba(
 
     Examples
     --------
-    >>> M = nlop.MultiEcho([12.5 * (echo + 1) for echo in range(8)], (128, 128))
-    >>> maps = moba(kspace, M, sensitivities, T2=80.0)
-    >>> maps, sensitivities = moba(kspace, M, return_sensitivities=True, T2=80.0)
+    The maps and the coil sensitivities from Cartesian k-space:
+
+    >>> import torch
+    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from bartorch import apps, nlop
+    >>> te = [10.0, 20.0, 40.0, 80.0]
+    >>> bounds = {"T2": (1.0, 1000.0)}
+    >>> M = nlop.Bloch(MultiEchoSimulator(TE=te), "T2", shape=(4, 4), bounds=bounds)
+    >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
+    >>> images = decay[:, None, None].expand(4, 4, 4)
+    >>> kspace = torch.fft.fftn(images[:, None], dim=(-1, -2))
+    >>> maps, coils = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
+    >>> maps["T2"].shape, coils.shape
+    (torch.Size([4, 4]), torch.Size([1, 4, 4]))
     """
     kspace = torch.as_tensor(kspace)
     S = _smoothing(model, smooth)

@@ -191,6 +191,15 @@ def main(argv: list[str] | None = None) -> int:
     int
         Exit code: 0 on success, 1 for an unknown command, a missing input
         file or a failed command.
+
+    Examples
+    --------
+    >>> import contextlib, io
+    >>> from bartorch.cli import main
+    >>> with contextlib.redirect_stdout(io.StringIO()) as printed:
+    ...     code = main(["--version"])
+    >>> code, printed.getvalue().strip() == __import__("bartorch").bart_version()
+    (0, True)
     """
     words = list(sys.argv[1:] if argv is None else argv)
 

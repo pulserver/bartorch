@@ -80,19 +80,15 @@ class SignalModel(_Callback):
     --------
     >>> import blochsim
     >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from bartorch import nlop
     >>> model = blochsim.ModelOperator(
-    ...     MultiEchoSimulator(TE=echo_times), "T2", bounds={"T2": (10.0, 300.0)}
+    ...     MultiEchoSimulator(TE=[10.0, 20.0, 40.0]), "T2", bounds={"T2": (10.0, 300.0)}
     ... )
-    >>> M = nlop.SignalModel(model, (128, 128))
+    >>> M = nlop.SignalModel(model, (4, 4))
     >>> M.ishape, M.oshape
-    ((3, 128, 128), (8, 128, 128))
-    >>> images = M(M.initial(T2=80.0))
-
-    Under an encoding:
-
-    >>> F = encoding @ M
-    >>> maps = nlop.IRGNM()(kspace, F, x0=M.initial(T2=80.0))
-    >>> M.split(maps)["T2"]
+    ((3, 4, 4), (3, 4, 4))
+    >>> M(M.initial(T2=80.0)).shape
+    torch.Size([3, 4, 4])
     """
 
     def __init__(self, model, shape: Shape = (), contrasts: int | None = None):
@@ -278,12 +274,16 @@ def Bloch(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> from blochsim.simulators import FSESimulator
-    >>> M = Bloch(
-    ...     FSESimulator(flip=train, ESP=8.0, TR=3000.0),
-    ...     "T1", "T2",
-    ...     shape=(128, 128),
-    ...     bounds={"T1": (100.0, 4000.0), "T2": (5.0, 500.0)},
+    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from bartorch import nlop
+    >>> M = nlop.Bloch(
+    ...     MultiEchoSimulator(TE=[10.0, 20.0, 40.0]),
+    ...     "T2",
+    ...     shape=(4, 4),
+    ...     bounds={"T2": (1.0, 1000.0)},
     ... )
+    >>> theta = M.initial(T2=80.0)
+    >>> round(float(M.split(theta)["T2"].mean()), 1)
+    80.0
     """
     return _from(acquisition, unknown, shape, bounds, scale or None, amplitude, subspace, contrasts)

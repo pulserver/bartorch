@@ -88,6 +88,18 @@ def field_map_from_phase(
     ValueError
         If the images are not complex or not ``(coils, z, y, x)``, or
         ``echo_time`` is not positive.
+
+    Examples
+    --------
+    Coil images ``(coils, z, y, x)`` at an echo time of 2 ms, of a uniform 50 Hz
+    offset:
+
+    >>> import math
+    >>> from bartorch import tools
+    >>> phase = complex(math.cos(0.2 * math.pi), math.sin(0.2 * math.pi))
+    >>> coils = tools.phantom(32, coils=4) * phase
+    >>> tools.field_map_from_phase(coils, echo_time=2e-3).shape
+    torch.Size([1, 32, 32])
     """
     if not coil_images.is_complex():
         raise ValueError("coil images must be complex")

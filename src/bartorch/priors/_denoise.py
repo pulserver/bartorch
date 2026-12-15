@@ -77,6 +77,14 @@ def rof(input: torch.Tensor, lamda: float, axes: int | tuple[int, ...]) -> torch
     -------
     torch.Tensor
         Denoised image, of ``input``'s shape.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors, tools
+    >>> x = tools.phantom(32)
+    >>> priors.rof(x, 0.01, (-1, -2)).shape
+    torch.Size([32, 32])
     """
     return dispatch("rof", [input], None, _pos=[float(lamda), axes_flags(axes, input.ndim)])
 
@@ -129,6 +137,14 @@ def tgv(
     ValueError
         More than 15 axes; ``tvscales`` not one nonzero value per axis, or more
         than five.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors, tools
+    >>> x = tools.phantom(32)
+    >>> priors.tgv(x, 0.01, (-1, -2)).shape
+    torch.Size([32, 32])
     """
     _check_ndim(input, "tgv")
     out = dispatch(
@@ -192,6 +208,14 @@ def nlmeans(
     ------
     ValueError
         An even ``patch_length``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors, tools
+    >>> x = tools.phantom(32).abs().to(torch.complex64)
+    >>> priors.nlmeans(x, (-1, -2), patch_length=3, patch_distance=3).shape
+    torch.Size([32, 32])
     """
     if patch_length is not None and int(patch_length) % 2 != 1:
         raise ValueError(f"patch_length must be odd, got {patch_length}")

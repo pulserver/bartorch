@@ -75,6 +75,13 @@ class Exp(_Elementwise):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Exp((2,))(torch.zeros(2, dtype=torch.complex64)).real
+    tensor([1., 1.])
     """
 
     _fn = "bartorch_nlop_zexp"
@@ -92,6 +99,13 @@ class Log(_Elementwise):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Log((2,))(torch.ones(2, dtype=torch.complex64)).real
+    tensor([0., 0.])
     """
 
     _fn = "bartorch_nlop_zlog"
@@ -109,6 +123,13 @@ class Sqrt(_Elementwise):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Sqrt((2,))(torch.tensor([4, 9], dtype=torch.complex64)).real
+    tensor([2., 3.])
     """
 
     _fn = "bartorch_nlop_zsqrt"
@@ -133,6 +154,13 @@ class Abs(_Elementwise):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Abs((2,))(torch.tensor([3 + 4j, -1], dtype=torch.complex64)).real
+    tensor([5., 1.])
     """
 
     _fn = "bartorch_nlop_zabs"
@@ -156,6 +184,13 @@ class SmoothAbs(_Elementwise):
         Domain and codomain, C order.
     eps : float, default=1e-12
         Offset that keeps the derivative finite at zero.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.SmoothAbs((1,))(torch.tensor([-2.0 + 0j])).real
+    tensor([2.])
     """
 
     _fn = "bartorch_nlop_smo_abs"
@@ -189,6 +224,13 @@ class Inverse(_Elementwise):
         Domain and codomain, C order.
     eps : float, default=0.0
         Positive selects BART's regularized form ``conj(x) / (|x|^2 + eps)``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Inverse((2,))(torch.tensor([2, 4], dtype=torch.complex64)).real
+    tensor([0.5000, 0.2500])
     """
 
     _fn = "bartorch_nlop_zinv"
@@ -223,6 +265,13 @@ class Power(_Elementwise):
         Domain and codomain, C order.
     exponent : complex
         Scalar exponent.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Power((2,), 2.0)(torch.tensor([2, 3], dtype=torch.complex64)).real
+    tensor([4., 9.])
     """
 
     _fn = "bartorch_nlop_zspow"
@@ -261,6 +310,13 @@ class Add(_Elementwise):
         Domain and codomain, C order.
     value : complex
         Scalar added to every entry.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Add((2,), 1.0)(torch.ones(2, dtype=torch.complex64)).real
+    tensor([2., 2.])
     """
 
     _fn = "bartorch_nlop_zsadd"
@@ -324,6 +380,14 @@ class SumOfSquares(_Reduction):
         Domain, C order.
     axes : sequence of int
         Axes summed over.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> F = nlop.SumOfSquares((2, 3), axes=0)
+    >>> F(torch.tensor([[3, 3, 3], [4, 4, 4]], dtype=torch.complex64)).real
+    tensor([[25., 25., 25.]])
     """
 
     _fn = "bartorch_nlop_zss"
@@ -368,6 +432,16 @@ class RootSumOfSquares(_Reduction):
     eps : float, default=0.0
         Positive computes ``sqrt(sum(|x|^2) + eps)``, whose derivative is
         finite where the sum is zero.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> F = nlop.RootSumOfSquares((2, 3), axes=0)
+    >>> F.oshape
+    (1, 3)
+    >>> F(torch.tensor([[3, 3, 3], [4, 4, 4]], dtype=torch.complex64)).real
+    tensor([[5., 5., 5.]])
     """
 
     _fn = "bartorch_nlop_zrss"
@@ -411,6 +485,16 @@ class Multiply(NonlinearOperator):
     ------
     ValueError
         If the ranks differ or an axis does not broadcast.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> F = nlop.Multiply((1, 4), (3, 4))
+    >>> F.oshape
+    (3, 4)
+    >>> F(torch.ones(1, 4, dtype=torch.complex64), torch.full((3, 4), 2.0 + 0j)).real.sum()
+    tensor(24.)
     """
 
     def __init__(self, a: Shape, b: Shape):
@@ -449,6 +533,15 @@ class Divide(NonlinearOperator):
     eps : float, default=0.0
         Positive multiplies by the regularized inverse of :class:`Inverse`
         instead of dividing.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> a = torch.tensor([2, 6], dtype=torch.complex64)
+    >>> b = torch.tensor([1, 3], dtype=torch.complex64)
+    >>> nlop.Divide((2,))(a, b).real
+    tensor([2., 2.])
     """
 
     def __init__(self, shape: Shape, eps: float = 0.0):
@@ -489,6 +582,14 @@ class Weighted(NonlinearOperator):
         Shape of both inputs and of the output, C order.
     a, b : float, default=1.0
         Real weights of input 0 (``x``) and input 1 (``z``).
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> F = nlop.Weighted((2,), a=2.0, b=-1.0)
+    >>> F(torch.ones(2, dtype=torch.complex64), torch.ones(2, dtype=torch.complex64)).real
+    tensor([1., 1.])
     """
 
     def __init__(self, shape: Shape, a: float = 1.0, b: float = 1.0):
@@ -531,6 +632,13 @@ def Phase(shape: Shape) -> NonlinearOperator:  # noqa: N802
     -------
     NonlinearOperator
         One input and one output of ``shape``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> nlop.Phase((1,))(torch.tensor([3 + 4j], dtype=torch.complex64))
+    tensor([0.6000+0.8000j])
     """
     shape = tuple(shape)
     from bartorch.nlop._base import _chain
@@ -550,6 +658,14 @@ class Constant(NonlinearOperator):
         The output.
     shape : tuple of int, default=None
         Output shape, C order; ``value``'s shape by default.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import nlop
+    >>> F = nlop.Constant(torch.ones(3, dtype=torch.complex64))
+    >>> F.ishapes, F.oshapes
+    ((), ((3,),))
     """
 
     def __init__(self, value: torch.Tensor, shape: Shape | None = None):

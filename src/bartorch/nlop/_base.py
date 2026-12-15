@@ -154,12 +154,15 @@ class NonlinearOperator(Operator):
 
     Examples
     --------
-    >>> M = nlop.MultiEcho([10.0, 20.0, 40.0], (64, 64))    # echo times in ms
-    >>> theta = M.initial(T2=80.0)
-    >>> M(theta).shape
-    torch.Size([3, 64, 64])
-    >>> D = M.linearize(theta)            # the derivative at theta, a LinearOperator
-    >>> E = linop.FFT(M.oshape, axes=(-1, -2)) @ M    # still a NonlinearOperator
+    >>> import torch
+    >>> from bartorch import linop, nlop
+    >>> F = nlop.Exp((4,))
+    >>> x = torch.zeros(4, dtype=torch.complex64, requires_grad=True)
+    >>> F(x).real
+    tensor([1., 1., 1., 1.], grad_fn=<SelectBackward0>)
+    >>> D = F.linearize(torch.zeros(4, dtype=torch.complex64))   # a LinearOperator
+    >>> (linop.FFT((4,), axes=-1) @ F).oshape
+    (4,)
     """
 
     _free_name = "bartorch_nlop_free"
@@ -479,25 +482,59 @@ class NonlinearOperator(Operator):
     def link(self, output: int = 0, input: int = 0) -> NonlinearOperator:  # noqa: A002
         """Tie an output back into an input; both arguments go away.
 
-        ``nlop_link``.  What is left is ``f(..., g(...), ...)`` with the
-        intermediate no longer visible.
+        BART's ``nlop_link``.  What is left is ``f(..., g(...), ...)`` with the
+        intermediate hidden.  The output has to be computed before the input is
+        read: in a :meth:`combine`, the output belongs to the second operator.
+
+        Parameters
+        ----------
+        output : int, default=0
+            Output that feeds the input.
+        input : int, default=0
+            Input it feeds; its shape has to hold as many entries as the output.
+
+        Returns
+        -------
+        NonlinearOperator
+            One input and one output fewer.
         """
         return _Link(self, output, input)
 
     def reshape_input(self, input: int, shape: Shape) -> NonlinearOperator:  # noqa: A002
         """This operator with one input's shape written differently.
 
-        ``nlop_reshape_in``.  The number of entries has to be the same; what
-        changes is how BART reads them, which lets two arguments of
-        the same shape but different rank meet in :func:`chain` or
-        :meth:`link`, both of which apply it themselves.
+        BART's ``nlop_reshape_in``.  The number of entries is unchanged; what
+        changes is how BART reads them, which lets two arguments of the same
+        size but different rank meet in :meth:`chain` or :meth:`link`.
+
+        Parameters
+        ----------
+        input : int
+            Input to reshape.
+        shape : tuple of int
+            Its new shape, C order.
+
+        Returns
+        -------
+        NonlinearOperator
         """
         return _Reshape(self, input, shape, output=False)
 
     def reshape_output(self, output: int, shape: Shape) -> NonlinearOperator:
         """This operator with one output's shape written differently.
 
-        ``nlop_reshape_out``.  See :meth:`reshape_input`.
+        BART's ``nlop_reshape_out``; see :meth:`reshape_input`.
+
+        Parameters
+        ----------
+        output : int
+            Output to reshape.
+        shape : tuple of int
+            Its new shape, C order.
+
+        Returns
+        -------
+        NonlinearOperator
         """
         return _Reshape(self, output, shape, output=True)
 
@@ -525,11 +562,31 @@ class NonlinearOperator(Operator):
         return _Stack(self, a, b, axis, inputs=False)
 
     def permute_inputs(self, perm) -> NonlinearOperator:
-        """Reorder the inputs: the new input ``i`` is the old ``perm[i]``."""
+        """Reorder the inputs.
+
+        Parameters
+        ----------
+        perm : sequence of int
+            The new input ``i`` is the old input ``perm[i]``.
+
+        Returns
+        -------
+        NonlinearOperator
+        """
         return _Permute(self, perm, outputs=False)
 
     def permute_outputs(self, perm) -> NonlinearOperator:
-        """Reorder the outputs: the new output ``o`` is the old ``perm[o]``."""
+        """Reorder the outputs.
+
+        Parameters
+        ----------
+        perm : sequence of int
+            The new output ``o`` is the old output ``perm[o]``.
+
+        Returns
+        -------
+        NonlinearOperator
+        """
         return _Permute(self, perm, outputs=True)
 
     def _shift_input(self, new: int, old: int) -> NonlinearOperator:
@@ -576,7 +633,21 @@ class NonlinearOperator(Operator):
         return _Flattened(self, inputs_only)
 
     def combine(self, other: NonlinearOperator) -> NonlinearOperator:
-        """Place ``self`` and ``other`` side by side, sharing no argument."""
+        """Place ``self`` and ``other`` side by side, sharing no argument.
+
+        BART's ``nlop_combine``.  BART applies ``other`` first, so an output
+        of ``other`` can be linked into an input of ``self``.
+
+        Parameters
+        ----------
+        other : NonlinearOperator
+
+        Returns
+        -------
+        NonlinearOperator
+            The inputs of ``self`` then those of ``other``; the outputs in the
+            same order.
+        """
         return _combine(self, other)
 
     def chain(
@@ -586,7 +657,33 @@ class NonlinearOperator(Operator):
         output: int = 0,
         input: int = 0,  # noqa: A002
     ) -> NonlinearOperator:
-        """Feed one output of ``self`` into one input of ``other``."""
+        """Feed one output of ``self`` into one input of ``other``.
+
+        BART's ``nlop_chain2``; ``self`` runs first.  For two operators of one
+        argument each it is ``other @ self``.
+
+        Parameters
+        ----------
+        other : NonlinearOperator
+            Operator applied second.
+        output : int, default=0
+            Output of ``self`` to feed.
+        input : int, default=0
+            Input of ``other`` it feeds.
+
+        Returns
+        -------
+        NonlinearOperator
+            The remaining inputs of ``other`` then all inputs of ``self``; all
+            outputs of ``other`` then the remaining outputs of ``self``.
+
+        Examples
+        --------
+        >>> from bartorch import nlop
+        >>> F = nlop.Exp((4,)).chain(nlop.Multiply((4,), (4,)), input=1)
+        >>> F.ishapes, F.oshapes
+        (((4,), (4,)), ((4,),))
+        """
         return _chain(self, other, output=output, input=input)
 
     def __matmul__(self, other):

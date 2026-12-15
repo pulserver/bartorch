@@ -130,6 +130,39 @@ def read_mrd(
         states.
     ImportError
         If ``h5py`` or ``ismrmrd`` is not installed.
+
+    Examples
+    --------
+    >>> import ismrmrd, numpy as np
+    >>> from bartorch import io
+    >>> xsd = ismrmrd.xsd
+    >>> space = xsd.encodingSpaceType(
+    ...     matrixSize=xsd.matrixSizeType(x=16, y=4, z=1),
+    ...     fieldOfView_mm=xsd.fieldOfViewMm(x=256.0, y=64.0, z=5.0),
+    ... )
+    >>> lines = xsd.limitType(minimum=0, maximum=3, center=2)
+    >>> limits = xsd.encodingLimitsType(kspace_encoding_step_1=lines)
+    >>> larmor = xsd.experimentalConditionsType(H1resonanceFrequency_Hz=127_700_000)
+    >>> header = xsd.ismrmrdHeader(
+    ...     experimentalConditions=larmor,
+    ...     encoding=[xsd.encodingType(
+    ...     encodedSpace=space, reconSpace=space, encodingLimits=limits,
+    ...     trajectory=xsd.trajectoryType("cartesian"),
+    ... )])
+    >>> acquisitions = []
+    >>> for line in range(4):
+    ...     acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 16), np.complex64))
+    ...     acquisition.idx.kspace_encode_step_1 = line
+    ...     acquisitions.append(acquisition)
+    >>> import os, tempfile
+    >>> path = os.path.join(tempfile.mkdtemp(), "raw.h5")
+    >>> dataset = ismrmrd.Dataset(path, "dataset", create_if_needed=True)
+    >>> dataset.write_xml_header(xsd.ToXML(header))
+    >>> for acquisition in acquisitions:
+    ...     dataset.append_acquisition(acquisition)
+    >>> dataset.close()
+    >>> io.read_mrd(path).axes
+    ('coil', 'phase_encode', 'readout')
     """
     _check_units(trajectory_units)
     header, records = _load(path, group)
@@ -174,6 +207,33 @@ def read_mrd_stream(
         header states.
     ImportError
         If ``ismrmrd`` is not installed.
+
+    Examples
+    --------
+    >>> import ismrmrd, numpy as np
+    >>> from bartorch import io
+    >>> xsd = ismrmrd.xsd
+    >>> space = xsd.encodingSpaceType(
+    ...     matrixSize=xsd.matrixSizeType(x=16, y=4, z=1),
+    ...     fieldOfView_mm=xsd.fieldOfViewMm(x=256.0, y=64.0, z=5.0),
+    ... )
+    >>> lines = xsd.limitType(minimum=0, maximum=3, center=2)
+    >>> limits = xsd.encodingLimitsType(kspace_encoding_step_1=lines)
+    >>> larmor = xsd.experimentalConditionsType(H1resonanceFrequency_Hz=127_700_000)
+    >>> header = xsd.ismrmrdHeader(
+    ...     experimentalConditions=larmor,
+    ...     encoding=[xsd.encodingType(
+    ...     encodedSpace=space, reconSpace=space, encodingLimits=limits,
+    ...     trajectory=xsd.trajectoryType("cartesian"),
+    ... )])
+    >>> acquisitions = []
+    >>> for line in range(4):
+    ...     acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 16), np.complex64))
+    ...     acquisition.idx.kspace_encode_step_1 = line
+    ...     acquisitions.append(acquisition)
+    >>> raw = io.read_mrd_stream(header, acquisitions)
+    >>> raw.axes, tuple(raw.kspace.shape)
+    (('coil', 'phase_encode', 'readout'), (2, 4, 16))
     """
     _check_units(trajectory_units)
     hdf5 = import_module("ismrmrd.hdf5")

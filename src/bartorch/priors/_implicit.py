@@ -210,10 +210,19 @@ class ImplicitPrior(nn.Module):
 
     Examples
     --------
-    >>> from deepinv.models import DRUNet
-    >>> prior = priors.ImplicitPrior(DRUNet(in_channels=1, out_channels=1), sigma=0.05, spatial=2)
-    >>> image = optim.fista(y, A, prior)
-    >>> priors.ImplicitPrior(denoiser, transform=linop.MultiplySum(basis, ...))
+    A denoiser applied to each two-dimensional plane:
+
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> class Denoiser(torch.nn.Module):
+    ...     def forward(self, x, sigma):
+    ...         return x
+    >>> prior = priors.ImplicitPrior(Denoiser(), sigma=0.05, spatial=2)
+    >>> xhat = optim.fista(A(x), A, prior, maxiter=5)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     #: Takes a batch whole rather than item by item.
@@ -299,7 +308,18 @@ class ImplicitPrior(nn.Module):
         return out[0] if single else out
 
     def prox_shape(self, image_shape) -> tuple[int, ...]:
-        """Shape the denoiser is applied on: the image's, or the codomain of ``transform``."""
+        """Shape the denoiser is applied on.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape.
+
+        Returns
+        -------
+        tuple of int
+            ``image_shape``, or the codomain of ``transform``.
+        """
         if self.transform is None:
             return tuple(image_shape)
         self._check(image_shape)
@@ -340,11 +360,27 @@ class ImplicitPrior(nn.Module):
         return _batched(lambda v: one(G, v), x, shape)
 
     def transform_is_identity(self, image_shape) -> bool:
-        """Whether the term has no ``transform``."""
+        """Whether the term has no ``transform``.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape; not read.
+
+        Returns
+        -------
+        bool
+        """
         return self.transform is None
 
     def rewind(self, image_shape) -> None:
-        """Do nothing: the term draws no random shifts."""
+        """Do nothing: the term draws no random shifts.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape; not read.
+        """
         return None
 
     def _check(self, image_shape) -> None:

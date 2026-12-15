@@ -61,6 +61,13 @@ class RigidMotionEstimate:
     SimpleITK indexes an image in ``(x, y[, z])`` order, the reverse of the
     array's axes: ``tx`` is along the last array axis.  The 3D angles compose as
     :math:`R_z R_x R_y`.  The arrays are stored as float64 NumPy copies.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from bartorch.tools import RigidMotionEstimate
+    >>> RigidMotionEstimate(parameters=np.zeros(6), center=np.zeros(3)).parameters
+    array([0., 0., 0., 0., 0., 0.])
     """
 
     parameters: np.ndarray
@@ -150,8 +157,14 @@ class RigidRegistration:
 
     Examples
     --------
-    >>> estimate = RigidRegistration()(fixed, moving, spacing=(1.0, 1.0))
-    >>> estimate.parameters  # (angle, tx, ty)
+    >>> import numpy as np
+    >>> from bartorch.tools import RigidRegistration
+    >>> fixed = np.zeros((32, 32))
+    >>> fixed[10:22, 12:20] = 1.0
+    >>> moved = np.roll(fixed, 2, axis=0)
+    >>> estimate = RigidRegistration()(fixed, moved, spacing=(1.0, 1.0))
+    >>> np.round(np.abs(estimate.parameters[1:]))
+    array([0., 2.])
     """
 
     def __init__(
@@ -362,6 +375,12 @@ class RigidMotionEKF:
         If ``dimension`` is not two or three, a noise variance is not positive
         or not one per pose coordinate, or ``initial_covariance`` is not
         positive.
+
+    Examples
+    --------
+    >>> from bartorch.tools import RigidMotionEKF, RigidRegistration
+    >>> RigidMotionEKF(RigidRegistration()).velocity.shape
+    (6,)
     """
 
     def __init__(
@@ -575,6 +594,17 @@ class NavigatorMotionTracker:
         The filter carrying the pose.
     reference : list or None
         Planes of the first navigator; ``None`` before the first :meth:`track`.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from bartorch.tools import NavigatorMotionTracker
+    >>> plane = np.zeros((32, 32))
+    >>> plane[10:22, 12:20] = 1.0
+    >>> tracker = NavigatorMotionTracker()
+    >>> orientations = (((0, 1, 0), (1, 0, 0)), ((0, 0, 1), (1, 0, 0)), ((0, 0, 1), (0, 1, 0)))
+    >>> tracker.track([plane] * 3, orientations).parameters
+    array([0., 0., 0., 0., 0., 0.])
     """
 
     def __init__(

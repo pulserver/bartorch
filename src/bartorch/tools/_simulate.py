@@ -106,8 +106,31 @@ def phantom(
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
 _DERIVED = ("coils", "fakeksp", "noise")
 
+#: The Examples section of each derived wrapper's docstring.
+_EXAMPLES = {
+    "coils": """
+>>> from bartorch import tools
+>>> tools.coils(first_channels=4).shape
+torch.Size([4, 1, 128, 128])
+""",
+    "fakeksp": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> maps = tools.ecalib(kspace, maps=1)
+>>> tools.fakeksp(tools.phantom(24), kspace, maps).shape
+torch.Size([4, 1, 24, 24])
+""",
+    "noise": """
+>>> import torch
+>>> from bartorch import tools
+>>> noisy = tools.noise(torch.zeros(10000, dtype=torch.complex64), seed=1, variance=4.0)
+>>> round(float(noisy.var()), 1)
+4.0
+""",
+}
+
 for _name in _DERIVED:
-    globals()[_name] = _call.build(_name, __name__)
+    globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 
 __all__ = [*__all__, *_DERIVED]

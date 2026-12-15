@@ -64,7 +64,7 @@ _COVERAGE = 0.8
 class Acquisition:
     """What an analysis of an image series needs to know about how it was acquired.
 
-    Attributes
+    Parameters
     ----------
     echo_time, inversion_time, repetition_time : torch.Tensor
         ``float64``, one per contrast, in milliseconds; NaN where the files do
@@ -86,6 +86,15 @@ class Acquisition:
     phase_range : tuple of float or None
         The span of stored phase values taken to be one turn, mapped to
         ``[-pi, pi)``; ``None`` when the series has no phase.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> io.read_series(folder).acquisition.voxel_size
+    (1.0, 1.0, 1.0)
     """
 
     echo_time: torch.Tensor
@@ -101,7 +110,29 @@ class Acquisition:
 
 
 class Series(NamedTuple):
-    """An image series with its geometry and acquisition."""
+    """An image series with its geometry and acquisition.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        ``(contrasts, z, y, x)``: ``complex64`` with phase or real and
+        imaginary parts, ``float32`` for magnitude only.
+    affine : torch.Tensor
+        ``(4, 4)``, voxel indices ``(x, y, z)`` to RAS millimetres.
+    acquisition : Acquisition
+    header : object
+        The first file's header: a ``pydicom`` dataset or a ``nibabel`` header.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4))
+    >>> image, affine, acquisition, header = io.read_series(folder)
+    >>> affine.shape
+    torch.Size([4, 4])
+    """
 
     image: torch.Tensor
     affine: torch.Tensor
@@ -178,6 +209,16 @@ def read_series(
         counterpart (real without imaginary), or ``phase_range`` is empty.
     ImportError
         If ``pydicom`` or ``nibabel`` is not installed.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> series = io.read_series(folder)
+    >>> series.image.shape, series.acquisition.echo_time
+    (torch.Size([1, 2, 4, 4]), tensor([10.], dtype=torch.float64))
     """
     if phase_range is not None:
         low, high = (float(v) for v in phase_range)

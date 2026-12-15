@@ -96,8 +96,12 @@ class Patchwise(nn.Module):
 
     Examples
     --------
-    >>> net = learning.Patchwise(learning.UNet(10), patch=(64, 64, 64), batch=4)
-    >>> prior = priors.ImplicitPrior(learning.ComplexNet(net, channels=1))
+    >>> import torch
+    >>> from bartorch import learning
+    >>> unet = learning.UNet(2, spatial=2, widths=(8, 16), groups=4)
+    >>> net = learning.Patchwise(unet, patch=(16, 16), device="cpu")
+    >>> net(torch.randn(1, 2, 40, 40)).shape
+    torch.Size([1, 2, 40, 40])
     """
 
     def __init__(

@@ -46,6 +46,18 @@ def reconstruct_navigator(
     ------
     ValueError
         If the trajectory does not match the samples, or leaves the grid.
+
+    Examples
+    --------
+    >>> import numpy as np, torch
+    >>> from bartorch import tools
+    >>> angles = np.pi * np.arange(16) / 16
+    >>> radius = np.linspace(-0.5, 0.5, 32, endpoint=False)
+    >>> traj = np.stack([np.outer(np.cos(angles), radius), np.outer(np.sin(angles), radius)], -1)
+    >>> traj = torch.as_tensor(traj.reshape(1, -1, 2))
+    >>> samples = torch.ones(1, traj.shape[1], dtype=torch.complex64)
+    >>> tools.reconstruct_navigator(samples, traj, (16, 16)).shape
+    torch.Size([1, 16, 16])
     """
     from bartorch._fourier import _check_trajectory
     from bartorch.linop import NUFFT

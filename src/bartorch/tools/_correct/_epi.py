@@ -105,6 +105,15 @@ def epi_ramp_operator(
     ValueError
         If either position set has fewer than two entries, or ``support`` is
         not positive.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 48)) * 32
+    >>> uniform = torch.arange(-32.0, 32.0)
+    >>> tools.epi_ramp_operator(sampled, uniform, 4).shape
+    torch.Size([64, 48])
     """
     sample_positions = torch.as_tensor(sample_positions)
     device = sample_positions.device
@@ -160,6 +169,14 @@ def estimate_epi_phase(
     ------
     ValueError
         If fewer than three lines are given, or the order is negative.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
+    torch.Size([2])
     """
     if len(navigator_lines) < 3:
         raise ValueError(
@@ -228,6 +245,14 @@ def estimate_epi_echo_phase(
     ValueError
         If the two lists differ in length, the train has no forward echo next
         to a reversed one, or the order is negative.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
         raise ValueError(
@@ -282,6 +307,15 @@ def correct_lines(
     -------
     list of torch.Tensor
         Complex64 lines in forward readout order, each on its input's device.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
+    [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]
     corrected = [row.to(torch.complex64) for row in rows]

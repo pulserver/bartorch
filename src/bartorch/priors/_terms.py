@@ -72,7 +72,13 @@ class Wavelet(_Weighted):
 
     Examples
     --------
-    >>> Wavelet(axes=(-1, -2), weight=0.005)
+    >>> import torch
+    >>> from bartorch import priors
+    >>> term = priors.Wavelet((-1, -2), 0.005)
+    >>> term
+    Wavelet(axes=(-1, -2), weight=0.005)
+    >>> term.prox(torch.ones(16, 16, dtype=torch.complex64), 1.0).shape
+    torch.Size([16, 16])
     """
 
     kind = "W"
@@ -105,6 +111,14 @@ class TotalVariation(_Weighted):
         :math:`\lambda`.
     joint_axes : int or tuple of int, default=()
         Axes along which entries are thresholded jointly.
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> term = priors.TotalVariation((-1, -2), 0.001)
+    >>> xhat = optim.admm(A(x), A, term, maxiter=10)
     """
 
     kind = "T"
@@ -127,6 +141,14 @@ class LocallyLowRank(_Weighted):
         Shift the block grid by a random offset at each application.
     overlapping : bool, default=False
         Fully overlapping blocks in place of a shifted grid.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> term = priors.LocallyLowRank((-1, -2), 0.01, block=4)
+    >>> term.prox(torch.ones(3, 16, 16, dtype=torch.complex64), 1.0).shape
+    torch.Size([3, 16, 16])
     """
 
     kind = "L"
@@ -172,6 +194,15 @@ class Laplace(_Weighted):
     ------
     ValueError
         If ``axes`` does not name exactly two axes.
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> xhat = optim.admm(A(x), A, priors.Laplace((-1, -2), 0.001), maxiter=10)
+    >>> xhat.shape
+    torch.Size([16, 16])
     """
 
     kind = "P"
@@ -193,6 +224,14 @@ class FourierL1(_Weighted):
         :math:`\lambda`.
     joint_axes : int or tuple of int, default=()
         Axes along which entries are thresholded jointly.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> term = priors.FourierL1((-1, -2), 0.01)
+    >>> term.prox(torch.ones(8, 8, dtype=torch.complex64), 1.0).shape
+    torch.Size([8, 8])
     """
 
     kind = "F"
@@ -215,6 +254,13 @@ class L1(_Joint):
         :math:`\lambda`.
     joint_axes : int or tuple of int, default=()
         Axes along which entries are thresholded jointly.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> priors.L1(0.5).prox(torch.tensor([2.0, 0.2]).to(torch.complex64), 1.0).real
+    tensor([1.5000, 0.0000])
     """
 
     kind = "I"
@@ -231,6 +277,13 @@ class ImaginaryL1(_Joint):
         :math:`\lambda`.
     joint_axes : int or tuple of int, default=()
         Axes along which entries are thresholded jointly.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> priors.ImaginaryL1(0.5).prox(torch.tensor([1 + 2j]), 1.0)
+    tensor([0.7764+1.5528j])
     """
 
     kind = "R1"
@@ -247,6 +300,13 @@ class ImaginaryL2(_Joint):
         :math:`\lambda`.
     joint_axes : int or tuple of int, default=()
         Axes along which entries are thresholded jointly.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> priors.ImaginaryL2(0.5).prox(torch.tensor([1 + 2j]), 1.0)
+    tensor([0.6667+1.3333j])
     """
 
     kind = "R2"
@@ -263,6 +323,13 @@ class L2(Regularizer):
     ----------
     weight : float
         :math:`\lambda`.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> priors.L2(0.5).prox(torch.tensor([2.0]).to(torch.complex64), 1.0).real
+    tensor([1.3333])
     """
 
     kind = "Q"
@@ -276,6 +343,13 @@ class NonNegative(Regularizer):
 
     Each part is clamped at zero separately: ``-1 + 2i`` is projected to
     ``2i``.  The term takes no parameters.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import priors
+    >>> priors.NonNegative().prox(torch.tensor([-1.0, 2.0]).to(torch.complex64), 1.0).real
+    tensor([0., 2.])
     """
 
     kind = "S"
@@ -392,6 +466,15 @@ class TotalGeneralizedVariation(_Weighted):
         Axes along which entries are thresholded jointly.
     alpha : tuple of float, default=(1.0, sqrt(3))
         :math:`(\alpha_1, \alpha_0)`.
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> xhat = optim.admm(A(x), A, priors.TotalGeneralizedVariation((-1, -2), 0.001), maxiter=10)
+    >>> xhat.shape
+    torch.Size([16, 16])
     """
 
     kind = "G"
@@ -444,6 +527,16 @@ class InfimalConvolutionTV(_Weighted):
     ValueError
         ``axes`` lacks a spatial or a non-spatial axis (raised when the term is
         used in a solve).
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim, priors, tools
+
+    >>> x = tools.phantom(16).expand(2, 1, 16, 16).contiguous()
+    >>> A = linop.FFT(x.shape, axes=(-1, -2))
+    >>> xhat = optim.admm(A(x), A, priors.InfimalConvolutionTV((0, -1, -2), 0.001), maxiter=10)
+    >>> xhat.shape
+    torch.Size([2, 1, 16, 16])
     """
 
     kind = "C"
@@ -504,6 +597,16 @@ class InfimalConvolutionTGV(_Weighted):
     ValueError
         ``axes`` lacks a spatial or a non-spatial axis (raised when the term is
         used in a solve).
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim, priors, tools
+
+    >>> x = tools.phantom(16).expand(2, 1, 16, 16).contiguous()
+    >>> A = linop.FFT(x.shape, axes=(-1, -2))
+    >>> xhat = optim.admm(A(x), A, priors.InfimalConvolutionTGV((0, -1, -2), 0.001), maxiter=10)
+    >>> xhat.shape
+    torch.Size([2, 1, 16, 16])
     """
 
     kind = "V"

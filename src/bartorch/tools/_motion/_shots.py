@@ -171,6 +171,19 @@ def rigid_encoding(
     ------
     ValueError
         If ``masks`` is not ``(shots, z, y)`` or two shots place one line.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> E = tools.rigid_encoding(maps, masks, voxel)
+    >>> E.ishape, E.oshape
+    ((4, 8, 8), (2, 4, 8, 8))
     """
     from bartorch import _finufft, linop
     from bartorch.linop._base import _WithNormal
@@ -315,6 +328,19 @@ class ShotSense:
     ValueError
         If ``maps`` is not ``(coils, z, y, x)``, ``masks`` not ``(shots, z,
         y)`` over the same grid, or two shots place one line.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> sense = tools.ShotSense(maps, masks, voxel)
+    >>> sense.posed().oshape
+    (2, 4, 8, 8)
     """
 
     def __init__(
@@ -541,6 +567,19 @@ def shot_sense(
     Returns
     -------
     ShotSense
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> E = tools.shot_sense(maps, masks, voxel).posed()
+    >>> E.ishape, E.oshape
+    ((4, 8, 8), (2, 4, 8, 8))
     """
     return ShotSense(maps, masks, voxel_size, device=device, moving_phase=moving_phase)
 
@@ -805,6 +844,22 @@ def estimate_rigid_motion(
     ------
     ValueError
         If ``moving_phase`` is given without ``fixed_coils``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> turns, shifts, solved, residual = tools.estimate_rigid_motion(
+    ...     kspace, maps, masks, image, voxel, steps=1, iterations=5
+    ... )
+    >>> solved.shape
+    torch.Size([4, 8, 8])
     """
     from bartorch import linop, optim
 
@@ -1001,6 +1056,21 @@ def estimate_shot_poses(
     ------
     ValueError
         If ``moving_phase`` is given without ``fixed_coils``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> poses = tools.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
+    >>> turns, shifts, residual = poses
+    >>> turns.shape, shifts.shape
+    (torch.Size([2, 3, 3]), torch.Size([2, 3]))
     """
     from bartorch import linop
 

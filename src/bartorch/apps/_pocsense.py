@@ -134,8 +134,13 @@ def pocsense(
 
     Examples
     --------
-    >>> samples = pocsense(kspace, maps)
-    >>> image = bartorch.rss(bartorch.ifft(samples, (-1, -2, -3), unitary=True), axes=(0,))
+    >>> import bartorch
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> samples = apps.pocsense(kspace, maps, maxiter=10)
+    >>> samples.shape
+    torch.Size([4, 1, 32, 32])
     """
     maps = sensitivities.squeeze(1) if sensitivities.ndim > 3 else sensitivities
 

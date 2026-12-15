@@ -207,8 +207,13 @@ def pics(
 
     Examples
     --------
-    >>> image = pics(kspace, maps, l2=0.01, maxiter=50)
-    >>> image = pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+    >>> from bartorch import apps, priors, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> apps.pics(kspace, maps, l2=0.01, maxiter=20).shape
+    torch.Size([32, 32])
+    >>> apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005)).shape
+    torch.Size([32, 32])
     """
     terms = _terms(regularizers)
     if solver is None:

@@ -333,6 +333,21 @@ class ISTBlock(nn.Module):
         :class:`PRIDUBlock` take.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.ISTBlock(priors.L1(0.001))
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -400,7 +415,20 @@ class ISTBlock(nn.Module):
         return dataclasses.replace(state, x=x, k=state.k + 1)
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, with the proximal operator applied once more, as in BART."""
+        """Image of ``state``, with the proximal operator applied once more, as in BART.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         last = max(state.k - 1, 0)
         return _prox(self.prior, state.x, self._tau(state, last), A.ishape, last)
 
@@ -438,6 +466,21 @@ class FISTABlock(ISTBlock):
         the identity.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.FISTABlock(priors.L1(0.001))
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -605,6 +648,21 @@ class ADMMBlock(nn.Module):
     With ``dynamic_rho`` or ``hogwild`` the state carries :math:`\rho`.  With a
     term that has auxiliary variables the state's ``x`` is the image followed by
     those variables, and :meth:`output` returns the image alone.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.ADMMBlock([priors.TotalVariation((-1, -2), 0.001)])
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -816,7 +874,20 @@ class ADMMBlock(nn.Module):
         )
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, without any auxiliary variables."""
+        """Image of ``state``, without any auxiliary variables.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         return _front(state, A)
 
     def _solve_x(self, terms, x, rhs, rho, A, first: bool):
@@ -990,6 +1061,21 @@ class PRIDUBlock(nn.Module):
     -----
     With a term that has auxiliary variables the state's ``x`` is the image
     followed by those variables, and :meth:`output` returns the image alone.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.PRIDUBlock([priors.TotalVariation((-1, -2), 0.001)])
+    >>> state = block.start(y, A)
+    >>> for _ in range(50):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.01
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -1154,7 +1240,20 @@ class PRIDUBlock(nn.Module):
         )
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, without any auxiliary variables."""
+        """Image of ``state``, without any auxiliary variables.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         return _front(state, A)
 
     def _adapt(self, delta, sigma, tau, terms, A):

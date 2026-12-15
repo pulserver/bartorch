@@ -48,11 +48,14 @@ class Regularizer(abc.ABC):
 
     Examples
     --------
+    >>> import torch
+    >>> from bartorch import priors
     >>> term = priors.Wavelet((-1, -2), 0.01)
-    >>> z = term.prox(x, 0.5)                    # BART's proximal operator, step 0.5
-    >>> term.transform_is_identity((64, 64))     # G = I: every proximal solver takes it
+    >>> term.prox(torch.ones(16, 16, dtype=torch.complex64), 0.5).shape
+    torch.Size([16, 16])
+    >>> term.transform_is_identity((16, 16))
     True
-    >>> priors.TotalVariation((-1, -2), 0.01).transform_is_identity((64, 64))
+    >>> priors.TotalVariation((-1, -2), 0.01).transform_is_identity((16, 16))
     False
     """
 
@@ -203,7 +206,10 @@ class Regularizer(abc.ABC):
 
         Examples
         --------
-        >>> priors.Wavelet((-1, -2), 0.01).prox(image, gamma=0.95)
+        >>> import torch
+        >>> from bartorch import priors
+        >>> priors.L1(0.5).prox(torch.tensor([2.0, 0.2]).to(torch.complex64), 1.0).real
+        tensor([1.5000, 0.0000])
         """
         from bartorch.linop._base import _tracking
 
@@ -470,7 +476,11 @@ class Regularizer(abc.ABC):
 
         Examples
         --------
-        >>> optim.admm(y, A, [denoiser, priors.Wavelet((-1, -2), 0.01).detach()])
+        >>> import torch
+        >>> from bartorch import priors
+        >>> x = torch.ones(4, dtype=torch.complex64, requires_grad=True)
+        >>> priors.L1(0.5).detach().prox(x, 1.0).real
+        tensor([0.5000, 0.5000, 0.5000, 0.5000])
         """
         return _Frozen(self)
 

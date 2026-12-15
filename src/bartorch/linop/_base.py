@@ -236,11 +236,13 @@ class LinearOperator(Operator):
 
         Examples
         --------
-        >>> A = linop.CartesianSense(maps, (64, 64), pattern=mask)
-        >>> A.plan.transform, A.plan.normal, A.plan.executor
-        ('fft', 'kernel', 'slab')
-        >>> A.plan.fused
-        True
+        >>> import torch
+        >>> from bartorch import linop, tools
+        >>> kspace = tools.phantom(32, coils=4, kspace=True)
+        >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+        >>> A = linop.CartesianSense(maps, (32, 32))
+        >>> A.plan.transform
+        'fft'
         """
         if self._defers and "_plan" not in self.__dict__:
             # A composition works out its plan by lowering, and lowering is
@@ -342,9 +344,10 @@ class LinearOperator(Operator):
 
         Examples
         --------
-        >>> coil = CartesianSense(...)  # (coils, y, x)
-        >>> first = coil[0]            # (y, x), the first coil
-        >>> middle = coil[:, 8:24]     # (coils, 16, x)
+        >>> from bartorch import linop
+        >>> A = linop.FFT((4, 16, 16), axes=(-1, -2))
+        >>> A[0].oshape, A[:, 4:12].oshape
+        ((16, 16), (4, 8, 16))
         """
         from bartorch.linop._shape import Extract, Reshape
 

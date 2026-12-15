@@ -136,6 +136,22 @@ def reslice(
     slice direction runs from the first position to the second.  A single
     plane takes ``slice_dir`` and ``field_of_view[2]``.  The in-plane geometry
     is the first plane's.
+
+    Examples
+    --------
+    >>> import numpy as np, torch
+    >>> from bartorch import tools
+    >>> geometry = {
+    ...     "position": np.zeros(3),
+    ...     "read_dir": np.array([1.0, 0, 0]),
+    ...     "phase_dir": np.array([0, 1.0, 0]),
+    ...     "slice_dir": np.array([0, 0, 1.0]),
+    ...     "field_of_view": np.array([40.0, 40.0, 10.0]),
+    ...     "matrix_size": np.array([8, 8, 2]),
+    ... }
+    >>> image = torch.rand(2, 8, 8)
+    >>> torch.allclose(tools.reslice(image, geometry, geometry), image, atol=1e-5)
+    True
     """
     if interpolation not in _INTERPOLATION:
         raise ValueError(

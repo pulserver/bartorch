@@ -31,6 +31,15 @@ def partial_fourier_range(sampled: torch.Tensor | np.ndarray, axis: int) -> tupl
     -------
     tuple of int or None
         The acquired range, inclusive.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import apps
+    >>> sampled = torch.zeros(16, 16, dtype=torch.bool)
+    >>> sampled[:, :10] = True
+    >>> apps.partial_fourier_range(sampled, -1)
+    (0, 9)
     """
     mask = sampled.cpu().numpy() if isinstance(sampled, torch.Tensor) else np.asarray(sampled)
     axis = axis % mask.ndim
@@ -80,6 +89,17 @@ def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.T
     ------
     ValueError
         If ``sampled`` and ``image`` differ in shape.
+
+    Examples
+    --------
+    >>> import bartorch, torch
+    >>> from bartorch import apps, tools
+    >>> image = tools.phantom(32)
+    >>> sampled = torch.zeros(32, 32, dtype=torch.bool)
+    >>> sampled[:, :20] = True
+    >>> partial = bartorch.ifft(bartorch.fft(image, (-1, -2)) * sampled, (-1, -2))
+    >>> apps.partial_fourier_phase(partial, sampled).shape
+    torch.Size([32, 32])
     """
     if sampled.shape != image.shape:
         raise ValueError(

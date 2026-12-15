@@ -97,6 +97,18 @@ def group_norm_silu(
     -------
     torch.Tensor
         Of ``x``'s shape and dtype.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> x = torch.randn(2, 8, 4, 4)
+    >>> torch.allclose(
+    ...     learning.group_norm_silu(x, 4),
+    ...     torch.nn.functional.silu(torch.nn.functional.group_norm(x, 4)),
+    ...     atol=1e-5,
+    ... )
+    True
     """
     n, channels = x.shape[:2]
     if channels % groups:

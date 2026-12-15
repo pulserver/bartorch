@@ -107,8 +107,11 @@ def to_deepinv(op, **kwargs):
 
     Examples
     --------
-    >>> physics = interop.to_deepinv(linop.NoncartesianSense(maps, (128, 128), traj=traj))
-    >>> physics.A_dagger(kspace[None]).shape       # a batch of one
-    torch.Size([1, 128, 128])
+    >>> import torch
+    >>> from bartorch import interop, linop
+    >>> physics = interop.to_deepinv(linop.FFT((16, 16), axes=(-1, -2)))
+    >>> x = torch.randn(2, 16, 16, dtype=torch.complex64)
+    >>> torch.allclose(physics.A_adjoint(physics.A(x)), x, atol=1e-5)
+    True
     """
     return _physics_class()(op, **kwargs)

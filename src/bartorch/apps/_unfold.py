@@ -81,6 +81,18 @@ class SenseUnfolding:
     ------
     ValueError
         When an aliasing set holds more than ``max_set`` voxels.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> pattern = torch.zeros(32, 32)
+    >>> pattern[::2] = 1
+    >>> unfold = apps.SenseUnfolding(maps, pattern, 0.01)
+    >>> unfold(kspace[:, 0] * pattern).shape
+    torch.Size([32, 32])
     """
 
     def __init__(

@@ -127,9 +127,12 @@ def pics(
 
     Examples
     --------
-    >>> image = pics(kspace, maps, l2=0.01, maxiter=50)
-    >>> image = pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005), solver="fista")
-    >>> image = pics(kspace, maps, traj=trajectory, basis=subspace)
+    >>> from bartorch import tools
+    >>> from bartorch._reference import pics
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)
+    >>> pics(kspace, maps, l2=0.01, maxiter=10).shape
+    torch.Size([24, 24])
     """
     for keyword in sorted(_SET_BY_TERMS.keys() & extra.keys()):
         raise TypeError(f"pics takes {keyword} from {_SET_BY_TERMS[keyword]}")

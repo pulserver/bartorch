@@ -39,6 +39,17 @@ def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     -------
     torch.Tensor
         Complex64 solution of ``A.ishape``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.ist(y, A, priors.L1(0.001), maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
     return IST(regularizers, **settings)(y, A, x0)
 
@@ -69,6 +80,17 @@ def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     -------
     torch.Tensor
         Complex64 solution of ``A.ishape``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.fista(y, A, priors.L1(0.001), maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
     return FISTA(regularizers, **settings)(y, A, x0)
 
@@ -101,6 +123,17 @@ def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     -------
     torch.Tensor
         Complex64 solution of ``A.ishape``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.admm(y, A, priors.TotalVariation((-1, -2), 0.001), maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.09
     """
     return ADMM(regularizers, **settings)(y, A, x0)
 
@@ -132,6 +165,17 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     -------
     torch.Tensor
         Complex64 solution of ``A.ishape``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.pridu(y, A, priors.TotalVariation((-1, -2), 0.001), maxiter=50)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.01
     """
     return PRIDU(regularizers, **settings)(y, A, x0)
 
@@ -167,6 +211,17 @@ def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
     -----
     The solve is recorded for autograd when ``y`` requires a gradient; the
     backward pass is a second solve with the same normal operator.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.cg(y, A, 0.0, maxiter=10)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
     return CG(lambda_, **settings)(y, A, x0)
 
@@ -194,5 +249,14 @@ def pocs(y: torch.Tensor, projections, *, x0=None, **settings):
     -------
     torch.Tensor
         The iterate after the last sweep.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import optim
+    >>> measured = torch.tensor([1.0, 0.0, 3.0, 0.0]).to(torch.complex64)
+    >>> keep = measured != 0
+    >>> optim.pocs(measured, [lambda k: torch.where(keep, measured, k)], maxiter=3).real
+    tensor([1., 0., 3., 0.])
     """
     return POCS(projections, **settings)(y, None, x0)

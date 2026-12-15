@@ -362,8 +362,24 @@ def igrog(
 
     Examples
     --------
-    >>> g = igrog(kspace, traj, (256, 256, 256), calib)
-    >>> values = g.values * g.weights()
+    Radial readouts gridded with a calibration region of the same object:
+
+    >>> import math, torch
+    >>> from bartorch import tools
+    >>> image = tools.phantom(32, coils=4)[:, 0].to(torch.complex128)
+    >>> y, x = torch.meshgrid(torch.arange(32.0) - 16, torch.arange(32.0) - 16, indexing="ij")
+    >>> def sample(k):
+    ...     phase = k[..., 0, None, None] * x + k[..., 1, None, None] * y
+    ...     e = torch.exp(-2j * math.pi * phase / 32).to(torch.complex128)
+    ...     return torch.einsum("cyx,...yx->c...", image, e).to(torch.complex64)
+    >>> angles = torch.linspace(0, math.pi, 12)[:-1] + 0.1
+    >>> s = torch.arange(-10, 10.5, 0.5)
+    >>> traj = torch.stack([s * torch.cos(angles)[:, None], s * torch.sin(angles)[:, None]], -1)
+    >>> c = torch.arange(-8.0, 8.0)
+    >>> calib = sample(torch.stack(torch.meshgrid(c, c, indexing="xy"), -1))
+    >>> g = tools.igrog(sample(traj), traj, (32, 32), calib)
+    >>> type(g).__name__
+    '_Gridded'
     """
     d = traj.shape[-1]
     P = traj.shape[-2]

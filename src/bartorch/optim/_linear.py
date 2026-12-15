@@ -60,13 +60,19 @@ class Tikhonov:
 
     Examples
     --------
-    Pull towards a prior image rather than towards zero:
+    Pull towards a prior image rather than towards zero, or penalize the first
+    differences:
 
-    >>> CG(terms=Tikhonov(0.1, bias=prior))(y, A)
-
-    Penalize the first differences (quadratic total variation):
-
-    >>> CG(terms=Tikhonov(0.1, operator=linop.Gradient(A.ishape, (-1, -2))))(y, A)
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.CG(terms=optim.Tikhonov(0.1, bias=x))(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> G = linop.Gradient((16, 16), (-1, -2))
+    >>> xhat = optim.CG(terms=optim.Tikhonov(0.01, operator=G))(y, A)
     """
 
     weight: float
@@ -209,6 +215,12 @@ def maxeigen(
     iteration written outside the library calls this where BART's own loop
     would, so that later draws -- a wavelet term's random shifts, for
     instance -- follow the same sequence.
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim
+    >>> round(optim.maxeigen(2 * linop.FFT((16, 16), axes=(-1, -2))), 2)
+    4.0
     """
     op = A._bart()
     _ensure_ready()
@@ -267,7 +279,9 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
 
     Examples
     --------
-    >>> rho = 0.05 * mean_diagonal(A) / sigma**2
+    >>> from bartorch import linop, optim
+    >>> round(optim.mean_diagonal(linop.FFT((16, 16), axes=(-1, -2))), 2)
+    1.0
     """
     if probes < 1:
         raise ValueError(f"the estimate takes at least one probe, not {probes}")
@@ -713,10 +727,24 @@ class CG(_Solver):
 
     Examples
     --------
-    >>> CG(maxiter=30)(kspace, A)
-    >>> CG(terms=Tikhonov(0.1, bias=prior))(kspace, A)
-    >>> CG(terms=[Tikhonov(0.1, operator=G), Tikhonov(0.01)])(kspace, A)
-    >>> CG(0.5, maxiter=5, device="cuda").inverse(rhs, A, x0=x)  # (A^H A + 0.5) x = rhs
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.CG(maxiter=10)(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+
+    Regularized towards a prior image instead of zero, and the normal equations
+    solved for a given right-hand side:
+
+    >>> xhat = optim.CG(terms=optim.Tikhonov(0.1, bias=x))(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> xhat = optim.CG(0.5, maxiter=10).inverse(1.5 * x, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     _algorithm = "cg"
@@ -962,6 +990,17 @@ class IST(_Solver):
         :class:`~bartorch.priors.TotalVariation`.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.IST(priors.L1(0.001), maxiter=20)(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     _algorithm = "ist"
@@ -1054,17 +1093,24 @@ class FISTA(IST):
 
     Examples
     --------
-    >>> fista = optim.FISTA(priors.Wavelet((-1, -2), 0.01), maxiter=50)
-    >>> x = fista(kspace, A)
-    >>> x = fista(kspace, A, x0=x)                # warm start
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> fista = optim.FISTA(priors.Wavelet((-1, -2), 0.001), maxiter=20)
+    >>> xhat = fista(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> xhat = fista(y, A, x0=xhat)  # warm start
 
     A term over a transform is refused, since the iteration is not given the
     transform:
 
-    >>> optim.FISTA(priors.TotalVariation((-1, -2), 0.01))(kspace, A)
+    >>> optim.FISTA(priors.TotalVariation((-1, -2), 0.01))(y, A)
     Traceback (most recent call last):
         ...
-    ValueError: FISTA applies the proximal operator to the image, ...
+    ValueError: FISTA applies the proximal operator to the image...
     """
 
     _algorithm = "fista"
@@ -1181,8 +1227,15 @@ class ADMM(_Solver):
     --------
     Several terms, each split off with its own transform:
 
-    >>> terms = [priors.TotalVariation((-1, -2), 0.005), priors.L1(0.001)]
-    >>> x = optim.ADMM(terms, maxiter=30)(kspace, A)
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> terms = [priors.TotalVariation((-1, -2), 0.001), priors.L1(0.001)]
+    >>> xhat = optim.ADMM(terms, maxiter=20)(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.08
     """
 
     _algorithm = "admm"
@@ -1327,6 +1380,17 @@ class PRIDU(_Solver):
     The first term is applied as the primal proximal step when its transform
     is the identity, and every other term through a dual variable.  The run
     stops early when the primal and dual residuals sum below 1e-4.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.PRIDU(priors.TotalVariation((-1, -2), 0.001), maxiter=50)(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.01
     """
 
     _algorithm = "pridu"

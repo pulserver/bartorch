@@ -439,12 +439,14 @@ def _default(parameter: inspect.Parameter) -> str:
     return f", default={parameter.default!r}"
 
 
-def build(name: str, module: str, *, passthrough: bool = False):
+def build(name: str, module: str, *, passthrough: bool = False, examples: str | None = None):
     """The derived wrapper for BART command ``name``, reported as defined in ``module``.
 
     With ``passthrough`` it also takes any further keyword and sends it to
     BART as a flag spelled by :func:`~bartorch._dispatch._flag_string`, which
     is how a test reaches a private command's repeated or numbered flags.
+    ``examples``, doctest lines without indentation, becomes the docstring's
+    Examples section.
     """
     command = COMMANDS[name]
     parameters, options = _parameters(command)
@@ -499,6 +501,8 @@ def build(name: str, module: str, *, passthrough: bool = False):
         parameters, return_annotation="torch.Tensor | tuple | str | None"
     )
     call.__doc__ = _docstring(command, parameters)
+    if examples:
+        call.__doc__ += "\nExamples\n--------\n" + examples.strip("\n") + "\n"
     #: Which BART command this is, for the coverage audit to read.
     call.bart_command = command.name
     call.is_derived = True
