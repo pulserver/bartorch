@@ -5,7 +5,7 @@
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-<p align="center"><b>bartorch is a Python library for running BART reconstructions on PyTorch tensors, on the CPU and on CUDA devices.</b></p>
+<p align="center"><b>bartorch is a Python library for running <a href="https://mrirecon.github.io/bart/">BART</a> reconstructions on <a href="https://pytorch.org/">PyTorch</a> tensors, on the CPU and on CUDA devices.</b></p>
 
 <p align="center">BART runs inside the Python process, and its operators are differentiable.</p>
 
@@ -18,13 +18,13 @@
 
 - **Every BART command as a function.** Tools take and return PyTorch tensors, on
   the CPU or on a CUDA device, with options named in words.
-- **BART's reconstructions.** `pics`, `moba`, `mobafit` and POCSENSE as
+- **BART's reconstructions.** `pics`, `moba`, `mobafit` and `pocsense` as
   functions of k-space, bit-identical to the command on a Cartesian grid.
 - **Composable encoding operators.** SENSE, NUFFT, wave and field-corrected
   encodings combine with `@` and `+` and are solved by BART's iterations.
 - **Differentiable.** An operator applied to a tensor that requires a gradient
   is recorded by autograd, so a network trains through a reconstruction.
-- **Fast non-uniform FFT.** FINUFFT on the host and cuFINUFFT on a card.
+- **Fast non-uniform FFT.** [FINUFFT](https://finufft.readthedocs.io/) on the host and cuFINUFFT on a card.
 - **In process.** No `.cfl` files, no `bart` executable, no subprocess.
 
 <p align="center"><picture>
