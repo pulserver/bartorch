@@ -7,6 +7,7 @@ parameters and what it returns; the class carries the example.
 
 import enum
 import importlib
+import importlib.util
 import inspect
 
 import pytest
@@ -63,6 +64,8 @@ def _returns_nothing(obj):
 
 def _public():
     for package in PACKAGES:
+        if package == "learning" and importlib.util.find_spec("lightning") is None:
+            continue
         module = importlib.import_module(f"bartorch.{package}" if package else "bartorch")
         for name in module.__all__:
             obj = getattr(module, name)

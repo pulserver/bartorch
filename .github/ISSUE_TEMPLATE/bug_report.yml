@@ -52,7 +52,7 @@ body:
     attributes:
       label: Environment
       description: >-
-        bartorch version or commit and the output of bartorch.build_info(); for source
+        bartorch version or commit and the output of bartorch.show_config(); for source
         builds, the BART submodule commit; Python, PyTorch and OS; for CUDA, the GPU,
         driver and torch.version.cuda; for non-Cartesian problems, the FINUFFT and
         cuFINUFFT versions.

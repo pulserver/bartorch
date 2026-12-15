@@ -371,11 +371,11 @@ jobs:
           import torch, bartorch
           from bartorch import _cuda, _finufft
           from bartorch._lib import library_path
-          info = bartorch.build_info()
+          info = bartorch.show_config(mode='dicts')['build']
           print(torch.__version__, library_path(), info)
           assert torch.version.cuda.split('.')[0] == '${{ matrix.cuda }}', torch.version.cuda
           assert library_path().parent.name == 'bartorch_cuda${{ matrix.cuda }}', library_path()
-          assert 'cuda=ON' in info, info
+          assert info['cuda'] == 'ON', info
           assert _finufft.available() and _finufft.cuda_available()
           maps = open('/proc/self/maps').read()
           cudart = {l.split()[-1] for l in maps.splitlines() if 'libcudart.so' in l}
