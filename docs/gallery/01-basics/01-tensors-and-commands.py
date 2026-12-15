@@ -252,7 +252,7 @@ print(f"identical to bartorch.fft: {torch.equal(from_files, kspace)}")
 # One difference matters later. A BART command is not recorded by autograd, so
 # its result has no gradient with respect to its inputs. The operators of
 # :mod:`bartorch.linop` and the solvers of :mod:`bartorch.optim`, which you
-# meet in lesson 6 (:doc:`../03-regularization/02-operators-and-solvers`), are
+# meet in lesson 5 (:doc:`../03-regularization/01-operators-and-solvers`), are
 # differentiable. :doc:`/explanations/execution-model` describes both
 # routes.
 #

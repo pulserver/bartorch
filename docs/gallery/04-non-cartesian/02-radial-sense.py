@@ -391,7 +391,7 @@ for name, estimate in results.items():
 # CG-SENSE from an operator and a solver
 # --------------------------------------
 #
-# The same reconstruction can be assembled from its parts, as in lesson 6:
+# The same reconstruction can be assembled from its parts, as in lesson 5:
 # the encoding operator over the estimated maps, and the ADMM solver with the
 # same term. ``pics`` also divides the data by a scale before solving and
 # multiplies the image back by it; off the grid it estimates the scale from

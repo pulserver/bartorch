@@ -36,8 +36,8 @@ change.
   parameter.
 
 Previous: :doc:`01-coil-calibration`. Next:
-:doc:`../03-regularization/01-regularized-reconstruction`, where you add a
-prior on the image to the reconstruction and learn how to choose it.
+:doc:`../03-regularization/01-operators-and-solvers`, where you build the
+encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 """
 
 # %%

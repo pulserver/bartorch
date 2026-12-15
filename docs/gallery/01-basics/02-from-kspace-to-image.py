@@ -378,7 +378,7 @@ for name, estimate in results.items():
 # the true ones, and the image then carries it too.
 #
 # The wavelet weight, 0.004, is a choice: a larger one removes more noise and
-# more fine detail with it. Lesson 5 shows how to choose it.
+# more fine detail with it. Lesson 6 shows how to choose it.
 #
 # Exercise: acceleration factor
 # -----------------------------

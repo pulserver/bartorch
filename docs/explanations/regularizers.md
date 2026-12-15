@@ -120,7 +120,7 @@ A term whose $G$ is not the identity needs a solver that applies $G$ itself. Bui
 :::
 
 :::{tip}
-- {doc}`../auto_examples/03-regularization/01-regularized-reconstruction`: Tikhonov, wavelet and total-variation terms on one acquisition, and their weights.
+- {doc}`../auto_examples/03-regularization/02-regularized-reconstruction`: Tikhonov, wavelet and total-variation terms on one acquisition, and their weights.
 - {doc}`../auto_examples/06-learning/01-plug-and-play`: a pretrained denoiser in place of the term.
 :::
 

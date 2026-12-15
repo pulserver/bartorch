@@ -46,5 +46,5 @@ The reconstruction of the slice is now fully specified. How each call runs follo
 :::
 
 :::{tip}
-- {doc}`../auto_examples/03-regularization/01-regularized-reconstruction`: the weight of each term swept on one acquisition.
+- {doc}`../auto_examples/03-regularization/02-regularized-reconstruction`: the weight of each term swept on one acquisition.
 :::

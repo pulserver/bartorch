@@ -159,7 +159,7 @@ The FFT in $A$ assumes samples on the grid. A radial or spiral readout needs ano
 :::
 
 :::{tip}
-- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: the SENSE operator built by hand, its adjoint checked, and an operator written in Python.
+- {doc}`../auto_examples/03-regularization/01-operators-and-solvers`: the SENSE operator built by hand, its adjoint checked, and an operator written in Python.
 - {doc}`../auto_examples/07-tours/05-spiral-deblurring`: off-resonance correction of a spiral scan with {func}`~bartorch.linop.FieldCorrected`.
 - {doc}`../auto_examples/08-workflows/02-subspace-t1-mapping`: a subspace encoding along a radial trajectory, and its plan.
 :::

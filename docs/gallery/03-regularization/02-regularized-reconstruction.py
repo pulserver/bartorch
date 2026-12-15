@@ -1,6 +1,6 @@
 """
 =========================
-5. Choosing a regularizer
+6. Choosing a regularizer
 =========================
 
 In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a
@@ -38,9 +38,9 @@ weight sets the balance between data consistency and the penalty.
   recognise under- and over-regularization in the image.
 - Combine two terms in one reconstruction.
 
-Previous: :doc:`../02-parallel-imaging/02-nonlinear-inversion`. Next:
-:doc:`02-operators-and-solvers`, where you build the operator, the term and
-the solver that ``pics`` puts together, and run them yourself.
+Previous: :doc:`01-operators-and-solvers`. Next:
+:doc:`../04-non-cartesian/01-trajectories-and-transforms`, where you replace
+the FFT with a NUFFT and leave the Cartesian grid.
 """
 
 # %%

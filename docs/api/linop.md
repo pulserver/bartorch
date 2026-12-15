@@ -111,5 +111,5 @@ through callbacks, one call into Python per application.  A subclass that
 defines `forward` and `adjoint` in Python is equivalent.
 
 Complete reconstructions with these operators are in
-{doc}`../auto_examples/03-regularization/02-operators-and-solvers` and
+{doc}`../auto_examples/03-regularization/01-operators-and-solvers` and
 {doc}`../auto_examples/04-non-cartesian/02-radial-sense`.

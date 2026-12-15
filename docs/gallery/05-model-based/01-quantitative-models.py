@@ -211,7 +211,7 @@ plt.show()
 # different draw per echo, so that the missing lines differ between echoes.
 # The echoes are a batch of the encoding rather than an axis inside it: they
 # share the coils and the transform and differ only in the pattern. So the
-# encoding :math:`E` is the Cartesian SENSE operator of lesson 6 followed by
+# encoding :math:`E` is the Cartesian SENSE operator of lesson 5 followed by
 # a diagonal that applies each echo's pattern to its samples.
 ACCELERATION = 4
 

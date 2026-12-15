@@ -1,11 +1,11 @@
 """
 =============================
-6. Custom encoding and solver
+5. Custom encoding and solver
 =============================
 
-In lesson 5 you handed ``pics`` the data, the maps and a penalty, and it did
-the rest. In this lesson you assemble the same reconstruction from its
-parts. You build the SENSE encoding operator, check its adjoint, run the
+In lesson 2 you built SENSE from its operator and conjugate gradients, and
+handed ``pics`` a wavelet penalty. In this lesson you assemble the penalized
+reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the
 solver on it, and obtain exactly what ``pics`` returns, bit for bit. Then
 you extend the operator with one written in Python, and differentiate
 through it.
@@ -29,9 +29,9 @@ Python; or a gradient with respect to the data, to train a network.
 - Compose operators, include one defined in Python, and differentiate
   through an application.
 
-Previous: :doc:`01-regularized-reconstruction`. Next:
-:doc:`../04-non-cartesian/01-trajectories-and-transforms`, where you replace
-the FFT with a NUFFT and leave the Cartesian grid.
+Previous: :doc:`../02-parallel-imaging/02-nonlinear-inversion`. Next:
+:doc:`02-regularized-reconstruction`, where you choose the penalty and its
+weight.
 """
 
 # %%

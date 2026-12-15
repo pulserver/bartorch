@@ -57,5 +57,5 @@ The same call can still differ in speed and in its last digits between machines.
 
 :::{tip}
 - {doc}`../auto_examples/01-basics/01-tensors-and-commands`: BART commands on tensors.
-- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: `pics` assembled from an operator and a solver.
+- {doc}`../auto_examples/03-regularization/01-operators-and-solvers`: `pics` assembled from an operator and a solver.
 :::

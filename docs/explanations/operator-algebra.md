@@ -41,5 +41,5 @@ An objective is now a set of operators and penalties. Which algorithm minimizes 
 :::
 
 :::{tip}
-- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: an operator written in Python, composed with the SENSE operator, and its adjoint checked.
+- {doc}`../auto_examples/03-regularization/01-operators-and-solvers`: an operator written in Python, composed with the SENSE operator, and its adjoint checked.
 :::

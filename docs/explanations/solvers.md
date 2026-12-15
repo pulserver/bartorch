@@ -129,8 +129,8 @@ Every first-order method needs a step size, and every penalty a weight; both are
 :::
 
 :::{tip}
-- {doc}`../auto_examples/03-regularization/02-operators-and-solvers`: `pics` assembled from an operator, a term and FISTA, and FISTA run block by block.
-- {doc}`../auto_examples/03-regularization/01-regularized-reconstruction`: `apps.pics` with Tikhonov, wavelet and total-variation terms.
+- {doc}`../auto_examples/03-regularization/01-operators-and-solvers`: `pics` assembled from an operator, a term and FISTA, and FISTA run block by block.
+- {doc}`../auto_examples/03-regularization/02-regularized-reconstruction`: `apps.pics` with Tikhonov, wavelet and total-variation terms.
 :::
 
 ## References

@@ -3,7 +3,7 @@ r"""
 10. Plug-and-play reconstruction
 ================================
 
-In lesson 9 the prior knowledge was a signal model; in lesson 5 it was an
+In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an
 explicit penalty, a wavelet or total-variation term with a weight. In this
 lesson the prior is a pretrained denoising network, used in place of the
 penalty inside the same ADMM and FISTA iterations.
@@ -240,7 +240,7 @@ plt.show()
 # Explicit penalty
 # ----------------
 #
-# The reference is total variation under ADMM, as in lesson 5. Of the
+# The reference is total variation under ADMM, as in lesson 6. Of the
 # weights 0.002, 0.005, 0.01 and 0.02, 0.005 gives the lowest NRMSE against
 # the phantom and 0.02 the highest SSIM; 0.01 is within 0.001 of that NRMSE
 # with an SSIM close to the highest, and is used here.

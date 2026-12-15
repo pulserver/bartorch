@@ -38,7 +38,7 @@ accuracy.
   point spread function (PSF) of an undersampled radial trajectory to its
   streaks.
 
-Previous: :doc:`../03-regularization/02-operators-and-solvers`. Next:
+Previous: :doc:`../03-regularization/02-regularized-reconstruction`. Next:
 :doc:`02-radial-sense`, where you remove the streaks of an undersampled radial
 scan with the coils and a penalty.
 """
