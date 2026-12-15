@@ -581,7 +581,7 @@ class _Solver:
                 "optimization: total generalized variation and the two infimal convolutions "
                 "split into several penalties over the enlarged variable, and only the "
                 "alternating-direction and primal-dual iterations are given a term's "
-                "transform at all; optim.ADMM takes them"
+                "transform at all; optim.admm takes them"
             )
         self.maxiter = int(maxiter)
         self.cclambda = float(cclambda)
