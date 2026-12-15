@@ -14,9 +14,15 @@ _EXAMPLES = {
     "lrmatrix": """
 >>> import torch
 >>> from bartorch import tools
->>> low_rank = torch.randn(16, 1).to(torch.complex64) @ torch.randn(1, 16).to(torch.complex64)
->>> tools.lrmatrix(low_rank.reshape(1, 16, 16), maxiter=10).shape[-2:]
-torch.Size([16, 16])
+>>> torch.manual_seed(0)  # doctest: +ELLIPSIS
+<torch._C.Generator ...>
+>>> matrix = torch.ones(20, 20, dtype=torch.complex64)   # rank one
+>>> measured = matrix * (torch.rand(20, 20) > 0.5)       # half of the entries
+>>> completed = tools.lrmatrix(measured, min_block_size=20)
+>>> float((measured - matrix).norm() / matrix.norm()) > 0.5   # the missing half
+True
+>>> float((completed - matrix).norm() / matrix.norm()) < 0.01  # recovered from the rank
+True
 """,
     "sake": """
 >>> from bartorch import tools
