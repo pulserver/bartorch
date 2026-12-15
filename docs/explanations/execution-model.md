@@ -3,13 +3,13 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- BART is compiled into the package and runs in your Python process, on your tensors, with no files and no subprocess.
-- You reach it through tools (BART's commands), apps (its reconstructions) or operators and solvers (your own reconstruction), all over the same library.
-- An error inside BART raises {class}`~bartorch.BartError`, and your interpreter keeps running.
+- BART is compiled into the package and runs in the Python process, on the caller's tensors, with no files and no subprocess.
+- It is reached through tools (BART's commands), apps (its reconstructions) or operators and solvers (a hand-built reconstruction), all over the same library.
+- An error inside BART raises {class}`~bartorch.BartError`, and the interpreter keeps running.
 ```
 
-You call BART as you would call any PyTorch function: you pass tensors, on the
-CPU or on a CUDA device, and you get tensors back. Choose the level that fits
+BART is called like any PyTorch function: tensors on the CPU or on a CUDA
+device go in, and tensors come back. Choose the level that fits
 the task. A standard reconstruction is one call to an app. An encoding BART has
 no command for, a solver inside an outer loop, or a gradient through the
 reconstruction needs the operators and solvers. Calibration, trajectories and

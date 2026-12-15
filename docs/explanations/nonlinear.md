@@ -8,7 +8,7 @@
 - The `moba` and `mobafit` apps fit those models and answer in named maps; a command line they cannot express runs as BART's command.
 ```
 
-You meet a nonlinear forward model when the coil sensitivities are unknowns
+A nonlinear forward model arises when the coil sensitivities are unknowns
 alongside the image, or when the image is a function of tissue parameters such
 as $T_1$ or $T_2$. Model-based reconstruction fits the parameter maps directly
 to k-space, $y_{c,e} = P_e F (S_c \cdot M_e(\theta))$, so every contrast

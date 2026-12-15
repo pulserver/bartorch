@@ -8,7 +8,7 @@
 - bartorch provides the reconstruction side of training; losses, metrics, datasets and the training loop come from deepinv, MONAI, torchio and Lightning.
 ```
 
-You use this when a reconstruction is part of a larger PyTorch computation: a
+This applies when a reconstruction is part of a larger PyTorch computation: a
 denoiser in place of a regularizer, an unrolled network trained through its
 iterations, or a loss on the image differentiated with respect to the data.
 The encoding, the data-consistency step and the iteration stay BART's; the

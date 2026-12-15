@@ -9,10 +9,10 @@
 ```
 
 A radial, spiral or other non-Cartesian readout samples k-space off the grid,
-so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. You
-meet it in {class}`~bartorch.linop.NUFFT` and
+so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. It
+appears in {class}`~bartorch.linop.NUFFT` and
 {class}`~bartorch.linop.NoncartesianSense`, and inside `nufft`, `pics`, `nlinv`
-and `moba` whenever you pass a trajectory. Lesson 7 of the
+and `moba` whenever a trajectory is passed. Lesson 7 of the
 {doc}`Course <../gallery/course>` computes the transform, density
 compensation and the point spread function, and lesson 8 reconstructs radial
 SENSE.
@@ -30,7 +30,7 @@ SENSE.
 - **Refuses a transform FINUFFT cannot serve, with the reason, instead of falling back to BART's gridder.**
 
   Code: {class}`~bartorch.BartError`, `bartorch_nufft_decline_text`. Tests: *a transform finufft cannot serve is an error rather than barts gridder*; *barts own gridder is reachable only from inside the package* (`test_finufft.py`).
-- **Takes the oversampling and kernel width you ask for, as BART's `-o` and `-w` or as `oversampling` and `width`.**
+- **Takes the requested oversampling and kernel width, as BART's `-o` and `-w` or as `oversampling` and `width`.**
 
   Code: {class}`~bartorch.linop.NUFFT`. Tests: *barts oversampling is finuffts upsampling*; *a kernel width asked for buys the accuracy that width buys*; *precision can be traded for a transform that fits* (`test_finufft.py`).
 - **Runs coil calibration (`nlinv`, `ncalib`) at a tolerance of $10^{-6}$ on a grid oversampled by 2.**

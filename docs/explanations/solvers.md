@@ -4,15 +4,15 @@
 :class: tldr
 
 - The terms decide the solver: CG for quadratic terms only, FISTA for one term with a proximal operator on the image, ADMM or the primal-dual method for a term on $Gx$ or several terms, IRGNM for a nonlinear model.
-- {func}`~bartorch.apps.pics` makes this choice when you name no solver, as BART's `pics` does.
+- {func}`~bartorch.apps.pics` makes this choice when no solver is named, as BART's `pics` does.
 - Divide the data by {func}`~bartorch.optim.data_scaling` so that a weight carries over between datasets.
 ```
 
 A solver of {mod}`bartorch.optim` minimizes
 $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda\,g(Gx)$ for an encoding $A$ and the
-terms of {doc}`regularizers`, and is called as `solver(y, A)`. You choose it
+terms of {doc}`regularizers`, and is called as `solver(y, A)`. The solver follows
 from the terms, then its step size or penalty parameter and its iteration
-count. Each solver also exists as a step block, for a loop of your own or an
+count. Each solver also exists as a step block, for a custom loop or an
 unrolled network. Lesson 6 of the {doc}`Course <../gallery/course>` runs
 FISTA by hand and reproduces `pics` with it.
 
@@ -66,7 +66,7 @@ FISTA by hand and reproduces `pics` with it.
 
 ## Method
 
-| Your terms | Solver | Each iteration costs |
+| Terms | Solver | Each iteration costs |
 | --- | --- | --- |
 | None, or quadratic only ({class}`~bartorch.optim.Tikhonov`, {class}`~bartorch.priors.L2`) | {class}`~bartorch.optim.CG` | one application of $A^HA$ |
 | One term with $G = I$: {class}`~bartorch.priors.Wavelet`, {class}`~bartorch.priors.L1`, {class}`~bartorch.priors.LocallyLowRank` | {class}`~bartorch.optim.FISTA`[^beck] or {class}`~bartorch.optim.IST` | one $A^HA$ and one proximal operator |
@@ -119,7 +119,7 @@ the 90th percentile of the magnitudes of the root-sum-of-squares image of the
 fully sampled k-space centre (at most 32 samples per axis), or their maximum
 when it exceeds that percentile by twice the percentile's distance from the
 median; with an encoding `A`, the same rule on
-$\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless you pass
+$\lvert A^Hy\rvert$. {func}`~bartorch.apps.pics` divides by it unless passed
 `scaling`, and multiplies the image back by it, as `pics -S` does, so that the
 image is in the units of the data; `rescale=False` returns the image of the
 divided data.

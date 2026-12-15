@@ -35,7 +35,7 @@ build.
 
 Install PyTorch first, with the command the
 [PyTorch installation selector](https://pytorch.org/get-started/locally/) gives
-for your device: the CPU build, or the build for your CUDA version.  If PyTorch
+for the device: the CPU build, or the build for the CUDA version.  If PyTorch
 is missing, pip installs the default build from PyPI with bartorch.  The
 version floors are listed under *Supported platforms*.
 
@@ -46,8 +46,8 @@ python -m pip install bartorch
 python -m pip install 'bartorch[mkl,io]'   # with extras, comma-separated
 ```
 
-The wheel contains the compiled library with BART and FINUFFT embedded; you
-need no BART or FINUFFT installation and no compiler.
+The wheel contains the compiled library with BART and FINUFFT embedded; no BART or
+FINUFFT installation and no compiler is needed.
 
 Check the installation by building a phantom:
 

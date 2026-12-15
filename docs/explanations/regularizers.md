@@ -9,9 +9,9 @@
 ```
 
 An undersampled or noisy acquisition does not determine the image on its own,
-so you add a penalty that expresses what you know about it: few significant
+so a penalty is added that expresses prior knowledge of it: few significant
 wavelet coefficients, piecewise-constant intensity, low rank across a contrast
-axis. You choose the term and its weight $\lambda$; the solver
+axis. The term and its weight $\lambda$ are the choice; the solver
 ({doc}`solvers`) does the rest. Lesson 5 of the
 {doc}`Course <../gallery/course>` compares three terms and sweeps their
 weights, and lesson 10 replaces the term with a denoising network.
@@ -41,7 +41,7 @@ weights, and lesson 10 replaces the term with a denoising network.
 - **Refuses a tensor that requires a gradient in BART's proximal operators, which have no backward pass.**
 
   Code: {meth}`~bartorch.priors.Regularizer.prox`. Tests: *the proximal operator refuses a gradient rather than dropping one* (`test_priors.py`).
-- **Applies a denoiser in place of a term, on the image or on the codomain of a transform you give.**
+- **Applies a denoiser in place of a term, on the image or on the codomain of a transform given.**
 
   Code: {class}`~bartorch.priors.ImplicitPrior`. Tests: *a denoiser stands where a term would* (`test_optim_functional.py`); *the alternating direction step splits where the denoiser acts* (`test_priors.py`).
 
@@ -54,7 +54,7 @@ weights, and lesson 10 replaces the term with a denoising network.
 - **bartorch**: the term objects and their axes, the proximal operator as a
   function, and the conversion between a complex image and the real planes a
   network takes.
-- **Your network, or deepinv's and MONAI's**: the denoiser behind an
+- **A custom network, or deepinv's and MONAI's**: the denoiser behind an
   {class}`~bartorch.priors.ImplicitPrior`.
 
 ## Method

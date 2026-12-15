@@ -3,12 +3,12 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- BLAS, LAPACK and the FFT come from compiled libraries already in your process: MKL, then PyTorch's library, then SciPy's OpenBLAS.
+- BLAS, LAPACK and the FFT come from compiled libraries already in the process: MKL, then PyTorch's library, then SciPy's OpenBLAS.
 - One call, {func}`bartorch.set_num_threads`, sets the threads of BART, its FFT and FINUFFT.
 - Arithmetic is single precision complex (`complex64`); the NUFFT is planned at a tolerance of $10^{-3}$ on a grid oversampled by 1.25.
 ```
 
-You meet these settings when you time a reconstruction, compare it with BART's
+These settings matter when timing a reconstruction, compare it with BART's
 `bart` executable, or share a machine with other work. The library underneath
 is BART's, but the linear algebra, the FFT and the non-uniform transform are
 served by optimized libraries that bartorch finds at import, and the accuracy

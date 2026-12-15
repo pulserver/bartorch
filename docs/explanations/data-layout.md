@@ -8,7 +8,7 @@
 - {func}`bartorch.fft` is centred and unnormalized, as `bart fft` is; {class}`bartorch.linop.FFT` is centred and unitary.
 ```
 
-You meet these conventions whenever data enters or leaves bartorch: k-space
+These conventions apply whenever data enters or leaves bartorch: k-space
 read from a scanner file, a trajectory designed in another package, an image
 compared against another reconstruction. Two reconstructions of the same data
 agree only if they agree on where each axis lies in memory, on the units of the
@@ -54,7 +54,7 @@ and returns.
 - **bartorch**: the reversal at the boundary, axis indices, the compact operator
   layout, and the file readers.
 - **Other libraries**: `ismrmrd`, `pydicom` and `nibabel` parse the files (the
-  `io` extra); a trajectory from `mri-nufft` or `sigpy` is rescaled by you.
+  `io` extra); a trajectory from `mri-nufft` or `sigpy` is rescaled by the caller.
 
 ## Method
 
@@ -77,7 +77,7 @@ listed in {doc}`../developer-guide/internals/data-layout`.
 A trajectory is in grid units, multiples of $1/\mathrm{FOV}$, so the Nyquist
 interval is one. Its last axis holds `(kx, ky, kz)`, `kx` along the last image
 axis; a `kz` of zero throughout, or two components, makes the transform
-two-dimensional. bartorch provides no conversion function, so you rescale,
+two-dimensional. bartorch provides no conversion function, so the caller rescales,
 with $N_i$ the matrix size along component $i$:
 
 | Trajectory from | To grid units |
