@@ -82,7 +82,9 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.block_diag` | Block-diagonal operator |
 | {obj}`~bartorch.linop.block` | Block matrix of operators |
 
-## Shape and indexing operators
+## Operator algebra
+
+Operators that rearrange, select or reduce the elements of an array.
 
 | Object | Description |
 | --- | --- |
