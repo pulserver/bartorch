@@ -58,6 +58,13 @@ image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760">
 </picture></p>
 
+## How it works
+
+1. A PyTorch tensor goes into a BART tool, app or operator, on the host or on a card.
+2. BART runs in the same process; an error in BART raises `bartorch.BartError`.
+3. FINUFFT, cuFINUFFT and the system's BLAS, LAPACK and FFT libraries serve the transforms.
+4. The result is a tensor, and autograd records it through operators and solvers.
+
 ## Documentation
 
 - [User guide](https://pulserver.github.io/bartorch/stable/user-guide/index.html): installation, GPU builds, command-line interface.
