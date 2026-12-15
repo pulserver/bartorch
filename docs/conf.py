@@ -397,6 +397,8 @@ _SITE_PAGE = re.compile(
 _RAW_STATIC = re.compile(
     r"https://raw\.githubusercontent\.com/pulserver/bartorch/main/docs/_static/"
 )
+#: The badge row belongs to the repository page and not to the documentation's.
+_BADGES = re.compile(r"<!-- badges -->.*?<!-- /badges -->\s*", re.S)
 _PICTURE = re.compile(
     r"<picture>\s*<source[^>]*srcset=\"(?P<dark>[^\"]+)\"[^>]*>\s*"
     r"<img (?P<attributes>[^>]*)src=\"(?P<light>[^\"]+)\"(?P<rest>[^>]*)>\s*</picture>"
@@ -416,6 +418,7 @@ def _readme_for_docs(text: str) -> str:
     becomes the two images the theme shows one of, since the theme's own
     light and dark switch does not reach a media query.
     """
+    text = _BADGES.sub("", text)
     text = _RAW_STATIC.sub("_static/", text)
     text = _SITE_PAGE.sub(_source_of_page, text)
     return _PICTURE.sub(
