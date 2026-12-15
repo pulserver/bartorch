@@ -460,8 +460,18 @@ def _write_api_object_index(app) -> None:
     api_objects.write(app.srcdir)
 
 
+def _drop_empty_bases(_app, doctree, _docname):
+    """Remove the ``Bases:`` line of a class whose bases are all private or ``object``."""
+    from docutils import nodes
+
+    for paragraph in list(doctree.findall(nodes.paragraph)):
+        if paragraph.astext().strip() == "Bases:":
+            paragraph.parent.remove(paragraph)
+
+
 def setup(app):
     """Wire in the passes this configuration adds."""
+    app.connect("doctree-resolved", _drop_empty_bases)
     _hide_ignored_code_from_the_page_only()
     app.connect("autodoc-process-signature", _compact_signature)
     app.connect("autodoc-process-bases", _public_bases)

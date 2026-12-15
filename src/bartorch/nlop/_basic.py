@@ -619,9 +619,8 @@ class Weighted(NonlinearOperator):
 def Phase(shape: Shape) -> NonlinearOperator:  # noqa: N802
     """Elementwise ``x / |x|``, BART's ``zphsr``.
 
-    Built as :class:`Abs` chained into the divisor of :class:`Divide`, with
-    the two inputs tied: BART's ``nlop_zphsr_create`` calls
-    ``nlop_dup(x, 0, 0)``, which fails BART's own ``a < b`` assertion.
+    The phase of a complex image, with unit magnitude wherever the input is
+    nonzero.
 
     Parameters
     ----------

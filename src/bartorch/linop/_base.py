@@ -82,8 +82,10 @@ class LinearOperator(Operator):
 
     Attributes
     ----------
-    ishape, oshape : tuple of int
-        Domain and codomain, C order.
+    ishape : tuple of int
+        The domain's shape, C order.
+    oshape : tuple of int
+        The codomain's shape, C order.
     device : torch.device or None
         Where the operator does its arithmetic, when that is not where its
         operands are.
@@ -198,8 +200,10 @@ class LinearOperator(Operator):
 
         Parameters
         ----------
-        oshape, ishape : tuple of int
-            Codomain and domain, C order.
+        oshape : tuple of int
+            The codomain's shape, C order.
+        ishape : tuple of int
+            The domain's shape, C order.
         forward : callable
             ``x -> A x``, from ``ishape`` to ``oshape``.
         adjoint : callable

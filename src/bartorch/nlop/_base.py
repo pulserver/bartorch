@@ -339,8 +339,10 @@ class NonlinearOperator(Operator):
 
         Parameters
         ----------
-        oshape, ishape : tuple of int or sequence of tuple of int
-            Codomain and domain, C order.  A sequence of shapes gives that many
+        oshape : tuple of int or sequence of tuple of int
+            The codomain's shape, C order.  A sequence of shapes gives that many
+        ishape : tuple of int or sequence of tuple of int
+            The domain's shape, C order.  A sequence of shapes gives that many
             outputs or inputs.
         forward : callable
             ``forward(*xs)``, one tensor per input, returning one tensor per

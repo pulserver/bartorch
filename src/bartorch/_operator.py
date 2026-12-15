@@ -34,8 +34,10 @@ class Built:
     ptr : int
         The BART operator.  Zero means BART declined, and the reason is read
         from the error catcher.
-    ishape, oshape : tuple of int
-        Domain and codomain, C order.
+    ishape : tuple of int
+        The domain's shape, C order.
+    oshape : tuple of int
+        The codomain's shape, C order.
     keep : tuple
         Objects the operator holds by pointer -- trajectory, sensitivities,
         callbacks.  They are released after the handle is freed.

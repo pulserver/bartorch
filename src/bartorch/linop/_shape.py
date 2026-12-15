@@ -354,8 +354,10 @@ class Reshape(LinearOperator):
 
     Parameters
     ----------
-    oshape, ishape : tuple of int
-        Codomain and domain, C order.
+    oshape : tuple of int
+        The codomain's shape, C order.
+    ishape : tuple of int
+        The domain's shape, C order.
 
     Examples
     --------
@@ -389,8 +391,10 @@ class Resize(LinearOperator):
 
     Parameters
     ----------
-    oshape, ishape : tuple of int
-        Codomain and domain, C order, with the same number of axes.
+    oshape : tuple of int
+        The codomain's shape, C order, with the same number of axes.
+    ishape : tuple of int
+        The domain's shape, C order, with the same number of axes.
 
     Examples
     --------

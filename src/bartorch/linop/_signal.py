@@ -35,8 +35,10 @@ class Matrix(LinearOperator):
     matrix : tensor
         Same rank as the operator: the domain's size along the contracted
         axis, the codomain's along the produced axis.
-    oshape, ishape : tuple of int
-        Codomain and domain, C order, with the same rank.
+    oshape : tuple of int
+        The codomain's shape, C order, with the same rank.
+    ishape : tuple of int
+        The domain's shape, C order, with the same rank.
 
     Examples
     --------

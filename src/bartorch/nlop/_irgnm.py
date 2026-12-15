@@ -96,8 +96,7 @@ class IRGNMBlock(nn.Module):
         Conjugate-gradient iterations of the ``irgnm`` form
         (``iter_conjgrad_conf.maxiter``).
     cg_tol : float, default=0.0
-        Their tolerance (``iter_conjgrad_conf.tol``); BART refuses a nonzero
-        value when the step is differentiated.
+        Their tolerance; must stay zero when the step is differentiated.
     cg_lambda : float, default=0.0
         Their Tikhonov weight (``iter_conjgrad_conf.l2lambda``).
     inner : solver, default=None
