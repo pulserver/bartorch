@@ -114,10 +114,11 @@ def test_an_explanation_page_has_no_tldr_and_ends_in_pointer_boxes(page):
     assert ":::{note}" in text and ":::{tip}" in text, page
 
 
-def test_the_explanations_index_is_a_bare_toctree():
+def test_the_explanations_index_is_one_table_over_every_page():
     text = (DOCS / "explanations" / "index.md").read_text(encoding="utf-8")
-    assert text.splitlines()[0] == "# Explanations"
-    assert "|" not in text
+    pages = sorted(p.stem for p in (DOCS / "explanations").glob("*.md") if p.stem != "index")
+    for page in pages:
+        assert f"{{doc}}`{page}`" in text, page
 
 
 def test_landing_and_api_pages_carry_no_tldr():
