@@ -50,6 +50,13 @@ pip install PyHySCO
 | --- | --- |
 | {doc}`/auto_examples/07-tours/13-total-generalized-variation` | Total generalized variation against total variation on smooth shading |
 
+## Encodings and multi-shot acquisitions
+
+| Tour | Contents |
+| --- | --- |
+| {doc}`/auto_examples/07-tours/14-wave-encoding` | Wave encoding against Cartesian SENSE at the same acceleration |
+| {doc}`/auto_examples/07-tours/15-multi-shot-phase` | Shot-to-shot phase estimated and corrected, as MUSE |
+
 ## Dynamic and quantitative workflows
 
 The Course's encodings applied to a time series and to quantitative mapping.
@@ -95,6 +102,8 @@ pip install lightning torchio monai deepinv
 /auto_examples/07-tours/11-field-maps-and-unwrapping
 /auto_examples/07-tours/12-radial-on-the-grid
 /auto_examples/07-tours/13-total-generalized-variation
+/auto_examples/07-tours/14-wave-encoding
+/auto_examples/07-tours/15-multi-shot-phase
 /auto_examples/08-workflows/01-dynamic-golden-angle
 /auto_examples/08-workflows/02-subspace-t1-mapping
 /auto_examples/08-workflows/03-maps-from-scanner-images
