@@ -60,11 +60,21 @@ def _polyval(coordinate: torch.Tensor, coefficients: torch.Tensor) -> torch.Tens
     return total
 
 
+def _delayed(k: torch.Tensor, samples: float) -> torch.Tensor:
+    if samples == 0.0 or k.shape[0] < 2:
+        return k
+    index = torch.arange(k.shape[0], dtype=torch.float64, device=k.device) - samples
+    below = torch.clamp(torch.floor(index), 0, k.shape[0] - 2).to(torch.long)
+    fraction = index - below
+    return k[below] + (k[below + 1] - k[below]) * fraction
+
+
 def epi_ramp_operator(
     sample_positions: torch.Tensor,
     target_positions: torch.Tensor,
     support: int,
     *,
+    delay: float = 0.0,
     regularization: float = 1e-6,
 ) -> torch.Tensor:
     r"""Band-limited resampling of a readout from its sampled to its target positions.
@@ -90,6 +100,10 @@ def epi_ramp_operator(
     support : int
         Pixels the object spans along the readout: the reconstructed matrix
         size.
+    delay : float, default=0.0
+        Gradient delay, in sample intervals: sample ``i`` is taken where the
+        designed trajectory is at ``i - delay``, interpolated linearly between
+        samples and extrapolated linearly past the first and the last.
     regularization : float, default=1e-06
         Tikhonov weight :math:`\lambda`, relative to the sample count.
 
@@ -117,7 +131,7 @@ def epi_ramp_operator(
     """
     sample_positions = torch.as_tensor(sample_positions)
     device = sample_positions.device
-    taken_at = sample_positions.reshape(-1).to(torch.float64)
+    taken_at = _delayed(sample_positions.reshape(-1).to(torch.float64), float(delay))
     wanted_at = torch.as_tensor(target_positions, device=device).reshape(-1).to(torch.float64)
     support = int(support)
     if taken_at.shape[0] < 2 or wanted_at.shape[0] < 2:
