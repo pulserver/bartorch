@@ -84,13 +84,12 @@ An explanation page has one purpose, and where one helps a conceptual anchor:
 a figure, table or equation that carries the central idea. It begins from the
 concept, not from the class hierarchy.
 
-Layout: a TL;DR admonition (```` ```{admonition} TL;DR ```` with `:class: tldr`)
-of at most three one-line bullets stating only what the page establishes,
-omitted when the page has a single `##` section; a short introduction;
-*Capabilities*, a list with one bold line per capability and its code and tests
-behind a toggle; *Division of responsibility* (what BART, bartorch and
-BlochSim each do); *Method*, a figure and a few short subsections; *Examples*;
-*References*.
+Layout: an opening of two to four sentences naming the problem and what the page
+derives; the physical picture, the definitions and notation, the model with
+every symbol defined after its equation, a worked example, extensions and
+limits, and the conventions of the package; *References*. One `note` box names
+the API objects and one `tip` box the gallery example. The index is a bare
+toctree. The behaviours held by tests are listed in {doc}`capabilities`.
 
 Explanations may assume scientific and mathematical literacy without assuming
 the subfield, and introduce the standard terminology instead of avoiding it.

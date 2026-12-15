@@ -41,8 +41,7 @@ is not carried into another.
   line, and has none. `course.md` and `tours.md` in `docs/examples/`
   carry the tables `tests/test_docs.py` holds to `GALLERY_SECTIONS`; the
   Examples page `index.md` links them and repeats neither.
-- An explanation page with more than one `##` section opens with a TL;DR
-  admonition (`:class: tldr`) directly under its title.
+- An explanation page has no TL;DR and ends in one `note` (API) and one `tip` (gallery) box.
 
 ## Verify and build
 
