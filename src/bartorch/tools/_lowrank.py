@@ -14,8 +14,7 @@ _EXAMPLES = {
     "lrmatrix": """
 >>> import torch
 >>> from bartorch import tools
->>> torch.manual_seed(0)  # doctest: +ELLIPSIS
-<torch._C.Generator ...>
+>>> _ = torch.manual_seed(0)
 >>> matrix = torch.ones(20, 20, dtype=torch.complex64)   # rank one
 >>> measured = matrix * (torch.rand(20, 20) > 0.5)       # half of the entries
 >>> completed = tools.lrmatrix(measured, min_block_size=20)
@@ -25,11 +24,17 @@ True
 True
 """,
     "sake": """
+>>> import torch
 >>> from bartorch import tools
->>> kspace = tools.phantom(24, coils=4, kspace=True)
->>> kspace[..., ::3, :] = 0
->>> tools.sake(kspace, iterations=5).shape
-torch.Size([4, 1, 24, 24])
+>>> _ = torch.manual_seed(1)
+>>> full = tools.phantom(40, coils=4, kspace=True)
+>>> sampled = (torch.rand(1, 1, 40, 40) < 0.5).to(torch.complex64)   # random half
+>>> sampled[..., 15:25, 15:25] = 1                                    # and the centre
+>>> measured = full * sampled
+>>> completed = tools.sake(measured, iterations=5)
+>>> error = lambda k: float((k - full).norm() / full.norm())
+>>> error(completed) < error(measured)   # closer to the full data than zero-filling
+True
 """,
 }
 
