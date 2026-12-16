@@ -64,7 +64,7 @@ _COVERAGE = 0.8
 class Acquisition:
     """What an analysis of an image series needs to know about how it was acquired.
 
-    Attributes
+    Parameters
     ----------
     echo_time, inversion_time, repetition_time : torch.Tensor
         ``float64``, one per contrast, in milliseconds; NaN where the files do
@@ -86,6 +86,15 @@ class Acquisition:
     phase_range : tuple of float or None
         The span of stored phase values taken to be one turn, mapped to
         ``[-pi, pi)``; ``None`` when the series has no phase.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> io.read_series(folder).acquisition.voxel_size
+    (1.0, 1.0, 1.0)
     """
 
     echo_time: torch.Tensor
@@ -101,7 +110,29 @@ class Acquisition:
 
 
 class Series(NamedTuple):
-    """An image series with its geometry and acquisition."""
+    """An image series with its geometry and acquisition.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        ``(contrasts, z, y, x)``: ``complex64`` with phase or real and
+        imaginary parts, ``float32`` for magnitude only.
+    affine : torch.Tensor
+        ``(4, 4)``, voxel indices ``(x, y, z)`` to RAS millimetres.
+    acquisition : Acquisition
+    header : object
+        The first file's header: a ``pydicom`` dataset or a ``nibabel`` header.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4))
+    >>> image, affine, acquisition, header = io.read_series(folder)
+    >>> affine.shape
+    torch.Size([4, 4])
+    """
 
     image: torch.Tensor
     affine: torch.Tensor
@@ -140,35 +171,19 @@ def read_series(
     Parameters
     ----------
     path : str or sequence of str
-        A DICOM directory, searched recursively, or DICOM files; or ``.nii`` and
-        ``.nii.gz`` files, one per part and contrast or with contrasts along the
-        fourth axis, each with an optional JSON sidecar of the same name.
+        A DICOM directory (searched recursively) or files, or NIfTI files with
+        optional JSON sidecars.
     series : int, str or sequence, default=None
-        DICOM only: ``SeriesNumber`` or ``SeriesInstanceUID`` of the series to
-        read, or several, read as one.  ``None`` reads every series the files
-        hold, provided no two hold the same part, as a scanner that stores
-        magnitude and phase as series of their own does.
+        DICOM only: ``SeriesNumber`` or ``SeriesInstanceUID``, or several read
+        as one; ``None`` reads every series.
     phase_range : tuple of float, default=None
         Stored phase values ``(low, high)`` that stand for ``-pi`` and ``pi``.
 
     Returns
     -------
     Series
-        A named tuple of
-
-        ``image``
-            ``complex64`` when the series holds phase or real and imaginary
-            parts, ``float32`` when it holds magnitude only;
-            ``(contrasts, z, y, x)``.  Phase without magnitude reads as unit
-            magnitude.
-        ``affine``
-            ``float64`` ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS
-            millimetres.
-        ``acquisition``
-            The :class:`Acquisition` the files describe.
-        ``header``
-            The first DICOM dataset or NIfTI header read, a template for the
-            writers.
+        Named tuple of ``image`` ``(contrasts, z, y, x)`` (complex when phase is
+        stored), ``affine``, ``acquisition`` and ``header``.
 
     Raises
     ------
@@ -178,6 +193,27 @@ def read_series(
         counterpart (real without imaginary), or ``phase_range`` is empty.
     ImportError
         If ``pydicom`` or ``nibabel`` is not installed.
+
+    Notes
+    -----
+    ``series``: ``None`` reads every series the files hold, provided no two hold the
+    same part, as a scanner that stores magnitude and phase as series of their own
+    does.
+
+    Phase without magnitude reads as unit magnitude. ``affine``
+    ``float64`` ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS millimetres.
+    ``acquisition`` The :class:`Acquisition` the files describe. ``header`` The
+    first DICOM dataset or NIfTI header read, a template for the writers.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4), EchoTime=10.0)
+    >>> series = io.read_series(folder)
+    >>> series.image.shape, series.acquisition.echo_time
+    (torch.Size([1, 2, 4, 4]), tensor([10.], dtype=torch.float64))
     """
     if phase_range is not None:
         low, high = (float(v) for v in phase_range)

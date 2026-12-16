@@ -7,11 +7,8 @@ from collections.abc import Iterable
 import torch
 
 import bartorch
-from bartorch import linop, optim
-from bartorch.linop import _basic as basic
-from bartorch.optim._linear import NIHT
+from bartorch import linop, optim, tools
 from bartorch.priors import Regularizer
-from bartorch.tools import _sampling as sampling
 
 __all__ = ["image_shape", "pics"]
 
@@ -26,13 +23,43 @@ _ALWAYS_NIHT = frozenset({"H", "N"})
 #: An l2 penalty on the image leaves the choice where it was.
 _KEEPS = frozenset({"Q"})
 
+
+class _NIHT:
+    """BART's ``niht``, which ``pics`` selects for hard-thresholding terms; it cannot run.
+
+    ``niht`` applies the normal operator in place -- ``iter_op_call(op, g, g)``
+    at ``iter/niht.c:85`` and ``:212`` -- while the operator ``lsqr2`` supplies
+    asserts that its arguments are not aliased, ``args[0] != args[1]`` at
+    ``iter/lsqr.c:60``, so every NIHT solve ends in that assertion.
+    """
+
+    def __init__(self, regularizers, *, maxiter: int = _MAXITER, **settings):
+        for term in regularizers:
+            if term.kind not in _ALWAYS_NIHT:
+                raise TypeError(f"NIHT takes WaveletNIHT and ImageNIHT terms, not {term!r}")
+        self.regularizers = list(regularizers)
+
+    def __call__(self, y, A, x0=None):
+        raise NotImplementedError(
+            "BART's NIHT cannot run: `niht` applies the normal operator in place "
+            "(iter/niht.c:85, :212) and the operator `lsqr2` hands it asserts that it "
+            "is not (iter/lsqr.c:60), so every solve ends in an assertion; it needs a "
+            "BART fix.  WaveletNIHT and ImageNIHT terms still reach BART's pics command, "
+            "which catches the assertion rather than ending the process"
+        )
+
+
+def _niht(y, A, regularizers=None, *, x0=None, **settings):
+    return _NIHT(regularizers, **settings)(y, A, x0)
+
+
 _SOLVERS = {
-    "cg": optim.CG,
-    "ist": optim.IST,
-    "fista": optim.FISTA,
-    "admm": optim.ADMM,
-    "pridu": optim.PRIDU,
-    "niht": NIHT,
+    "cg": optim.cg,
+    "ist": optim.ist,
+    "fista": optim.fista,
+    "admm": optim.admm,
+    "pridu": optim.pridu,
+    "niht": _niht,
 }
 
 
@@ -118,30 +145,27 @@ def pics(
     regularizers : Regularizer or iterable of Regularizer, default=None
         Terms from :mod:`bartorch.priors`; their axes index the image.
     l2 : float, default=None
-        Tikhonov weight (``-r``).
+        Tikhonov weight.
     solver : {'cg', 'ist', 'fista', 'admm', 'pridu', 'niht'}, default=None
         Iteration.  ``None`` chooses as the command does: ADMM when
         ``admm_rho`` is given, otherwise from the terms.
     maxiter : int, default=None
-        Iterations (``-i``); ``None`` is BART's 30.
+        Iterations; ``None`` is BART's 30.
     step : float, default=None
-        Step size of the gradient iterations (``-s``).
+        Step size of the gradient iterations.
     admm_rho : float, default=None
-        ADMM penalty (``-u``).
+        ADMM penalty.
     cg_maxiter : int, default=None
-        Conjugate-gradient iterations inside each ADMM step (``-C``).
+        Conjugate-gradient iterations inside each ADMM step.
     traj : torch.Tensor, default=None
         Trajectory ``(..., samples, 3)`` in grid units; selects the
         non-Cartesian encoding.
     pattern : torch.Tensor, default=None
-        Sampling pattern (``-p``).  On a grid, ``None`` takes the support of
-        ``kspace``.  Along a trajectory it weights the data term,
-        ``||W (A x - y)||^2``, and is typically the square root of
-        :func:`~bartorch.estimate_density`.
+        Sampling pattern. On a grid, ``None`` takes the support of ``kspace``.
     basis : torch.Tensor, default=None
-        Subspace basis (``-B``), along a trajectory only.
+        Subspace basis, along a trajectory only.
     initial : torch.Tensor, default=None
-        Starting image (``-W``), in the units of the result: of ``kspace``
+        Starting image, in the units of the result: of ``kspace``
         with ``rescale``, of the scaled data without.
     toeplitz : bool, default=None
         Along a trajectory, ``False`` applies the NUFFT and its adjoint instead
@@ -149,20 +173,20 @@ def pics(
         ``None`` keeps the convolution.  Ignored on a grid.
     eigen_step : bool, default=False
         Step size from the largest eigenvalue of the normal operator, by 30
-        power iterations (``-e``).  The start vector comes from BART's
+        power iterations.  The start vector comes from BART's
         process-global generator, so repeated runs in one process differ.
     scaling : float, default=None
-        Data scaling (``-w``); ``None`` or zero estimates it with
+        Data scaling; ``None`` or zero estimates it with
         :func:`bartorch.optim.data_scaling`, and an estimate of zero is
         replaced by one.
     rescale : bool, default=True
-        Multiply the image by the scaling (``-S``).  ``False`` returns the
-        image of the scaled data, as ``pics`` without ``-S``.
+        Multiply the image by the scaling.  ``False`` returns the
+        image of the scaled data.
 
     Returns
     -------
     torch.Tensor
-        Image of the shape :func:`image_shape` gives.
+        Image of the shape ``image_shape`` gives.
 
     Raises
     ------
@@ -176,16 +200,25 @@ def pics(
 
     Notes
     -----
-    Without ``solver``, the command's rule (``italgo_choose``) applies: no
-    term or an L2 term alone gives CG; :class:`~bartorch.priors.WaveletNIHT`
-    and :class:`~bartorch.priors.ImageNIHT` give normalized iterative hard
-    thresholding; total variation, the other terms ``italgo_choose`` assigns
-    to ADMM, and any second term give ADMM; any other first term gives FISTA.
+    Without ``solver``, the algorithm follows BART's ``pics``: no term or an
+    L2 term alone gives conjugate gradients;
+    :class:`~bartorch.priors.WaveletNIHT` and :class:`~bartorch.priors.ImageNIHT`
+    give normalized iterative hard thresholding; total variation, the terms
+    with a transform, and any second term give ADMM; any other first term
+    gives FISTA.
+
+    ``pattern``: Along a trajectory it weights the data term, ``||W (A x - y)||^2``,
+    and is typically the square root of :func:`~bartorch.estimate_density`.
 
     Examples
     --------
-    >>> image = pics(kspace, maps, l2=0.01, maxiter=50)
-    >>> image = pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+    >>> from bartorch import apps, priors, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> apps.pics(kspace, maps, l2=0.01, maxiter=20).shape
+    torch.Size([32, 32])
+    >>> apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005)).shape
+    torch.Size([32, 32])
     """
     terms = _terms(regularizers)
     if solver is None:
@@ -216,10 +249,10 @@ def pics(
                 "basis applies along a trajectory; on a grid there is no subspace encoding"
             )
         if pattern is None:
-            pattern = sampling.pattern(kspace)
+            pattern = tools.pattern(kspace)
         measured = bartorch.fftmod(kspace * pattern, axes=(-1, -2, -3), inverse=True)
         encoding = linop.CartesianSense(maps, shape, coil_batch=0, modulated=True)
-        A = basic.Sampling(pattern.squeeze(), encoding.oshape) @ encoding
+        A = linop.Sampling(pattern.squeeze(), encoding.oshape) @ encoding
         scale = scaling or optim.data_scaling(measured) or 1.0
         data = (measured * (1.0 / scale)).squeeze(1)
     else:
@@ -264,9 +297,9 @@ def pics(
     arguments = [] if solver == "cg" else [terms]
     if solver == "cg" and l2 is not None:
         arguments = [l2]
-    iterate = iteration(*arguments, maxiter=_MAXITER if maxiter is None else maxiter, **extra)
+    settings = {"maxiter": _MAXITER if maxiter is None else maxiter, **extra}
     if not rescale:
-        return iterate(data, A, initial)
+        return iteration(data, A, *arguments, x0=initial, **settings)
     if initial is not None:
         initial = initial * (1.0 / scale)
-    return iterate(data, A, initial) * scale
+    return iteration(data, A, *arguments, x0=initial, **settings) * scale

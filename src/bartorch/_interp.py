@@ -34,10 +34,7 @@ def interpolate(
         Array to sample.
     coord : torch.Tensor
         Real positions ``(..., len(axes))``: component ``i`` is the position
-        along ``axes[i]``.  The leading shape aligns right against
-        ``input.shape``: the output size along each of ``axes``, and one
-        (shared positions) or the input's size elsewhere.  Along an axis
-        before the last three, the output size must equal the input's.
+        along ``axes[i]``.
     axes : int or tuple of int
         Axes interpolated over.
     order : {0, 1, 3}, default=1
@@ -55,9 +52,20 @@ def interpolate(
     ValueError
         If ``coord`` does not match ``input`` as described.
 
+    Notes
+    -----
+    ``coord``: The leading shape aligns right against ``input.shape``: the output
+    size along each of ``axes``, and one (shared positions) or the input's size
+    elsewhere. Along an axis before the last three, the output size must equal the
+    input's.
+
     Examples
     --------
-    >>> line = interpolate(image, torch.tensor([[1.5, 2.0]]), axes=(-2, -1))  # (1, 1)
+    >>> import torch, bartorch
+    >>> image = torch.arange(16.0).to(torch.complex64).reshape(4, 4)
+    >>> coord = torch.tensor([[1.5, 2.0]])
+    >>> bartorch.interpolate(image, coord, axes=(-2, -1)).real
+    tensor([[8.]])
     """
     ndim = input.ndim
     axes = _grid.normalize_axes(axes, ndim)

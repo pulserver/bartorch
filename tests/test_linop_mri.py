@@ -11,8 +11,9 @@ import math
 import pytest
 import torch
 
+import bartorch as bt
 from bartorch import linop
-from bartorch.optim import CG
+from bartorch.optim._linear import CG
 
 COILS, Y, X = 4, 16, 12
 
@@ -1135,7 +1136,7 @@ def test_on_a_card_a_sampled_wave_runs_through_cufft_and_is_the_host_one(wave_su
 # with ``-c`` making the cosine one, combined as its help says with ``fmac``.
 
 WAVE = dict(max_grad=0.8, max_slew=17000.0, cycles=6, adc=3.0)
-TOOL = dict(a=3000, t=1e-5, g=0.8, s=17000.0, n=6)
+TOOL = dict(readout_duration=3000, dwell_time=1e-5, max_gradient=0.8, max_slew=17000.0, cycles=6)
 
 
 def test_the_wave_psf_along_y_is_barts_wavepsf():
@@ -1144,7 +1145,9 @@ def test_the_wave_psf_along_y_is_barts_wavepsf():
 
     wx, ny, dy = 64, 16, 0.1
     got = _wave_psf(wx, (ny,), resolution=dy, offset=0.0, **WAVE)
-    want = bt.wavepsf(x=wx, y=ny, r=dy, **TOOL).reshape(ny, wx)
+    want = bt.wavepsf(readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL).reshape(
+        ny, wx
+    )
     torch.testing.assert_close(got.to(want.dtype), want, rtol=1e-4, atol=1e-4)
 
 
@@ -1154,8 +1157,12 @@ def test_the_wave_psf_in_3d_is_barts_cosine_wave_along_z_times_the_sine_along_y(
 
     wx, nz, ny, dz, dy = 64, 8, 16, 0.2, 0.1
     got = _wave_psf(wx, (nz, ny), resolution=(dz, dy), offset=0.0, **WAVE)
-    along_z = bt.wavepsf(c=True, x=wx, y=nz, r=dz, **TOOL).reshape(nz, 1, wx)
-    along_y = bt.wavepsf(x=wx, y=ny, r=dy, **TOOL).reshape(1, ny, wx)
+    along_z = bt.wavepsf(
+        cosine=True, readout_points=wx, phase_points=nz, phase_resolution=dz, **TOOL
+    ).reshape(nz, 1, wx)
+    along_y = bt.wavepsf(readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL).reshape(
+        1, ny, wx
+    )
     want = along_z * along_y
     torch.testing.assert_close(got.to(want.dtype), want, rtol=1e-4, atol=1e-4)
 
@@ -1203,7 +1210,7 @@ def segmented():
     torch.manual_seed(31)
     n, coils, segments = 16, 3, 3
     maps = _rand(coils, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     t = torch.arange(n, dtype=torch.float64) / n
     b = torch.stack([torch.exp(-2j * torch.pi * (s + 1) * t) for s in range(segments)])
     b = b.to(torch.complex64).reshape(segments, 1, n)
@@ -1409,3 +1416,14 @@ def test_on_a_card_segmented_grid_encodings_are_the_host_ones(maps, wave_parts):
         assert (A.adjoint(y) - want).abs().max() / want.abs().max() < 1e-4
         want = host.normal(x)
         assert (A.normal(x) - want).abs().max() / want.abs().max() < 1e-4
+
+
+def test_a_two_dimensional_pattern_samples_a_single_slice_three_dimensional_image():
+    full = bt.tools.phantom(32, kspace=True, coils=4)
+    maps = bt.tools.ecalib(full, maps=1)
+    image = bt.rss(bt.ifft(full, axes=(-2, -1)), axes=0)
+    pattern = torch.zeros(32, 32)
+    pattern[::2, :] = 1
+    flat = bt.linop.CartesianSense(maps, (1, 32, 32), pattern)(image)
+    shaped = bt.linop.CartesianSense(maps, (1, 32, 32), pattern[None])(image)
+    torch.testing.assert_close(flat, shaped)

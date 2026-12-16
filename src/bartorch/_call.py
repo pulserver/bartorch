@@ -19,7 +19,9 @@ import torch
 from bartorch._catalogue import COMMANDS, Command, Option
 from bartorch._dispatch import dispatch
 from bartorch._flags import _axes_to_dims, _indices_to_flags
-from bartorch._options import options_by_name, python_name
+from bartorch._options import keyword as option_keyword
+from bartorch._options import options_by_name
+from bartorch._tool_docs import PROSE
 
 __all__ = ["TRANSLATED", "build", "curated", "signature_for", "translate"]
 
@@ -240,7 +242,10 @@ def _parameters(command: Command) -> tuple[list[inspect.Parameter], dict[str, Op
 
     options: dict[str, Option] = {}
     for option in command.options:
-        keyword = _identifier(python_name(option))
+        word = option_keyword(command.name, option)
+        if word is None:
+            continue
+        keyword = _identifier(word)
         if keyword in options or any(p.name == keyword for p in parameters):
             continue
         options[keyword] = option
@@ -255,17 +260,20 @@ def _parameters(command: Command) -> tuple[list[inspect.Parameter], dict[str, Op
                 annotation="bool" if flag else f"{kind} | None",
             )
         )
-    parameters.append(inspect.Parameter("extra", inspect.Parameter.VAR_KEYWORD, annotation="Any"))
     return parameters, options
 
 
 def _identifier(name: str) -> str:
     """A BART name as something Python can be given as a keyword.
 
-    A flag BART spells with a digit takes the ``flag_`` prefix the rest of the
-    package already uses for one: ``-3`` is ``flag_3``.
+    What BART puts in parentheses after a name is a comment and is dropped, as
+    is a word it repeats (``negative negative``).  A flag BART spells with a
+    digit takes the ``flag_`` prefix the rest of the package already uses for
+    one: ``-3`` is ``flag_3``.
     """
-    cleaned = "".join(c if c.isalnum() or c == "_" else "_" for c in name)
+    words = re.sub(r"\(.*?\)", " ", name).replace("-", " ").split()
+    words = [w for i, w in enumerate(words) if i == 0 or w != words[i - 1]]
+    cleaned = "".join(c if c.isalnum() or c == "_" else "_" for c in "_".join(words))
     if not cleaned:
         cleaned = "arg"
     if cleaned[0].isdigit():
@@ -376,6 +384,7 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
     ]
     lines += ["Parameters", "----------"]
     by_name = {p.name: p for p in parameters}
+    prose = PROSE.get(command.name, {})
     for argument in command.arguments:
         if argument.kind == "OUTFILE":
             continue
@@ -384,7 +393,9 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
             continue
         lines.append(f"{parameter.name} : {parameter.annotation}{_default(parameter)}")
         rule = TRANSLATED.get((command.name, argument.name))
-        if rule is not None:
+        if parameter.name in prose:
+            what = prose[parameter.name]
+        elif rule is not None:
             what = rule.help
         elif argument.is_array:
             what = "Input array."
@@ -392,7 +403,10 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
             what = f"Positional {argument.kind.lower()}."
         lines.append(f"    {what}" + ("" if argument.required else "  Optional."))
     for option in command.options:
-        keyword = _identifier(python_name(option))
+        word = option_keyword(command.name, option)
+        if word is None:
+            continue
+        keyword = _identifier(word)
         parameter = by_name.get(keyword)
         if parameter is None or parameter.kind is not inspect.Parameter.KEYWORD_ONLY:
             continue
@@ -400,22 +414,28 @@ def _docstring(command: Command, parameters: list[inspect.Parameter]) -> str:
         rule = TRANSLATED.get((command.name, option.flag))
         # `|M|` in BART's help would read as a reStructuredText substitution.
         said = rule.help if rule is not None else option.help.strip().replace("|", r"\|")
-        said = said or f"BART's {option.flag}."
-        lines.append(f"    {said}  (``{option.flag}``)")
-    lines += ["**extra : Any", "    Further BART flags, passed through by name."]
+        said = prose.get(keyword) or said or f"BART's {option.flag}."
+        lines.append(f"    {said}")
 
     # What `build` asks the command for: the outputs BART requires, which an
     # optional output of the command is not.
     returned = command.outputs[: _outputs(command)]
     lines += ["", "Returns", "-------"]
     if not returned:
-        lines.append("str\n    The command's printed text; it writes no array.")
+        printed = "The command's printed text; it writes no array."
+        kind = _NUMBERS[command.name][0] if command.name in _NUMBERS else "str"
+        lines.append(f"{kind}\n    {prose.get('returns', printed)}")
     elif len(returned) == 1:
-        lines.append(f"torch.Tensor\n    {returned[0].name}")
+        lines.append(f"torch.Tensor\n    {prose.get('returns', returned[0].name)}")
     else:
-        names = ", ".join(a.name for a in returned)
+        names = prose.get("returns") or ", ".join(a.name for a in returned)
         lines.append(f"tuple of torch.Tensor\n    {names}")
     return "\n".join(lines) + "\n"
+
+
+def option_flag_key(option: Option) -> str:
+    """The keyword :func:`~bartorch._dispatch.dispatch` sends to ``option``'s own flag."""
+    return option.long.replace("-", "_") if option.long else option.short
 
 
 def _default(parameter: inspect.Parameter) -> str:
@@ -425,10 +445,30 @@ def _default(parameter: inspect.Parameter) -> str:
     return f", default={parameter.default!r}"
 
 
-def build(name: str, module: str):
-    """The derived wrapper for BART command ``name``, reported as defined in ``module``."""
+#: Commands whose printed line is returned as numbers: the type the docstring
+#: states, and the parser of BART's text.
+_NUMBERS = {
+    "estdelay": ("tuple of float", lambda text: tuple(float(v) for v in text.strip().split(":"))),
+    "estdims": ("tuple of int", lambda text: tuple(int(v) for v in text.split())),
+    "estvar": ("float", lambda text: float(text.rsplit(":", 1)[-1])),
+}
+
+
+def build(name: str, module: str, *, passthrough: bool = False, examples: str | None = None):
+    """The derived wrapper for BART command ``name``, reported as defined in ``module``.
+
+    With ``passthrough`` it also takes any further keyword and sends it to
+    BART as a flag spelled by :func:`~bartorch._dispatch._flag_string`, which
+    is how a test reaches a private command's repeated or numbered flags.
+    ``examples``, doctest lines without indentation, becomes the docstring's
+    Examples section.
+    """
     command = COMMANDS[name]
     parameters, options = _parameters(command)
+    if passthrough:
+        parameters.append(
+            inspect.Parameter("extra", inspect.Parameter.VAR_KEYWORD, annotation="Any")
+        )
     # BART's own order, which is what the argument vector needs.
     arrays = [_identifier(a.name) for a in command.inputs]
     values = [_identifier(a.name) for a in command.values]
@@ -448,8 +488,9 @@ def build(name: str, module: str):
         passed_through = translate(command.name, passed_through, inputs)
         positional = [given[n] for n in values if given.get(n) is not None]
 
+        # Each keyword goes to BART under the option's own letter or long name.
         flags = {
-            name: value
+            option_flag_key(options[name]): value
             for name, value in given.items()
             if name in options and value is not None and value is not False
         }
@@ -459,7 +500,7 @@ def build(name: str, module: str):
         if check is not None:
             check(flags)
 
-        return dispatch(
+        made = dispatch(
             command.name,
             [x for x in inputs if x is not None],
             None if n_out else False,
@@ -467,6 +508,7 @@ def build(name: str, module: str):
             _n_out=max(1, n_out),
             **flags,
         )
+        return _NUMBERS[command.name][1](made) if command.name in _NUMBERS else made
 
     call.__name__ = name
     call.__qualname__ = name
@@ -475,6 +517,8 @@ def build(name: str, module: str):
         parameters, return_annotation="torch.Tensor | tuple | str | None"
     )
     call.__doc__ = _docstring(command, parameters)
+    if examples:
+        call.__doc__ += "\nExamples\n--------\n" + examples.strip("\n") + "\n"
     #: Which BART command this is, for the coverage audit to read.
     call.bart_command = command.name
     call.is_derived = True

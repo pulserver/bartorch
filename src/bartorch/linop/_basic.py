@@ -48,9 +48,12 @@ class FFT(LinearOperator):
 
     Examples
     --------
-    >>> F = FFT((8, 16), axes=(-1, -2))
-    >>> F(x).shape
-    torch.Size([8, 16])
+    >>> import torch
+    >>> from bartorch import linop
+    >>> F = linop.FFT((8, 16), axes=(-1, -2))
+    >>> x = torch.randn(8, 16, dtype=torch.complex64)
+    >>> F(x).shape, torch.allclose(F.H(F(x)), x, atol=1e-5)
+    (torch.Size([8, 16]), True)
     """
 
     # The shape a constructor was given stays private: an operator answers for
@@ -141,6 +144,14 @@ class Diagonal(_SettableDiagonal):
         size or one, and size-one axes are broadcast.
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> D = linop.Diagonal(torch.tensor([1, 2, 3], dtype=torch.complex64), (3,))
+    >>> D(torch.ones(3, dtype=torch.complex64)).real
+    tensor([1., 2., 3.])
     """
 
     _values = "diag"
@@ -182,6 +193,14 @@ class ComponentDiagonal(LinearOperator):
         broadcast.
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> D = linop.ComponentDiagonal(torch.tensor([2 + 3j]), (1,))
+    >>> D(torch.tensor([1 + 1j], dtype=torch.complex64))
+    tensor([2.+3.j])
     """
 
     def __init__(self, diag: torch.Tensor, shape: Shape):
@@ -211,6 +230,16 @@ class Sampling(_SettableDiagonal):
         Binary sampling mask, one at acquired positions and zero elsewhere.
     shape : tuple of int
         The k-space shape, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> pattern = torch.tensor([1, 0, 1, 0], dtype=torch.complex64)
+    >>> P = linop.Sampling(pattern, (2, 4))
+    >>> P(torch.ones(2, 4, dtype=torch.complex64)).real
+    tensor([[1., 0., 1., 0.],
+            [1., 0., 1., 0.]])
     """
 
     _values = "pattern"
@@ -242,9 +271,20 @@ class MultiplySum(LinearOperator):
     ----------
     tensor : tensor
         Multiplier, broadcast against the domain and codomain.
-    ishape, oshape : tuple of int
-        Domain and codomain, C order.  An axis of size one in ``oshape``
+    ishape : tuple of int
+        The domain's shape, C order.  An axis of size one in ``oshape``
+    oshape : tuple of int
+        The codomain's shape, C order.  An axis of size one in ``oshape``
         and larger in the product is summed over.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> from bartorch import linop
+    >>> maps = bartorch.tools.phantom(16, coils=4)[:, 0] * 0 + 0.5
+    >>> S = linop.MultiplySum(maps, (1, 16, 16), (4, 16, 16))
+    >>> S.H(S(torch.ones(1, 16, 16, dtype=torch.complex64))).real.mean()
+    tensor(1.)
     """
 
     def __init__(self, tensor: torch.Tensor, ishape: Shape, oshape: Shape):
@@ -277,6 +317,14 @@ class Identity(LinearOperator):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> x = torch.randn(3, dtype=torch.complex64)
+    >>> torch.equal(linop.Identity((3,))(x), x)
+    True
     """
 
     def __init__(self, shape: Shape):
@@ -297,6 +345,14 @@ class Zero(LinearOperator):
         Codomain, C order.
     ishape : tuple of int, default=None
         Domain, C order; the same as ``oshape`` when left out.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> Z = linop.Zero((2,), (3,))
+    >>> Z(torch.ones(3, dtype=torch.complex64))
+    tensor([0.+0.j, 0.+0.j])
     """
 
     def __init__(self, oshape: Shape, ishape: Shape | None = None):
@@ -322,6 +378,13 @@ class Conj(LinearOperator):
     ----------
     shape : tuple of int
         Domain and codomain, C order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> linop.Conj((2,))(torch.tensor([1 + 2j, 3 - 1j], dtype=torch.complex64))
+    tensor([1.-2.j, 3.+1.j])
     """
 
     def __init__(self, shape: Shape):

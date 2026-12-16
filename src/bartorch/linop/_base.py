@@ -70,7 +70,7 @@ def _slicing(key, shape: tuple[int, ...]):
 class LinearOperator(Operator):
     """A linear map between two C-order shapes, with an adjoint.
 
-    A subclass is defined either by :meth:`_create`, which builds one of
+    A subclass is defined either by ``_create``, which builds one of
     BART's operators, or in Python by :meth:`forward` and :meth:`adjoint`, and
     :meth:`normal` where a cheaper form exists.  BART reaches a Python-defined
     operator through callbacks, one crossing into Python per application.
@@ -82,8 +82,10 @@ class LinearOperator(Operator):
 
     Attributes
     ----------
-    ishape, oshape : tuple of int
-        Domain and codomain, C order.
+    ishape : tuple of int
+        The domain's shape, C order.
+    oshape : tuple of int
+        The codomain's shape, C order.
     device : torch.device or None
         Where the operator does its arithmetic, when that is not where its
         operands are.
@@ -92,6 +94,8 @@ class LinearOperator(Operator):
     --------
     An operator defined in Python, composed with a BART operator into one:
 
+    >>> import torch
+    >>> from bartorch import linop
     >>> class Phase(linop.LinearOperator):
     ...     def __init__(self, phase):
     ...         self.phase = phase
@@ -101,9 +105,10 @@ class LinearOperator(Operator):
     ...         return x * self.phase
     ...     def adjoint(self, y, out=None):
     ...         return y * self.phase.conj()
-    >>> A = linop.FFT((64, 64), axes=(-1, -2)) @ Phase(torch.exp(1j * torch.rand(64, 64)))
-    >>> y = A(x)        # recorded for autograd when x requires a gradient
-    >>> z = A.H(y)      # the adjoint; A.gram() is the normal operator A^H A
+    >>> A = linop.FFT((8, 8), axes=(-1, -2)) @ Phase(torch.exp(1j * torch.rand(8, 8)))
+    >>> x = torch.randn(8, 8, dtype=torch.complex64)
+    >>> torch.allclose(A.H(A(x)), x, atol=1e-5)
+    True
     """
 
     #: Whether BART's closed-form pseudo-inverse for this operator has been
@@ -195,8 +200,10 @@ class LinearOperator(Operator):
 
         Parameters
         ----------
-        oshape, ishape : tuple of int
-            Codomain and domain, C order.
+        oshape : tuple of int
+            The codomain's shape, C order.
+        ishape : tuple of int
+            The domain's shape, C order.
         forward : callable
             ``x -> A x``, from ``ishape`` to ``oshape``.
         adjoint : callable
@@ -233,11 +240,13 @@ class LinearOperator(Operator):
 
         Examples
         --------
-        >>> A = linop.CartesianSense(maps, (64, 64), pattern=mask)
-        >>> A.plan.transform, A.plan.normal, A.plan.executor
-        ('fft', 'kernel', 'slab')
-        >>> A.plan.fused
-        True
+        >>> import torch
+        >>> from bartorch import linop, tools
+        >>> kspace = tools.phantom(32, coils=4, kspace=True)
+        >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+        >>> A = linop.CartesianSense(maps, (32, 32))
+        >>> A.plan.transform
+        'fft'
         """
         if self._defers and "_plan" not in self.__dict__:
             # A composition works out its plan by lowering, and lowering is
@@ -339,9 +348,10 @@ class LinearOperator(Operator):
 
         Examples
         --------
-        >>> coil = CartesianSense(...)  # (coils, y, x)
-        >>> first = coil[0]            # (y, x), the first coil
-        >>> middle = coil[:, 8:24]     # (coils, 16, x)
+        >>> from bartorch import linop
+        >>> A = linop.FFT((4, 16, 16), axes=(-1, -2))
+        >>> A[0].oshape, A[:, 4:12].oshape
+        ((16, 16), (4, 8, 16))
         """
         from bartorch.linop._shape import Extract, Reshape
 
@@ -367,7 +377,13 @@ class LinearOperator(Operator):
         return self.conj().H
 
     def conj(self) -> LinearOperator:
-        """``conj(A)``: conjugate the input, apply, conjugate the output."""
+        """``conj(A)``: conjugate the input, apply, conjugate the output.
+
+        Returns
+        -------
+        LinearOperator
+            Same domain and codomain.
+        """
         from bartorch.linop._basic import Conj
 
         return Conj(self.oshape) @ self @ Conj(self.ishape)
@@ -377,11 +393,22 @@ class LinearOperator(Operator):
 
         BART's normal: for an encoding built with ``toeplitz=True``, the
         convolution with a point spread function.
+
+        Returns
+        -------
+        LinearOperator
+            From and to :attr:`ishape`.
         """
         return _Normal(self)
 
     def cogram(self) -> LinearOperator:
-        """``A A^H`` as an operator."""
+        """``A A^H`` as an operator.
+
+        Returns
+        -------
+        LinearOperator
+            From and to :attr:`oshape`.
+        """
         return _Normal(self.H)
 
     def opnorm(self) -> float:
@@ -476,7 +503,13 @@ class LinearOperator(Operator):
         return len(self.oshape)
 
     def to_nonlinear(self):
-        """The same operator as a :class:`~bartorch.nlop.NonlinearOperator`."""
+        """The same operator as a :class:`~bartorch.nlop.NonlinearOperator`.
+
+        Returns
+        -------
+        NonlinearOperator
+            One input of :attr:`ishape`, one output of :attr:`oshape`.
+        """
         from bartorch.nlop._base import FromLinear
 
         return FromLinear(self)
@@ -486,7 +519,7 @@ class LinearOperator(Operator):
 
         :class:`~bartorch.linop.ScaledSum` is solved by BART's closed-form
         pseudo-inverse; every other operator, including compositions, by
-        :class:`~bartorch.optim.CG`.
+        :func:`~bartorch.optim.cg`.
 
         Parameters
         ----------
@@ -495,7 +528,7 @@ class LinearOperator(Operator):
         damp : float, default=0.0
             Tikhonov weight, ``CG``'s ``lambda_``.
         **kwargs
-            Passed to :class:`~bartorch.optim.CG`; ``x0`` is the warm start.
+            Passed to :func:`~bartorch.optim.cg`; ``x0`` is the warm start.
 
         Returns
         -------
@@ -528,7 +561,7 @@ class LinearOperator(Operator):
 
             return op._apply(solve, y, self.oshape, self.ishape)
 
-        from bartorch.optim import CG
+        from bartorch.optim._linear import CG
 
         x0 = kwargs.pop("x0", None)
         return CG(damp, **kwargs)(y, self, x0)

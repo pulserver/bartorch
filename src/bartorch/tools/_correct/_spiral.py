@@ -33,6 +33,17 @@ class ReadoutTiming:
         in :func:`fit_transfer`.
     duration : float
         Readout duration, in seconds.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from bartorch.tools import ReadoutTiming
+    >>> time = np.linspace(0.0, 1.0, 400)
+    >>> angle = 20 * np.pi * time
+    >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
+    >>> timing = ReadoutTiming.from_trajectory(arm, duration=6e-3)
+    >>> timing.duration
+    0.006
     """
 
     squared_radius: np.ndarray
@@ -146,6 +157,15 @@ class SpiralTransfer:
     ----------
     .. [1] Man LC, Pauly JM, Macovski A. Multifrequency interpolation for fast
        off-resonance correction. Magn Reson Med 37(5):785-792 (1997).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from bartorch.tools import SpiralTransfer
+    >>> frequencies = np.linspace(-100.0, 100.0, 5)
+    >>> transfer = SpiralTransfer(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
+    >>> transfer.weights.shape
+    (1, 5)
     """
 
     rates: np.ndarray | None
@@ -288,8 +308,15 @@ def fit_transfer(
 
     Examples
     --------
-    >>> timing = ReadoutTiming.from_trajectory(arm, duration=5e-3)
-    >>> transfer = fit_transfer(timing, band=100.0)
+    >>> import numpy as np
+    >>> from bartorch.tools import ReadoutTiming, fit_transfer
+    >>> time = np.linspace(0.0, 1.0, 400)
+    >>> angle = 20 * np.pi * time
+    >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
+    >>> timing = ReadoutTiming.from_trajectory(arm, duration=6e-3)
+    >>> transfer = fit_transfer(timing, band=120.0, terms=4)
+    >>> transfer.error(timing) < 0.1
+    True
     """
     if method not in ("mfi", "separable"):
         raise ValueError(f"method must be 'mfi' or 'separable', not {method!r}")
@@ -442,6 +469,19 @@ def deblur(
     but 1e-5 of their energy.  Peak memory is one accumulator and one working
     volume, and for MFI one real volume of readout times, independent of the
     number of terms.
+
+    Examples
+    --------
+    >>> import numpy as np, torch
+    >>> from bartorch.tools import ReadoutTiming, deblur, fit_transfer
+    >>> time = np.linspace(0.0, 1.0, 400)
+    >>> angle = 20 * np.pi * time
+    >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
+    >>> timing = ReadoutTiming.from_trajectory(arm, duration=6e-3)
+    >>> transfer = fit_transfer(timing, band=120.0, terms=4)
+    >>> image = torch.rand(32, 32, dtype=torch.complex128)
+    >>> deblur(image, torch.zeros(32, 32, dtype=torch.float64), transfer).shape
+    torch.Size([32, 32])
     """
     if not image.is_complex():
         raise ValueError("image must be complex")

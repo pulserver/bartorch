@@ -9,19 +9,9 @@ import scipy.spatial
 import torch
 
 import bartorch
-from bartorch import _cuda, tools
-from bartorch._dispatch import dispatch
+from bartorch import tools
 
 __all__ = ["nlinv_maps"]
-
-
-def _normalized(maps: torch.Tensor) -> torch.Tensor:
-    return maps / maps.abs().square().sum(dim=0, keepdim=True).sqrt().clamp_min(1e-12)
-
-
-def _centre(n: int, m: int) -> slice:
-    """The ``m`` points of an axis of ``n`` whose centre, ``m // 2``, is the axis's, ``n // 2``."""
-    return slice(n // 2 - m // 2, n // 2 - m // 2 + m)
 
 
 #: ``a`` of BART's Sobolev weighting ``(1 + a |k / n|^2)^(-b/2)`` of the
@@ -32,15 +22,14 @@ SOBOLEV_A = 220.0
 def _upsampled(maps: torch.Tensor, shape: tuple[int, ...]) -> torch.Tensor:
     """``(coils, *grid)`` maps zero-filled in k-space to ``(coils, *shape)``, normalized."""
     axes = tuple(-i for i in range(1, len(shape) + 1) if shape[-i] > 1)
-    centre = (slice(None), *(_centre(n, m) for n, m in zip(shape, maps.shape[1:])))
-    spectrum = maps.new_zeros((maps.shape[0], *shape))
-    spectrum[centre] = bartorch.fft(maps, axes)
-    return _normalized(bartorch.fft(spectrum, axes, inverse=True))
+    spectrum = bartorch.resize(bartorch.fft(maps, axes), (maps.shape[0], *shape))
+    maps = bartorch.ifft(spectrum, axes)
+    return maps / bartorch.rss(maps, axes=(0,), keepdim=True).real.clamp_min(1e-12)
 
 
 def _on_device(kspace: torch.Tensor, options: dict) -> dict:
     """``options`` with BART's GPU fit (``nlinv -g``) for k-space on a CUDA device BART runs on."""
-    if kspace.device.type == "cuda" and _cuda.available():
+    if kspace.device.type == "cuda" and bartorch.cuda_available():
         return {**options, "g": True}
     return options
 
@@ -67,8 +56,7 @@ def _cartesian_maps(volume: torch.Tensor, size: int, **options) -> torch.Tensor:
         return torch.ones_like(volume)
     shape = tuple(volume.shape[1:])
     grid = [min(size, n) for n in shape]
-    centre = (slice(None), *(_centre(n, m) for n, m in zip(shape, grid)))
-    low = volume[centre].contiguous()
+    low = bartorch.resize(volume, (volume.shape[0], *grid)).contiguous()
     options = _on_device(volume, _scaled_sobolev(grid, shape, options))
     _, maps = tools.nlinv(low, maps=1, return_sensitivities=True, **options)
     return _upsampled(maps.reshape(low.shape).to(volume.device), shape)
@@ -147,7 +135,7 @@ def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch
     for axis in thin:
         volume = volume.narrow(axis, shape[axis - 1] // 2, 1)
     grid = [min(CROP_GRID, n) for n in volume.shape[1:]]
-    volume = volume[(slice(None), *(_centre(n, m) for n, m in zip(volume.shape[1:], grid)))]
+    volume = bartorch.resize(volume, (volume.shape[0], *grid))
     encoded = [n for n in grid if n > 1]
     calib = min(size, CROP_CALIBRATION, *encoded)
     kernel = CROP_KERNEL if len(encoded) < 3 else CROP_KERNEL_VOLUME
@@ -162,9 +150,7 @@ def _support(volume: torch.Tensor, size: int, crop: float, margin: int) -> torch
     hull = torch.from_numpy(np.array(_convex_hull(region, shape)))
     mask = hull.to(torch.complex64)[None].contiguous()
     if margin > 0:
-        mask = dispatch("morphop", [mask[0]], [0, 1, 2], _pos=[2 * margin + 1], d=True, B=True)[
-            None
-        ]
+        mask = tools.morphop(2 * margin + 1, mask[0], dilation=True, ball=True).reshape(mask.shape)
     return mask.real.to(volume.device)
 
 
@@ -183,7 +169,7 @@ def _radial_maps(
     k-space.
     """
     if shape is None:
-        x, y, z = (int(n) for n in tools.estdims(traj.real.cpu()).split())
+        x, y, z = tools.estdims(traj.real.cpu())
         shape = (y, x) if z == 1 else (z, y, x)
     shape = tuple(shape)
     if kspace.shape[0] == 1:
@@ -197,7 +183,7 @@ def _radial_maps(
         traj=traj[centre][None],
         maps=1,
         return_sensitivities=True,
-        x=(*grid[::-1], 1)[:3],
+        dims=(*grid[::-1], 1)[:3],
         **options,
     )
     return _upsampled(maps.reshape(kspace.shape[0], *grid).to(kspace.device), shape)
@@ -242,25 +228,14 @@ def nlinv_maps(
         Non-Cartesian: image grid of the maps, ``(y, x)`` or ``(z, y, x)``;
         ``None`` for the one BART estimates from ``traj``.
     phase_pole : int, default=None
-        Gauss-Newton step after which the phase poles the maps share are
-        detected and moved into the image (``nlinv --phase-pole``); 0 after
-        every step, ``None`` never. At a shared phase pole the smoothness of
-        the maps drives every coil's sensitivity towards zero, and a coil
-        combination over them goes dark there. BART refuses the detection on
-        a grid with an axis no longer than a twentieth of its longest, rounded
-        up: the grid of the central lines, so a volume of fewer than 3
-        partitions at the default ``size``.
+        Gauss-Newton step after which shared phase poles are moved into the
+        image (``nlinv --phase-pole``); 0 after every step, ``None`` never.
     sobolev : float, default=None
-        Sobolev weight ``a`` of the sensitivities on the fitting grid
-        (``nlinv -a``); ``None`` for BART's, scaled from the image grid to the
-        fitting grid. A lower weight lets the maps follow sensitivities that
-        change fast across the grid, such as those of a slab whose end
-        partitions carry signal and wrap onto each other.
+        Sobolev weight ``a`` of the sensitivities on the fitting grid (``nlinv
+        -a``); ``None`` scales BART's default to that grid.
     crop : float, default=None
-        Cartesian: the maps are set to zero where the ESPIRiT eigenvalue of
-        ``kspace`` (``ecalib``, the central lines) is at most ``crop``, as
-        ESPIRiT's own crop does; ``None`` keeps them everywhere. Voxels outside
-        the support then leave every aliasing set of a SENSE unfolding.
+        Cartesian only: zero the maps where the ESPIRiT eigenvalue of the
+        central lines is at most ``crop``; ``None`` keeps them everywhere.
     margin : int, default=0
         Cartesian, with ``crop``: voxels, a ball's radius, by which the support
         is grown, so that an object moved by up to that much stays inside it.
@@ -278,6 +253,28 @@ def nlinv_maps(
         If ``phase_pole`` is set for a grid too thin for BART's detection.
     ValueError
         If ``crop`` is set for non-Cartesian data.
+
+    Notes
+    -----
+    ``phase_pole``: At a shared phase pole the smoothness of the maps drives every
+    coil's sensitivity towards zero, and a coil combination over them goes dark
+    there. BART refuses the detection on a grid with an axis no longer than a
+    twentieth of its longest, rounded up: the grid of the central lines, so a volume
+    of fewer than 3 partitions at the default ``size``.
+
+    ``sobolev``: A lower weight lets the maps follow sensitivities that change fast
+    across the grid, such as those of a slab whose end partitions carry signal and
+    wrap onto each other.
+
+    ``crop``: Voxels outside the support then leave every aliasing set of a SENSE
+    unfolding.
+
+    Examples
+    --------
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> apps.nlinv_maps(kspace, size=16).shape
+    torch.Size([4, 1, 32, 32])
     """
     kspace = kspace.to(torch.complex64)
     options = {} if phase_pole is None else {"phase_pole": int(phase_pole)}

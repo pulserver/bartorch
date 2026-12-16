@@ -1,6 +1,6 @@
 """The solvers as functions, and a denoiser standing where a term goes.
 
-Two claims.  That `optim.fista(y, A, term, ...)` is `optim.FISTA(term,
+Two claims.  That `optim.fista(y, A, term, ...)` is `FISTA(term,
 ...)(y, A)` and nothing else.  And that a denoiser in
 :class:`~bartorch.priors.ImplicitPrior` goes wherever a term goes, which makes
 a plug-and-play reconstruction BART's iteration with the threshold replaced.
@@ -10,6 +10,7 @@ import pytest
 import torch
 
 from bartorch import linop, optim, priors
+from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
 from bartorch.priors._terms import WaveletNIHT
 
 SHAPE = (1, 8, 8)
@@ -34,19 +35,19 @@ def problem():
     [
         (
             lambda y, A, t: optim.ist(y, A, t, maxiter=8, step=0.7),
-            lambda t: optim.IST(t, maxiter=8, step=0.7),
+            lambda t: IST(t, maxiter=8, step=0.7),
         ),
         (
             lambda y, A, t: optim.fista(y, A, t, maxiter=8, step=0.7),
-            lambda t: optim.FISTA(t, maxiter=8, step=0.7),
+            lambda t: FISTA(t, maxiter=8, step=0.7),
         ),
         (
             lambda y, A, t: optim.admm(y, A, t, maxiter=8, cg_maxiter=4),
-            lambda t: optim.ADMM(t, maxiter=8, cg_maxiter=4),
+            lambda t: ADMM(t, maxiter=8, cg_maxiter=4),
         ),
         (
             lambda y, A, t: optim.pridu(y, A, t, maxiter=8, step=0.95),
-            lambda t: optim.PRIDU(t, maxiter=8, step=0.95),
+            lambda t: PRIDU(t, maxiter=8, step=0.95),
         ),
     ],
     ids=["ist", "fista", "admm", "pridu"],
@@ -59,7 +60,7 @@ def test_the_function_is_the_class_configured_and_called(call, build, problem):
 
 def test_conjugate_gradients_too(problem):
     A, y = problem
-    assert torch.equal(optim.cg(y, A, 0.1, maxiter=8), optim.CG(0.1, maxiter=8)(y, A))
+    assert torch.equal(optim.cg(y, A, 0.1, maxiter=8), CG(0.1, maxiter=8)(y, A))
 
 
 def test_a_warm_start_goes_through(problem):
@@ -68,7 +69,7 @@ def test_a_warm_start_goes_through(problem):
     x0 = _rand(*SHAPE)
     assert torch.equal(
         optim.fista(y, A, term, maxiter=8, step=0.7, x0=x0),
-        optim.FISTA(term, maxiter=8, step=0.7)(y, A, x0),
+        FISTA(term, maxiter=8, step=0.7)(y, A, x0),
     )
     assert not torch.equal(
         optim.fista(y, A, term, maxiter=8, step=0.7, x0=x0),
@@ -81,7 +82,7 @@ def test_several_terms_are_taken_as_a_list(problem):
     terms = [priors.L1(0.05), priors.TotalVariation((-1, -2), 0.01)]
     assert torch.equal(
         optim.admm(y, A, terms, maxiter=8, cg_maxiter=4),
-        optim.ADMM(terms, maxiter=8, cg_maxiter=4)(y, A),
+        ADMM(terms, maxiter=8, cg_maxiter=4)(y, A),
     )
 
 
@@ -148,7 +149,7 @@ def test_the_denoiser_is_what_changes_the_answer(problem):
 def test_there_is_no_library_route_for_a_denoiser(problem):
     """BART has no way to be handed one, and the refusal says so."""
     A, y = problem
-    solver = optim.FISTA(_denoiser(), maxiter=6, step=0.7)
+    solver = FISTA(_denoiser(), maxiter=6, step=0.7)
     with pytest.raises(ValueError, match="no library route"):
         solver._in_library(y, A)
 
@@ -194,14 +195,16 @@ def test_the_function_runs_the_block_and_not_a_second_implementation(
 # --- the function layer covers every solver ---------------------------------
 
 
-def test_every_solver_has_a_function():
-    """The function is the ordinary call path, so a solver reachable only as a
-    class would send a caller to the handle for no reason."""
+def test_a_solver_is_a_function_and_not_a_class():
+    """The function is the one call path; a solver class is not public."""
     classes = {n for n in optim.__all__ if n[0].isupper() and not n.endswith("Block")}
-    classes -= {"Tikhonov", "FixedPoint"}
-    functions = {n for n in optim.__all__ if n.islower()} - {
-        "data_scaling",
-        "maxeigen",
-        "mean_diagonal",
-    }
-    assert {c.lower() for c in classes} == functions
+    assert classes == {"Tikhonov", "FixedPoint"}
+    assert {"admm", "cg", "fista", "ist", "pocs", "pridu"} <= set(optim.__all__)
+
+
+def test_cg_normal_solves_the_normal_equations_from_a_right_hand_side():
+    torch.manual_seed(0)
+    A = linop.FFT((8, 8), axes=(-1, -2))
+    x = torch.randn(8, 8, dtype=torch.complex64)
+    solved = optim.cg_normal(A.H(A(x)) + 0.5 * x, A, 0.5, maxiter=30)
+    torch.testing.assert_close(solved, x, rtol=1e-3, atol=1e-4)

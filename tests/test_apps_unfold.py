@@ -6,6 +6,7 @@ import pytest
 import torch
 
 from bartorch import apps, linop, optim
+from bartorch.optim._linear import CG
 
 LAMBDA = 1e-3
 
@@ -37,7 +38,7 @@ def test_unfolding_equals_the_converged_conjugate_gradient_solve(device, grid, p
     kspace = encoding(truth)
 
     unfolded = apps.SenseUnfolding(maps, sampled, LAMBDA)(kspace)
-    solved = optim.CG(lambda_=LAMBDA, maxiter=2000)(kspace, encoding)
+    solved = CG(lambda_=LAMBDA, maxiter=2000)(kspace, encoding)
 
     assert unfolded.device == kspace.device
     assert torch.linalg.vector_norm(unfolded - solved) <= 1e-5 * torch.linalg.vector_norm(solved)
@@ -63,7 +64,7 @@ def test_a_partial_fourier_pattern_is_solved_on_its_completed_lattice_with_zero_
     kspace = linop.CartesianSense(maps, grid, pattern=partial)(truth)
 
     unfolded = apps.SenseUnfolding(maps, partial, LAMBDA)(kspace)
-    zero_filled = optim.CG(lambda_=LAMBDA, maxiter=2000)(
+    zero_filled = CG(lambda_=LAMBDA, maxiter=2000)(
         kspace, linop.CartesianSense(maps, grid, pattern=lattice)
     )
 

@@ -20,7 +20,7 @@ requires_cuda = pytest.mark.skipif(
 
 
 def test_the_cuda_surface_agrees_with_how_the_library_was_built():
-    assert bartorch._cuda.built() == ("cuda=ON" in bartorch.build_info())
+    assert bartorch._cuda.built() == ("ON" == bartorch.show_config(mode="dicts")["build"]["cuda"])
 
 
 def test_device_count_is_zero_when_the_library_has_no_cuda():
@@ -54,6 +54,13 @@ def test_stream_count_is_rejected_outside_barts_range():
         bartorch._cuda.set_streams(0)
     with pytest.raises(ValueError):
         bartorch._cuda.set_streams(99)
+
+
+def test_a_command_given_inputs_on_two_devices_is_refused_before_bart_sees_them():
+    kspace = bt.phantom(32, coils=4, kspace=True)
+    matrix = bt.cc(kspace, channels=2, matrix=True)
+    with pytest.raises(ValueError, match="same device"):
+        bt.ccapply(kspace, matrix.to("meta"), channels=2)
 
 
 @requires_cuda
@@ -127,7 +134,7 @@ def test_every_tool_kept_on_the_card_answers_there_and_agrees_with_the_host():
     torch.manual_seed(0)
     img = bt.phantom([n, n], coils=coils)
     ksp_cart = bartorch.fft(img, axes=(-2, -1))
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp_rad = bartorch.nufft(img, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
@@ -142,7 +149,7 @@ def test_every_tool_kept_on_the_card_answers_there_and_agrees_with_the_host():
             lambda d: bartorch.nufft(img.to(d), traj.to(d)),
             5 * bartorch._finufft.tolerance(),
         ),
-        "pics": (lambda d: ref.pics(ksp_rad.to(d), maps.to(d), t=traj.to(d)), 1e-1),
+        "pics": (lambda d: ref.pics(ksp_rad.to(d), maps.to(d), traj=traj.to(d)), 1e-1),
         "estdims": (lambda d: bt.estdims(traj.to(d)), 0.0),
     }
     assert set(cases) == set(_ON_DEVICE), "every tool kept on the card needs a case here"

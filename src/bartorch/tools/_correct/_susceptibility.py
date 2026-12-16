@@ -34,17 +34,28 @@ class SusceptibilityCorrection:
     ----------
     field_map : torch.Tensor
         Estimated displacement along the phase-encoding axis, in the units of
-        ``voxel_size``, defined on cell edges: one sample longer than the
-        images along that axis.  The corrected blip-up image is the blip-up
-        image sampled at :math:`x + b(x)`, and the blip-down at
-        :math:`x - b(x)`.
+        ``voxel_size``, defined on cell edges: one sample longer than the images
+        along that axis.
     blip_up, blip_down : torch.Tensor
-        The two corrected images, in the intensity units of the input pair and
-        with the intensity modulation of the displacement removed, as
-        PyHySCO resamples them: linearly, and clamped at the ends of the
-        phase-encoding axis.  :func:`apply_susceptibility` with ``field_map``
-        and the same Jacobian weight resamples the input pair with the cubic
-        kernel instead.
+        The two corrected images, with the intensity modulation of the
+        displacement removed.
+
+    Notes
+    -----
+    ``field_map``: The corrected blip-up image is the blip-up image sampled at
+    :math:`x + b(x)`, and the blip-down at :math:`x - b(x)`.
+
+    ``blip_up, blip_down``: :func:`apply_susceptibility` with ``field_map`` and the
+    same Jacobian weight resamples the input pair with the cubic kernel instead.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.ones(8, 8)
+    >>> result = tools.SusceptibilityCorrection(torch.zeros(9, 8), image, image)
+    >>> result.field_map.shape
+    torch.Size([9, 8])
     """
 
     field_map: torch.Tensor
@@ -206,30 +217,11 @@ def correct_susceptibility(
         Device of the computation, which runs in float64; that of ``blip_up``
         if ``None``.
     prealign : bool, default=False
-        Remove a uniform displacement first: the pair's profiles along the
-        phase-encoding axis are cross-correlated, each image is moved half
-        of the lag, in whole voxels, towards the other, and PyHySCO estimates
-        the remaining field. For a uniform off-resonance many voxels wide,
-        such as a centre frequency far off the sample's resonance at a low
-        phase-encode bandwidth per voxel, which PyHySCO cannot recover from
-        zero. Off by default: the profiles are summed over the whole image,
-        so anything displaced otherwise than the tissue of interest, such as
-        fat moved the other way or signal wrapped across the field of view,
-        draws the lag and puts its constant into the field (a 7T head pair
-        with fat: about 2 voxels, -90 Hz, against a true median of -16 Hz).
-        The removed displacement is part of the returned ``field_map``.
+        Remove a uniform displacement by cross-correlating the pair's profiles
+        before PyHySCO; off by default.
     jacobian_weight : float, default=None
-        Weight :math:`\\kappa` of the displacement's derivative in the
-        intensity model: the corrected image is the distorted one times
-        :math:`1 + \\kappa\\,\\partial b / \\partial x` rather than the
-        mass-preserving :math:`1 + \\partial b / \\partial x`. Along an
-        echo-planar train a field gradient also moves the echo, by
-        :math:`TE\\,\\partial b / \\partial x`, in opposite directions in the
-        two images, so T2* decay weakens their intensity contrast to
-        :math:`(1 + \\partial b)\\,e^{-TE\\,\\partial b / T_2^*} \\approx 1 +
-        (1 - TE / T_2^*)\\,\\partial b`, which PyHySCO, fitting the full
-        Jacobian, answers with a field too small. In ``(0, 1]``; ``None`` is
-        1 unless ``echo_time`` and ``t2star`` give it.
+        Weight :math:`\\kappa` of the displacement's derivative in the intensity
+        model; 1 is mass-preserving.
     echo_time, t2star : float, default=None
         Echo time of the pair and a T2* of the tissue, in one unit; given
         together, and without ``jacobian_weight``, they set
@@ -252,10 +244,37 @@ def correct_susceptibility(
         one of ``echo_time`` and ``t2star`` is given, or they are given with
         ``jacobian_weight``.
 
+    Notes
+    -----
+    ``prealign``: For a uniform off-resonance many voxels wide, such as a centre
+    frequency far off the sample's resonance at a low phase-encode bandwidth per
+    voxel, which PyHySCO cannot recover from zero. Off by default: the profiles are
+    summed over the whole image, so anything displaced otherwise than the tissue of
+    interest, such as fat moved the other way or signal wrapped across the field of
+    view, draws the lag and puts its constant into the field (a 7T head pair with
+    fat: about 2 voxels, -90 Hz, against a true median of -16 Hz). The removed
+    displacement is part of the returned ``field_map``.
+
+    ``jacobian_weight``: Along an echo-planar train a field gradient also moves the
+    echo, by :math:`TE\\,\\partial b / \\partial x`, in opposite directions in the
+    two images, so T2* decay weakens their intensity contrast to :math:`(1 +
+    \\partial b)\\,e^{-TE\\,\\partial b / T_2^*} \\approx 1 + (1 - TE /
+    T_2^*)\\,\\partial b`, which PyHySCO, fitting the full Jacobian, answers with a
+    field too small. In ``(0, 1]``; ``None`` is 1 unless ``echo_time`` and
+    ``t2star`` give it.
+
     References
     ----------
     .. [1] Julian A, Ruthotto L. PyHySCO: GPU-enabled susceptibility artifact
        distortion correction in seconds. Front Neurosci 2024.
+
+    Examples
+    --------
+    Needs PyHySCO; ``up`` and ``down`` are the blip-up and blip-down images:
+
+    >>> from bartorch import tools
+    >>> result = tools.correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
+    >>> result.field_map.shape  # doctest: +SKIP
     """
     if blip_up.shape != blip_down.shape:
         raise ValueError(
@@ -423,10 +442,8 @@ def apply_susceptibility(
     image : torch.Tensor
         Real or complex image, 2D or 3D.
     field_map : torch.Tensor
-        Displacement along the phase-encoding axis in the units of
-        ``voxel_size``, on cell edges: one sample longer than ``image`` along
-        that axis and of its size along the others, as
-        :attr:`SusceptibilityCorrection.field_map`.
+        Displacement along the phase-encoding axis in ``voxel_size`` units, on
+        cell edges, as ``SusceptibilityCorrection.field_map``.
     voxel_size : tuple of float
         Voxel size per axis of the image, in the units of ``field_map``.
     phase_encoding_axis : int, default=0
@@ -457,6 +474,19 @@ def apply_susceptibility(
         phase-encoding axis and of its size along the others, ``voxel_size``
         does not give one value per axis, ``blip`` or ``order`` is unknown,
         or the Jacobian weight options are out of range or combined wrongly.
+
+    Examples
+    --------
+    A uniform displacement of three voxels along the phase-encoding axis, as the
+    field map on cell edges carries it:
+
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.rand(32, 12, dtype=torch.float64)
+    >>> field = torch.full((33, 12), 3.0 * 2.0, dtype=torch.float64)
+    >>> up = tools.apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
+    >>> torch.allclose(up, torch.roll(image, -3, dims=0))
+    True
     """
     kappa = _jacobian_weight(jacobian_weight, echo_time, t2star)
     if blip not in ("up", "down"):

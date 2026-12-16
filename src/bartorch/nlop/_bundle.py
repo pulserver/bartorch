@@ -4,7 +4,7 @@
 left behind, which is state and so cannot be differentiated by.  A
 :class:`Bundle` gives the same derivative with the point written out as an
 argument, over which a Gauss-Newton step is assembled; see
-``docs/design/nonlinear-fusion.md``.
+``docs/developer-guide/internals/design/nonlinear-fusion.md``.
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ class Bundle:
         # arguments, so the tangents are brought to the front and the two
         # copies of the point are made one, which is `noir_get_normal`.
         made = _chain(self.derivative, self.adjoint, output=0, input=0)
-        made = made._permute_inputs([*range(n, 2 * n), *range(n), *range(2 * n, 3 * n)])
+        made = made.permute_inputs([*range(n, 2 * n), *range(n), *range(2 * n, 3 * n)])
         for at in range(n):
             made = made._dup(n + at, 2 * n)
         return made
@@ -240,7 +240,7 @@ def of_chain(node, first, second, output: int, at: int) -> Bundle | None:
     base = 2 * nb - 2
     for j in range(na):
         made = made._dup(base + na + j, base + 2 * na)
-    derivative = made._permute_inputs(
+    derivative = made.permute_inputs(
         [
             *range(nb - 1),
             *range(base, base + na),
@@ -255,10 +255,10 @@ def of_chain(node, first, second, output: int, at: int) -> Bundle | None:
     made = _chain(_only_output(first, output), made, output=0, input=p + na + mb + at)
     for j in range(na):
         made = made._dup(p + j, s)
-    adjoint = made._permute_inputs([*range(q, r), *range(p), *range(r, s), *range(p, q)])
+    adjoint = made.permute_inputs([*range(q, r), *range(p), *range(r, s), *range(p, q)])
     # The chain returns `first`'s cotangents first and the node's inputs put
     # `second`'s first, so the outputs are read the other way round.
-    adjoint = adjoint._permute_outputs([*range(na, na + nb - 1), *range(na)])
+    adjoint = adjoint.permute_outputs([*range(na, na + nb - 1), *range(na)])
 
     return Bundle(node, derivative, adjoint, source="chain rule")
 
@@ -274,7 +274,7 @@ def of_combine(node, a, b) -> Bundle | None:
 
     # Each member lays its own tangents and point end to end, and the node
     # wants every tangent before every point.
-    derivative = _combine(one.derivative, two.derivative)._permute_inputs(
+    derivative = _combine(one.derivative, two.derivative).permute_inputs(
         [
             *range(na),
             *range(2 * na, 2 * na + nb),
@@ -282,7 +282,7 @@ def of_combine(node, a, b) -> Bundle | None:
             *range(2 * na + nb, 2 * na + 2 * nb),
         ]
     )
-    adjoint = _combine(one.adjoint, two.adjoint)._permute_inputs(
+    adjoint = _combine(one.adjoint, two.adjoint).permute_inputs(
         [
             *range(ma),
             *range(ma + na, ma + na + mb),
@@ -295,7 +295,7 @@ def of_combine(node, a, b) -> Bundle | None:
 
 def of_dup(node, x, a: int, b: int) -> Bundle | None:
     """The chain rule for two inputs made one: the tangent paths add, the point is shared."""
-    from bartorch.nlop._basic import Weighted
+    from bartorch.nlop._basic import LinearCombination
 
     inner = x._bundled
     if inner is None or inner.adjoint is None:
@@ -309,13 +309,13 @@ def of_dup(node, x, a: int, b: int) -> Bundle | None:
     made = inner.adjoint._dup(m + a, m + b)
     # Both cotangents survive `nlop_dup`, and the one the merged input takes
     # is their sum.
-    made = _chain(made, Weighted(x.ishapes[a], 1.0, 1.0), output=a, input=0)
+    made = _chain(made, LinearCombination(x.ishapes[a], 1.0, 1.0), output=a, input=0)
     # The sum leads the outputs and the other cotangent has moved up one.
-    made = made._link(b, 0)
+    made = made.link(b, 0)
 
     rest = [at for at in range(n) if at not in (a, b)]
     target = [at for at in range(n) if at != b]
-    adjoint = made._permute_outputs([0 if at == a else 1 + rest.index(at) for at in target])
+    adjoint = made.permute_outputs([0 if at == a else 1 + rest.index(at) for at in target])
     return Bundle(node, derivative, adjoint, source="chain rule")
 
 
@@ -327,13 +327,13 @@ def of_permute(node, x, perm, *, outputs: bool) -> Bundle | None:
 
     n, m = len(x.ishapes), len(x.oshapes)
     if outputs:
-        derivative = inner.derivative._permute_outputs(perm)
-        adjoint = inner.adjoint._permute_inputs([*perm, *range(m, m + n)])
+        derivative = inner.derivative.permute_outputs(perm)
+        adjoint = inner.adjoint.permute_inputs([*perm, *range(m, m + n)])
     else:
-        derivative = inner.derivative._permute_inputs([*perm, *(n + p for p in perm)])
-        adjoint = inner.adjoint._permute_inputs(
-            [*range(m), *(m + p for p in perm)]
-        )._permute_outputs(perm)
+        derivative = inner.derivative.permute_inputs([*perm, *(n + p for p in perm)])
+        adjoint = inner.adjoint.permute_inputs([*range(m), *(m + p for p in perm)]).permute_outputs(
+            perm
+        )
     return Bundle(node, derivative, adjoint, source="chain rule")
 
 
@@ -345,11 +345,11 @@ def of_reshape(node, x, at: int, shape: Shape, *, output: bool) -> Bundle | None
 
     n, m = len(x.ishapes), len(x.oshapes)
     if output:
-        derivative = inner.derivative._reshape_output(at, shape)
-        adjoint = inner.adjoint._reshape_input(at, shape)
+        derivative = inner.derivative.reshape_output(at, shape)
+        adjoint = inner.adjoint.reshape_input(at, shape)
     else:
-        derivative = inner.derivative._reshape_input(at, shape)._reshape_input(n + at, shape)
-        adjoint = inner.adjoint._reshape_input(m + at, shape)._reshape_output(at, shape)
+        derivative = inner.derivative.reshape_input(at, shape).reshape_input(n + at, shape)
+        adjoint = inner.adjoint.reshape_input(m + at, shape).reshape_output(at, shape)
     return Bundle(node, derivative, adjoint, source="chain rule")
 
 
@@ -387,16 +387,16 @@ def of_product(node, out: Shape, a: Shape, b: Shape) -> Bundle:
     summed back onto the other's shape (``:269-287``).
     """
     from bartorch.linop._basic import Conj
-    from bartorch.nlop._basic import Weighted
+    from bartorch.nlop._basic import LinearCombination
 
     made = _combine(_TenMul(out, a, b), _TenMul(out, a, b))  # in: a, db, da, b
-    made = made._permute_inputs([2, 1, 0, 3])  # in: da, db, a, b
-    derivative = _chain(made, Weighted(out, 1.0, 1.0), output=0, input=0)._link(1, 0)
+    made = made.permute_inputs([2, 1, 0, 3])  # in: da, db, a, b
+    derivative = _chain(made, LinearCombination(out, 1.0, 1.0), output=0, input=0).link(1, 0)
 
     first = _chain(FromLinear(Conj(b)), _TenMul(a, b, out), output=0, input=0)
     second = _chain(FromLinear(Conj(a)), _TenMul(b, a, out), output=0, input=0)
     adjoint = _combine(first, second)  # in: dz, b, dz, a
-    adjoint = adjoint._permute_inputs([0, 2, 3, 1])._dup(0, 1)  # in: dz, a, b
+    adjoint = adjoint.permute_inputs([0, 2, 3, 1])._dup(0, 1)  # in: dz, a, b
 
     return Bundle(node, derivative, adjoint)
 

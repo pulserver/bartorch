@@ -171,6 +171,14 @@ def neighborhood_attention3d(q, k, v, window: int = 5, bias=None) -> torch.Tenso
     -------
     torch.Tensor
         ``(n, heads, z, y, x, channels)``, of ``q``'s dtype.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> q = k = v = torch.randn(1, 2, 6, 6, 6, 4)
+    >>> learning.neighborhood_attention3d(q, k, v, window=3).shape
+    torch.Size([1, 2, 6, 6, 6, 4])
     """
     window = int(window)
     if window < 1 or window % 2 == 0 or window > _MAX_WINDOW:
@@ -223,8 +231,12 @@ class NeighborhoodAttention3d(nn.Module):
 
     Examples
     --------
-    >>> block = learning.NeighborhoodAttention3d(32, window=5)
-    >>> features = features + block(features)
+    >>> import torch
+    >>> from bartorch import learning
+    >>> block = learning.NeighborhoodAttention3d(8, window=3)
+    >>> features = torch.randn(1, 8, 6, 6, 6)
+    >>> (features + block(features)).shape
+    torch.Size([1, 8, 6, 6, 6])
     """
 
     def __init__(self, channels: int, heads: int | None = None, *, window: int = 5):

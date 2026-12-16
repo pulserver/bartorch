@@ -26,6 +26,7 @@ import pytest
 import torch
 
 from bartorch import linop, optim, priors
+from bartorch.optim._linear import ADMM, CG
 
 SHAPE = (1, 8, 8)
 
@@ -71,7 +72,7 @@ def test_the_solve_differentiates_to_its_data():
     y = _rand(6)
 
     ours = y.clone().requires_grad_(True)
-    optim.CG(maxiter=200, cclambda=q)(ours, A).abs().square().sum().backward()
+    CG(maxiter=200, cclambda=q)(ours, A).abs().square().sum().backward()
 
     dense = y.clone().requires_grad_(True)
     torch.linalg.solve(N, M.conj().T @ dense).abs().square().sum().backward()
@@ -90,7 +91,7 @@ def test_the_tikhonov_weight_is_in_the_backward_solve_too():
     y = _rand(6)
 
     ours = y.clone().requires_grad_(True)
-    optim.CG(weight, maxiter=200)(ours, A).abs().square().sum().backward()
+    CG(weight, maxiter=200)(ours, A).abs().square().sum().backward()
 
     dense = y.clone().requires_grad_(True)
     torch.linalg.solve(N, M.conj().T @ dense).abs().square().sum().backward()
@@ -102,15 +103,15 @@ def test_the_forward_pass_is_the_same_bits_either_way(problem):
     """Recording the solve must not change it: the answer a training run sees
     and the answer a reconstruction sees are the same number."""
     A, y = problem
-    plain = optim.CG(maxiter=12, cclambda=0.1)(y, A)
-    recorded = optim.CG(maxiter=12, cclambda=0.1)(y.clone().requires_grad_(True), A)
+    plain = CG(maxiter=12, cclambda=0.1)(y, A)
+    recorded = CG(maxiter=12, cclambda=0.1)(y.clone().requires_grad_(True), A)
     assert torch.equal(plain, recorded.detach())
 
 
 def test_a_solve_asked_for_no_gradient_is_not_recorded(problem):
     A, y = problem
     with torch.no_grad():
-        made = optim.CG(maxiter=8)(y.clone().requires_grad_(True), A)
+        made = CG(maxiter=8)(y.clone().requires_grad_(True), A)
     assert made.grad_fn is None
 
 
@@ -130,7 +131,7 @@ def test_the_gradient_is_the_solves_and_not_the_iterations_it_took():
     grads = []
     for iterations in (6, 200):
         data = y.clone().requires_grad_(True)
-        optim.CG(maxiter=iterations, cclambda=0.4)(data, A).abs().square().sum().backward()
+        CG(maxiter=iterations, cclambda=0.4)(data, A).abs().square().sum().backward()
         grads.append(data.grad)
     torch.testing.assert_close(grads[0], grads[1], rtol=1e-4, atol=1e-6)
 
@@ -140,9 +141,7 @@ def test_a_warm_start_carries_no_gradient(problem):
     does not depend on that -- so it is the constant it mathematically is."""
     A, y = problem
     start = torch.zeros(A.ishape, dtype=torch.complex64, requires_grad=True)
-    optim.CG(maxiter=8, cclambda=0.1)(
-        y.clone().requires_grad_(True), A, start
-    ).abs().sum().backward()
+    CG(maxiter=8, cclambda=0.1)(y.clone().requires_grad_(True), A, start).abs().sum().backward()
     assert start.grad is None
 
 
@@ -157,7 +156,7 @@ def test_a_python_defined_operator_differentiates_through_the_solve():
     )
 
     ours = _rand(6).requires_grad_(True)
-    optim.CG(maxiter=120, cclambda=0.3)(ours, A).abs().square().sum().backward()
+    CG(maxiter=120, cclambda=0.3)(ours, A).abs().square().sum().backward()
 
     N = weights.abs() ** 2 + 0.3
     dense = ours.detach().clone().requires_grad_(True)
@@ -170,7 +169,7 @@ def test_real_data_gets_a_real_gradient():
     shape = (6,)
     A = linop.Diagonal(torch.linspace(0.6, 1.4, 6).to(torch.complex64), shape)
     y = torch.randn(6, requires_grad=True)
-    optim.CG(maxiter=40, cclambda=0.3)(y, A).abs().square().sum().backward()
+    CG(maxiter=40, cclambda=0.3)(y, A).abs().square().sum().backward()
     assert y.grad.dtype == y.dtype
     assert not y.grad.is_complex()
 
@@ -273,8 +272,8 @@ def test_freezing_a_term_changes_no_numbers(problem):
     arithmetic -- so the library route is still there and still exact."""
     A, y = problem
     settings = dict(maxiter=3, cg_maxiter=8)
-    plain = optim.ADMM(priors.L1(0.01), **settings)
-    frozen = optim.ADMM(priors.L1(0.01).detach(), **settings)
+    plain = ADMM(priors.L1(0.01), **settings)
+    frozen = ADMM(priors.L1(0.01).detach(), **settings)
     assert torch.equal(frozen(y, A), plain(y, A))
     assert torch.equal(frozen._in_library(y, A), plain._in_library(y, A))
 

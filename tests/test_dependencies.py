@@ -8,10 +8,9 @@ deepinv is neither a dependency nor an extra: denoisers, losses and samplers
 come from it through `priors.ImplicitPrior` and `bartorch.interop`, which import
 it on first use, and a caller installs it.
 
-blochsim is a dependency because `nlop.ModelOperator`
-turns any of its simulators into a BART nonlinear operator, and
-`nlop.InversionRecovery`, `nlop.MultiEcho` and `nlop.Bloch` are `moba`'s
-families written on it, so every quantitative reconstruction here imports it.
+blochsim is a dependency because `nlop.BlochSignalModel` turns any of its simulators
+into a BART nonlinear operator and `moba`'s families are written on it, so
+every quantitative reconstruction here imports it.
 """
 
 import subprocess
@@ -56,7 +55,7 @@ def test_blochsim_is_a_dependency_and_not_an_extra():
     """Every quantitative reconstruction here goes through it."""
     project = _pyproject()["project"]
     assert _requirements(project["dependencies"], "blochsim"), (
-        "nlop.ModelOperator turns a BlochSim simulator into a BART operator and "
+        "nlop.SignalModel turns a BlochSim simulator into a BART operator and "
         "the moba families are written on it; blochsim belongs in dependencies, "
         "not in optional-dependencies"
     )
@@ -68,10 +67,13 @@ def test_blochsim_is_a_dependency_and_not_an_extra():
 def test_the_models_really_do_reach_blochsim():
     """The claim the requirement rests on, rather than the requirement alone."""
     from blochsim import ModelOperator
+    from blochsim.simulators import MultiEchoSimulator
 
     from bartorch import nlop
 
-    model = nlop.MultiEcho((10.0, 40.0), (2,))
+    model = nlop.BlochSignalModel(
+        MultiEchoSimulator(TE=[10.0, 40.0]), "T2", shape=(2,), bounds={"T2": (1.0, 1000.0)}
+    )
     assert isinstance(model.model, ModelOperator)
 
 
@@ -99,7 +101,7 @@ def test_a_nufft_runs_where_no_finufft_package_can_be_imported():
         "sys.meta_path.insert(0, Refuse())\n"
         "import bartorch, bartorch.tools as bt\n"
         "from bartorch import _finufft\n"
-        "traj = bt.traj(x=32, y=16, r=True)\n"
+        "traj = bt.traj(readout=32, spokes=16, radial=True)\n"
         "img = bt.phantom([32, 32]).reshape(1, 32, 32)\n"
         "_finufft.reset_counters()\n"
         "y = bartorch.nufft(img, traj)\n"

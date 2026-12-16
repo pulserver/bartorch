@@ -60,11 +60,21 @@ def _polyval(coordinate: torch.Tensor, coefficients: torch.Tensor) -> torch.Tens
     return total
 
 
+def _delayed(k: torch.Tensor, samples: float) -> torch.Tensor:
+    if samples == 0.0 or k.shape[0] < 2:
+        return k
+    index = torch.arange(k.shape[0], dtype=torch.float64, device=k.device) - samples
+    below = torch.clamp(torch.floor(index), 0, k.shape[0] - 2).to(torch.long)
+    fraction = index - below
+    return k[below] + (k[below + 1] - k[below]) * fraction
+
+
 def epi_ramp_operator(
     sample_positions: torch.Tensor,
     target_positions: torch.Tensor,
     support: int,
     *,
+    delay: float = 0.0,
     regularization: float = 1e-6,
 ) -> torch.Tensor:
     r"""Band-limited resampling of a readout from its sampled to its target positions.
@@ -90,6 +100,9 @@ def epi_ramp_operator(
     support : int
         Pixels the object spans along the readout: the reconstructed matrix
         size.
+    delay : float, default=0.0
+        Gradient delay in sample intervals: sample ``i`` is taken where the
+        trajectory is at ``i - delay``.
     regularization : float, default=1e-06
         Tikhonov weight :math:`\lambda`, relative to the sample count.
 
@@ -105,10 +118,19 @@ def epi_ramp_operator(
     ValueError
         If either position set has fewer than two entries, or ``support`` is
         not positive.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 48)) * 32
+    >>> uniform = torch.arange(-32.0, 32.0)
+    >>> tools.epi_ramp_operator(sampled, uniform, 4).shape
+    torch.Size([64, 48])
     """
     sample_positions = torch.as_tensor(sample_positions)
     device = sample_positions.device
-    taken_at = sample_positions.reshape(-1).to(torch.float64)
+    taken_at = _delayed(sample_positions.reshape(-1).to(torch.float64), float(delay))
     wanted_at = torch.as_tensor(target_positions, device=device).reshape(-1).to(torch.float64)
     support = int(support)
     if taken_at.shape[0] < 2 or wanted_at.shape[0] < 2:
@@ -150,16 +172,27 @@ def estimate_epi_phase(
     Returns
     -------
     torch.Tensor
-        Float64 coefficients, lowest order first, on the navigator's device,
-        in a coordinate running from -1 to 1 across the readout.  They are the
-        correction :func:`correct_lines` applies to a reversed line: the
-        negative of the phase that line carries.  The constant is defined
-        modulo :math:`2\pi`.
+        Float64 polynomial coefficients, lowest order first, of the correction
+        :func:`correct_lines` applies to a reversed line.
 
     Raises
     ------
     ValueError
         If fewer than three lines are given, or the order is negative.
+
+    Notes
+    -----
+    The returned coefficients are the correction :func:`correct_lines` applies to a
+    reversed line: the negative of the phase that line carries. The constant is
+    defined modulo :math:`2\pi`.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
+    torch.Size([2])
     """
     if len(navigator_lines) < 3:
         raise ValueError(
@@ -217,17 +250,22 @@ def estimate_epi_echo_phase(
     Returns
     -------
     torch.Tensor
-        Float64 ``(echoes, polynomial_order + 1)`` coefficients, lowest order
-        first, on the reference's device, in the coordinate of
-        :func:`estimate_epi_phase`: row :math:`k` is what
-        :func:`correct_lines` applies to a reversed line of echo :math:`k`,
-        zeros for a forward echo.
+        Float64 ``(echoes, polynomial_order + 1)`` coefficients, one row per
+        echo, as :func:`estimate_epi_phase`.
 
     Raises
     ------
     ValueError
         If the two lists differ in length, the train has no forward echo next
         to a reversed one, or the order is negative.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
         raise ValueError(
@@ -282,6 +320,15 @@ def correct_lines(
     -------
     list of torch.Tensor
         Complex64 lines in forward readout order, each on its input's device.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
+    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
+    [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]
     corrected = [row.to(torch.complex64) for row in rows]

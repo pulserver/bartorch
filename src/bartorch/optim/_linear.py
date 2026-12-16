@@ -31,14 +31,14 @@ from bartorch.optim._blocks import (
 from bartorch.priors._base import Regularizer, _as_terms
 from bartorch.priors._terms import L2
 
-__all__ = ["ADMM", "CG", "PRIDU", "FISTA", "IST", "NIHT", "Tikhonov"]
+__all__ = ["ADMM", "CG", "PRIDU", "FISTA", "IST", "Tikhonov"]
 
 
 @dataclasses.dataclass(frozen=True)
 class Tikhonov:
-    r"""Quadratic penalty :math:`w \| G x - b \|^2` for :class:`CG`.
+    r"""Quadratic penalty :math:`w \| G x - b \|^2` for :func:`~bartorch.optim.cg`.
 
-    Generalized Tikhonov regularization.  :class:`CG` stacks the terms under the
+    Generalized Tikhonov regularization.  :func:`~bartorch.optim.cg` stacks the terms under the
     encoding, so the problem stays linear least squares, the normal operator is
     :math:`A^H A + \sum_i w_i G_i^H G_i`, and a Toeplitz encoding keeps its
     point-spread-function convolution.
@@ -60,13 +60,19 @@ class Tikhonov:
 
     Examples
     --------
-    Pull towards a prior image rather than towards zero:
+    Pull towards a prior image rather than towards zero, or penalize the first
+    differences:
 
-    >>> CG(terms=Tikhonov(0.1, bias=prior))(y, A)
-
-    Penalize the first differences (quadratic total variation):
-
-    >>> CG(terms=Tikhonov(0.1, operator=linop.Gradient(A.ishape, (-1, -2))))(y, A)
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.1, bias=x))
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> G = linop.Gradient((16, 16), (-1, -2))
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.01, operator=G))
     """
 
     weight: float
@@ -209,6 +215,12 @@ def maxeigen(
     iteration written outside the library calls this where BART's own loop
     would, so that later draws -- a wavelet term's random shifts, for
     instance -- follow the same sequence.
+
+    Examples
+    --------
+    >>> from bartorch import linop, optim
+    >>> round(optim.maxeigen(2 * linop.FFT((16, 16), axes=(-1, -2))), 2)
+    4.0
     """
     op = A._bart()
     _ensure_ready()
@@ -254,20 +266,25 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
     seed : int, default=0
         Seed of the generator the probes are drawn from.
     device : torch.device or str, default=None
-        Where the probes are drawn, applied and reduced; on the host when
-        omitted.  On the card the operator was built on, a volume's probe never
-        crosses the bus; the generator is the card's, so the estimate differs
-        from the host's by the probe's spread.  An operator built elsewhere is
-        applied where it was built.
+        Where the probes are drawn and applied; the host when omitted.
 
     Returns
     -------
     float
         The estimate.
 
+    Notes
+    -----
+    ``device``: On the card the operator was built on, a volume's probe never
+    crosses the bus; the generator is the card's, so the estimate differs from the
+    host's by the probe's spread. An operator built elsewhere is applied where it
+    was built.
+
     Examples
     --------
-    >>> rho = 0.05 * mean_diagonal(A) / sigma**2
+    >>> from bartorch import linop, optim
+    >>> round(optim.mean_diagonal(linop.FFT((16, 16), axes=(-1, -2))), 2)
+    1.0
     """
     if probes < 1:
         raise ValueError(f"the estimate takes at least one probe, not {probes}")
@@ -567,7 +584,7 @@ class _Solver:
                 "optimization: total generalized variation and the two infimal convolutions "
                 "split into several penalties over the enlarged variable, and only the "
                 "alternating-direction and primal-dual iterations are given a term's "
-                "transform at all; optim.ADMM takes them"
+                "transform at all; optim.admm takes them"
             )
         self.maxiter = int(maxiter)
         self.cclambda = float(cclambda)
@@ -713,10 +730,21 @@ class CG(_Solver):
 
     Examples
     --------
-    >>> CG(maxiter=30)(kspace, A)
-    >>> CG(terms=Tikhonov(0.1, bias=prior))(kspace, A)
-    >>> CG(terms=[Tikhonov(0.1, operator=G), Tikhonov(0.01)])(kspace, A)
-    >>> CG(0.5, maxiter=5, device="cuda").inverse(rhs, A, x0=x)  # (A^H A + 0.5) x = rhs
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.cg(y, A, maxiter=10)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+
+    Regularized towards a prior image instead of zero, and the normal equations
+    solved for a given right-hand side:
+
+    >>> xhat = optim.cg(y, A, terms=optim.Tikhonov(0.1, bias=x))
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     _algorithm = "cg"
@@ -772,8 +800,7 @@ class CG(_Solver):
         -----
         When ``y`` requires a gradient the solve is recorded as one operation:
         the forward pass is the library's iteration, and the backward pass a
-        second solve with the same normal operator
-        (:doc:`/explanation/learned-reconstruction`).  The warm start receives no
+        second solve with the same normal operator.  The warm start receives no
         gradient.  For a linearization of a nonlinear operator the gradient also
         reaches the point it was linearized at.  The solve can therefore serve as
         the data-consistency layer of an unrolled network.
@@ -962,6 +989,17 @@ class IST(_Solver):
         :class:`~bartorch.priors.TotalVariation`.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.ist(y, A, priors.L1(0.001), maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     _algorithm = "ist"
@@ -1054,17 +1092,24 @@ class FISTA(IST):
 
     Examples
     --------
-    >>> fista = optim.FISTA(priors.Wavelet((-1, -2), 0.01), maxiter=50)
-    >>> x = fista(kspace, A)
-    >>> x = fista(kspace, A, x0=x)                # warm start
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> term = priors.Wavelet((-1, -2), 0.001)
+    >>> xhat = optim.fista(y, A, term, maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> xhat = optim.fista(y, A, term, x0=xhat)  # warm start
 
     A term over a transform is refused, since the iteration is not given the
     transform:
 
-    >>> optim.FISTA(priors.TotalVariation((-1, -2), 0.01))(kspace, A)
+    >>> optim.fista(y, A, priors.TotalVariation((-1, -2), 0.01))
     Traceback (most recent call last):
         ...
-    ValueError: FISTA applies the proximal operator to the image, ...
+    ValueError: FISTA applies the proximal operator to the image...
     """
 
     _algorithm = "fista"
@@ -1181,8 +1226,15 @@ class ADMM(_Solver):
     --------
     Several terms, each split off with its own transform:
 
-    >>> terms = [priors.TotalVariation((-1, -2), 0.005), priors.L1(0.001)]
-    >>> x = optim.ADMM(terms, maxiter=30)(kspace, A)
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> terms = [priors.TotalVariation((-1, -2), 0.001), priors.L1(0.001)]
+    >>> xhat = optim.admm(y, A, terms, maxiter=20)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.08
     """
 
     _algorithm = "admm"
@@ -1327,6 +1379,17 @@ class PRIDU(_Solver):
     The first term is applied as the primal proximal step when its transform
     is the identity, and every other term through a dual variable.  The run
     stops early when the primal and dual residuals sum below 1e-4.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> xhat = optim.pridu(y, A, priors.TotalVariation((-1, -2), 0.001), maxiter=50)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.01
     """
 
     _algorithm = "pridu"
@@ -1370,59 +1433,4 @@ class PRIDU(_Solver):
             hogwild=self.hogwild,
             cclambda=self.cclambda,
             precond=self.precond,
-        )
-
-
-class NIHT(_Solver):
-    """Normalized iterative hard thresholding.
-
-    Cannot be run; see :meth:`__call__`.
-
-    Parameters
-    ----------
-    regularizers : WaveletNIHT or ImageNIHT, or an iterable of them
-        The hard-thresholding terms from :mod:`bartorch.priors`.
-    maxiter : int, default=30
-    cclambda : float, default=0.0
-        Weight of an identity added to the normal operator.
-    precond : LinearOperator, default=None
-        Left preconditioner, ``lsqr2_create``'s ``precond_op``: chained onto
-        the normal operator and onto the adjoint, so the iteration sees
-        ``M(A^H A + lambda) x = M A^H y``.  Must be positive definite --
-        BART composes it without symmetrizing.  BART's own reconstructions
-        pass none.
-    """
-
-    _algorithm = "niht"
-
-    def __init__(
-        self,
-        regularizers: Regularizers,
-        *,
-        maxiter: int = 30,
-        cclambda: float = 0.0,
-        precond=None,
-    ):
-        super().__init__(regularizers, maxiter, cclambda, precond)
-        for term in self.regularizers:
-            if term.kind not in ("H", "N"):
-                raise TypeError(f"NIHT takes WaveletNIHT and ImageNIHT terms, not {term!r}")
-
-    def __call__(self, y: torch.Tensor, A, x0: torch.Tensor | None = None) -> torch.Tensor:
-        """Always raises: BART's ``niht`` cannot run against ``lsqr``'s operator.
-
-        ``niht`` applies the normal operator in place -- ``iter_op_call(op, g,
-        g)`` at ``iter/niht.c:85`` and ``:212`` -- while the operator ``lsqr2``
-        supplies asserts that its arguments are not aliased, ``args[0] !=
-        args[1]`` at ``iter/lsqr.c:60``.  Every NIHT solve therefore terminates
-        in an assertion; here those assertions are
-        ``error()`` calls that unwind rather than ending the process.
-        """
-        raise NotImplementedError(
-            "BART's NIHT cannot run: `niht` applies the normal operator in place "
-            "(iter/niht.c:85, :212) and the operator `lsqr2` hands it asserts that it "
-            "is not (iter/lsqr.c:60), so every solve ends in an assertion.  Nothing here "
-            "can work around it; it needs a BART fix.  "
-            "WaveletNIHT and ImageNIHT terms still reach BART's pics command, which catches "
-            "the assertion rather than ending the process"
         )

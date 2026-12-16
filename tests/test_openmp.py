@@ -66,7 +66,7 @@ PROBE = textwrap.dedent(
         a = torch.tanh(a @ a.T / 512)
 
     n = 96
-    traj = bt.traj(x=n, y=64, r=True)
+    traj = bt.traj(readout=n, spokes=64, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     _finufft.reset_counters()
     for _ in range(4):
@@ -138,7 +138,7 @@ def test_finufft_on_onemkl_threads_on_the_librarys_own_runtime():
     """
     import bartorch
 
-    info = dict(item.split("=", 1) for item in bartorch.build_info().split(","))
+    info = bartorch.show_config(mode="dicts")["build"]
     if info.get("finufft_fft") != "mkl":
         pytest.skip("FINUFFT's FFT is DUCC0's in this build")
     runtimes = _runtimes("bartorch-first")

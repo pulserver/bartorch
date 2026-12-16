@@ -142,22 +142,8 @@ def rigid_encoding(
     shifts : torch.Tensor, default=None
         ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
     toeplitz : bool or None, default=False
-        Apply the normal as a convolution with the point spread function of
-        the posed samples rather than as the two transforms; ``None`` does so
-        where the octet Toeplitz kernels apply it (on a card, in a CUDA build
-        with MathDx), and not otherwise. Only a solve that iterates the normal
-        gains: the function is made when the encoding is built, which a
-        forward or an adjoint alone pays for nothing. With the kernels the
-        function is made in double precision from the samples, once for a set
-        of poses -- an encoding over the same poses with other maps takes it
-        over -- and convolved whole: on a 36 x 440 x 440 slab of twelve coils
-        on an A40 the normal takes half the transforms' time and is within
-        1e-6 of the double-precision normal, where the transforms' is within a
-        few 1e-3. The encoding's transforms are then planned at
-        ``TOEPLITZ_TOLERANCE``, so that a solve's right-hand side is the
-        adjoint of the operator whose normal it applies. Without the kernels
-        the function's eight sets are convolved one at a time, which takes
-        almost three times the transforms' time.
+        Apply the normal as a convolution with the posed samples' point spread
+        function; ``None`` where fast kernels exist.
     device : torch.device or str, default=None
         Where the transform runs.
 
@@ -171,6 +157,33 @@ def rigid_encoding(
     ------
     ValueError
         If ``masks`` is not ``(shots, z, y)`` or two shots place one line.
+
+    Notes
+    -----
+    ``toeplitz``: Only a solve that iterates the normal gains: the function is made
+    when the encoding is built, which a forward or an adjoint alone pays for
+    nothing. With the kernels the function is made in double precision from the
+    samples, once for a set of poses -- an encoding over the same poses with other
+    maps takes it over -- and convolved whole: on a 36 x 440 x 440 slab of twelve
+    coils on an A40 the normal takes half the transforms' time and is within 1e-6 of
+    the double-precision normal, where the transforms' is within a few 1e-3. The
+    encoding's transforms are then planned at ``TOEPLITZ_TOLERANCE``, so that a
+    solve's right-hand side is the adjoint of the operator whose normal it applies.
+    Without the kernels the function's eight sets are convolved one at a time, which
+    takes almost three times the transforms' time.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> E = tools.rigid_encoding(maps, masks, voxel)
+    >>> E.ishape, E.oshape
+    ((4, 8, 8), (2, 4, 8, 8))
     """
     from bartorch import _finufft, linop
     from bartorch.linop._base import _WithNormal
@@ -315,6 +328,19 @@ class ShotSense:
     ValueError
         If ``maps`` is not ``(coils, z, y, x)``, ``masks`` not ``(shots, z,
         y)`` over the same grid, or two shots place one line.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> sense = tools.ShotSense(maps, masks, voxel)
+    >>> sense.posed().oshape
+    (2, 4, 8, 8)
     """
 
     def __init__(
@@ -359,13 +385,9 @@ class ShotSense:
         shifts : torch.Tensor, default=None
             ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
         phase : torch.Tensor, default=None
-            ``(z, y, x)`` complex image :math:`p` the image is multiplied by
-            before the turn, so that it moves with the object: the encoding is
-            :math:`A\,\mathrm{diag}(p)` and its normal
-            :math:`\mathrm{diag}(\bar p)\, A^H A\, \mathrm{diag}(p)`, one
-            pass still. The same as composing with
-            :class:`~bartorch.linop.Diagonal`, without its two passes through
-            BART; ``None`` is one.
+            Complex ``(z, y, x)`` image :math:`p` multiplied in before the
+            turn: the encoding is :math:`A\,\mathrm{diag}(p)`; ``None`` is
+            one.
 
         Returns
         -------
@@ -373,6 +395,11 @@ class ShotSense:
             From the ``(z, y, x)`` image to ``(coils, z, y, x)`` k-space,
             centred, zero off the placed lines. Its normal is applied in one
             pass over the shots, never forming k-space.
+
+        Notes
+        -----
+        ``phase``: The same as composing with :class:`~bartorch.linop.Diagonal`,
+        without its two passes through BART; ``None`` is one.
         """
         from bartorch.linop import LinearOperator
         from bartorch.linop._rigid import _Shears
@@ -541,6 +568,19 @@ def shot_sense(
     Returns
     -------
     ShotSense
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> E = tools.shot_sense(maps, masks, voxel).posed()
+    >>> E.ishape, E.oshape
+    ((4, 8, 8), (2, 4, 8, 8))
     """
     return ShotSense(maps, masks, voxel_size, device=device, moving_phase=moving_phase)
 
@@ -805,6 +845,22 @@ def estimate_rigid_motion(
     ------
     ValueError
         If ``moving_phase`` is given without ``fixed_coils``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> turns, shifts, solved, residual = tools.estimate_rigid_motion(
+    ...     kspace, maps, masks, image, voxel, steps=1, iterations=5
+    ... )
+    >>> solved.shape
+    torch.Size([4, 8, 8])
     """
     from bartorch import linop, optim
 
@@ -893,7 +949,7 @@ def estimate_rigid_motion(
         single = fixed_single() if fixed_coils else reads(None)[0]
         joint = _joint(single, jacobian, owner, sizes, grid)
         start = torch.cat([image.reshape(-1), torch.zeros(unknowns, dtype=image.dtype, device=on)])
-        solved = optim.CG(lambda_=lambda_, maxiter=iterations)(data, joint, x0=start)
+        solved = optim.cg(data, joint, lambda_, x0=start, maxiter=iterations)
         image = solved[:size].reshape(grid).to(on)
         step = (solved[size:].real.reshape(count - 1, 6) / norms[1:]).double().cpu()
         turn[1:] = turn[1:] @ torch.linalg.matrix_exp(_skew(step[:, :3]))
@@ -1001,6 +1057,21 @@ def estimate_shot_poses(
     ------
     ValueError
         If ``moving_phase`` is given without ``fixed_coils``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> voxel = (2e-3, 2e-3, 2e-3)
+    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> poses = tools.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
+    >>> turns, shifts, residual = poses
+    >>> turns.shape, shifts.shape
+    (torch.Size([2, 3, 3]), torch.Size([2, 3]))
     """
     from bartorch import linop
 

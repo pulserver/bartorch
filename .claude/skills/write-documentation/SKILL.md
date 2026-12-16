@@ -5,8 +5,8 @@ description: Write, move or audit bartorch documentation — docstrings, user-gu
 
 # Write documentation
 
-`docs/guides/developer/documentation.md` is the documentation guide and
-`docs/guides/developer/terminology.md` the project's terminology; both bind.
+`docs/developer-guide/internals/documentation.md` is the documentation guide and
+`docs/developer-guide/internals/terminology.md` the project's terminology; both bind.
 Read them before writing. The `Documentation` section of `AGENTS.md` states
 the layout rules this procedure applies.
 
@@ -14,10 +14,10 @@ the layout rules this procedure applies.
 
 | Location | Type | Answers |
 |---|---|---|
-| `docs/guides/user/` | One page: platforms, installation, getting help | How do I install it? |
-| `docs/guides/developer/` | Contributor procedure and conventions | How is this repository developed? |
-| `docs/explanation/` | Conceptual explanation | Why does it work this way? |
-| `docs/examples/` | Executable scripts: the Course, then the Tours | What does a representative reconstruction look like? |
+| `docs/user-guide/` | One page: platforms, installation, getting help | How do I install it? |
+| `docs/developer-guide/` | Contributor procedure and conventions | How is this repository developed? |
+| `docs/explanations/` | Conceptual explanation | Why does it work this way? |
+| `docs/gallery/` | Executable scripts: the Course, then the Tours | What does a representative reconstruction look like? |
 | `docs/api/` | Reference, from the docstrings | What exactly does this object do? |
 | `docs/misc/` | License, related projects, citation | |
 
@@ -32,16 +32,16 @@ is not carried into another.
   `tests/test_docs.py` holds every public name to a row and every row to a
   public name, and `tests/test_docstrings.py` holds each documented default to
   the signature.
-- An example is `docs/examples/<section>/NN-title.py`; its module docstring is
+- An example is `docs/gallery/<section>/NN-title.py`; its module docstring is
   the page. Figure layout and other code a reader would not type goes between
   `# sphinx_gallery_start_ignore` and `# sphinx_gallery_end_ignore`. Figures
   use `docs/gallery_style.py`; no script sets font sizes or DPI.
 - A Course lesson has a short introduction, learning objectives and
   previous/next lines; a Tour opens with its objective and a prerequisites
-  line, and has none. `docs/gallery/index.md`, `course.md` and `tours.md`
-  carry the tables `tests/test_docs.py` holds to `GALLERY_SECTIONS`.
-- An explanation page with more than one `##` section opens with a TL;DR
-  admonition (`:class: tldr`) directly under its title.
+  line, and has none. `course.md` and `tours.md` in `docs/examples/`
+  carry the tables `tests/test_docs.py` holds to `GALLERY_SECTIONS`; the
+  Examples page `index.md` links them and repeats neither.
+- An explanation page opens with a TL;DR admonition and ends in one `note` (API) and one `tip` (gallery) box.
 
 ## Verify and build
 

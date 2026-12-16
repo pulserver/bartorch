@@ -34,6 +34,16 @@ def spirit_consistency(kernel: torch.Tensor, grid: tuple[int, ...]) -> LinearOpe
     -------
     LinearOperator
         From and to ``(coils, *grid)``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> kernel = tools.spirit_kernel(kspace[:, 8:16, 8:16], 5)
+    >>> G = linop.spirit_consistency(kernel, (24, 24))
+    >>> G.ishape, G.oshape
+    ((4, 24, 24), (4, 24, 24))
     """
     from bartorch.tools import spirit_weights
 

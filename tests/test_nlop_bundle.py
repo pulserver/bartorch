@@ -220,9 +220,9 @@ def composed(generator):
         "chain2": _chain(nlop.Exp(SHAPE), nlop.Multiply(SHAPE, SHAPE), output=0, input=1),
         "combine": _combine(exp, log),
         "dup": nlop.Multiply(SHAPE, SHAPE)._dup(0, 1),
-        "permute_inputs": nlop.Multiply((1, 6), (3, 6))._permute_inputs([1, 0]),
-        "reshape_input": nlop.Exp(SHAPE)._reshape_input(0, (1, 6)),
-        "reshape_output": nlop.Exp(SHAPE)._reshape_output(0, (1, 6)),
+        "permute_inputs": nlop.Multiply((1, 6), (3, 6)).permute_inputs([1, 0]),
+        "reshape_input": nlop.Exp(SHAPE).reshape_input(0, (1, 6)),
+        "reshape_output": nlop.Exp(SHAPE).reshape_output(0, (1, 6)),
         "del_out": _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE))._del_out(1),
         "partial": nlop.Multiply(SHAPE, SHAPE).partial(1, rand(SHAPE, generator) + 3.0),
         "nested": _chain(
@@ -310,7 +310,7 @@ def test_a_link_has_no_bundle():
 
     # BART applies a combination back to front, so `Log` produces before `Exp`
     # consumes and the tie is the one the algebra allows.
-    made = _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE))._link(1, 0)
+    made = _combine(nlop.Exp(SHAPE), nlop.Log(SHAPE)).link(1, 0)
     assert made._bundled is None
 
 
@@ -342,7 +342,7 @@ DERIVED = {
     "root sum of squares": (nlop.RootSumOfSquares(SHAPE, ()), lambda x: x.abs() + 0j, False),
     "root sum of squares (regularised)": (nlop.RootSumOfSquares(SHAPE, (-1,), 1e-3), None, False),
     "abs": (nlop.Abs(SHAPE), lambda x: x.abs() + 0j, False),
-    "smooth abs": (nlop.SmoothAbs(SHAPE, 1e-6), None, False),
+    "smooth abs": (nlop.SmoothMagnitude(SHAPE, 1e-6), None, False),
 }
 
 
@@ -408,7 +408,7 @@ def test_a_derived_adjoint_is_adjoint_over_the_reals(name, generator):
 
 def test_the_phase_operator_follows_from_the_two_it_is_built_of(generator):
     """``zphsr`` is ``zabs`` into ``zdiv`` duplicated, and declares nothing of its own."""
-    op = nlop.Phase(SHAPE)
+    op = nlop.UnitPhase(SHAPE)
     x, dx, dz = rand(SHAPE, generator) + 3.0, rand(SHAPE, generator), rand(SHAPE, generator)
     want_d, want_a = jacobians(op, [x], [dx], [dz])
     assert torch.allclose(op._bundled.derivative(dx, x), want_d[0], atol=1e-5, rtol=1e-4)

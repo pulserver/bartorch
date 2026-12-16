@@ -127,9 +127,11 @@ class Reconstruction(lightning.LightningModule):
 
     Examples
     --------
+    >>> from bartorch import learning, optim, priors
+    >>> model = learning.Unrolled(optim.ISTBlock(priors.L1(0.001)), iterations=4, detach=True)
     >>> stage = learning.Reconstruction(model, stage="greedy", accumulate=4)
-    >>> trainer = lightning.Trainer(max_epochs=50, callbacks=[EarlyStopping("val_loss")])
-    >>> trainer.fit(stage, DataLoader(train, collate_fn=list), DataLoader(valid, collate_fn=list))
+    >>> stage.stage, stage.accumulate
+    ('greedy', 4)
     """
 
     def __init__(
@@ -319,6 +321,17 @@ class RandomGain(
         Range of :math:`s`; a single value ``d`` is ``(-d, d)``.
     **kwargs
         Passed to :class:`torchio.transforms.Transform`.
+
+    Examples
+    --------
+    >>> import torch, torchio
+    >>> from bartorch import learning
+    >>> image = learning.as_real(torch.ones(4, 4, 4, dtype=torch.complex64))
+    >>> subject = torchio.Subject(image=torchio.ScalarImage(tensor=image))
+    >>> gained = learning.RandomGain(phase=0.5)(subject)
+    >>> magnitude = learning.as_complex(gained["image"].data).abs()
+    >>> torch.allclose(magnitude, torch.ones(4, 4, 4))
+    True
     """
 
     def __init__(self, phase=math.pi, log_scale=0.0, **kwargs):

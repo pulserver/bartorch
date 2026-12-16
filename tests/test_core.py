@@ -15,6 +15,7 @@ import bartorch
 import bartorch._lib
 import bartorch._reference as ref
 import bartorch.tools as bt
+from bartorch import _dispatch
 from bartorch._dispatch import build_argv, dispatch
 
 
@@ -22,9 +23,9 @@ def test_library_reports_the_pinned_bart_version():
     assert bartorch.bart_version().startswith("v1.0")
 
 
-def test_build_info_names_the_nested_function_mode():
-    info = bartorch.build_info()
-    assert "nested=clang-blocks" in info or "nested=gcc-heap-trampolines" in info
+def test_the_build_configuration_names_the_nested_function_mode():
+    nested = bartorch.show_config(mode="dicts")["build"]["nested"]
+    assert nested in ("clang-blocks", "gcc-heap-trampolines")
 
 
 def test_argv_flags_positionals_inputs_output_in_that_order():
@@ -161,13 +162,13 @@ def test_an_array_passed_as_a_flag_reaches_the_tool_and_is_left_untouched():
     # `pics -t` takes a trajectory, `-p` a pattern, `-B` a basis: a flag's
     # value can be an array, registered like any other input.
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     before = traj.clone()
     image = bt.phantom([n, n]).reshape(1, n, n)
     kspace = bartorch.nufft(image, traj)
     maps = torch.ones(1, n, n, dtype=torch.complex64)
 
-    recon = ref.pics(kspace, maps, t=traj)
+    recon = ref.pics(kspace, maps, traj=traj)
 
     assert recon.shape == (n, n)
     torch.testing.assert_close(traj, before)
@@ -176,16 +177,16 @@ def test_an_array_passed_as_a_flag_reaches_the_tool_and_is_left_untouched():
 def test_scratch_inputs_skip_the_copy():
     a = torch.randn(6, 4, dtype=torch.complex64)
     a0 = a.clone()
-    bartorch.set_copy_inputs(False)
+    _dispatch.set_copy_inputs(False)
     try:
         dispatch("svd", [a], None, _n_out=3)
     finally:
-        bartorch.set_copy_inputs(True)
+        _dispatch.set_copy_inputs(True)
     assert not torch.allclose(a, a0)
 
 
 def test_every_blas_and_lapack_routine_comes_from_a_compiled_library():
-    sources = bartorch.backend_sources()
+    sources = bartorch.show_config(mode="dicts")["routines"]
     assert sources, "the backend table was never filled"
     missing = [name for name, src in sources.items() if src == "missing"]
     assert not missing, f"no compiled routine found for {missing}"
@@ -197,7 +198,7 @@ def test_lapack_is_served_by_a_library_not_by_the_built_in_reference():
     # library in the process.
     lapack = {
         name: src
-        for name, src in bartorch.backend_sources().items()
+        for name, src in bartorch.show_config(mode="dicts")["routines"].items()
         if name[1:].startswith(
             (
                 "heev",
@@ -230,7 +231,7 @@ def test_an_installed_mkl_serves_every_routine():
         pytest.skip("a backend was asked for explicitly")
     if _backend._mkl_library() is None:
         pytest.skip("no MKL installed in this environment")
-    assert set(bartorch.backend_sources().values()) == {"mkl"}
+    assert set(bartorch.show_config(mode="dicts")["routines"].values()) == {"mkl"}
 
 
 def test_mkl_is_not_taken_from_the_interpreter_a_venv_was_made_from(tmp_path, monkeypatch):

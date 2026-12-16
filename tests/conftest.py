@@ -2,7 +2,8 @@
 
 The FINUFFT substitution is a process-wide setting that installs itself the
 first time anything needs it, so a test that turns it off, loosens its
-tolerance or lets BART's gridder answer would otherwise hand that on to
+tolerance, lets BART's gridder answer or sets its thread count (an example
+of ``bartorch.set_num_threads`` does) would otherwise hand that on to
 whatever runs next.  This puts it back.
 """
 
@@ -17,6 +18,7 @@ def _finufft_defaults():
     yield
     try:
         _finufft.use_in_tools(True)
+        _finufft.set_threads(0)
     except RuntimeError:
         pass
 

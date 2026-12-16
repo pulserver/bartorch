@@ -70,57 +70,14 @@ def read_mrd(
     group : str, default="dataset"
         HDF5 group holding the header and the readouts.
     trajectory_units : {None, "grid", "1/m", "fraction"}, default=None
-        Units the file stores the trajectory in, to convert it to grid units:
-        ``"1/m"`` is scaled by the reconstructed field of view along each axis,
-        ``"fraction"`` (of the sampling bandwidth, within ``[-0.5, 0.5)``) by the
-        reconstructed matrix.  ``None`` returns the trajectory as stored:
-        ISMRMRD does not fix its units.
+        Units of the stored trajectory, ``"1/m"`` or ``"fraction"``, converted
+        to grid units; ``None`` returns it as stored.
 
     Returns
     -------
     MrdRaw
-        A named tuple of
-
-        ``kspace``
-            ``complex64``, ``(*loops, coils, [partitions,] phase_encodes,
-            readout)``: the loop counters -- ``repetition``, ``phase``,
-            ``slice``, ``contrast``, ``set``, ``average``, in that order -- the
-            header gives more than one position, then the channels; the
-            partition axis is present when there is more than one.  Zero where
-            nothing was acquired.  For a non-Cartesian space the phase encodes
-            are the shots and the readout the samples of each, which is how
-            :class:`~bartorch.linop.NoncartesianSense` takes them; the shots
-            and partitions number what the header's encoding limits state, or
-            where it states none, what the readouts' counters reach, and never
-            the encoded matrix, which is the image's.
-        ``mask``, ``reference``
-            ``bool``, the shape of ``kspace`` without its coil axis: every
-            placed sample, and the samples of parallel-imaging calibration
-            readouts.
-        ``trajectory``
-            ``float32``, the shape of ``mask`` with ``(kx, ky, kz)`` last, or
-            ``None`` when no readout carries one.  Components a readout does
-            not carry are zero.
-        ``noise``
-            ``complex64``, ``(coils, samples)``, the noise readouts side by
-            side, or ``None``.
-        ``axes``
-            The name of each axis of ``kspace``: the counter names, ``"coil"``,
-            ``"partition"``, ``"phase_encode"``, ``"readout"``.
-        ``affine``
-            ``float64`` ``(4, 4)`` from voxel indices ``(x, y, z)`` of the image
-            the header's reconstructed matrix describes to RAS coordinates in
-            millimetres, as :func:`write_nifti` and :func:`write_dicom` take
-            it; ``None`` when the readouts carry no orientation.
-        ``header``
-            The parsed ``ismrmrd.xsd.ismrmrdHeader``.
-        ``readouts``
-            One row per placed readout, in file order: the counters and
-            ``flags``, ``scan_counter``, ``acquisition_time_stamp``,
-            ``physiology_time_stamp``, ``sample_time_us``, ``center_sample``,
-            and ``position``, ``read_dir``, ``phase_dir``, ``slice_dir`` and
-            ``patient_table_position`` in the scanner's patient coordinates,
-            millimetres for positions.
+        Named tuple; ``kspace`` is ``(*loops, coils, [partitions,]
+        phase_encodes, readout)``, zero where nothing was acquired.
 
     Raises
     ------
@@ -130,6 +87,67 @@ def read_mrd(
         states.
     ImportError
         If ``h5py`` or ``ismrmrd`` is not installed.
+
+    Notes
+    -----
+    ``trajectory_units``: ``None`` returns the trajectory as stored: ISMRMRD does
+    not fix its units.
+
+    The returned k-space is zero where nothing was acquired. For a non-Cartesian space
+    the phase encodes are the shots and the readout the samples of each, which is
+    how :class:`~bartorch.linop.NoncartesianSense` takes them; the shots and
+    partitions number what the header's encoding limits state, or where it states
+    none, what the readouts' counters reach, and never the encoded matrix, which is
+    the image's. ``mask``, ``reference`` ``bool``, the shape of ``kspace`` without
+    its coil axis: every placed sample, and the samples of parallel-imaging
+    calibration readouts. ``trajectory`` ``float32``, the shape of ``mask`` with
+    ``(kx, ky, kz)`` last, or ``None`` when no readout carries one. Components a
+    readout does not carry are zero. ``noise`` ``complex64``, ``(coils, samples)``,
+    the noise readouts side by side, or ``None``. ``axes`` The name of each axis of
+    ``kspace``: the counter names, ``"coil"``, ``"partition"``, ``"phase_encode"``,
+    ``"readout"``. ``affine`` ``float64`` ``(4, 4)`` from voxel indices ``(x, y,
+    z)`` of the image the header's reconstructed matrix describes to RAS coordinates
+    in millimetres, as :func:`write_nifti` and :func:`write_dicom` take it; ``None``
+    when the readouts carry no orientation. ``header`` The parsed
+    ``ismrmrd.xsd.ismrmrdHeader``. ``readouts`` One row per placed readout, in file
+    order: the counters and ``flags``, ``scan_counter``, ``acquisition_time_stamp``,
+    ``physiology_time_stamp``, ``sample_time_us``, ``center_sample``, and
+    ``position``, ``read_dir``, ``phase_dir``, ``slice_dir`` and
+    ``patient_table_position`` in the scanner's patient coordinates, millimetres for
+    positions.
+
+    Examples
+    --------
+    >>> import ismrmrd, numpy as np
+    >>> from bartorch import io
+    >>> xsd = ismrmrd.xsd
+    >>> space = xsd.encodingSpaceType(
+    ...     matrixSize=xsd.matrixSizeType(x=16, y=4, z=1),
+    ...     fieldOfView_mm=xsd.fieldOfViewMm(x=256.0, y=64.0, z=5.0),
+    ... )
+    >>> lines = xsd.limitType(minimum=0, maximum=3, center=2)
+    >>> limits = xsd.encodingLimitsType(kspace_encoding_step_1=lines)
+    >>> larmor = xsd.experimentalConditionsType(H1resonanceFrequency_Hz=127_700_000)
+    >>> header = xsd.ismrmrdHeader(
+    ...     experimentalConditions=larmor,
+    ...     encoding=[xsd.encodingType(
+    ...     encodedSpace=space, reconSpace=space, encodingLimits=limits,
+    ...     trajectory=xsd.trajectoryType("cartesian"),
+    ... )])
+    >>> acquisitions = []
+    >>> for line in range(4):
+    ...     acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 16), np.complex64))
+    ...     acquisition.idx.kspace_encode_step_1 = line
+    ...     acquisitions.append(acquisition)
+    >>> import os, tempfile
+    >>> path = os.path.join(tempfile.mkdtemp(), "raw.h5")
+    >>> dataset = ismrmrd.Dataset(path, "dataset", create_if_needed=True)
+    >>> dataset.write_xml_header(xsd.ToXML(header))
+    >>> for acquisition in acquisitions:
+    ...     dataset.append_acquisition(acquisition)
+    >>> dataset.close()
+    >>> io.read_mrd(path).axes
+    ('coil', 'phase_encode', 'readout')
     """
     _check_units(trajectory_units)
     header, records = _load(path, group)
@@ -174,6 +192,33 @@ def read_mrd_stream(
         header states.
     ImportError
         If ``ismrmrd`` is not installed.
+
+    Examples
+    --------
+    >>> import ismrmrd, numpy as np
+    >>> from bartorch import io
+    >>> xsd = ismrmrd.xsd
+    >>> space = xsd.encodingSpaceType(
+    ...     matrixSize=xsd.matrixSizeType(x=16, y=4, z=1),
+    ...     fieldOfView_mm=xsd.fieldOfViewMm(x=256.0, y=64.0, z=5.0),
+    ... )
+    >>> lines = xsd.limitType(minimum=0, maximum=3, center=2)
+    >>> limits = xsd.encodingLimitsType(kspace_encoding_step_1=lines)
+    >>> larmor = xsd.experimentalConditionsType(H1resonanceFrequency_Hz=127_700_000)
+    >>> header = xsd.ismrmrdHeader(
+    ...     experimentalConditions=larmor,
+    ...     encoding=[xsd.encodingType(
+    ...     encodedSpace=space, reconSpace=space, encodingLimits=limits,
+    ...     trajectory=xsd.trajectoryType("cartesian"),
+    ... )])
+    >>> acquisitions = []
+    >>> for line in range(4):
+    ...     acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 16), np.complex64))
+    ...     acquisition.idx.kspace_encode_step_1 = line
+    ...     acquisitions.append(acquisition)
+    >>> raw = io.read_mrd_stream(header, acquisitions)
+    >>> raw.axes, tuple(raw.kspace.shape)
+    (('coil', 'phase_encode', 'readout'), (2, 4, 16))
     """
     _check_units(trajectory_units)
     hdf5 = import_module("ismrmrd.hdf5")

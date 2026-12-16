@@ -169,7 +169,7 @@ def _levenberg_marquardt(
 @torch.no_grad()
 def mobafit(
     images: torch.Tensor,
-    model: nlop.ModelOperator,
+    model: nlop.SignalModel,
     *,
     iterations: int = _ITERATIONS,
     magnitude: bool = False,
@@ -180,7 +180,7 @@ def mobafit(
 
     Levenberg-Marquardt over every voxel at once, each with its own damping and
     its own small linear system solved directly, over the model of a
-    :class:`~bartorch.nlop.ModelOperator`.  The model is BlochSim's, in its
+    :class:`~bartorch.nlop.SignalModel`.  The model is BlochSim's, in its
     bounded parameterization, so the result is named maps in physical units
     rather than BART's coefficients, and no iterate leaves the bounds.  The
     answer is a local minimum that depends on the starting point.
@@ -190,21 +190,20 @@ def mobafit(
     images : torch.Tensor
         Contrast images ``(contrasts, *voxels)``, C order, in the order of the
         model's acquisition, in any intensity units.
-    model : bartorch.nlop.ModelOperator
-        Signal model of the acquisition, on the voxel shape of ``images``:
-        :func:`~bartorch.nlop.MultiEcho`,
-        :func:`~bartorch.nlop.InversionRecovery` or :func:`~bartorch.nlop.Bloch`.
+    model : bartorch.nlop.SignalModel
+        Signal model of the acquisition, on the voxel shape of ``images``,
+        such as :func:`~bartorch.nlop.BlochSignalModel` over a BlochSim simulator.
     iterations : int, default=20
         Levenberg-Marquardt steps; a voxel stops earlier once it has converged.
     magnitude : bool, default=False
-        Fit the model's magnitude to the images' magnitude (``-a``).
+        Fit the model's magnitude to the images' magnitude.
     start : torch.Tensor, default=None
         Starting point in the model's domain, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` packs it, with the amplitude
+        :meth:`~bartorch.nlop.SignalModel.initial` packs it, with the amplitude
         in the units of ``images``; built from ``**values`` when ``None``.
     **values
         Starting values ``name=value`` in physical units, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` takes them.
+        :meth:`~bartorch.nlop.SignalModel.initial` takes them.
 
     Returns
     -------
@@ -219,9 +218,17 @@ def mobafit(
 
     Examples
     --------
-    >>> M = nlop.MultiEcho([12.5 * (echo + 1) for echo in range(8)], (128, 128))
-    >>> maps = mobafit(images, M, T2=80.0)
-    >>> maps["T2"]
+    >>> import torch
+    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from bartorch import apps, nlop
+    >>> te = [10.0, 20.0, 40.0, 80.0]
+    >>> bounds = {"T2": (1.0, 1000.0)}
+    >>> M = nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2", shape=(4, 4), bounds=bounds)
+    >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
+    >>> images = decay[:, None, None].expand(4, 4, 4)
+    >>> maps = apps.mobafit(images, M, T2=80.0)
+    >>> round(float(maps["T2"].mean()), 1)
+    60.0
     """
     inner = model.model
     names = tuple(model.names)

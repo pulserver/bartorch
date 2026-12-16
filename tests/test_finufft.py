@@ -17,6 +17,7 @@ import bartorch.tools as bt
 from bartorch import _dispatch, _finufft, linop, optim
 from bartorch._dispatch import dispatch
 from bartorch._lib import library
+from bartorch.optim._linear import CG
 
 
 def _no_substitution_to_test() -> str:
@@ -99,7 +100,7 @@ def _assert_adjoint_pair(ax, y, x, ahy, rel):
 @requires_finufft
 def test_matches_an_explicit_dft_on_a_radial_trajectory():
     n = 64
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     y = linop.NUFFT(traj, (1, n, n), toeplitz=False)(img)
 
@@ -123,7 +124,7 @@ def test_matches_an_explicit_dft_on_a_radial_trajectory():
 def test_agrees_with_barts_own_gridder():
     """The substitution and the thing it replaces compute the same operator."""
     n = 64
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
 
     fast = linop.NUFFT(traj, (1, n, n), toeplitz=False)
@@ -137,7 +138,7 @@ def test_agrees_with_barts_own_gridder():
 @requires_finufft
 def test_adjoint_identity_holds():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=False)
     x = torch.randn(*A.ishape, dtype=torch.complex64)
     y = torch.randn(*A.oshape, dtype=torch.complex64)
@@ -150,7 +151,7 @@ def test_it_carries_coils_through_one_plan():
     # image is (coils, y, x) and its samples (coils, spokes, readout).  With no
     # encoding axes the batch lies on BART's coil axis, one plan over all of it.
     n, ncoils, spokes = 32, 4, 16
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     _finufft.reset_counters()
     A = linop.NUFFT(traj, (ncoils, n, n), toeplitz=False)
     _all_finufft()
@@ -169,11 +170,11 @@ def test_bart_solves_against_a_finufft_operator():
     # The point of matching BART's convention: the operator goes into BART's
     # own conjugate gradients unchanged.
     n = 32
-    traj = bt.traj(x=n, y=64, r=True)
+    traj = bt.traj(readout=n, spokes=64, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=False)
     y = A(img)
-    x = optim.CG(1e-3, maxiter=30)(y, A)
+    x = CG(1e-3, maxiter=30)(y, A)
     assert x.shape == img.shape
     assert (x - img).norm().item() / img.norm().item() < 0.5
 
@@ -220,7 +221,7 @@ def _dft(traj, image, n):
 @requires_finufft
 def test_barts_nufft_tool_matches_an_explicit_dft_with_finufft_underneath(in_tools):
     n = 64
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
 
     _finufft.reset_counters()
@@ -234,7 +235,7 @@ def test_barts_nufft_tool_matches_an_explicit_dft_with_finufft_underneath(in_too
 @requires_finufft
 def test_the_substituted_operator_is_its_own_adjoint_pair(in_tools):
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     x = torch.randn(1, n, n, dtype=torch.complex64)
     y = torch.randn(16, n, 1, dtype=torch.complex64)
 
@@ -247,12 +248,12 @@ def test_the_substituted_operator_is_its_own_adjoint_pair(in_tools):
 @requires_finufft
 def test_weights_multiply_the_transform_and_their_conjugate_its_adjoint(in_tools):
     n, spokes = 32, 16
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     weights = torch.rand(spokes, n, 1).to(torch.complex64)
 
     _finufft.reset_counters()
-    y = bartorch.nufft(img, traj, p=weights)
+    y = bartorch.nufft(img, traj, weights=weights)
 
     _all_finufft()
     ref = _dft(traj, img, n) * weights.numpy().reshape(spokes, n)
@@ -260,26 +261,26 @@ def test_weights_multiply_the_transform_and_their_conjugate_its_adjoint(in_tools
 
     x = torch.randn(1, n, n, dtype=torch.complex64)
     k = torch.randn(spokes, n, 1, dtype=torch.complex64)
-    adjoint = bartorch.nufft_adjoint(k, traj, (1, n, n), p=weights)
-    forward = bartorch.nufft(x, traj, p=weights)
+    adjoint = bartorch.nufft_adjoint(k, traj, (1, n, n), weights=weights)
+    forward = bartorch.nufft(x, traj, weights=weights)
     _assert_adjoint_pair(forward, k, x, adjoint, rel=1e-4)
 
 
 @requires_finufft
 def test_pics_reconstructs_the_same_image_either_way(in_tools):
     n = 64
-    traj = bt.traj(x=n, y=128, r=True)
+    traj = bt.traj(readout=n, spokes=128, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     kspace = bartorch.nufft(img, traj)
     maps = torch.ones(1, n, n, dtype=torch.complex64)
 
     _finufft.reset_counters()
-    fast = ref.pics(kspace, maps, t=traj)
+    fast = ref.pics(kspace, maps, traj=traj)
     _all_finufft()
 
     with _finufft.barts_own_gridder():
         _finufft.reset_counters()
-        reference = ref.pics(kspace, maps, t=traj)
+        reference = ref.pics(kspace, maps, traj=traj)
         assert _finufft.operators_built() == (0, 1)
 
     assert (fast - reference).norm().item() / reference.norm().item() < 0.05
@@ -292,7 +293,7 @@ def test_the_normal_solves_the_normal_equations(in_tools):
     # pins it is the solve: an iterative inverse driven by a wrong normal
     # lands somewhere else.
     n, lam = 16, 1e-2
-    traj = bt.traj(x=n, y=32, r=True)
+    traj = bt.traj(readout=n, spokes=32, radial=True)
     image = bt.phantom([n, n]).reshape(1, n, n)
     kspace = bartorch.nufft(image, traj)
 
@@ -323,17 +324,17 @@ def test_the_normal_solves_the_normal_equations(in_tools):
 @requires_finufft
 def test_the_two_normals_solve_the_same_problem(in_tools):
     n = 64
-    traj = bt.traj(x=n, y=128, r=True)
+    traj = bt.traj(readout=n, spokes=128, radial=True)
     image = bt.phantom([n, n]).reshape(1, n, n)
     kspace = bartorch.nufft(image, traj)
     maps = torch.ones(1, n, n, dtype=torch.complex64)
 
     _finufft.reset_counters()
-    fast = ref.pics(kspace, maps, t=traj)
+    fast = ref.pics(kspace, maps, traj=traj)
     assert _finufft.normals_built() == (1, 0)
 
     _finufft.reset_counters()
-    pair = ref.pics(kspace, maps, t=traj, no_toeplitz=True)
+    pair = ref.pics(kspace, maps, traj=traj, no_toeplitz=True)
     assert _finufft.normals_built() == (0, 1)
 
     assert (fast - pair).norm().item() / pair.norm().item() < 0.05
@@ -348,7 +349,7 @@ def test_barts_own_gridder_is_reachable_only_from_inside_the_package():
     assert not hasattr(bartorch._finufft, "enable")
 
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
 
     with _finufft.barts_own_gridder():
@@ -365,7 +366,7 @@ def test_barts_own_gridder_is_reachable_only_from_inside_the_package():
 @requires_finufft
 def test_the_operator_is_unaffected_by_the_substitution():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=False)
 
@@ -394,7 +395,7 @@ def test_the_device_transform_is_offered_only_where_cufinufft_is(in_tools):
 )
 def test_a_trajectory_on_a_card_is_transformed_by_cufinufft(in_tools):
     n = 32
-    traj = bt.traj(x=n, y=16, r=True).cuda()
+    traj = bt.traj(readout=n, spokes=16, radial=True).cuda()
     image = bt.phantom([n, n]).reshape(1, n, n).cuda()
 
     _finufft.reset_counters()
@@ -419,7 +420,7 @@ def test_one_operator_serves_both_sides_of_the_bus(in_tools):
     the operator has to answer both with the same numbers.
     """
     n = 32
-    traj = bt.traj(x=n, y=16, r=True).cuda()
+    traj = bt.traj(readout=n, spokes=16, radial=True).cuda()
     image = bt.phantom([n, n]).reshape(1, n, n)
 
     _finufft.reset_counters()
@@ -446,7 +447,7 @@ def test_more_frames_than_a_batch_of_one_thousand_are_still_finuffts(in_tools):
     long series back to BART.
     """
     n, frames = 16, 1500
-    traj = bt.traj(x=n, y=8, r=True)
+    traj = bt.traj(readout=n, spokes=8, radial=True)
     # Frames over one trajectory lead the image, which is what makes them a batch.
     image = torch.zeros(frames, n, n, dtype=torch.complex64)
     image[..., n // 2, n // 2] = 1.0  # a point source at the centre of every frame
@@ -474,9 +475,9 @@ def _subspace(n, spokes, frames, coeffs, read=None):
     ``n`` grid unless ``read`` says how many samples it has.
     """
     read = n if read is None else read
-    traj = bt.traj(x=read, y=spokes * frames, r=True).reshape(frames, spokes, read, 3)[
-        :, None, None
-    ]
+    traj = bt.traj(readout=read, spokes=spokes * frames, radial=True).reshape(
+        frames, spokes, read, 3
+    )[:, None, None]
     basis = torch.zeros(coeffs, frames, 1, 1, 1, 1, 1, dtype=torch.complex64)
     basis[0, :, 0, 0, 0, 0, 0] = 1.0
     basis[1, :, 0, 0, 0, 0, 0] = torch.linspace(-1, 1, frames)
@@ -514,7 +515,7 @@ def test_a_subspace_adjoint_over_a_per_frame_trajectory_matches_an_explicit_sum(
     y = torch.randn(frames, 1, 1, spokes, n, 1, dtype=torch.complex64)
 
     _finufft.reset_counters()
-    x = bartorch.nufft_adjoint(y, traj, (1, n, n), B=basis)
+    x = bartorch.nufft_adjoint(y, traj, (1, n, n), basis=basis)
     _all_finufft()
 
     phase = _phase_per_frame(traj, n, +1)
@@ -541,7 +542,7 @@ def test_a_subspace_forward_over_a_per_frame_trajectory_matches_an_explicit_sum(
     img = torch.randn(coeffs, 1, 1, 1, 1, n, n, dtype=torch.complex64)
 
     _finufft.reset_counters()
-    y = bartorch.nufft(img, traj, B=basis)
+    y = bartorch.nufft(img, traj, basis=basis)
     _all_finufft()
 
     phase = _phase_per_frame(traj, n, -1)
@@ -567,9 +568,9 @@ def test_a_subspace_adjoint_on_a_card_agrees_with_the_host(in_tools):
     y = torch.randn(frames, 1, 1, spokes, n, 1, dtype=torch.complex64)
 
     _finufft.reset_counters()
-    on_card = bartorch.nufft_adjoint(y.cuda(), traj.cuda(), (1, n, n), B=basis.cuda())
+    on_card = bartorch.nufft_adjoint(y.cuda(), traj.cuda(), (1, n, n), basis=basis.cuda())
     _all_finufft()
-    on_host = bartorch.nufft_adjoint(y, traj, (1, n, n), B=basis)
+    on_host = bartorch.nufft_adjoint(y, traj, (1, n, n), basis=basis)
     # The two libraries agree to about 2e-3 on a grid this coarse at the
     # upsampling the substitution defaults to; on a 128 grid it is 1e-5.
     _sides_agree(on_card.cpu(), on_host)
@@ -585,7 +586,9 @@ def test_a_transform_finufft_cannot_serve_is_an_error_rather_than_barts_gridder(
     caller says so.
     """
     n, spokes, frames, coils = 16, 5, 4, 2
-    traj = bt.traj(x=n, y=spokes * frames, r=True).reshape(frames, spokes, n, 3)[:, None, None]
+    traj = bt.traj(readout=n, spokes=spokes * frames, radial=True).reshape(frames, spokes, n, 3)[
+        :, None, None
+    ]
     torch.manual_seed(0)
     img = torch.randn(frames, 1, coils, 1, n, n, dtype=torch.complex64)
 
@@ -604,7 +607,7 @@ def test_finufft_is_compiled_into_the_library():
     """No FINUFFT package is involved: the transform is the library's own."""
     assert _finufft.available()
     assert _finufft.version().startswith("2.")
-    assert f"finufft={_finufft.version()}" in bartorch.build_info()
+    assert bartorch.show_config(mode="dicts")["build"]["finufft"] == _finufft.version()
 
 
 def test_cufinufft_is_compiled_in_exactly_when_cuda_is():
@@ -619,7 +622,7 @@ def test_barts_oversampling_is_finuffts_upsampling(in_tools):
     was told; anything else was asked for on purpose.
     """
     n, spokes = 64, 32
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
 
@@ -643,7 +646,7 @@ def test_a_kernel_width_asked_for_buys_the_accuracy_that_width_buys(in_tools):
     flag.
     """
     n, spokes = 64, 48
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
     nref = np.linalg.norm(ref)
@@ -677,7 +680,7 @@ def test_precision_can_be_traded_for_a_transform_that_fits():
     the textbook grid and six digits asks for them.
     """
     n, spokes = 64, 48
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
     nref = np.linalg.norm(ref)
@@ -715,7 +718,7 @@ def test_nothing_reaches_barts_gridder_without_having_been_sent_there():
     with nothing to say so.  BART's own gridder is one call away and no closer.
     """
     n, spokes = 32, 16
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
 
     _finufft.reset_counters()
@@ -725,7 +728,9 @@ def test_nothing_reaches_barts_gridder_without_having_been_sent_there():
 
     # Something FINUFFT cannot serve, with nothing having been asked for.
     frames = 4
-    varying = bt.traj(x=n, y=5 * frames, r=True).reshape(frames, 5, n, 3)[:, None, None]
+    varying = bt.traj(readout=n, spokes=5 * frames, radial=True).reshape(frames, 5, n, 3)[
+        :, None, None
+    ]
     per_frame = torch.zeros(frames, 1, 2, 1, n, n, dtype=torch.complex64)
     with pytest.raises(bartorch.BartError, match="FINUFFT cannot serve"):
         bartorch.nufft(per_frame, varying)
@@ -781,7 +786,7 @@ def test_oversampling_and_width_compose(in_tools):
     one twice over.
     """
     n, spokes = 64, 48
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
     nref = np.linalg.norm(ref)
@@ -814,7 +819,7 @@ def test_the_grid_a_caller_asks_for_is_the_grid_they_get(in_tools):
     nobody did, and BART gets its two back before it sees the conf.
     """
     n, spokes = 64, 48
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
     nref = np.linalg.norm(ref)
@@ -836,7 +841,7 @@ def test_a_tools_oversampling_does_not_outlive_the_command(in_tools):
     """``nufft_conf_options`` is a global, and this process runs more than one
     command through it."""
     n, spokes = 64, 48
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     ref = _dft(traj, img, n)
 
@@ -845,7 +850,7 @@ def test_a_tools_oversampling_does_not_outlive_the_command(in_tools):
         return np.linalg.norm(y.numpy().reshape(ref.shape) - ref) / np.linalg.norm(ref)
 
     before = error()
-    assert error(o=2.0) < before, "`-o 2` is two"
+    assert error(oversampling=2.0) < before, "`-o 2` is two"
     assert error() == pytest.approx(before), "and is gone by the next command"
 
 
@@ -862,15 +867,15 @@ def test_a_tool_that_calibrates_gets_the_careful_transform(in_tools):
     assert "nlinv" in graph._CALIBRATES
 
     n, spokes, coils = 32, 32, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils), traj)
 
-    careful = bt.nlinv(ksp, t=traj, maxiter=4)
+    careful = bt.nlinv(ksp, traj=traj, maxiter=4)
 
     was = graph._CALIBRATES
     graph._CALIBRATES = frozenset()
     try:
-        cheap = bt.nlinv(ksp, t=traj, maxiter=4)
+        cheap = bt.nlinv(ksp, traj=traj, maxiter=4)
     finally:
         graph._CALIBRATES = was
 
@@ -893,7 +898,7 @@ def test_a_point_spread_function_is_the_substituted_transforms(in_tools):
     import bartorch.tools as g
 
     n, spokes = 16, 12
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
 
     k = traj.numpy().real.reshape(-1, 3)
     x = np.arange(n) - n // 2
@@ -934,7 +939,7 @@ def test_every_psf_the_tool_offers_is_served(in_tools, flags):
     import bartorch.tools as g
 
     n, spokes = 16, 12
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
 
     _finufft.reset_counters()
     ours = g.psf(traj, **flags)
@@ -959,7 +964,7 @@ def test_the_toeplitz_normal_is_the_transform_pair_it_stands_for(in_tools):
     """
     torch.manual_seed(0)
     n, spokes = 64, 96
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     x = torch.randn(1, n, n, dtype=torch.complex64)
 
     errors = {}
@@ -984,7 +989,7 @@ def test_nothing_builds_barts_own_nufft(in_tools):
     whose point spread function BART would have to grid for itself.
     """
     n, spokes, coils = 32, 32, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n], coils=coils)
     ksp = bartorch.nufft(img, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
@@ -992,8 +997,8 @@ def test_nothing_builds_barts_own_nufft(in_tools):
     for name, run in (
         ("nufft", lambda: bartorch.nufft(img, traj)),
         ("nufft -i", lambda: dispatch("nufft", [traj, ksp], None, i=True, d=(n, n, 1))),
-        ("pics", lambda: ref.pics(ksp, maps, t=traj)),
-        ("nlinv", lambda: bt.nlinv(ksp, t=traj, maxiter=3)),
+        ("pics", lambda: ref.pics(ksp, maps, traj=traj)),
+        ("nlinv", lambda: bt.nlinv(ksp, traj=traj, maxiter=3)),
         ("operator", lambda: linop.NUFFT(traj, (1, n, n), toeplitz=True)),
     ):
         _finufft.reset_counters()
@@ -1016,16 +1021,16 @@ def test_every_way_bart_stores_a_point_spread_function_is_served(in_tools, mode)
     oversampled grid and the linear phases around both.
     """
     n, spokes, coils = 32, 48, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     img = bt.phantom([n, n], coils=coils)
     ksp = bartorch.nufft(img, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    reference = ref.pics(ksp, maps, t=traj)
+    reference = ref.pics(ksp, maps, traj=traj)
 
     _finufft.reset_counters()
     kwargs = {} if mode is None else {"nufft_conf": mode}
-    out = ref.pics(ksp, maps, t=traj, **kwargs)
+    out = ref.pics(ksp, maps, traj=traj, **kwargs)
 
     assert _finufft.operators_built()[1] == 0, _finufft.decline_reason()
 
@@ -1061,10 +1066,10 @@ def test_an_upper_triangular_subspace_function_is_served(in_tools):
     k = torch.randn(frames, 1, coils, spokes, n, 1, dtype=torch.complex64)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    whole = ref.pics(k, maps, t=traj, B=basis, i=5)
+    whole = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
 
     _finufft.reset_counters()
-    half = ref.pics(k, maps, t=traj, B=basis, i=5, nufft_conf="upper-triag-psf")
+    half = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5, nufft_conf="upper-triag-psf")
 
     assert _finufft.operators_built()[1] == 0, _finufft.decline_reason()
     torch.testing.assert_close(half, whole, rtol=1e-4, atol=1e-4)
@@ -1082,13 +1087,13 @@ def test_a_compressed_function_keeps_what_this_transform_put_there(in_tools):
     so.
     """
     n, spokes, coils = 32, 48, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils), traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
     def cost():
-        plain = ref.pics(ksp, maps, t=traj)
-        compressed = ref.pics(ksp, maps, t=traj, nufft_conf="compress-psf")
+        plain = ref.pics(ksp, maps, traj=traj)
+        compressed = ref.pics(ksp, maps, traj=traj, nufft_conf="compress-psf")
         return float((compressed - plain).abs().max() / plain.abs().max())
 
     ours = cost()
@@ -1111,7 +1116,7 @@ def test_the_mask_lands_where_barts_does(in_tools, caplog):
     ns = 6.
     """
     n, spokes, coils = 64, 64, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils), traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
@@ -1137,7 +1142,7 @@ def _percent_kept(caplog, ksp, maps, traj):
     with caplog.at_level(logging.DEBUG, logger="bartorch.bart"):
         bartorch.set_debug_level(4)
         try:
-            ref.pics(ksp, maps, t=traj, nufft_conf="compress-psf")
+            ref.pics(ksp, maps, traj=traj, nufft_conf="compress-psf")
         finally:
             bartorch.set_debug_level(1)
     percent = [
@@ -1159,7 +1164,7 @@ def test_the_mask_is_the_width_and_not_the_upsampling(in_tools, caplog):
     thousandth at a quarter over both buy a width of four.
     """
     n, spokes, coils = 64, 64, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils), traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
@@ -1194,7 +1199,7 @@ def test_the_toeplitz_kernel_is_the_doubled_grid_whatever_the_upsampling(in_tool
     import bartorch.tools as g
 
     n = 32
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
 
     kernels = {}
     try:
@@ -1227,7 +1232,7 @@ def test_a_plan_lives_exactly_as_long_as_what_asked_for_it(in_tools):
     every call and that swamps anything a plan costs.
     """
     n, spokes, coils = 32, 48, 2
-    traj = bt.traj(x=n, y=spokes, r=True)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True)
     image = bt.phantom([n, n], coils=coils)
     ksp = bartorch.nufft(image, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
@@ -1256,9 +1261,9 @@ def test_a_plan_lives_exactly_as_long_as_what_asked_for_it(in_tools):
         lambda: bartorch.nufft(image, traj),
         lambda: bartorch.nufft_adjoint(ksp, traj),
         lambda: bt.psf(traj),
-        lambda: ref.pics(ksp, maps, t=traj),
-        lambda: ref.pics(ksp, maps, t=traj, no_toeplitz=True),
-        lambda: bt.nlinv(ksp, t=traj, maxiter=3),
+        lambda: ref.pics(ksp, maps, traj=traj),
+        lambda: ref.pics(ksp, maps, traj=traj, no_toeplitz=True),
+        lambda: bt.nlinv(ksp, traj=traj, maxiter=3),
     ):
         run()
         assert _finufft.live_plans() == 0
@@ -1271,7 +1276,7 @@ def test_a_plan_lives_exactly_as_long_as_what_asked_for_it(in_tools):
 def test_a_device_plan_is_given_back_too(in_tools):
     """A cuFINUFFT plan holds device memory, which is the scarcer of the two."""
     n, spokes, coils = 32, 48, 2
-    traj = bt.traj(x=n, y=spokes, r=True).cuda()
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).cuda()
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils).cuda(), traj)
     maps = (torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5).cuda()
     x = torch.randn(1, n, n, dtype=torch.complex64, device="cuda")
@@ -1281,7 +1286,7 @@ def test_a_device_plan_is_given_back_too(in_tools):
     linop.NUFFT(traj, (1, n, n), toeplitz=True).normal(x)
     assert _finufft.live_plans() == 0
 
-    ref.pics(ksp, maps, t=traj)
+    ref.pics(ksp, maps, traj=traj)
     assert _finufft.live_plans() == 0
 
 
@@ -1306,7 +1311,7 @@ def test_one_thread_count_covers_bart_and_the_transform(in_tools):
 
         # A transform still runs whichever way round it is set.
         n = 32
-        traj = bt.traj(x=n, y=48, r=True)
+        traj = bt.traj(readout=n, spokes=48, radial=True)
         image = bt.phantom([n, n]).reshape(1, n, n)
         reference = bartorch.nufft(image, traj)
 
@@ -1331,7 +1336,7 @@ def test_a_function_with_no_imaginary_part_is_stored_without_one(in_tools):
     """
     n, coils = 32, 4
     torch.manual_seed(0)
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     maps = torch.randn(coils, n, n, dtype=torch.complex64)
     maps = maps / maps.abs().pow(2).sum(0, keepdim=True).sqrt()
     image = (bt.phantom([n, n])[None] * maps).reshape(coils, 1, n, n)
@@ -1339,9 +1344,9 @@ def test_a_function_with_no_imaginary_part_is_stored_without_one(in_tools):
 
     import bartorch.tools as g
 
-    automatic = ref.pics(kspace, maps.reshape(1, coils, 1, n, n), t=traj, i=5)
+    automatic = ref.pics(kspace, maps.reshape(1, coils, 1, n, n), traj=traj, maxiter=5)
     asked_for = ref.pics(
-        kspace, maps.reshape(1, coils, 1, n, n), t=traj, i=5, nufft_conf="real-psf"
+        kspace, maps.reshape(1, coils, 1, n, n), traj=traj, maxiter=5, nufft_conf="real-psf"
     )
 
     # Asking for it sets the flag before the function is built and this
@@ -1367,7 +1372,11 @@ def test_a_subspace_function_over_symmetric_sampling_is_real_too(in_tools, basis
     torch.manual_seed(0)
 
     # Every frame sees the whole spoke set, which is symmetric.
-    traj = bt.traj(x=n, y=spokes, r=True).unsqueeze(0).repeat(frames, 1, 1, 1)[:, None, None]
+    traj = (
+        bt.traj(readout=n, spokes=spokes, radial=True)
+        .unsqueeze(0)
+        .repeat(frames, 1, 1, 1)[:, None, None]
+    )
     basis = torch.zeros(coeffs, frames, 1, 1, 1, 1, 1, dtype=torch.complex64)
     values = torch.randn(coeffs, frames)
     basis[..., 0, 0, 0, 0, 0] = values if basis_is == "real" else 1j * values
@@ -1375,8 +1384,8 @@ def test_a_subspace_function_over_symmetric_sampling_is_real_too(in_tools, basis
     k = torch.randn(frames, 1, coils, spokes, n, 1, dtype=torch.complex64)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    automatic = ref.pics(k, maps, t=traj, B=basis, i=5)
-    asked_for = ref.pics(k, maps, t=traj, B=basis, i=5, nufft_conf="real-psf")
+    automatic = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
+    asked_for = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5, nufft_conf="real-psf")
 
     scale = float(asked_for.abs().max())
     assert float((automatic - asked_for).abs().max()) / scale < 1e-4
@@ -1401,8 +1410,8 @@ def test_sampling_that_is_not_symmetric_is_still_real(in_tools):
     k = torch.randn(frames, 1, coils, spokes, n, 1, dtype=torch.complex64)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    automatic = ref.pics(k, maps, t=traj, B=basis, i=5)
-    asked_for = ref.pics(k, maps, t=traj, B=basis, i=5, nufft_conf="real-psf")
+    automatic = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
+    asked_for = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5, nufft_conf="real-psf")
 
     scale = float(asked_for.abs().max())
     assert float((automatic - asked_for).abs().max()) / scale < 1e-4
@@ -1428,8 +1437,8 @@ def test_a_basis_that_is_really_complex_keeps_the_function_complex(in_tools):
     k = torch.randn(frames, 1, coils, spokes, n, 1, dtype=torch.complex64)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    kept = ref.pics(k, maps, t=traj, B=basis, i=5)
-    thrown = ref.pics(k, maps, t=traj, B=basis, i=5, nufft_conf="real-psf")
+    kept = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
+    thrown = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5, nufft_conf="real-psf")
 
     scale = float(kept.abs().max())
     assert float((kept - thrown).abs().max()) / scale > 1e-5, (
@@ -1462,7 +1471,7 @@ def test_a_basis_real_to_single_precision_keeps_the_function_real(in_tools):
         basis = torch.zeros(coeffs, frames, 1, 1, 1, 1, 1, dtype=torch.complex64)
         basis[..., 0, 0, 0, 0, 0] = values + 1j * imaginary
         before = _finufft.functions_real()
-        ref.pics(k, maps, t=traj, B=basis, i=1)
+        ref.pics(k, maps, traj=traj, basis=basis, maxiter=1)
         return _finufft.functions_real() > before
 
     assert stored_real(1e-11), "an imaginary part at single precision leaves the function real"
@@ -1484,8 +1493,8 @@ def test_a_subspace_function_is_stored_as_its_upper_triangle(in_tools):
     k = torch.randn(frames, 1, coils, spokes, n, 1, dtype=torch.complex64)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    automatic = ref.pics(k, maps, t=traj, B=basis, i=5)
-    asked_for = ref.pics(k, maps, t=traj, B=basis, i=5, nufft_conf="upper-triag-psf")
+    automatic = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
+    asked_for = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5, nufft_conf="upper-triag-psf")
 
     torch.testing.assert_close(automatic, asked_for, rtol=1e-4, atol=1e-6)
 
@@ -1518,7 +1527,7 @@ def test_the_function_can_be_kept_off_the_card_and_brought_over_in_sets(in_tools
     maps = torch.randn(coils, n, n, dtype=torch.complex64)
     maps = maps / maps.abs().pow(2).sum(0, keepdim=True).sqrt()
     image = (bt.phantom([n, n])[None] * maps).reshape(coils, 1, n, n)
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     kspace = bartorch.nufft(image, traj)
     bank = maps.reshape(1, coils, 1, n, n)
 
@@ -1527,10 +1536,10 @@ def test_the_function_can_be_kept_off_the_card_and_brought_over_in_sets(in_tools
     was = lib.bartorch_nufft_stream_psf()
     try:
         lib.bartorch_nufft_set_stream_psf(0)
-        reference = ref.pics(kspace, bank, t=traj, i=5, nufft_conf="decomposed-psf")
+        reference = ref.pics(kspace, bank, traj=traj, maxiter=5, nufft_conf="decomposed-psf")
 
         lib.bartorch_nufft_set_stream_psf(1)
-        streamed = ref.pics(kspace, bank, t=traj, i=5, nufft_conf="decomposed-psf")
+        streamed = ref.pics(kspace, bank, traj=traj, maxiter=5, nufft_conf="decomposed-psf")
     finally:
         lib.bartorch_nufft_set_stream_psf(was)
 
@@ -1554,7 +1563,7 @@ def test_compressing_a_radial_function_costs_less_than_the_embedding_itself(in_t
     from bartorch import linop
 
     n, spokes, frames, coeffs, coils = 64, 256, 8, 4, 4
-    traj = bt.traj(x=n, y=spokes * frames, r=True, flag_3=True)
+    traj = bt.traj(readout=n, spokes=spokes * frames, radial=True, flag_3=True)
     traj = traj.reshape(frames, spokes, n, 3).cuda()
     basis = torch.zeros(coeffs, frames, dtype=torch.complex64)
     for c in range(coeffs):
@@ -1613,11 +1622,11 @@ def test_a_set_crossing_while_another_is_convolved_answers_the_same(in_tools):
 
     assert not _finufft.overlapping_psf(), "it is asked for, not assumed"
 
-    one_slot = ref.pics(k, maps, t=traj, B=basis, i=5)
+    one_slot = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
 
     try:
         _finufft.overlap_psf(True)
-        overlapped = ref.pics(k, maps, t=traj, B=basis, i=5)
+        overlapped = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
     finally:
         _finufft.overlap_psf(False)
 
@@ -1660,11 +1669,11 @@ def test_a_sensitivity_folded_into_the_transform_answers_the_same(in_tools):
     try:
         _dispatch.set_fold_maps(False)
         before = lib.bartorch_sense_counter(2)
-        beside = ref.pics(k, maps, t=traj, B=basis, i=5)
+        beside = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
         assert lib.bartorch_sense_counter(2) == before
 
         _dispatch.set_fold_maps(True)
-        folded = ref.pics(k, maps, t=traj, B=basis, i=5)
+        folded = ref.pics(k, maps, traj=traj, basis=basis, maxiter=5)
         assert lib.bartorch_sense_counter(2) > before, "the normals were folded"
     finally:
         _dispatch.set_fold_maps(True)
@@ -1688,7 +1697,7 @@ def test_a_transform_asked_for_after_the_normal_plans_again(in_tools):
     assert _finufft.releasing_transforms(), "it is what happens unless it is turned off"
 
     n = 24
-    traj = bt.traj(x=n, y=32, r=True).cuda()
+    traj = bt.traj(readout=n, spokes=32, radial=True).cuda()
     A = linop.NUFFT(traj, (1, n, n), toeplitz=True)
     x = bt.phantom([n, n]).reshape(1, n, n).to(torch.complex64).cuda()
 
@@ -1715,7 +1724,9 @@ def test_the_passes_inside_the_transforms_answer_as_the_passes_on_their_own(in_t
     n, spokes, frames, coeffs, coils = (32, 24, 4, 3, 2) if dims == 2 else (24, 48, 4, 3, 2)
     read = n // 2
     three = {"flag_3": True} if dims == 3 else {}
-    traj = bt.traj(x=read, y=spokes * frames, r=True, **three).reshape(frames, spokes, read, 3)
+    traj = bt.traj(readout=read, spokes=spokes * frames, radial=True, **three).reshape(
+        frames, spokes, read, 3
+    )
     basis = torch.zeros(coeffs, frames, dtype=torch.complex64)
     for c in range(coeffs):
         basis[c] = torch.cos(torch.pi * c * (torch.arange(frames) + 0.5) / frames)
@@ -1751,7 +1762,9 @@ def test_the_passes_inside_the_transforms_answer_as_the_passes_on_their_own(in_t
 def _paired_problem(coeffs, n=32, read=16, spokes=48, coils=2):
     """A 3D radial problem on an n^3 grid: no basis where ``coeffs`` is None."""
     frames = max(4, coeffs or 1)
-    traj = bt.traj(x=read, y=spokes * frames, r=True, flag_3=True).reshape(frames, spokes, read, 3)
+    traj = bt.traj(readout=read, spokes=spokes * frames, radial=True, flag_3=True).reshape(
+        frames, spokes, read, 3
+    )
     torch.manual_seed(0)
     maps = torch.randn(coils, n, n, n, dtype=torch.complex64)
     maps = maps / maps.abs().pow(2).sum(0, keepdim=True).sqrt()
@@ -1913,7 +1926,7 @@ def _exact_toeplitz_normal(maps, traj, weights, x):
 
 
 def _unequal_problem(shape, weighted, spokes=96, read=16):
-    traj = bt.traj(x=read, y=spokes, r=True, flag_3=True).reshape(spokes, read, 3)
+    traj = bt.traj(readout=read, spokes=spokes, radial=True, flag_3=True).reshape(spokes, read, 3)
     torch.manual_seed(0)
     maps = torch.randn(2, *shape, dtype=torch.complex64)
     maps = maps / maps.abs().pow(2).sum(0, keepdim=True).sqrt()
@@ -2065,7 +2078,8 @@ def test_a_complex_basis_has_the_toeplitz_normal_of_the_two_applications():
     n, shots, frames, coeffs = 16, 10, 3, 2
     torch.manual_seed(0)
     per_frame = [
-        bt.traj(x=n, y=shots, r=True, G=True).reshape(shots, n, 3) * (1 - 0.1 * f)
+        bt.traj(readout=n, spokes=shots, radial=True, golden=True).reshape(shots, n, 3)
+        * (1 - 0.1 * f)
         for f in range(frames)
     ]
     traj = torch.stack(per_frame)
@@ -2092,7 +2106,8 @@ def test_encoding_axes_behind_a_batch_are_transformed_a_batch_item_at_a_time():
     torch.manual_seed(0)
     traj = torch.stack(
         [
-            bt.traj(x=n, y=spokes, r=True, G=True).reshape(spokes, n, 3) * (1 - 0.1 * f)
+            bt.traj(readout=n, spokes=spokes, radial=True, golden=True).reshape(spokes, n, 3)
+            * (1 - 0.1 * f)
             for f in range(frames)
         ]
     )
@@ -2128,15 +2143,15 @@ def test_a_failed_install_is_reported_as_the_refusal_it_leads_to(monkeypatch, ca
     assert "FINUFFT disagrees with BART" in record.getMessage()
 
 
-def _build_info(key: str) -> str:
-    return dict(item.split("=", 1) for item in bartorch.build_info().split(","))[key]
+def _build_config(key: str) -> str:
+    return bartorch.show_config(mode="dicts")["build"][key]
 
 
 def _finufft_fft() -> str:
-    return _build_info("finufft_fft")
+    return _build_config("finufft_fft")
 
 
-def test_build_info_names_the_fft_inside_finufft():
+def test_the_build_configuration_names_the_fft_inside_finufft():
     assert _finufft_fft() in ("ducc0", "mkl")
 
 
@@ -2149,12 +2164,12 @@ def test_finufft_on_onemkl_shares_one_mkl_with_barts_fft():
     from bartorch import _backend
 
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     linop.NUFFT(traj, (1, n, n), toeplitz=False)(bt.phantom([n, n]).reshape(1, n, n))
     with open("/proc/self/maps") as maps:
         loaded = {os.path.realpath(line.split()[-1]) for line in maps if "libmkl_rt" in line}
     assert len(loaded) == 1, loaded
-    if bartorch.backend_sources()["fft"] == "mkl":
+    if bartorch.show_config(mode="dicts")["routines"]["fft"] == "mkl":
         assert loaded == {os.path.realpath(_backend._mkl_library())}
 
 
@@ -2175,8 +2190,8 @@ def _levels_this_processor_runs():
     return runs
 
 
-def test_the_simd_levels_built_are_the_ones_build_info_names():
-    assert "+".join(_finufft.simd_built()) == _build_info("finufft_simd")
+def test_the_simd_levels_built_are_the_ones_the_build_configuration_names():
+    assert "+".join(_finufft.simd_built()) == _build_config("finufft_simd")
     assert _finufft.simd() in _finufft.simd_built()
 
 
@@ -2189,7 +2204,7 @@ def test_the_newest_level_the_processor_runs_is_the_default(at_level):
 @requires_finufft
 def test_every_simd_level_matches_an_explicit_dft(at_level):
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n).to(torch.complex64)
     ref = _dft(traj, img, n)
     for level in _levels_this_processor_runs():
@@ -2211,7 +2226,7 @@ def test_a_plan_keeps_the_level_it_was_made_at(at_level):
     if len(runs) < 2:
         pytest.skip("this processor runs one level of FINUFFT")
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n).to(torch.complex64)
     at_level(runs[-1])
     A = linop.NUFFT(traj, (1, n, n), toeplitz=False)
@@ -2258,7 +2273,7 @@ def test_a_library_without_its_modules_transforms_at_the_baseline(tmp_path):
         (tmp_path / vendored.name).symlink_to(vendored, target_is_directory=True)
     code = (
         "import bartorch.tools as bt; from bartorch import _finufft, linop\n"
-        "t = bt.traj(x=32, y=16, r=True)\n"
+        "t = bt.traj(readout=32, spokes=16, radial=True)\n"
         "linop.NUFFT(t, (1, 32, 32), toeplitz=False)(bt.phantom([32, 32]).reshape(1, 32, 32))\n"
         "print(_finufft.simd())"
     )
@@ -2287,10 +2302,10 @@ def _mkl_modules_built() -> bool:
     return "mkl" in _finufft.fft_built() and _finufft_fft() != "mkl"
 
 
-def test_the_ffts_built_are_the_ones_build_info_names():
+def test_the_ffts_built_are_the_ones_the_build_configuration_names():
     ffts = _finufft.fft_built()
     assert ffts[0] == _finufft_fft()
-    assert ("mkl" in ffts[1:]) == bool(_build_info("finufft_simd_mkl"))
+    assert ("mkl" in ffts[1:]) == bool(_build_config("finufft_simd_mkl"))
 
 
 def test_onemkl_is_the_default_fft_where_the_process_has_it(on_fft):
@@ -2301,13 +2316,13 @@ def test_onemkl_is_the_default_fft_where_the_process_has_it(on_fft):
     on_fft(None)
     expected = "mkl" if _backend._mkl_library() is not None else _finufft_fft()
     assert _finufft.fft() == expected
-    assert bartorch.backend_sources()["finufft_fft"] == expected
+    assert bartorch.show_config(mode="dicts")["routines"]["finufft_fft"] == expected
 
 
 @requires_finufft
 def test_every_fft_at_every_level_matches_an_explicit_dft(at_level, on_fft):
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n).to(torch.complex64)
     ref = _dft(traj, img, n)
     for fft in _ffts_this_process_has():
@@ -2335,7 +2350,7 @@ def test_without_onemkl_in_the_process_plans_are_made_on_the_librarys_own_fft():
     code = (
         "from bartorch import _backend; _backend._mkl_library = lambda: None\n"
         "import bartorch.tools as bt; from bartorch import _finufft, linop\n"
-        "t = bt.traj(x=32, y=16, r=True)\n"
+        "t = bt.traj(readout=32, spokes=16, radial=True)\n"
         "linop.NUFFT(t, (1, 32, 32), toeplitz=False)(bt.phantom([32, 32]).reshape(1, 32, 32))\n"
         "print(_finufft.fft())\n"
         "try:\n"
@@ -2356,7 +2371,7 @@ def test_finufft_on_onemkl_loads_no_mkl_or_openmp_runtime_of_its_own(on_fft):
         pytest.skip("FINUFFT on oneMKL is not in this process")
     on_fft("mkl")
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     linop.NUFFT(traj, (1, n, n), toeplitz=False)(bt.phantom([n, n]).reshape(1, n, n))
     with open("/proc/self/maps") as maps:
         loaded = {os.path.realpath(line.split()[-1]) for line in maps if ".so" in line}

@@ -33,6 +33,13 @@ def soft_thresh(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.tensor([0.5, -2.0, 3.0], dtype=torch.complex64)
+    >>> bartorch.soft_thresh(1.0, x).real
+    tensor([ 0., -1.,  2.])
     """
     joint = joint_axes if isinstance(joint_axes, int) else tuple(joint_axes)
     flags = axes_flags(joint, input.ndim) if joint != () else None
@@ -56,5 +63,12 @@ def hard_thresh(lamda: float, input: torch.Tensor) -> torch.Tensor:
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.tensor([0.5, -2.0, 3.0], dtype=torch.complex64)
+    >>> bartorch.hard_thresh(1.0, x).real
+    tensor([ 0., -2.,  3.])
     """
     return dispatch("threshold", [input], None, _pos=[float(lamda)], H=True).reshape(input.shape)

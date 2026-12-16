@@ -34,11 +34,8 @@ class NUFFT(LinearOperator):
     Parameters
     ----------
     traj : tensor
-        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units
-        (``kx, ky[, kz]``), as :func:`bartorch.tools.traj` returns.  A ``kz``
-        that is zero everywhere makes the transform two-dimensional.  The
-        encoding axes are any further axes the samples vary along (frames,
-        echoes, cardiac phases).
+        Trajectory ``(*encoding, shots, samples, ndim)`` in grid units (``kx,
+        ky[, kz]``), as :func:`bartorch.tools.traj` returns.
     image_shape : tuple of int
         Image shape ``(*batches, *encoding, [z,] y, x)``.  Leading batch axes
         (coils, slices) are transformed independently.
@@ -57,11 +54,11 @@ class NUFFT(LinearOperator):
         than as the forward and adjoint transforms.  The point spread function
         includes ``weights`` and ``basis``.
     oversampling : float, default=0.0
-        Upsampling factor of FINUFFT's fine grid, BART's ``-o``; 0 takes the
+        Upsampling factor of FINUFFT's fine grid; 0 takes the
         library setting (1.25 by default).  On a card only 2 and 1.25 are
         accepted.
     width : float, default=0.0
-        Spreading-kernel width in fine-grid points, BART's ``-w``, converted to
+        Spreading-kernel width in fine-grid points, converted to
         the FINUFFT tolerance that gives it and clamped at single precision;
         0 keeps the library tolerance.
 
@@ -71,11 +68,22 @@ class NUFFT(LinearOperator):
         When the trajectory, image, sample shape, weights or basis are
         inconsistent.
 
+    Notes
+    -----
+    ``traj``: A ``kz`` that is zero everywhere makes the transform two-dimensional.
+    The encoding axes are any further axes the samples vary along (frames, echoes,
+    cardiac phases).
+
     Examples
     --------
-    >>> A = NUFFT(traj, image_shape=(8, 128, 128))
-    >>> A.adjoint(kspace).shape
-    torch.Size([8, 128, 128])
+    >>> import bartorch
+    >>> from bartorch import linop
+    >>> traj = bartorch.tools.traj(readout=32, spokes=16, radial=True)
+    >>> A = linop.NUFFT(traj, (32, 32))
+    >>> A.ishape, A.oshape
+    ((32, 32), (16, 32))
+    >>> A.H(A(bartorch.tools.phantom(32))).shape
+    torch.Size([32, 32])
     """
 
     def __init__(

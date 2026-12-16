@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
@@ -28,16 +28,16 @@ def phantom(
     Parameters
     ----------
     shape : int or tuple of int, default=None
-        Spatial size (``-x``).  The phantom is square or cubic: a tuple repeats
+        Spatial size.  The phantom is square or cubic: a tuple repeats
         one size, and three entries select the three-dimensional phantom.
         BART's default is 128.
     kspace : bool, default=False
-        Return the analytical k-space rather than the image (``-k``).
+        Return the analytical k-space rather than the image.
     coils : int, default=None
-        Number of simulated coils (``-s``); adds a leading coil axis.
+        Number of simulated coils; adds a leading coil axis.
     traj : torch.Tensor, default=None
         Trajectory ``(..., samples, 3)`` in grid units to sample the k-space
-        along (``-t``) rather than a grid; implies ``kspace``.
+        along rather than a grid; implies ``kspace``.
     geometry : {'circle', 'brain', 'nist', 'sonar', 'tubes', 'bart'}, default=None
         Phantom geometry, each one of BART's flags; BART's default is the
         Shepp-Logan phantom.
@@ -73,7 +73,7 @@ def phantom(
         "tubes": "T",
         "bart": "B",
     }
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("phantom", extra)
     if shape is not None:
         if isinstance(shape, int):
             flags["x"] = shape
@@ -106,8 +106,36 @@ def phantom(
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
 _DERIVED = ("coils", "fakeksp", "noise")
 
+#: The Examples section of each derived wrapper's docstring.
+_EXAMPLES = {
+    "coils": """
+>>> from bartorch import tools
+>>> tools.coils(first_channels=4).shape
+torch.Size([4, 1, 128, 128])
+""",
+    "fakeksp": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> maps = tools.ecalib(kspace, maps=1)
+>>> measured = kspace.clone()
+>>> measured[..., ::2, :] = 0
+>>> filled = tools.fakeksp(tools.phantom(24), measured, maps, replace_measured=True)
+>>> bool((filled[..., 1::2, :] == measured[..., 1::2, :]).all())  # measured rows are kept
+True
+>>> float(filled[..., ::2, :].abs().sum()) > 0   # the others are synthesized
+True
+""",
+    "noise": """
+>>> import torch
+>>> from bartorch import tools
+>>> noisy = tools.noise(torch.zeros(10000, dtype=torch.complex64), seed=1, variance=4.0)
+>>> round(float(noisy.var()), 1)
+4.0
+""",
+}
+
 for _name in _DERIVED:
-    globals()[_name] = _call.build(_name, __name__)
+    globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 
 __all__ = [*__all__, *_DERIVED]

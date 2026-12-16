@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from bartorch import linop, optim, tools
+from bartorch.optim._linear import CG
 
 
 def _segmented(device, planes=1, shots=3, coils=4, rows=24, columns=20, seed=0):
@@ -64,7 +65,7 @@ def test_the_shot_encoding_reproduces_the_segmented_k_space(device):
 def test_cg_through_the_shot_encoding_recovers_the_image(device):
     kspace, maps, masks, image, truth, _, encoding = _segmented(device)
     segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * truth))
-    solved = optim.CG(maxiter=60)(kspace.reshape(segmented.oshape), segmented).cpu()
+    solved = CG(maxiter=60)(kspace.reshape(segmented.oshape), segmented).cpu()
     error = (solved.reshape(image.shape) - image).norm() / image.norm()
     assert float(error) < 1e-3
 

@@ -110,9 +110,10 @@ def concatenate(ops: Sequence[LinearOperator], axis: int = 0) -> LinearOperator:
 
     Examples
     --------
-    >>> A = concatenate([FFT(shape, axes=-1), Identity(shape)])
-    >>> A.oshape == (2 * shape[0],) + shape[1:]
-    True
+    >>> from bartorch import linop
+    >>> A = linop.concatenate([linop.FFT((2, 4), axes=-1), linop.Identity((2, 4))])
+    >>> A.ishape, A.oshape
+    ((2, 4), (4, 4))
     """
     ops = _operators(ops, "concatenate")
     first = ops[0]
@@ -164,9 +165,10 @@ def stack(ops: Sequence[LinearOperator], axis: int = 0) -> LinearOperator:
 
     Examples
     --------
-    >>> A = stack([FFT(shape, axes=-1), Identity(shape)])
-    >>> A.oshape == (2,) + shape
-    True
+    >>> from bartorch import linop
+    >>> A = linop.stack([linop.FFT((2, 4), axes=-1), linop.Identity((2, 4))])
+    >>> A.ishape, A.oshape
+    ((2, 4), (2, 2, 4))
     """
     from bartorch.linop._shape import Permute, Reshape
 
@@ -214,6 +216,17 @@ def hstack(ops: Sequence[LinearOperator], axis: int = 0) -> LinearOperator:
     Returns
     -------
     LinearOperator
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> A = linop.hstack([linop.Identity((2, 4)), linop.Identity((2, 4))])
+    >>> A.ishape, A.oshape
+    ((4, 4), (2, 4))
+    >>> A(torch.ones(4, 4, dtype=torch.complex64)).real
+    tensor([[2., 2., 2., 2.],
+            [2., 2., 2., 2.]])
     """
     ops = _operators(ops, "hstack")
     return concatenate([op.H for op in ops], axis).H
@@ -240,6 +253,13 @@ def block_diag(
     Returns
     -------
     LinearOperator
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> A = linop.block_diag([linop.Identity((2, 4)), linop.FFT((3, 4), axes=-1)])
+    >>> A.ishape, A.oshape
+    ((5, 4), (5, 4))
     """
     ops = _operators(ops, "block_diag")
     out = ops[0]
@@ -284,6 +304,14 @@ def block(rows: Sequence[Sequence[LinearOperator]], axis: int = 0) -> LinearOper
     ------
     ValueError
         When ``rows`` is empty or ragged.
+
+    Examples
+    --------
+    >>> from bartorch import linop
+    >>> A = linop.block([[linop.Identity((2, 4)), linop.FFT((2, 4), axes=-1)],
+    ...                  [linop.Zero((2, 4)), linop.Identity((2, 4))]])
+    >>> A.ishape, A.oshape
+    ((4, 4), (4, 4))
     """
     rows = [list(row) for row in rows]
     if not rows or not rows[0]:

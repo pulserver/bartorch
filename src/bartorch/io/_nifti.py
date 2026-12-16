@@ -29,22 +29,14 @@ def read_nifti(path: str | Sequence[str]) -> Images:
     Parameters
     ----------
     path : str or sequence of str
-        A ``.nii`` or ``.nii.gz`` file, or several of the same shape and
-        geometry, one per contrast as BIDS stores the echoes of a multi-echo
-        acquisition.  A JSON sidecar beside a file, of the same name, gives its
-        ``EchoTime``, ``InversionTime`` and ``RepetitionTime`` in seconds and
-        its ``FlipAngle`` in degrees.  A file of several volumes whose sidecar
-        states one value but also a list of one per volume under the plural
-        key, ``EchoTimes`` say, takes the list.
+        A ``.nii`` or ``.nii.gz`` file, or several of the same geometry, one per
+        contrast.
 
     Returns
     -------
     Images
-        A named tuple of ``image``, ``(contrasts, z, y, x)`` where the volumes
-        of every file follow each other; ``affine``, the first file's ``(4, 4)``
-        from voxel indices ``(x, y, z)`` to RAS millimetres; ``timings`` in
-        milliseconds and degrees, one per contrast, NaN where no sidecar states
-        one; and ``header``, the first file's NIfTI header.
+        Named tuple of ``image`` ``(contrasts, z, y, x)``, ``affine`` to RAS mm,
+        ``timings`` and ``header``.
 
     Raises
     ------
@@ -52,6 +44,23 @@ def read_nifti(path: str | Sequence[str]) -> Images:
         If the files differ in shape or geometry.
     ImportError
         If ``nibabel`` is not installed.
+
+    Notes
+    -----
+    ``path``: A JSON sidecar beside a file, of the same name, gives its
+    ``EchoTime``, ``InversionTime`` and ``RepetitionTime`` in seconds and its
+    ``FlipAngle`` in degrees. A file of several volumes whose sidecar states one
+    value but also a list of one per volume under the plural key, ``EchoTimes`` say,
+    takes the list.
+
+    Examples
+    --------
+    >>> import os, tempfile, torch
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image.nii")
+    >>> path = io.write_nifti(name, torch.ones(2, 4, 4), torch.eye(4))
+    >>> io.read_nifti(str(path)).image.shape
+    torch.Size([1, 2, 4, 4])
     """
     nibabel = import_module("nibabel")
     paths = [Path(path)] if isinstance(path, (str, Path)) else [Path(p) for p in path]
@@ -124,6 +133,15 @@ def write_nifti(
         If ``timings`` has a key other than the four above.
     ImportError
         If ``nibabel`` is not installed.
+
+    Examples
+    --------
+    >>> import os, tempfile, torch
+    >>> from bartorch import io
+    >>> name = os.path.join(tempfile.mkdtemp(), "image.nii")
+    >>> path = io.write_nifti(name, torch.ones(2, 4, 4), torch.eye(4))
+    >>> path.name
+    'image.nii'
     """
     nibabel = import_module("nibabel")
     data = np.asarray(torch.as_tensor(image).detach().cpu().numpy())

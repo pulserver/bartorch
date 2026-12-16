@@ -3,7 +3,7 @@
 
 One case per process, each printing the plan it was lowered into beside its
 times, as ``scripts/benchmark_encodings.py`` does for the linear encodings.
-The rows are ``docs/design/nonlinear-fusion.md``'s targets.
+The rows are ``docs/developer-guide/internals/design/nonlinear-fusion.md``'s targets.
 
     python scripts/benchmark_newton.py                 every case
     python scripts/benchmark_newton.py cartesian       one of them
@@ -34,7 +34,7 @@ def _encoding(case: str, n: int, coils: int, lead=()):
     shape = (*lead, coils, 1, n, n)
     if "cartesian" == case:
         return linop.FFT(shape, axes=(-1, -2))
-    return linop.NUFFT(bt.traj(x=n, y=401), shape)
+    return linop.NUFFT(bt.traj(readout=n, spokes=401), shape)
 
 
 def _model(case: str, n: int, coils: int, batch: int, items: bool):

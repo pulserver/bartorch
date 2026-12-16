@@ -28,7 +28,7 @@ from bartorch import _call
 
 #: `sim` is private: what it returns is a curve, not a model a fit can be built
 #: on.  It is reachable for exactly this.
-sim = _call.build("sim", __name__)
+sim = _call.build("sim", __name__, passthrough=True)
 
 GAMMA_BAR_MHZ_PER_T = 42.57747892
 #: The constant phase of BART's secant inversion, mu log(B1 peak).

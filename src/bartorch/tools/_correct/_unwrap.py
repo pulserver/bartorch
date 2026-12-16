@@ -291,6 +291,15 @@ def laplacian_unwrap(
     -------
     torch.Tensor
         ``phase`` plus whole multiples of :math:`2\pi`, of its shape and dtype.
+
+    Examples
+    --------
+    >>> import math, torch
+    >>> from bartorch import tools
+    >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
+    >>> wrapped = torch.angle(torch.exp(1j * ramp))
+    >>> tools.laplacian_unwrap(wrapped).shape
+    torch.Size([32, 32])
     """
     if ndim not in (2, 3):
         raise ValueError(f"ndim must be 2 or 3, got {ndim}")
@@ -349,16 +358,24 @@ def romeo_unwrap(
     mask : torch.Tensor, default=None
         Voxels to unwrap; the others are returned unchanged.
     return_reliability : bool, default=False
-        Also return, per voxel, the weakest edge weight in ``[0, 1]`` on the
-        path from the first seed: low where the voxel was reached only across
-        noise or a phase change near a turn per voxel, so its whole turns are a
-        guess; 0 in every component but the first seed's.
+        Also return each voxel's weakest edge weight in ``[0, 1]`` on its path
+        from the first seed.
 
     Returns
     -------
     torch.Tensor or tuple of torch.Tensor
         The unwrapped phase, of the input's shape and dtype, and with
         ``return_reliability`` the float32 reliability.
+
+    Examples
+    --------
+    >>> import math, torch
+    >>> from bartorch import tools
+    >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
+    >>> wrapped = torch.angle(torch.exp(1j * ramp))
+    >>> unwrapped = tools.romeo_unwrap(wrapped[None])  # (z, y, x)
+    >>> round(float((unwrapped[0] - unwrapped[0, 0, 0] - ramp).abs().max()), 3)
+    0.0
     """
     if phase.ndim != 3:
         raise ValueError(f"phase must be (z, y, x), got shape {tuple(phase.shape)}")

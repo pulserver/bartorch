@@ -43,6 +43,12 @@ MODULES = (
 #: callable whose signature holds those parameters' defaults.
 FORWARDED = {
     "bartorch.linop._mri.CartesianSense": "bartorch.linop._mri._GridSense",
+    "bartorch.optim._functional.ist": "bartorch.optim._linear.IST",
+    "bartorch.optim._functional.fista": "bartorch.optim._linear.FISTA",
+    "bartorch.optim._functional.admm": "bartorch.optim._linear.ADMM",
+    "bartorch.optim._functional.pridu": "bartorch.optim._linear.PRIDU",
+    "bartorch.optim._functional.cg": "bartorch.optim._linear.CG",
+    "bartorch.optim._functional.pocs": "bartorch.optim._pocs.POCS",
 }
 
 #: Names a documented default may use beyond Python literals.
@@ -180,3 +186,21 @@ def test_barts_laid_out_help_is_kept_verbatim():
     assert doc["Summary"] == ["Perform a wave-caipi reconstruction."]
     assert "::" in reference.wave.__doc__
     assert "\n      * (sx, sy, sz) - Spatial dimensions.\n" in reference.wave.__doc__
+
+
+#: Characters an entry of Parameters or Returns may take: about two rendered
+#: lines.  Anything longer goes to the Notes section.
+ENTRY_LENGTH = 200
+
+
+@pytest.mark.parametrize("module", MODULES)
+def test_every_parameter_and_return_is_described_in_about_two_lines(module):
+    long = []
+    for qualified, obj in _targets(module):
+        doc = numpydoc.NumpyDocString(inspect.getdoc(obj) or "")
+        for section in ("Parameters", "Other Parameters", "Returns", "Yields"):
+            for entry in doc[section]:
+                text = " ".join(line.strip() for line in entry.desc)
+                if len(text) > ENTRY_LENGTH:
+                    long.append(f"{qualified}: {section} {entry.name or entry.type} ({len(text)})")
+    assert not long, "\n".join(long)

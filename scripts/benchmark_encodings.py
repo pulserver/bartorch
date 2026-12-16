@@ -1,4 +1,4 @@
-"""Timings of the MRI encodings, as docs/design/composed-encodings.md records them.
+"""Timings of the MRI encodings, as the composed-encodings design page records them.
 
     python scripts/benchmark_encodings.py CASE
 
@@ -92,18 +92,20 @@ elif case in ("wave3d", "wave3d_sub", "wave3d_sampled", "field_wave3d"):
                                        kernels=True, ndim=3, device="cuda")
 elif case == "noncart3d_sub":
     n, fr, shots = 256, 500, 48
-    traj = bt.traj(x=n, y=shots * fr, r=True, flag_3=True).reshape(fr, shots, n, 3)
+    traj = bt.traj(readout=n, spokes=shots * fr, radial=True, three_dimensional=True)
+    traj = traj.reshape(fr, shots, n, 3)
     make = lambda: linop.NoncartesianSense(kern(3), (R, n, n, n), traj=traj, basis=cosine_basis(fr), kernels=True, device="cuda")
 elif case == "sos3d":
     # A stack of stars: the same 256^2 radial plane of 200 spokes at each of 64 kz.
     n, nz, spokes = 256, 64, 200
-    traj = bt.traj(x=n, y=spokes, r=True).unsqueeze(0).repeat(nz, 1, 1, 1)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).unsqueeze(0).repeat(nz, 1, 1, 1)
     traj[..., 2] = (torch.arange(nz) - nz // 2).to(torch.float32)[:, None, None]
     traj = traj.reshape(nz * spokes, n, 3)
     make = lambda: linop.NoncartesianSense(kern(3), (nz, n, n), traj=traj, kernels=True, device="cuda")
 elif case == "field_noncart3d":
     n, spokes = 160, 8000
-    traj = bt.traj(x=n, y=spokes, r=True, flag_3=True).reshape(spokes, n, 3)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True, three_dimensional=True)
+    traj = traj.reshape(spokes, n, 3)
     make = lambda: linop.NoncartesianSense(kern(3), (n, n, n), traj=traj, kernels=True, device="cuda")
 else:
     raise SystemExit(f"unknown case {case}")

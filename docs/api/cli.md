@@ -34,11 +34,10 @@ steps in BART's parameterization, sends either command to BART.
 `bartorch <command> --help` prints BART's help text for the command.
 
 ```{eval-rst}
+.. py:module:: bartorch.cli
 .. currentmodule:: bartorch.cli
 ```
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.cli.main` | Run one command line; returns its exit code |
-| {obj}`~bartorch.cli.route` | Whether a command line runs as an app or as the BART command |
-| {obj}`~bartorch.cli.read` | Read a CFL pair as a tensor in this package's C-order layout |

@@ -247,7 +247,7 @@ def _coil_model(n=16, coils=4, off_grid=False):
 
     shape = (coils, 1, n, n)
     if off_grid:
-        return nlop.CoilSense(linop.NUFFT(bt.traj(x=n, y=21), shape))
+        return nlop.CoilSense(linop.NUFFT(bt.traj(readout=n, spokes=21), shape))
     return nlop.CoilSense(linop.FFT(shape, axes=(-1, -2)))
 
 
@@ -339,13 +339,13 @@ def test_barts_noir_model_arrives_lowered_off_the_grid_and_not_on_it():
     import bartorch.tools as bt
     from bartorch.nlop._plan import describe
 
-    assert not describe(nlop.CartesianSense((4, 16, 16))).lowered
-    assert describe(nlop.NoncartesianSense(bt.traj(x=16, y=21), (4, 16, 16))).lowered
+    assert not describe(nlop.CartesianNlinv((4, 16, 16))).lowered
+    assert describe(nlop.NoncartesianNlinv(bt.traj(readout=16, spokes=21), (4, 16, 16))).lowered
 
 
 def test_the_planner_lowers_the_model_bart_left_paired():
     """Which is the ground the planner adds: on a grid BART applies the pair."""
-    model = nlop.CartesianSense((4, 16, 16))._composition()
+    model = nlop.CartesianNlinv((4, 16, 16))._composition()
     assert nlop.IRGNMBlock().plan(model).fused
     assert "normal" == nlop.IRGNMBlock().plan(model).domain
     assert not nlop.IRGNMBlock(fuse=False).plan(model).fused
@@ -454,7 +454,7 @@ def _encodings(off_grid, n=16):
     import bartorch.tools as bt
 
     if off_grid:
-        trajectory = bt.traj(x=n, y=21)
+        trajectory = bt.traj(readout=n, spokes=21)
         return lambda shape: linop.NUFFT(trajectory, shape)
     return lambda shape: linop.FFT(shape, axes=(-1, -2))
 
@@ -535,6 +535,6 @@ def test_an_inner_solver_over_a_model_of_items_is_refused():
     from bartorch import optim
 
     F = nlop.CoilSense(linop.FFT((2, 2, 1, 8, 8), axes=(-1, -2)), items=True)
-    block = nlop.IRGNMBlock(inner=optim.CG())
+    block = nlop.IRGNMBlock(inner=optim.cg)
     with pytest.raises(ValueError, match="several items"):
         block.start(torch.zeros(F.oshapes[0], dtype=torch.complex64), F)

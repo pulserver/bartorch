@@ -63,10 +63,8 @@ def wave_psf(
     Parameters
     ----------
     trajectory : array_like
-        Wave k-space coordinates along the phase encodes in cycles/m, one row
-        per ADC sample in acquisition order: ``(readout, encodes)`` with the
-        encodes ``(z, y)`` in 3D or ``(y,)`` in 2D.  ``readout`` is the
-        oversampled readout length.
+        Wave k-space coordinates in cycles/m, ``(readout, encodes)``, one row
+        per ADC sample.
     image_shape : tuple of int
         Spatial image shape ``([z,] y, x)`` before readout oversampling.
     fov : float or tuple of float
@@ -93,6 +91,19 @@ def wave_psf(
     ValueError
         When the trajectory's axes do not match the phase encodes, or the
         readout is shorter than ``x``.
+
+    Notes
+    -----
+    ``trajectory``: ``readout`` is the oversampled readout length.
+
+    Examples
+    --------
+    >>> import math, torch
+    >>> from bartorch import linop
+    >>> t = torch.arange(48) / 48
+    >>> trajectory = (60.0 * torch.sin(2 * math.pi * 3 * t))[:, None]     # ky in cycles/m
+    >>> linop.wave_psf(trajectory, (16, 16), 0.2).shape
+    torch.Size([16, 48])
     """
     k = _trajectory(trajectory)
     image_shape = tuple(int(n) for n in image_shape)
@@ -177,6 +188,21 @@ def wave_calibrate(
     ValueError
         When the shapes disagree, or no acquired line has its neighbourhood
         inside the calibration region.
+
+    Examples
+    --------
+    >>> import math, torch, bartorch
+    >>> from bartorch import linop, tools
+    >>> t = torch.arange(48) / 48
+    >>> trajectory = (10.0 * torch.sin(2 * math.pi * 3 * t))[:, None]
+    >>> psf = linop.wave_psf(trajectory, (16, 16), 0.2, scale=1.1).to(torch.complex64)
+    >>> image = bartorch.resize(tools.phantom(16, coils=2)[:, 0], (2, 16, 48))
+    >>> reference = bartorch.fft(image, (-2, -1), unitary=True)
+    >>> hybrid = bartorch.ifft(reference, -2, unitary=True)          # y, readout
+    >>> wave = bartorch.fft(hybrid * psf, -2, unitary=True)
+    >>> scale, delay = linop.wave_calibrate(reference, wave, trajectory, 0.2)
+    >>> round(scale[0], 2)
+    1.1
     """
     from scipy.ndimage import binary_erosion
     from scipy.optimize import least_squares

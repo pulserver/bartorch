@@ -110,7 +110,8 @@ def fermi_window(
 
     Examples
     --------
-    >>> window = fermi_window((256, 256))
+    >>> import bartorch
+    >>> window = bartorch.fermi_window((256, 256))
     >>> round(float(window[128, 128]), 3), round(float(window[128, 0]), 3)
     (1.0, 0.5)
     """
@@ -161,6 +162,13 @@ def hann_window(
     ValueError
         If ``radius`` is not positive, ``geometry`` is neither value, or an
         axis is empty.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> window = bartorch.hann_window((64, 64))
+    >>> round(float(window[32, 32]), 3), round(float(window[32, 0]), 3)
+    (1.0, 0.0)
     """
     if radius <= 0.0:
         raise ValueError(f"radius must be positive, got {radius}")
@@ -203,6 +211,13 @@ def gaussian_window(
     ------
     ValueError
         If ``sigma`` is not positive.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> window = bartorch.gaussian_window((64,), sigma=8.0)
+    >>> window.shape, round(float(window[32]), 3)
+    (torch.Size([64]), 1.0)
     """
     if sigma <= 0.0:
         raise ValueError(f"sigma must be positive, got {sigma}")
@@ -250,6 +265,13 @@ def apodize(
     ------
     ValueError
         If ``kind`` is neither value.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> kspace = bartorch.tools.phantom(32, kspace=True)
+    >>> bartorch.apodize(kspace, kind="hann").shape
+    torch.Size([32, 32])
     """
     builders = {"fermi": fermi_window, "hann": hann_window, "gaussian": gaussian_window}
     if kind not in builders:
@@ -296,6 +318,14 @@ def lowpass(
     -------
     torch.Tensor
         Complex64, the shape of ``image``, on its device.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(32)
+    >>> smooth = bartorch.lowpass(image, kind="gaussian", sigma=4.0)
+    >>> smooth.shape
+    torch.Size([32, 32])
     """
     from bartorch._fourier import fft
 
@@ -333,6 +363,13 @@ def band_limit(image: torch.Tensor, keep: tuple[int, ...], axes: tuple[int, ...]
     ValueError
         If ``keep`` and ``axes`` differ in length, or an entry of ``keep`` is
         below one or above its axis's size.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(32)
+    >>> bartorch.band_limit(image, (16, 16), (-2, -1)).shape
+    torch.Size([32, 32])
     """
     from bartorch._fourier import fft
     from bartorch._util import resize
@@ -384,6 +421,13 @@ def remove_readout_oversampling(
     ------
     ValueError
         If ``target_size`` is not in ``[1, n]``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> kspace = bartorch.tools.phantom(64, kspace=True)
+    >>> bartorch.remove_readout_oversampling(kspace, 32).shape
+    torch.Size([64, 32])
     """
     from bartorch._fourier import fft
     from bartorch._util import resize

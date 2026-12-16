@@ -22,40 +22,32 @@ def _autocast_dtype(device: torch.device, dtype):
 
 
 class Patchwise(nn.Module):
-    """Network applied to an image patch by patch on its own device.
+    """Network applied to an image patch by patch, for volumes larger than device memory.
 
     The image stays on its device, normally the host, and is cut into
     non-overlapping patches over its trailing ``len(patch)`` axes.  Groups of
-    ``batch`` patches are copied to ``device``, passed through the network under
-    automatic mixed precision and copied back into place, so a volume or a time
-    series of volumes larger than the device's memory passes through a network
-    trained on patches.  The device holds the network and ``batch`` patches, or
-    under ``overlap`` two groups and the outputs not yet placed.  The result is
+    ``batch`` patches are copied to ``device``, passed through the network
+    under automatic mixed precision and copied back into place.  The result is
     float32 on the input's device and differentiable with respect to the input
     and the weights.
 
-    With ``shift`` the patch grid is offset by a random amount at every call,
-    drawn from PyTorch's generator, so seams fall in a different place at each
-    iteration of a reconstruction, and :class:`~bartorch.learning.Unrolled`
-    recomputes a checkpointed step exactly.  With ``shift=True`` the image is
-    zero-padded by the offset in front and to a whole patch behind, which
-    costs a layer of patches along every axis: a 256^3 volume in 64^3 patches
-    becomes 125 of them.  With ``shift="circular"`` the image is rolled by the
-    offset instead, so the patches that cross its far edge wrap round to its
-    near one and a volume of whole patches stays at its own count, 64; the
-    image is padded behind only to a whole patch, as without a shift.  The
-    wrapped patches join opposite faces of the field of view, where an image
-    with a background is empty.
+    ``shift`` offsets the patch grid by a random amount at every call, drawn
+    from PyTorch's generator, so seams fall in a different place at each
+    iteration and :class:`~bartorch.learning.Unrolled` recomputes a
+    checkpointed step exactly.  ``shift=True`` zero-pads the image by the
+    offset in front and to a whole patch behind, which adds a layer of patches
+    along every axis (a 256^3 volume in 64^3 patches becomes 125 patches);
+    ``shift="circular"`` rolls the image by the offset instead, so a volume of
+    whole patches keeps its count (64) and patches crossing the far edge wrap
+    to the near one.
 
-    With ``skip_zero`` a patch that is zero in every item and channel, such as
-    background or padding, does not reach the network and is zero in the
-    result, which spares the network's time on the empty part of a volume.
-    It is the network's output for such a patch only when that is zero, as
-    for a residual denoiser of a nonnegative image.
+    ``skip_zero`` keeps a patch that is zero in every item and channel from
+    reaching the network; it is zero in the result, which equals the network's
+    output only when that is zero, as for a residual denoiser of a nonnegative
+    image.
 
-    The network is moved to ``device`` at every call if it is elsewhere, so a
-    training loop that moves the whole model does not move it; its parameters
-    remain the same objects.
+    The network is moved to ``device`` at every call if it is elsewhere; its
+    parameters remain the same objects.
 
     Parameters
     ----------
@@ -83,10 +75,7 @@ class Patchwise(nn.Module):
     skip_zero : bool, default=False
         Leave the patches that are zero throughout out of the network, zero.
     autotune : bool, default=False
-        Let cuDNN time its convolution algorithms on a card for each new
-        shape (``torch.backends.cudnn.benchmark``) for the length of a call,
-        and restore the setting after it.  The first call pays the timing;
-        the patches of every later one share their shape.
+        Enable ``torch.backends.cudnn.benchmark`` for the length of each call.
 
     Raises
     ------
@@ -94,10 +83,19 @@ class Patchwise(nn.Module):
         ``patch`` not of two or three positive extents, ``batch`` below one,
         or ``shift`` neither a bool nor ``"circular"``.
 
+    Notes
+    -----
+    ``autotune``: The first call pays the timing; the patches of every later one
+    share their shape.
+
     Examples
     --------
-    >>> net = learning.Patchwise(learning.UNet(10), patch=(64, 64, 64), batch=4)
-    >>> prior = priors.ImplicitPrior(learning.ComplexNet(net, channels=1))
+    >>> import torch
+    >>> from bartorch import learning
+    >>> unet = learning.UNet(2, spatial=2, widths=(8, 16), groups=4)
+    >>> net = learning.Patchwise(unet, patch=(16, 16), device="cpu")
+    >>> net(torch.randn(1, 2, 40, 40)).shape
+    torch.Size([1, 2, 40, 40])
     """
 
     def __init__(

@@ -28,10 +28,8 @@ def data_scaling(
     Parameters
     ----------
     y : torch.Tensor
-        Data as the solve takes it: for a Cartesian encoding, after the sampling
-        pattern and ``fftmod(..., inverse=True)``.  Without ``A`` the coils are
-        on their own axis in BART's layout, not squeezed as an operator takes
-        them, since the estimate is read from the k-space centre.
+        Data as the solve takes it; for a Cartesian encoding, after the pattern
+        and ``fftmod(..., inverse=True)``.
     A : LinearOperator, default=None
         Encoding operator.  With one, the estimate is taken from ``|A^H y|``,
         as for a non-Cartesian acquisition; without one, from the k-space
@@ -68,11 +66,17 @@ def data_scaling(
     multiplying by the scaling restores the data's units, as ``pics -S`` and
     :func:`bartorch.apps.pics` do.
 
+    ``y``: Without ``A`` the coils are on their own axis in BART's layout, not
+    squeezed as an operator takes them, since the estimate is read from the k-space
+    centre.
+
     Examples
     --------
-    >>> y = bartorch.fftmod(kspace * pattern, axes=(-1, -2, -3), inverse=True)
-    >>> scale = optim.data_scaling(y)
-    >>> x = optim.FISTA(priors.Wavelet((-1, -2), 0.01))((y / scale).squeeze(1), A)
+    >>> from bartorch import optim, tools
+    >>> kspace = tools.phantom(32, kspace=True)
+    >>> scale = optim.data_scaling(kspace)
+    >>> scale > 0
+    True
     """
     if A is None:
         estimate = _estscaling(y, **({} if percentile is None else {"percentile": percentile}))

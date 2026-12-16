@@ -17,6 +17,7 @@ from bartorch import _dispatch, _layout, linop, optim
 from bartorch._dispatch import BartError
 from bartorch._lib import library
 from bartorch.linop import _sense as sense
+from bartorch.optim._linear import CG
 
 
 @pytest.fixture
@@ -54,14 +55,14 @@ def test_a_cartesian_reconstruction_is_the_same_whatever_the_slab(batch, restore
 @pytest.mark.parametrize("batch", BATCHES)
 def test_a_non_cartesian_reconstruction_is_the_same_whatever_the_slab(batch, restore_batch):
     image, maps = _problem()
-    traj = bt.traj(x=32, y=48, r=True)
+    traj = bt.traj(readout=32, spokes=48, radial=True)
     kspace = bartorch.nufft(image, traj)
 
     _dispatch.set_coil_batch(0)
-    reference = ref.pics(kspace, maps, t=traj, maxiter=30)
+    reference = ref.pics(kspace, maps, traj=traj, maxiter=30)
 
     _dispatch.set_coil_batch(batch)
-    got = ref.pics(kspace, maps, t=traj, maxiter=30)
+    got = ref.pics(kspace, maps, traj=traj, maxiter=30)
 
     scale = float(reference.abs().max())
     assert float((got - reference).abs().max()) / scale < 1e-4
@@ -71,17 +72,17 @@ def test_the_slab_is_actually_taken(restore_batch):
     """A slab that silently fell back to BART's chain would pass every test above."""
     lib = library()
     image, maps = _problem()
-    traj = bt.traj(x=32, y=48, r=True)
+    traj = bt.traj(readout=32, spokes=48, radial=True)
     kspace = bartorch.nufft(image, traj)
 
     _dispatch.set_coil_batch(0)
     lib.bartorch_sense_reset_counters()
-    ref.pics(kspace, maps, t=traj, maxiter=3)
+    ref.pics(kspace, maps, traj=traj, maxiter=3)
     assert (lib.bartorch_sense_counter(0), lib.bartorch_sense_counter(1)) == (0, 1)
 
     _dispatch.set_coil_batch(2)
     lib.bartorch_sense_reset_counters()
-    ref.pics(kspace, maps, t=traj, maxiter=3)
+    ref.pics(kspace, maps, traj=traj, maxiter=3)
     ref.pics(bartorch.fft(image, axes=(-2, -1)), maps, maxiter=3)
     assert lib.bartorch_sense_counter(0) == 2, "both SENSE operators walk their coils"
     assert lib.bartorch_sense_counter(1) == 0
@@ -177,7 +178,7 @@ def test_a_kernel_bank_applies_as_the_maps_it_stands_for():
 def test_a_kernel_bank_applies_off_the_grid_too():
     n, coils = 32, 4
     kernels, maps = _smooth_bank(n=n, coils=coils)
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     x = bt.phantom([n, n]).reshape(n, n)
 
     dense = linop.NoncartesianSense(maps, (n, n), traj=traj)
@@ -207,7 +208,7 @@ def test_the_operator_is_the_sensitivities_and_the_transform():
         atol=1e-5,
     )
 
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     off = linop.NoncartesianSense(maps, (n, n), traj=traj)
     torch.testing.assert_close(
         off(x),
@@ -231,7 +232,7 @@ def test_a_bank_left_on_the_host_is_brought_over_a_slab_at_a_time():
     n, coils = 32, 8
     torch.manual_seed(0)
     maps = torch.randn(coils, n, n, dtype=torch.complex64)
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     x = bt.phantom([n, n]).reshape(n, n)
 
     resident = linop.NoncartesianSense(maps.cuda(), (n, n), traj=traj.cuda())
@@ -264,7 +265,7 @@ def test_fetching_a_slab_alongside_the_arithmetic_changes_nothing():
     n, coils = 32, 8
     torch.manual_seed(0)
     maps = torch.randn(coils, n, n, dtype=torch.complex64)
-    traj = bt.traj(x=n, y=48, r=True).cuda()
+    traj = bt.traj(readout=n, spokes=48, radial=True).cuda()
     x = bt.phantom([n, n]).reshape(n, n).cuda()
 
     was = bartorch._cuda.streams()
@@ -286,7 +287,7 @@ def test_fetching_a_slab_alongside_the_arithmetic_changes_nothing():
 
 def _subspace_trajectory(n, spokes, frames):
     """A radial trajectory split into frames, ``(frames, spokes, n, 3)``."""
-    return bt.traj(x=n, y=spokes * frames, r=True).reshape(frames, spokes, n, 3)
+    return bt.traj(readout=n, spokes=spokes * frames, radial=True).reshape(frames, spokes, n, 3)
 
 
 def _linear_basis(coeffs, frames):
@@ -370,7 +371,7 @@ def test_an_operator_on_a_card_takes_and_returns_host_arrays():
     assert from_host.normal(x, out=reused) is reused
     torch.testing.assert_close(reused, on_card.normal(x.cuda()).cpu(), rtol=1e-5, atol=1e-6)
 
-    cg = optim.CG(maxiter=5)
+    cg = CG(maxiter=5)
     solved = cg(y, from_host)
     assert solved.device.type == "cpu"
     torch.testing.assert_close(solved, cg(y.cuda(), on_card).cpu(), rtol=1e-4, atol=1e-5)
@@ -546,7 +547,7 @@ def test_an_uneven_slab_is_cut_down_off_the_grid_too(coils, batch):
     n = 16
     torch.manual_seed(0)
     maps = torch.randn(coils, n, n, dtype=torch.complex64)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     x = torch.randn(n, n, dtype=torch.complex64)
 
     sliced = linop.NoncartesianSense(maps, (n, n), traj=traj, coil_batch=batch)
@@ -713,7 +714,7 @@ def _kernel_image(bank, *encoding):
 
 
 def _KERNEL_TRAJ():  # noqa: N802  (a fixture by another name)
-    return bt.traj(x=N_K, y=32, r=True)
+    return bt.traj(readout=N_K, spokes=32, radial=True)
 
 
 def _KERNEL_PSF():  # noqa: N802
@@ -780,7 +781,7 @@ def test_several_sets_off_the_grid_are_the_sum_of_the_one_set_operators():
     """Which is what summing over the sets axis means, said another way."""
     n, coils = 16, 4
     bank = _sets_bank(n, coils)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
 
     A = linop.NoncartesianSense(bank, (SETS, n, n), traj=traj)
     torch.manual_seed(0)
@@ -850,7 +851,7 @@ def test_either_convention_has_the_adjoint_it_claims(modulated):
 
 def test_the_modulated_convention_is_the_grids():
     n, coils = 16, 4
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     with pytest.raises(ValueError, match="only one"):
         linop.NoncartesianSense(_grid_bank(n, coils), (n, n), traj=traj, modulated=True)
 
@@ -944,7 +945,7 @@ def test_a_batch_on_the_sensitivities_off_a_grid_is_each_item_on_its_own():
     """
     items, n, coils = 2, 16, 4
     bank = _per_item_bank(items, n, coils)
-    traj = bt.traj(x=n, y=9)
+    traj = bt.traj(readout=n, spokes=9)
     whole = linop.NoncartesianSense(bank, (items, 1, n, n), traj=traj)
 
     torch.manual_seed(16)
@@ -970,7 +971,7 @@ def test_the_trajectory_of_a_batch_is_shared_rather_than_one_per_item():
     """
     items, n = 2, 16
     bank = _per_item_bank(items, n, 4)
-    traj = bt.traj(x=n, y=9)
+    traj = bt.traj(readout=n, spokes=9)
     A = linop.NoncartesianSense(bank, (items, 1, n, n), traj=traj)
 
     form = A._form()

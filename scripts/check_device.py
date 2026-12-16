@@ -32,7 +32,7 @@ def check(name: str):
 
 
 def _radial(n: int, spokes: int, device: str):
-    traj = bt.traj(x=n, y=spokes, r=True).to(device)
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).to(device)
     image = bt.phantom([n, n]).reshape(1, n, n).to(device)
     return traj, image
 
@@ -72,7 +72,7 @@ def _time(fn, reps: int = 3) -> float:
 @check("the library was built with CUDA and finds a device")
 def _built():
     if not bartorch._cuda.built():
-        return False, f"built without CUDA: {bartorch.build_info()}"
+        return False, f"built without CUDA: {bartorch.show_config(mode='dicts')['build']}"
     count = bartorch._cuda.device_count()
     if 0 == count:
         return False, "built with CUDA but no device is visible"
@@ -146,8 +146,8 @@ def _device_matches_host():
 @check("pics runs on the card, with and without the Toeplitz normal")
 def _pics_on_device():
     n, spokes, coils = 256, 401, 8
-    traj = bt.traj(x=n, y=spokes, r=True).cuda()
-    image = bt.phantom([n, n], s=coils).cuda()
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).cuda()
+    image = bt.phantom([n, n], coils=coils).cuda()
     maps = (torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5).cuda()
     kspace = bartorch.nufft(image, traj)
 
@@ -165,8 +165,8 @@ def _pics_on_device():
 @check("more than one BART stream overlaps transfer with arithmetic")
 def _streams():
     n, spokes, coils = 256, 401, 8
-    traj = bt.traj(x=n, y=spokes, r=True).cuda()
-    image = bt.phantom([n, n], s=coils).cuda()
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).cuda()
+    image = bt.phantom([n, n], coils=coils).cuda()
     maps = (torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5).cuda()
     kspace = bartorch.nufft(image, traj)
 
@@ -192,8 +192,8 @@ def _memcache():
     the call, and there ``use_memcache`` is what decides.
     """
     n, spokes, coils = 256, 401, 8
-    traj = bt.traj(x=n, y=spokes, r=True).cuda()
-    image = bt.phantom([n, n], s=coils).cuda()
+    traj = bt.traj(readout=n, spokes=spokes, radial=True).cuda()
+    image = bt.phantom([n, n], coils=coils).cuda()
     maps = (torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5).cuda()
     kspace = bartorch.nufft(image, traj)
 
@@ -225,18 +225,18 @@ def _memcache():
     return (after_tool >= with_torch) and (held[False] <= held[True]), detail
 
 
-@check("a tool needs no -g beyond the device pointers")
+@check("a tool needs no gpu option beyond the device pointers")
 def _needs_g():
     n = 128
     traj, image = _radial(n, 64, "cuda")
     plain = bartorch.nufft(image, traj)
-    flagged = bartorch.nufft(image, traj, g=True)
+    flagged = bartorch.nufft(image, traj, gpu=True)
     rel = float((plain - flagged).abs().max().item() / flagged.abs().max().item())
-    return rel < 1e-5, f"with and without -g differ by {rel:.2e}"
+    return rel < 1e-5, f"with and without gpu=True differ by {rel:.2e}"
 
 
 def main() -> int:
-    print(bartorch.build_info())
+    bartorch.show_config()
     print(f"torch {torch.__version__}, CUDA {torch.version.cuda}\n")
 
     failed = 0

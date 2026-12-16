@@ -205,10 +205,14 @@ class UNet(nn.Module):
 
     Examples
     --------
-    >>> net = learning.UNet(10, steps=True)              # five complex coefficients, 3D
-    >>> net(planes, step=2).shape == planes.shape
-    True
-    >>> cine = learning.UNet(2, spatial=2, frames=True, periodic=True)
+    >>> import torch
+    >>> from bartorch import learning
+    >>> net = learning.UNet(2, spatial=2, widths=(8, 16), groups=4)
+    >>> net(torch.randn(1, 2, 16, 16)).shape
+    torch.Size([1, 2, 16, 16])
+    >>> net = learning.UNet(2, spatial=2, widths=(8, 16), groups=4, steps=True)
+    >>> net(torch.randn(1, 2, 16, 16), step=2).shape
+    torch.Size([1, 2, 16, 16])
     """
 
     def __init__(

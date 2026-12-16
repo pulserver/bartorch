@@ -105,20 +105,26 @@ def _sections(page: Path) -> int:
 
 @pytest.mark.parametrize(
     "page",
-    sorted(p.name for p in (DOCS / "explanation").glob("*.md") if p.name != "index.md"),
+    sorted(p.name for p in (DOCS / "explanations").glob("*.md") if p.name != "index.md"),
 )
-def test_an_explanation_page_with_several_sections_opens_with_a_tldr(page):
-    """The page's title, then a TL;DR block before anything else; a one-section page may omit it."""
-    path = DOCS / "explanation" / page
-    lines = path.read_text(encoding="utf-8").splitlines()
+def test_an_explanation_page_opens_with_a_tldr_and_ends_in_pointer_boxes(page):
+    text = (DOCS / "explanations" / page).read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if line.strip()]
     assert lines[0].startswith("# "), page
-    following = [line for line in lines[1:] if line.strip()]
-    has_tldr = following[:2] == ["```{admonition} TL;DR", ":class: tldr"]
-    assert has_tldr or _sections(path) <= 1, page
+    assert lines[1:3] == ["```{admonition} TL;DR", ":class: tldr"], page
+    assert "## Capabilities" not in text, page
+    assert ":::{note}" in text and ":::{tip}" in text, page
+
+
+def test_the_explanations_index_is_one_table_over_every_page():
+    text = (DOCS / "explanations" / "index.md").read_text(encoding="utf-8")
+    pages = sorted(p.stem for p in (DOCS / "explanations").glob("*.md") if p.stem != "index")
+    for page in pages:
+        assert f"{{doc}}`{page}`" in text, page
 
 
 def test_landing_and_api_pages_carry_no_tldr():
-    pages = [*API.glob("*.md"), DOCS / "explanation" / "index.md", DOCS / "index.md"]
+    pages = [*API.glob("*.md"), DOCS / "explanations" / "index.md", DOCS / "index.md"]
     for page in pages:
         assert "TL;DR" not in page.read_text(encoding="utf-8"), page.name
 
@@ -195,32 +201,38 @@ def _toctree(page: Path) -> list[str]:
     return entries
 
 
-def test_the_user_guide_is_one_page_of_platforms_installation_and_help():
-    """Concepts are explanation pages; source builds belong to the developer guide."""
-    user = DOCS / "guides" / "user"
-    assert [p.name for p in user.glob("*.md")] == ["index.md"]
+def test_the_user_guide_sections_follow_the_shared_layout():
+    user = DOCS / "user-guide"
+    assert sorted(p.name for p in user.glob("*.md")) == ["command-line.md", "index.md"]
     text = (user / "index.md").read_text(encoding="utf-8")
     headings = [line for line in text.splitlines() if line.startswith("## ")]
-    assert headings == ["## Supported platforms", "## Installation", "## Getting help"]
-    assert "{toctree}" not in text
-
-
-def test_the_developer_guide_lists_its_pages_in_order():
-    developer = DOCS / "guides" / "developer"
-    pages = [
-        "installation",
-        "workflow",
-        "style",
-        "documentation",
-        "terminology",
-        "internals/index",
-        "layout",
-        "bart-fork",
+    assert headings == [
+        "## Installation",
+        "## Platforms",
+        "## Limits",
+        "## Getting help",
     ]
-    assert _toctree(developer / "index.md") == pages
-    assert sorted(p.stem for p in developer.glob("*.md")) == sorted(
-        [*(page for page in pages if "/" not in page), "index"]
-    )
+
+
+def test_the_developer_guide_is_one_page_with_the_shared_sections():
+    developer = DOCS / "developer-guide"
+    text = (developer / "index.md").read_text(encoding="utf-8")
+    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    assert headings == [
+        "## Development install",
+        "## Repo structure",
+        "## Linting",
+        "## Naming convention",
+        "## Docstrings",
+        "## Testing",
+        "## Building the Documentation",
+        "## Adding new Examples",
+        "## Pull requests",
+        "## Release strategy",
+        "## Compatibility",
+    ]
+    assert sorted(p.name for p in developer.glob("*.md")) == ["index.md"]
+    assert _toctree(developer / "index.md") == ["internals/index"]
 
 
 def _gallery_sections() -> list[str]:
@@ -236,7 +248,8 @@ def _gallery_sections() -> list[str]:
 #: The gallery sections that are the course, read in order; the rest are Tours.
 COURSE_SECTIONS = 6
 
-GALLERY = DOCS / "gallery"
+GALLERY = DOCS / "examples"
+SCRIPTS = DOCS / "gallery"
 
 
 def _examples(sections: list[str]) -> list[str]:
@@ -244,7 +257,7 @@ def _examples(sections: list[str]) -> list[str]:
     return [
         f"/auto_examples/{section}/{script.stem}"
         for section in sections
-        for script in sorted((DOCS / "examples" / section).glob("*.py"))
+        for script in sorted((SCRIPTS / section).glob("*.py"))
     ]
 
 
@@ -258,7 +271,7 @@ def _linked(text: str) -> list[str]:
 
 
 def test_the_gallery_sections_are_the_directories_on_disk():
-    on_disk = sorted(p.parent.name for p in (DOCS / "examples").glob("*/README.rst"))
+    on_disk = sorted(p.parent.name for p in SCRIPTS.glob("*/README.rst"))
     assert sorted(_gallery_sections()) == on_disk
 
 
@@ -275,14 +288,11 @@ def test_the_tours_page_lists_and_holds_every_tour_in_order():
     assert _toctree(GALLERY / "tours.md") == tours
 
 
-def test_the_examples_page_lists_the_course_and_then_the_tours():
+def test_the_examples_page_leads_to_the_course_and_then_the_tours_without_repeating_them():
     """Examples > Course > lessons and Examples > Tours > tours, as the sidebar reads."""
-    sections = _gallery_sections()
     text = (GALLERY / "index.md").read_text(encoding="utf-8")
-    course, tours = text.split("\n## Tours\n")
-    assert "\n## Course\n" in course
-    assert _linked(course) == _examples(sections[:COURSE_SECTIONS])
-    assert _linked(tours) == _examples(sections[COURSE_SECTIONS:])
+    assert text.index("\n## Course\n") < text.index("\n## Tours\n")
+    assert _linked(text) == []
     assert _toctree(GALLERY / "index.md") == ["course", "tours"]
 
 
@@ -296,10 +306,10 @@ def test_the_gallery_root_is_an_orphan_outside_the_navigation():
 
 def test_the_sidebar_lists_the_six_sections_in_order():
     assert _toctree(DOCS / "index.md") == [
-        "guides/user/index",
-        "guides/developer/index",
-        "explanation/index",
-        "gallery/index",
+        "user-guide/index",
+        "developer-guide/index",
+        "explanations/index",
+        "examples/index",
         "api/index",
         "misc/index",
     ]

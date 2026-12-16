@@ -16,6 +16,7 @@ import torch
 import bartorch
 from bartorch import linop, nlop, optim
 from bartorch.linop import _basic as basic
+from bartorch.optim._linear import CG
 
 
 def _rand(*shape):
@@ -99,7 +100,7 @@ def test_an_operator_written_here_chains_with_one_of_barts():
 def test_an_operator_written_here_is_solved_by_barts_conjugate_gradients():
     A = Scale(2.0, (4, 4))
     y = _rand(4, 4)
-    torch.testing.assert_close(optim.CG(maxiter=40)(y, A), y / 2, rtol=1e-3, atol=1e-4)
+    torch.testing.assert_close(CG(maxiter=40)(y, A), y / 2, rtol=1e-3, atol=1e-4)
 
 
 # --- the adjoint as an operator --------------------------------------------

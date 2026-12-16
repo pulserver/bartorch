@@ -20,6 +20,7 @@ import torch
 import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import linop, optim, priors
+from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
 
 
 def _rand(*shape):
@@ -52,8 +53,8 @@ def test_a_preconditioner_turns_a_slow_problem_into_a_fast_one():
     # The exact inverse of the normal operator, which is the best a diagonal
     # preconditioner can be: it makes the iteration converge in one step.
     M = linop.Diagonal((1.0 / scale.abs() ** 2).to(torch.complex64), (32,))
-    plain = optim.CG(maxiter=12)(y, A)
-    preconditioned = optim.CG(maxiter=3, precond=M)(y, A)
+    plain = CG(maxiter=12)(y, A)
+    preconditioned = CG(maxiter=3, precond=M)(y, A)
     assert (plain - x).norm() / x.norm() > 0.5
     assert (preconditioned - x).norm() / x.norm() < 1e-5
 
@@ -61,17 +62,17 @@ def test_a_preconditioner_turns_a_slow_problem_into_a_fast_one():
 def test_the_identity_preconditioner_changes_nothing():
     A, _ = _ill_conditioned(16)
     y = A(_rand(16))
-    plain = optim.CG(maxiter=8)(y, A)
-    identity = optim.CG(maxiter=8, precond=linop.Identity((16,)))(y, A)
+    plain = CG(maxiter=8)(y, A)
+    identity = CG(maxiter=8, precond=linop.Identity((16,)))(y, A)
     torch.testing.assert_close(identity, plain, rtol=1e-4, atol=1e-5)
 
 
 def test_no_preconditioner_is_what_every_solve_did_before():
     A, _ = _ill_conditioned(16)
     y = A(_rand(16))
-    assert optim.CG(maxiter=8).precond is None
+    assert CG(maxiter=8).precond is None
     torch.testing.assert_close(
-        optim.CG(maxiter=8, precond=None)(y, A), optim.CG(maxiter=8)(y, A), rtol=0, atol=0
+        CG(maxiter=8, precond=None)(y, A), CG(maxiter=8)(y, A), rtol=0, atol=0
     )
 
 
@@ -79,27 +80,25 @@ def test_a_preconditioner_of_the_wrong_shape_says_so():
     A, _ = _ill_conditioned(16)
     y = A(_rand(16))
     with pytest.raises(ValueError, match="maps the image to itself"):
-        optim.CG(maxiter=4, precond=linop.FFT((8, 8), axes=-1))(y, A)
+        CG(maxiter=4, precond=linop.FFT((8, 8), axes=-1))(y, A)
 
 
 @pytest.mark.parametrize(
     "make",
     [
-        lambda M: optim.IST(priors.L1(0.001), maxiter=6, precond=M),
-        lambda M: optim.FISTA(priors.L1(0.001), maxiter=6, precond=M),
-        lambda M: optim.FISTA(priors.L1(0.001), maxiter=6, cclambda=0.1, precond=M),
-        lambda M: optim.ADMM(priors.L1(0.001), maxiter=12, cg_maxiter=4, precond=M),
-        lambda M: optim.ADMM(
+        lambda M: IST(priors.L1(0.001), maxiter=6, precond=M),
+        lambda M: FISTA(priors.L1(0.001), maxiter=6, precond=M),
+        lambda M: FISTA(priors.L1(0.001), maxiter=6, cclambda=0.1, precond=M),
+        lambda M: ADMM(priors.L1(0.001), maxiter=12, cg_maxiter=4, precond=M),
+        lambda M: ADMM(
             [priors.L1(0.001), priors.TotalVariation(-1, 0.001)],
             maxiter=12,
             cg_maxiter=4,
             dynamic_rho=True,
             precond=M,
         ),
-        lambda M: optim.PRIDU(priors.L1(0.001), maxiter=6, precond=M),
-        lambda M: optim.PRIDU(
-            priors.TotalVariation(-1, 0.001), maxiter=6, adaptive_step=True, precond=M
-        ),
+        lambda M: PRIDU(priors.L1(0.001), maxiter=6, precond=M),
+        lambda M: PRIDU(priors.TotalVariation(-1, 0.001), maxiter=6, adaptive_step=True, precond=M),
     ],
     ids=["ist", "fista", "fista weight", "admm", "admm two terms", "pridu", "pridu adaptive"],
 )
@@ -114,7 +113,7 @@ def test_every_loop_is_the_library_with_a_preconditioner(make):
 
 def test_conjugate_gradients_takes_one_too():
     A, M, y = _mixed()
-    assert torch.isfinite(optim.CG(maxiter=6, precond=M)(y, A)).all()
+    assert torch.isfinite(CG(maxiter=6, precond=M)(y, A)).all()
 
 
 def test_the_estimate_is_over_the_preconditioned_normal():
@@ -131,7 +130,7 @@ def test_a_step_from_the_estimate_is_the_librarys_with_a_preconditioner():
     # The power iteration starts from a random vector, so the two paths are
     # held close rather than to the bit.
     A, M, y = _mixed()
-    solver = optim.FISTA(priors.L1(0.001), maxiter=8, eigen=True, precond=M)
+    solver = FISTA(priors.L1(0.001), maxiter=8, eigen=True, precond=M)
     torch.testing.assert_close(solver(y, A), solver._in_library(y, A), rtol=1e-4, atol=1e-6)
 
 
@@ -151,7 +150,7 @@ def test_a_preconditioned_solve_differentiates_to_its_data():
     A, M, y = _mixed()
     data = y.clone().requires_grad_()
     # A frozen term's last threshold is a constant, so a denoiser stands in the slot.
-    made = optim.FISTA(priors.ImplicitPrior(lambda x: 0.9 * x), maxiter=4, precond=M)(data, A)
+    made = FISTA(priors.ImplicitPrior(lambda x: 0.9 * x), maxiter=4, precond=M)(data, A)
     made.abs().square().sum().backward()
     assert torch.isfinite(data.grad).all() and 0 < data.grad.abs().sum()
 
@@ -167,7 +166,7 @@ def test_a_python_defined_preconditioner_is_called_back():
         return weight * x
 
     M = linop.LinearOperator.from_callbacks((16,), (16,), forward, lambda v: weight.conj() * v)
-    for solver in (optim.CG(maxiter=4, precond=M), optim.FISTA(priors.L1(0.001), precond=M)):
+    for solver in (CG(maxiter=4, precond=M), FISTA(priors.L1(0.001), precond=M)):
         seen.clear()
         made = solver(y, A)
         assert seen, f"{solver!r} never applied the preconditioner"
@@ -188,8 +187,8 @@ def test_the_tool_flag_is_a_regularizer_and_not_a_preconditioner():
     maps = torch.ones(coils, 1, n, n, dtype=torch.complex64)
     kspace = _rand(coils, 1, n, n)
     pattern = torch.ones(1, 1, n, n, dtype=torch.complex64)
-    regularized = dict(regularizers=priors.Wavelet((-1, -2), 0.001), i=5, m=True)
+    regularized = dict(regularizers=priors.Wavelet((-1, -2), 0.001), maxiter=5, admm=True)
     plain = ref.pics(kspace, maps, **regularized)
-    flagged = ref.pics(kspace, maps, **regularized, p=pattern, precond=True)
+    flagged = ref.pics(kspace, maps, **regularized, pattern=pattern, precond=True)
     assert torch.isfinite(flagged).all()
     assert not torch.equal(plain, flagged)

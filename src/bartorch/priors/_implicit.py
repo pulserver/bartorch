@@ -162,16 +162,12 @@ class ImplicitPrior(nn.Module):
     Parameters
     ----------
     denoiser : callable
-        Called as ``denoiser(x)`` or ``denoiser(x, sigma)``, with ``step=k``
-        added under ``step``.  Without ``spatial``, ``x`` is the complex tensor
-        ``(batch, *shape)``, with ``shape`` the image's or the codomain of
-        :math:`G`; with ``spatial``, a network on real
-        ``(n, channels, *spatial)`` tensors of order unity, such as a
-        ``deepinv`` or ``monai`` model.
+        Called as ``denoiser(x)`` or ``denoiser(x, sigma)``; complex ``(batch,
+        *shape)``, or real channels with ``spatial``.
     sigma : float or sequence of float, default=None
         Noise level passed to the denoiser, in its own units.  A sequence is a
         schedule, one per iteration, the last repeated beyond its end.  Held as
-        a frozen :class:`torch.nn.Parameter`.
+        a frozen :class:`torch.nn.parameter.Parameter`.
     transform : LinearOperator, default=None
         :math:`G`, with domain the image; the identity when omitted.
     spatial : {2, 3}, default=None
@@ -182,10 +178,8 @@ class ImplicitPrior(nn.Module):
         repeated and the three outputs averaged), 2 for the real and imaginary
         parts jointly.  Only with ``spatial``.
     parts : {"channels", "separate", "magnitude"}, default=None
-        Real and imaginary parts as two channels, each part denoised separately
-        in one call, or the modulus denoised with the phase kept.
-        ``"channels"`` for two channels and ``"separate"`` otherwise when
-        omitted.  Only with ``spatial``.
+        ``"channels"``, ``"separate"`` or modulus-only handling of the real and
+        imaginary parts; only with ``spatial``.
     normalize : bool, default=True
         Divide each image by its peak modulus around the call, so ``sigma`` is
         relative to that peak.  Only with ``spatial``.
@@ -208,12 +202,29 @@ class ImplicitPrior(nn.Module):
     unrolled reconstruction, such as :class:`bartorch.learning.UNet` with
     ``steps=True``); :class:`bartorch.optim.FixedPoint` refuses both.
 
+    ``denoiser``: Without ``spatial``, ``x`` is the complex tensor ``(batch,
+    *shape)``, with ``shape`` the image's or the codomain of :math:`G`; with
+    ``spatial``, a network on real ``(n, channels, *spatial)`` tensors of order
+    unity, such as a ``deepinv`` or ``monai`` model.
+
+    ``parts``: ``"channels"`` for two channels and ``"separate"`` otherwise when
+    omitted. Only with ``spatial``.
+
     Examples
     --------
-    >>> from deepinv.models import DRUNet
-    >>> prior = priors.ImplicitPrior(DRUNet(in_channels=1, out_channels=1), sigma=0.05, spatial=2)
-    >>> image = optim.fista(y, A, prior)
-    >>> priors.ImplicitPrior(denoiser, transform=linop.MultiplySum(basis, ...))
+    A denoiser applied to each two-dimensional plane:
+
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> class Denoiser(torch.nn.Module):
+    ...     def forward(self, x, sigma):
+    ...         return x
+    >>> prior = priors.ImplicitPrior(Denoiser(), sigma=0.05, spatial=2)
+    >>> xhat = optim.fista(A(x), A, prior, maxiter=5)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     #: Takes a batch whole rather than item by item.
@@ -256,7 +267,7 @@ class ImplicitPrior(nn.Module):
 
     @property
     def stationary(self) -> bool:
-        """Whether every iteration applies the same denoiser: no schedule and no index."""
+        """Whether every iteration applies the same denoiser, with no schedule and no index."""
         return not self.step and (self.sigma is None or 0 == self.sigma.ndim)
 
     def prox(
@@ -299,7 +310,18 @@ class ImplicitPrior(nn.Module):
         return out[0] if single else out
 
     def prox_shape(self, image_shape) -> tuple[int, ...]:
-        """Shape the denoiser is applied on: the image's, or the codomain of ``transform``."""
+        """Shape the denoiser is applied on.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape.
+
+        Returns
+        -------
+        tuple of int
+            ``image_shape``, or the codomain of ``transform``.
+        """
         if self.transform is None:
             return tuple(image_shape)
         self._check(image_shape)
@@ -340,11 +362,27 @@ class ImplicitPrior(nn.Module):
         return _batched(lambda v: one(G, v), x, shape)
 
     def transform_is_identity(self, image_shape) -> bool:
-        """Whether the term has no ``transform``."""
+        """Whether the term has no ``transform``.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape; not read.
+
+        Returns
+        -------
+        bool
+        """
         return self.transform is None
 
     def rewind(self, image_shape) -> None:
-        """Do nothing: the term draws no random shifts."""
+        """Do nothing: the term draws no random shifts.
+
+        Parameters
+        ----------
+        image_shape : tuple of int
+            Image shape; not read.
+        """
         return None
 
     def _check(self, image_shape) -> None:

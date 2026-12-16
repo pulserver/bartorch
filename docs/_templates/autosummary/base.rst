@@ -3,7 +3,7 @@
 .. currentmodule:: {{ module }}
 
 .. auto{{ objtype }}:: {{ objname }}
-{% if fullname in gallery_backreferences %}
+{% if fullname not in trivial_in_examples %}
 .. minigallery:: {{ fullname }}
    :add-heading: Examples using ``{{ objname }}``
 {% endif %}

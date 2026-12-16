@@ -10,6 +10,7 @@ import bartorch
 import bartorch.tools as bt
 from bartorch import linop, nlop, optim
 from bartorch.linop import _basic as basic
+from bartorch.optim._linear import CG
 
 
 def _rand(*shape):
@@ -69,7 +70,7 @@ def test_least_squares_recovers_the_image_from_coil_data():
     F = linop.FFT((ncoils, n, n), axes=(-1, -2))
     A = F @ S
     y = A(img)
-    x = optim.CG(maxiter=50, tol=1e-8)(y, A)
+    x = CG(maxiter=50, tol=1e-8)(y, A)
     assert ((x - img).norm() / img.norm()).item() < 1e-3
 
 
@@ -84,7 +85,7 @@ def test_sampling_operator_zeroes_unsampled_lines():
 
 def test_nufft_operator_agrees_with_the_nufft_tool():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n))
     y = A(img)
@@ -96,7 +97,7 @@ def test_nufft_operator_agrees_with_the_nufft_tool():
 
 def test_toeplitz_normal_operator_matches_adjoint_after_forward():
     n = 32
-    traj = bt.traj(x=n, y=16, r=True)
+    traj = bt.traj(readout=n, spokes=16, radial=True)
     img = bt.phantom([n, n]).reshape(1, n, n)
     A = linop.NUFFT(traj, (1, n, n), toeplitz=True)
     torch.testing.assert_close(A.normal(img), A.adjoint(A(img)), rtol=2e-2, atol=2e-2)

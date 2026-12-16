@@ -1,8 +1,7 @@
-"""BART's iterative algorithms: a block per step, and a solver and a function per algorithm.
+"""BART's iterative algorithms: a function per algorithm and a block per step.
 
-A block is one step as a torch module, which a network stacks; a solver loops
-a block to BART's schedule, called as ``solver(y, A, x0=None)``; the function
-``optim.fista(y, A, term)`` is that call in one expression.
+A function solves a problem, ``optim.fista(y, A, term, maxiter=30)``; a block is
+one step as a torch module, which a network stacks.
 """
 
 from __future__ import annotations
@@ -12,40 +11,27 @@ from bartorch.optim._fixed_point import FixedPoint
 from bartorch.optim._functional import (
     admm,
     cg,
+    cg_normal,
     fista,
     ist,
     pocs,
     pridu,
 )
-from bartorch.optim._linear import (
-    ADMM,
-    CG,
-    FISTA,
-    IST,
-    PRIDU,
-    Tikhonov,
-    maxeigen,
-    mean_diagonal,
-)
-from bartorch.optim._pocs import POCS, POCSBlock
+from bartorch.optim._linear import Tikhonov, maxeigen, mean_diagonal
+from bartorch.optim._pocs import POCSBlock
 from bartorch.optim._scaling import data_scaling
 
 __all__ = [
-    "ADMM",
     "ADMMBlock",
-    "CG",
-    "FISTA",
     "FISTABlock",
     "FixedPoint",
-    "IST",
     "ISTBlock",
-    "POCS",
     "POCSBlock",
-    "PRIDU",
     "PRIDUBlock",
     "Tikhonov",
     "admm",
     "cg",
+    "cg_normal",
     "data_scaling",
     "fista",
     "ist",

@@ -6,7 +6,7 @@ import math
 
 import torch
 
-from bartorch import _cuda, _marshal
+from bartorch import _cuda, _marshal, _options
 from bartorch._call import curated
 from bartorch._dispatch import BartError, _as_input, _ensure_ready, _lock, _on_device, dispatch
 from bartorch._lib import library
@@ -67,7 +67,13 @@ def fft(
 
     Examples
     --------
-    >>> spectrum = fft(image, axes=(-2, -1), unitary=True)
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> kspace = bartorch.fft(image, (-2, -1), unitary=True)
+    >>> kspace.shape
+    torch.Size([16, 16])
+    >>> torch.allclose(kspace.norm(), image.norm())
+    True
     """
     x = _as_input(input)
     flags = axes_flags(axes, x.ndim)
@@ -120,6 +126,14 @@ def ifft(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> kspace = bartorch.fft(image, (-2, -1), unitary=True)
+    >>> torch.allclose(bartorch.ifft(kspace, (-2, -1), unitary=True), image, atol=1e-5)
+    True
     """
     return fft(input, axes, inverse=True, unitary=unitary, uncentred=uncentred)
 
@@ -145,6 +159,15 @@ def fftmod(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> uncentred = bartorch.fft(image, (-2, -1), uncentred=True)
+    >>> centred = bartorch.fftmod(uncentred, (-2, -1))
+    >>> torch.allclose(centred, bartorch.fft(bartorch.fftmod(image, (-2, -1)), (-2, -1)), atol=1e-4)
+    True
     """
     return dispatch("fftmod", [input], None, _pos=[axes_flags(axes, input.ndim)], i=inverse)
 
@@ -169,6 +192,14 @@ def fftshift(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> bartorch.fftshift(torch.arange(5.0).to(torch.complex64), 0).real
+    tensor([3., 4., 0., 1., 2.])
+    >>> bartorch.fftshift(torch.arange(5.0).to(torch.complex64), 0, inverse=True).real
+    tensor([2., 3., 4., 0., 1.])
     """
     return dispatch("fftshift", [input], None, _pos=[axes_flags(axes, input.ndim)], b=inverse)
 
@@ -208,8 +239,16 @@ def nufft(
     torch.Tensor
         Samples ``(..., *traj.shape[:-1], 1)``, the leading axes being those
         of ``input`` before ``(z, y, x)``, such as coils.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> traj = bartorch.tools.traj(readout=16, spokes=8, radial=True)
+    >>> bartorch.nufft(image, traj).shape
+    torch.Size([8, 16, 1])
     """
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("nufft", extra)
     if weights is not None:
         flags["p"] = weights
     if basis is not None:
@@ -252,8 +291,17 @@ def nufft_adjoint(
     -------
     torch.Tensor
         Image ``(..., *image_shape)``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> traj = bartorch.tools.traj(readout=16, spokes=8, radial=True)
+    >>> samples = bartorch.nufft(image, traj)
+    >>> bartorch.nufft_adjoint(samples, traj, (16, 16)).shape
+    torch.Size([16, 16])
     """
-    flags: dict = dict(extra)
+    flags: dict = _options.words_only("nufft", extra)
     flags["a"] = True
     if image_shape is not None:
         spatial = [int(n) for n in reversed(tuple(image_shape))]
@@ -325,10 +373,8 @@ def estimate_density(
     Parameters
     ----------
     traj : torch.Tensor
-        Trajectory ``(*frames, samples, ndim)`` in grid units of ``shape``,
-        ``kx, ky[, kz]`` with ``kx`` along the last image axis, as for
-        :func:`nufft`.  Each frame is a trajectory of its own and receives its
-        own weights.
+        Trajectory ``(*frames, samples, ndim)`` in grid units of ``shape``, as
+        for :func:`nufft`; each frame gets its own weights.
     shape : tuple of int
         Image grid, ``(y, x)`` or ``(z, y, x)``, relative to which the density
         is estimated.
@@ -338,15 +384,18 @@ def estimate_density(
     Returns
     -------
     torch.Tensor
-        Real, non-negative weights of shape ``traj.shape[:-1]``, for the
-        ``weights`` of :func:`nufft_adjoint` or :class:`bartorch.linop.NUFFT`,
-        or the ``density`` of :func:`bartorch.tools.reconstruct_navigator`.
+        Real non-negative weights ``traj.shape[:-1]``, for the ``weights`` of
+        :func:`nufft_adjoint` or :class:`bartorch.linop.NUFFT`.
 
     Raises
     ------
     ValueError
         If the trajectory does not match the grid's dimensionality or leaves
         :math:`\pm n/2` along an axis.
+
+    Notes
+    -----
+    ``traj``: Each frame is a trajectory of its own and receives its own weights.
 
     References
     ----------
@@ -355,7 +404,12 @@ def estimate_density(
 
     Examples
     --------
-    >>> weights = estimate_density(traj, (64, 64))  # traj (spokes * samples, 2)
+    >>> import bartorch
+    >>> traj = bartorch.tools.traj(readout=32, spokes=16, radial=True)
+    >>> traj = traj[..., :2].real.reshape(-1, 2)          # (samples, kx ky)
+    >>> weights = bartorch.estimate_density(traj, (32, 32))
+    >>> weights.shape, bool((weights >= 0).all())
+    (torch.Size([512]), True)
     """
     from bartorch.linop import NUFFT
 

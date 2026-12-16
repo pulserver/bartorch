@@ -15,6 +15,7 @@ import torch
 
 from bartorch import linop, optim, priors
 from bartorch._dispatch import BartError
+from bartorch.optim._linear import IST
 
 
 def _rand(*shape):
@@ -55,7 +56,7 @@ def test_a_term_applied_here_is_the_one_bart_iterates_with():
     term = priors.L1(0.05)
     step, iters = 0.7, 6
 
-    theirs = optim.IST(term, maxiter=iters, step=step)(y, A)
+    theirs = IST(term, maxiter=iters, step=step)(y, A)
 
     b = A.adjoint(y)
     x = torch.zeros_like(b)

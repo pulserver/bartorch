@@ -10,6 +10,7 @@ import torch
 from torch import nn
 
 from bartorch import linop, optim, priors
+from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
 
 SHAPE = (1, 8, 8)
 
@@ -40,19 +41,19 @@ class _Scale(nn.Module):
 
 #: The solver, the block it loops, and how many steps the solver takes here.
 _SOLVERS = {
-    "ist": (lambda t: optim.IST(t, maxiter=5, step=0.7), lambda t: optim.ISTBlock(t, step=0.7), 5),
+    "ist": (lambda t: IST(t, maxiter=5, step=0.7), lambda t: optim.ISTBlock(t, step=0.7), 5),
     "fista": (
-        lambda t: optim.FISTA(t, maxiter=5, step=0.7),
+        lambda t: FISTA(t, maxiter=5, step=0.7),
         lambda t: optim.FISTABlock(t, step=0.7),
         5,
     ),
     "admm": (
-        lambda t: optim.ADMM(t, maxiter=6, cg_maxiter=2, rho=0.5),
+        lambda t: ADMM(t, maxiter=6, cg_maxiter=2, rho=0.5),
         lambda t: optim.ADMMBlock(t, cg_maxiter=2, rho=0.5),
         6,
     ),
     "pridu": (
-        lambda t: optim.PRIDU(t, maxiter=5, step=0.95),
+        lambda t: PRIDU(t, maxiter=5, step=0.95),
         lambda t: optim.PRIDUBlock(t, step=0.95),
         5,
     ),
@@ -318,9 +319,9 @@ def test_auxiliary_variables_are_refused_over_a_linearization():
 
 
 def test_conjugate_gradients_over_a_linearization_are_differentiable_by_the_point():
-    """The solve ``IRGNM``'s second form hands to ``optim.CG``, against the torch derivative."""
+    """The solve ``IRGNM``'s second form hands to ``CG``, against the torch derivative."""
     point, y, seed = _at_a_point(torch.Generator().manual_seed(0))
-    solver = optim.CG(maxiter=200, tol=0.0, cclambda=0.5)
+    solver = CG(maxiter=200, tol=0.0, cclambda=0.5)
     answers = []
     for make in (_linearized().at, _Dense):
         at = point.clone().requires_grad_(True)
@@ -346,10 +347,10 @@ def test_conjugate_gradients_over_a_linearization_are_differentiable_by_the_poin
 
 
 _EACH_RUN = {
-    "ist": lambda t: optim.IST(t, maxiter=12),
-    "fista": lambda t: optim.FISTA(t, maxiter=12),
-    "admm": lambda t: optim.ADMM(t, maxiter=12),
-    "pridu": lambda t: optim.PRIDU(t, maxiter=40, adaptive_step=True),
+    "ist": lambda t: IST(t, maxiter=12),
+    "fista": lambda t: FISTA(t, maxiter=12),
+    "admm": lambda t: ADMM(t, maxiter=12),
+    "pridu": lambda t: PRIDU(t, maxiter=40, adaptive_step=True),
 }
 
 
@@ -372,7 +373,7 @@ def test_conjugate_gradients_take_a_batch_too():
     torch.manual_seed(0)
     A = linop.FFT((16, 16), axes=(-1, -2))
     y = _rand(2, 16, 16)
-    solver = optim.CG(maxiter=10, cclambda=0.1)
+    solver = CG(maxiter=10, cclambda=0.1)
     assert torch.equal(solver(y, A), torch.stack([solver(item, A) for item in y]))
 
 

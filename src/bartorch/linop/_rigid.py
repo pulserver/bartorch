@@ -257,7 +257,7 @@ def RigidTransform(  # noqa: N802  (it is a constructor)
 
     with :math:`r` the position of a voxel, :math:`(i - n/\!/2)` voxels from
     the centre along each axis, in the length unit of ``voxel_size``. The turn
-    is five beam shears (:func:`split_rotation`), each a phase ramp between a
+    is five beam shears (``split_rotation``), each a phase ramp between a
     transform along its axis and its inverse, with the shift in the constant
     term of the last shear along each axis: band-limited and circular, what
     leaves one face of the grid enters by the opposite one. Each shear is
@@ -288,6 +288,16 @@ def RigidTransform(  # noqa: N802  (it is a constructor)
     ValueError
         If ``shape`` has fewer than three axes or ``rotation`` is not a
         rotation the shears can split.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop
+    >>> T = linop.RigidTransform((8, 16, 16), (1.0, 1.0, 1.0), shift=(2.0, 0.0, 0.0))
+    >>> x = torch.zeros(8, 16, 16, dtype=torch.complex64)
+    >>> x[4, 8, 8] = 1
+    >>> int(T(x).abs().flatten().argmax()) == 4 * 256 + 8 * 16 + 10
+    True
     """
     shape = tuple(int(n) for n in shape)
     if len(shape) < 3:

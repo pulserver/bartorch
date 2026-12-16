@@ -62,10 +62,17 @@ class POCSBlock(nn.Module):
 
     Examples
     --------
-    >>> block = POCSBlock([consistency, sense, sparsity])
-    >>> state = block.start(kspace)
+    Alternate between keeping the measured samples and keeping the image real:
+
+    >>> import torch
+    >>> from bartorch import optim
+    >>> measured = torch.tensor([1.0, 0.0, 3.0, 0.0]).to(torch.complex64)
+    >>> keep = measured != 0
+    >>> block = optim.POCSBlock([lambda k: torch.where(keep, measured, k), lambda k: k.real + 0j])
+    >>> state = block.start(measured)
     >>> state = block(state)
-    >>> block.output(state)
+    >>> block.output(state).real
+    tensor([1., 0., 3., 0.])
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -83,8 +90,18 @@ class POCSBlock(nn.Module):
     def start(self, y: torch.Tensor, A=None, x0: torch.Tensor | None = None) -> State:
         """Initial state: ``x0``, or zero of ``y``'s shape, as ``pocs_recon2`` starts.
 
-        ``y`` fixes the shape, dtype and device of the zero start; its values are
-        not read.
+        Parameters
+        ----------
+        y : torch.Tensor
+            Fixes the shape, dtype and device of the zero start; its values are not read.
+        A : object, default=None
+            Ignored.
+        x0 : torch.Tensor, default=None
+            Starting iterate.
+
+        Returns
+        -------
+        State
         """
         y = torch.as_tensor(y)
         if x0 is None:
@@ -99,7 +116,20 @@ class POCSBlock(nn.Module):
         return dataclasses.replace(state, x=x, k=state.k + 1)
 
     def output(self, state: State, A=None) -> torch.Tensor:
-        """The iterate as the last projection left it."""
+        """The iterate as the last projection left it.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last sweep.
+        A : object, default=None
+            Ignored.
+
+        Returns
+        -------
+        torch.Tensor
+            The iterate as the last projection left it.
+        """
         return state.x
 
 
@@ -119,7 +149,13 @@ class POCS:
 
     Examples
     --------
-    >>> POCS([consistency, sense, sparsity], maxiter=50)(kspace)
+    >>> import torch
+    >>> from bartorch import optim
+    >>> measured = torch.tensor([1.0, 0.0, 3.0, 0.0]).to(torch.complex64)
+    >>> keep = measured != 0
+    >>> projections = [lambda k: torch.where(keep, measured, k), lambda k: 0.5 * k]
+    >>> optim.pocs(measured, projections, maxiter=3).real
+    tensor([0.5000, 0.0000, 1.5000, 0.0000])
     """
 
     def __init__(self, projections: Sequence, *, maxiter: int = 50):

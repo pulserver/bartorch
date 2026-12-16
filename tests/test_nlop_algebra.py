@@ -164,7 +164,7 @@ def test_a_chain_refuses_two_arguments_that_do_not_have_the_same_shape():
 def test_a_link_reads_the_output_that_was_produced_first():
     # combine applies its second operand first, so the producer goes second.
     x = _rand(4)
-    made = _combine(nlop.Log((4,)), nlop.Exp((4,)))._link(1, 0)
+    made = _combine(nlop.Log((4,)), nlop.Exp((4,))).link(1, 0)
     assert made.ishapes == ((4,),) and made.oshapes == ((4,),)
     torch.testing.assert_close(made(x), torch.log(torch.exp(x)), rtol=1e-4, atol=1e-4)
 
@@ -176,12 +176,12 @@ def test_a_link_the_other_way_round_is_refused_and_not_silently_wrong():
     # exists for.
     made = _combine(nlop.Exp((4,)), nlop.Log((4,)))
     with pytest.raises(ValueError, match="produced after"):
-        made._link(0, 1)
+        made.link(0, 1)
 
 
 def test_chain_is_a_combine_and_a_link_in_the_order_that_works():
     x = _rand(4)
-    by_hand = _combine(nlop.Log((4,)), nlop.Exp((4,)))._link(1, 0)
+    by_hand = _combine(nlop.Log((4,)), nlop.Exp((4,))).link(1, 0)
     by_chain = _chain(nlop.Exp((4,)), nlop.Log((4,)))
     torch.testing.assert_close(by_hand(x), by_chain(x), rtol=1e-5, atol=1e-6)
 
@@ -189,7 +189,7 @@ def test_chain_is_a_combine_and_a_link_in_the_order_that_works():
 def test_a_link_refuses_two_arguments_of_different_shapes():
     made = _combine(nlop.Log((3,)), nlop.Exp((4,)))
     with pytest.raises(ValueError, match="a link needs them to agree"):
-        made._link(1, 0)
+        made.link(1, 0)
 
 
 # --- dup, stack, permute, del_out, partial ---------------------------------------
@@ -247,7 +247,7 @@ def test_stacking_refuses_arguments_that_differ_away_from_the_axis():
 
 
 def test_permuting_inputs_reorders_what_the_operator_takes():
-    P = _combine(nlop.Exp((4,)), nlop.Log((3,)))._permute_inputs([1, 0])
+    P = _combine(nlop.Exp((4,)), nlop.Log((3,))).permute_inputs([1, 0])
     assert P.ishapes == ((3,), (4,))
     assert P.oshapes == ((4,), (3,))
     x, y = _rand(4), _rand(3)
@@ -257,7 +257,7 @@ def test_permuting_inputs_reorders_what_the_operator_takes():
 
 
 def test_permuting_outputs_reorders_what_the_operator_returns():
-    P = _combine(nlop.Exp((4,)), nlop.Log((3,)))._permute_outputs([1, 0])
+    P = _combine(nlop.Exp((4,)), nlop.Log((3,))).permute_outputs([1, 0])
     assert P.oshapes == ((3,), (4,))
     x, y = _rand(4), _rand(3)
     a, b = P(x, y)
@@ -268,7 +268,7 @@ def test_permuting_outputs_reorders_what_the_operator_returns():
 def test_a_permutation_has_to_take_every_argument_once():
     made = _combine(nlop.Exp((4,)), nlop.Log((3,)))
     with pytest.raises(ValueError, match="takes each of them once"):
-        made._permute_inputs([0, 0])
+        made.permute_inputs([0, 0])
 
 
 def test_shifting_an_argument_moves_it_and_closes_the_gap():
@@ -363,7 +363,7 @@ def test_a_gradient_is_taken_only_where_one_was_asked_for():
         (lambda s: nlop.Log(s), torch.log),
         (lambda s: nlop.Sqrt(s), torch.sqrt),
         (lambda s: nlop.Abs(s), lambda x: x.abs().to(torch.complex64)),
-        (lambda s: nlop.Phase(s), lambda x: x / x.abs()),
+        (lambda s: nlop.UnitPhase(s), lambda x: x / x.abs()),
         (lambda s: nlop.Inverse(s), lambda x: 1 / x),
         (lambda s: nlop.Power(s, 2.0), lambda x: x**2),
         (lambda s: nlop.Add(s, 1 + 2j), lambda x: x + (1 + 2j)),
@@ -376,7 +376,7 @@ def test_an_elementwise_operator_is_what_torch_computes(make, reference):
 
 
 def test_the_smooth_absolute_value_is_differentiable_where_the_sharp_one_is_not():
-    S = nlop.SmoothAbs((4,), eps=1e-2)
+    S = nlop.SmoothMagnitude((4,), eps=1e-2)
     x = torch.zeros(4, dtype=torch.complex64)
     S.forward(x)
     d = _rand(4)
@@ -411,7 +411,7 @@ def test_a_quotient_divides_its_first_input_by_its_second():
 
 
 def test_a_weighted_sum_scales_each_of_its_two_inputs():
-    W = nlop.Weighted((4,), a=2.0, b=-3.0)
+    W = nlop.LinearCombination((4,), a=2.0, b=-3.0)
     x, y = _rand(4), _rand(4)
     torch.testing.assert_close(W(x, y), 2 * x - 3 * y, rtol=1e-5, atol=1e-5)
 
@@ -558,7 +558,7 @@ def test_a_shape_that_is_not_one_says_so():
 
 def test_an_argument_can_be_written_at_another_rank():
     F = nlop.Multiply((2, 3), (2, 3))
-    made = F._reshape_output(0, (6,))
+    made = F.reshape_output(0, (6,))
     assert ((6,),) == made.oshapes
     assert F.ishapes == made.ishapes
 
@@ -569,12 +569,12 @@ def test_an_argument_can_be_written_at_another_rank():
 def test_a_reshape_that_would_add_or_drop_entries_is_refused():
     F = nlop.Multiply((2, 3), (2, 3))
     with pytest.raises(ValueError, match="does not add or drop any"):
-        F._reshape_output(0, (7,))
+        F.reshape_output(0, (7,))
 
 
 def test_an_input_reshapes_too():
     F = nlop.Exp((6,))
-    made = F._reshape_input(0, (2, 3))
+    made = F.reshape_input(0, (2, 3))
     assert ((2, 3),) == made.ishapes
     x = _rand(2, 3)
     torch.testing.assert_close(made(x), F(x.reshape(6)), rtol=0, atol=0)
@@ -588,7 +588,7 @@ def test_a_chain_holds_the_two_sides_at_the_same_rank():
     meet -- ``Cannot chain args 0 -> 0!`` -- although padding a shape with
     ones is not a change to it.  This is what says the padding is done.
     """
-    low = nlop.Exp((4,))._reshape_output(0, (1, 1, 4))
+    low = nlop.Exp((4,)).reshape_output(0, (1, 1, 4))
     high = nlop.NonlinearOperator.from_callbacks(
         (1, 1, 4), (1, 1, 4), lambda x: 2.0 * x, lambda d: 2.0 * d, lambda v: 2.0 * v
     )
@@ -601,7 +601,7 @@ def test_a_chain_holds_the_two_sides_at_the_same_rank():
         atol=1e-6,
     )
     # And the other way round, where it is the second operator that is short.
-    short = nlop.Exp((4,))._reshape_input(0, (1, 1, 4))
+    short = nlop.Exp((4,)).reshape_input(0, (1, 1, 4))
     torch.testing.assert_close(
         _chain(high, short)(x.reshape(1, 1, 4)), torch.exp(2.0 * x), rtol=1e-5, atol=1e-6
     )
@@ -610,7 +610,7 @@ def test_a_chain_holds_the_two_sides_at_the_same_rank():
 def test_a_chain_across_two_ranks_is_differentiated_by_the_chain_rule():
     # The derivative of each side is held at that side's own rank, so the
     # chain of derivatives meets across the same padding the chain did.
-    low = nlop.Exp((4,))._reshape_output(0, (1, 1, 4))
+    low = nlop.Exp((4,)).reshape_output(0, (1, 1, 4))
     high = nlop.TorchOperator(lambda x: 2.0 * x, (1, 1, 4), (1, 1, 4))
     x, dx = _rand(4), _rand(4)
 
@@ -623,10 +623,10 @@ def test_a_chain_across_two_ranks_is_differentiated_by_the_chain_rule():
 
 def test_a_link_holds_them_at_the_same_rank_too():
     # The same shape on both sides, and two different ranks behind it.
-    a = nlop.Exp((4,))._reshape_output(0, (1, 1, 4))
+    a = nlop.Exp((4,)).reshape_output(0, (1, 1, 4))
     b = nlop.Multiply((1, 1, 4), (1, 1, 4))
     # `combine(b, a)` runs `a` first, which is the order a link needs.
-    linked = _combine(b, a)._link(output=1, input=0)
+    linked = _combine(b, a).link(output=1, input=0)
     x, y = _rand(4), _rand(1, 1, 4)
     torch.testing.assert_close(
         linked(y, x), y * torch.exp(x).reshape(1, 1, 4), rtol=1e-5, atol=1e-6

@@ -5,7 +5,7 @@ the same code ``nlinv`` runs::
 
     kspace = A[ (mask * image) * ifftuc(weights * ksens) ]
 
-:func:`CartesianSense` and :func:`NoncartesianSense` name its two cases the
+:func:`CartesianNlinv` and :func:`NoncartesianNlinv` name its two cases the
 way the linear operators do.  :class:`CoilSense` is the general recipe
 instead: any linear encoding from coil images to data, with a product of two
 unknowns in front of it.
@@ -23,7 +23,7 @@ from bartorch.linop._mri import _spatial
 from bartorch.nlop._base import NonlinearOperator, _built, _chain
 from bartorch.nlop._basic import Multiply
 
-__all__ = ["CartesianSense", "CoilSense", "NoncartesianSense", "NonlinearSense"]
+__all__ = ["CartesianNlinv", "CoilSense", "NoncartesianNlinv", "NonlinearSense"]
 
 #: BART's three spatial axes, as a flag word.
 _FFT_FLAGS = 7
@@ -136,10 +136,14 @@ class NonlinearSense(NonlinearOperator):
 
     Examples
     --------
-    >>> F = NonlinearSense((8, 128, 128), pattern=mask)
+    >>> from bartorch import nlop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> F = nlop.NonlinearSense((4, 32, 32))
     >>> F.ishapes
-    ((1, 128, 128), (8, 128, 128))
-    >>> image, coefficients = nlop.IRGNM()(kspace, F)
+    ((1, 1, 32, 32), (4, 1, 32, 32))
+    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> image.shape
+    torch.Size([1, 1, 32, 32])
     """
 
     def __init__(
@@ -312,7 +316,7 @@ class NonlinearSense(NonlinearOperator):
         made = _chain(coils.to_nonlinear(), product, output=0, input=1)
         made = _chain(image.to_nonlinear(), made, output=0, input=0)
         # The chain leaves the coil coefficients in front of the image.
-        made = made._permute_inputs([1, 0])
+        made = made.permute_inputs([1, 0])
         last = (
             Asymmetric(transform.gram(), Identity(product.oshape), source=transform)
             if self.noncart
@@ -358,7 +362,7 @@ class NonlinearSense(NonlinearOperator):
 
     @property
     def image(self):
-        """Linear operator applied to the image input: support mask and real constraint."""
+        """Linear operator on the image input, holding the support mask and real constraint."""
         shape = self.ishapes[0]
         return self._linop(library().bartorch_noir_image, shape, shape)
 
@@ -390,7 +394,7 @@ class NonlinearSense(NonlinearOperator):
         Parameters
         ----------
         kspace : torch.Tensor
-            Measurement of :attr:`kspace_shape`.
+            Measurement of ``kspace_shape``.
 
         Returns
         -------
@@ -406,7 +410,7 @@ class NonlinearSense(NonlinearOperator):
         return f"NonlinearSense({self.image_shape}, {where})"
 
 
-def CartesianSense(  # noqa: N802  (it is a constructor)
+def CartesianNlinv(  # noqa: N802  (it is a constructor)
     image_shape: Shape,
     pattern: torch.Tensor | None = None,
     **kwargs,
@@ -436,13 +440,22 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
     ------
     ValueError
         If ``trajectory`` is given.
+
+    Examples
+    --------
+    >>> from bartorch import nlop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> F = nlop.CartesianNlinv((4, 32, 32))
+    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> F.coils(coefficients).shape
+    torch.Size([4, 1, 32, 32])
     """
     if kwargs.get("trajectory") is not None:
-        raise ValueError("a trajectory makes the non-Cartesian model; use NoncartesianSense")
+        raise ValueError("a trajectory makes the non-Cartesian model; use NoncartesianNlinv")
     return NonlinearSense(image_shape, pattern=pattern, **kwargs)
 
 
-def NoncartesianSense(  # noqa: N802  (it is a constructor)
+def NoncartesianNlinv(  # noqa: N802  (it is a constructor)
     trajectory: torch.Tensor,
     image_shape: Shape,
     **kwargs,
@@ -467,6 +480,14 @@ def NoncartesianSense(  # noqa: N802  (it is a constructor)
     -------
     NonlinearSense
         Inputs: image, coil coefficients.  Output: gridded coil images.
+
+    Examples
+    --------
+    >>> from bartorch import nlop, tools
+    >>> traj = tools.traj(readout=32, spokes=48, radial=True)
+    >>> F = nlop.NoncartesianNlinv(traj, (4, 32, 32))
+    >>> F.ishapes
+    ((1, 1, 32, 32), (4, 1, 32, 32))
     """
     return NonlinearSense(image_shape, trajectory=trajectory, **kwargs)
 
@@ -496,10 +517,8 @@ def CoilSense(  # noqa: N802  (it is a constructor)
     coil_shape : tuple of int, default=None
         Sensitivity shape; the encoding's domain.
     items : bool, default=False
-        The encoding's leading axis holds independent items, each with its own
-        image and coils, and the coil axis is the next one.  A Gauss-Newton
-        step applies the model to all items at once and solves each item's
-        inner problem on its own.
+        Treat the leading axis as independent items, each with its own image and
+        coils.
 
     Returns
     -------
@@ -512,12 +531,19 @@ def CoilSense(  # noqa: N802  (it is a constructor)
         If ``items`` is set and the image, coil and encoding shapes do not
         share their leading size.
 
+    Notes
+    -----
+    ``items``: A Gauss-Newton step applies the model to all items at once and solves
+    each item's inner problem on its own.
+
     Examples
     --------
-    >>> E = linop.Diagonal(pattern, shape) @ linop.FFT(shape, axes=(-1, -2))
-    >>> F = CoilSense(E)
-    >>> F.ishapes
-    ((1, 128, 128), (8, 128, 128))
+    >>> import torch
+    >>> from bartorch import linop, nlop
+    >>> E = linop.FFT((4, 32, 32), axes=(-1, -2))
+    >>> F = nlop.CoilSense(E)
+    >>> F.ishapes, F.oshape
+    (((1, 32, 32), (4, 32, 32)), (4, 32, 32))
     """
     cim = tuple(encoding.ishape)
     lead = cim[:1] if items else ()

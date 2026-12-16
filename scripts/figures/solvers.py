@@ -15,7 +15,7 @@ BUDGET = 120  # applications of the normal operator
 
 def _problem():
     image = bt.phantom(SIZE)
-    maps = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    maps = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     maps = maps / bartorch.rss(maps, axes=(0,), keepdim=True)
     generator = torch.Generator().manual_seed(3)
     lines = (torch.rand(SIZE, generator=generator) < 0.3).float()
@@ -45,7 +45,7 @@ def convergence():
     # Haar on even lengths is orthogonal, and without random shifts its
     # threshold is the exact proximal operator, so every solver has one minimizer.
     term = priors.Wavelet((-1, -2), WEIGHT, family="haar", randshift=False)
-    minimizer = optim.FISTA(term, maxiter=500)(y, A)
+    minimizer = optim.fista(y, A, term, maxiter=500)
 
     def distance(x):
         return float((x - minimizer).norm() / minimizer.norm())

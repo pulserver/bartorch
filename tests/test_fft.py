@@ -20,7 +20,7 @@ import bartorch.tools as bt
 from bartorch import _backend
 
 requires_mkl_fft = pytest.mark.skipif(
-    bartorch.backend_sources().get("fft", "built-in") == "built-in",
+    bartorch.show_config(mode="dicts")["routines"].get("fft", "built-in") == "built-in",
     reason="no MKL in this process, so there is only one transform to test",
 )
 
@@ -74,7 +74,7 @@ def test_an_in_place_transform_agrees_too():
     the out-of-place cases do not.
     """
     n = 32
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
 
     with_mkl = bt.psf(traj)
     with _backend.built_in_fft():
@@ -88,14 +88,14 @@ def test_an_in_place_transform_agrees_too():
 def test_a_reconstruction_agrees_whichever_transform_serves_it():
     n, coils = 32, 2
     torch.manual_seed(0)
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     image = bt.phantom([n, n], coils=coils)
     ksp = bartorch.nufft(image, traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
-    with_mkl = ref.pics(ksp, maps, t=traj)
+    with_mkl = ref.pics(ksp, maps, traj=traj)
     with _backend.built_in_fft():
-        built_in = ref.pics(ksp, maps, t=traj)
+        built_in = ref.pics(ksp, maps, traj=traj)
 
     scale = float(built_in.abs().max())
     assert float((with_mkl - built_in).abs().max()) / scale < 1e-3
@@ -108,13 +108,13 @@ def test_every_plan_a_reconstruction_makes_goes_to_mkl():
 
     lib = library()
     n, coils = 32, 2
-    traj = bt.traj(x=n, y=48, r=True)
+    traj = bt.traj(readout=n, spokes=48, radial=True)
     ksp = bartorch.nufft(bt.phantom([n, n], coils=coils), traj)
     maps = torch.ones(1, coils, 1, n, n, dtype=torch.complex64) / coils**0.5
 
     lib.bartorch_fft_reset_counters()
-    ref.pics(ksp, maps, t=traj)
-    bt.nlinv(ksp, t=traj, maxiter=3)
+    ref.pics(ksp, maps, traj=traj)
+    bt.nlinv(ksp, traj=traj, maxiter=3)
 
     by_mkl, by_built_in = lib.bartorch_fft_counter(0), lib.bartorch_fft_counter(1)
     assert by_mkl > 0
@@ -122,6 +122,6 @@ def test_every_plan_a_reconstruction_makes_goes_to_mkl():
 
 
 def test_the_fft_reports_where_it_came_from():
-    source = bartorch.backend_sources().get("fft")
+    source = bartorch.show_config(mode="dicts")["routines"].get("fft")
     assert source, "the FFT was never resolved"
     assert source == "built-in" or "mkl" in source.lower() or "torch" in source.lower(), source

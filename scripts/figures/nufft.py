@@ -45,12 +45,12 @@ def _errors(traj, image, reference):
 
 
 def accuracy():
-    traj = bt.traj(x=N, y=SPOKES, r=True)
+    traj = bt.traj(readout=N, spokes=SPOKES, radial=True)
     image = bt.phantom([N, N]).reshape(1, N, N)
     curves, bart = _errors(traj, image, _explicit_sum(traj, image))
 
     psf_size = 128
-    psf_traj = bt.traj(x=psf_size, y=32, r=True)
+    psf_traj = bt.traj(readout=psf_size, spokes=32, radial=True)
     A = linop.NUFFT(psf_traj, (1, psf_size, psf_size))
     psf = A.adjoint(torch.ones(A.oshape, dtype=torch.complex64)).abs()[0]
     psf = (psf / psf.max()).clamp_min(1e-4).log10()

@@ -39,6 +39,19 @@ class Grappa(LinearOperator):
     origin : tuple of int, default=None
         Grid index of the cell's first entry, per axis; ``None`` anchors the
         lattice at index 0 of every axis.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(24, coils=6, kspace=True)[:, 0]
+    >>> cell = torch.tensor([[True], [False]])                 # every other line
+    >>> kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, (3, 3))
+    >>> sampled = kspace.clone()
+    >>> sampled[:, 1::2] = 0
+    >>> G = linop.Grappa(kernels, cell, tuple(kspace.shape))
+    >>> G(sampled).shape
+    torch.Size([6, 24, 24])
     """
 
     def __init__(self, kernels, cell: torch.Tensor, shape, origin=None):
@@ -75,6 +88,20 @@ class SliceGrappa(LinearOperator):
         The kernels' extent along lines and the remaining axes.
     shape : tuple of int
         ``(coils, lines, *rest)``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> bands = torch.stack([tools.phantom(16, coils=4, kspace=True)[:, 0]] * 2)
+    >>> bands[1] = bands[1].flip(-1)
+    >>> encoding = torch.ones(2, 16, dtype=torch.complex64)
+    >>> encoding[1, 1::2] = -1                                  # blipped CAIPI
+    >>> kernels = tools.slice_grappa_kernel(bands, encoding, (3, 3))
+    >>> collapsed = (bands * encoding[:, None, :, None]).sum(0)
+    >>> S = linop.SliceGrappa(kernels, (3, 3), tuple(collapsed.shape))
+    >>> S(collapsed).shape
+    torch.Size([2, 4, 16, 16])
     """
 
     def __init__(self, kernels: torch.Tensor, size, shape):

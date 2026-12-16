@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
-from bartorch import (
+# The array functions first, so that every subpackage below finds them on
+# ``bartorch`` while it is imported.
+from bartorch import (  # noqa: E402,I001
     _fourier,
     _interp,
     _kspace,

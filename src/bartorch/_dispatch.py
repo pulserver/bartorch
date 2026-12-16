@@ -40,7 +40,17 @@ _LEVELS = {
 
 
 class BartError(RuntimeError):
-    """A BART command or operator failed; the message is BART's."""
+    """A BART command or operator failed; the message is BART's.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> try:
+    ...     bartorch.tools.ecalib(torch.zeros(2, 1, 1, 1, dtype=torch.complex64))
+    ... except bartorch.BartError as error:
+    ...     print("BART refused")
+    BART refused
+    """
 
 
 class _Allocator:
@@ -123,13 +133,37 @@ def set_debug_level(level: int) -> None:
     ----------
     level : int
         0 errors only, 1 warnings (the default), 2 info, 3 and up debug.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> bartorch.set_debug_level(2)
+    >>> bartorch.get_debug_level()
+    2
+    >>> bartorch.set_debug_level(1)
     """
     _ensure_ready()
     library().bartorch_set_debug_level(int(level))
 
 
 def get_debug_level() -> int:
-    """BART's verbosity, as :func:`set_debug_level` takes it."""
+    """BART's verbosity, as :func:`set_debug_level` takes it.
+
+    Returns
+    -------
+    int
+        The level last set, 1 by default.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> bartorch.get_debug_level()
+    1
+    """
     _ensure_ready()
     return int(library().bartorch_get_debug_level())
 
@@ -185,6 +219,15 @@ def set_num_threads(n: int) -> None:
     ----------
     n : int
         Thread count, process-wide.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> bartorch.set_num_threads(2)
     """
     _ensure_ready()
     library().bartorch_set_num_threads(int(n))

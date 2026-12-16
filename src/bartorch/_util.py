@@ -42,6 +42,12 @@ def flip(input: torch.Tensor, axes: int | tuple[int, ...]) -> torch.Tensor:
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> bartorch.flip(torch.arange(4.0).to(torch.complex64), 0).real
+    tensor([3., 2., 1., 0.])
     """
     return dispatch("flip", [input], None, _pos=[axes_flags(axes, input.ndim)])
 
@@ -63,6 +69,13 @@ def rss(input: torch.Tensor, axes: int | tuple[int, ...], *, keepdim: bool = Fal
     -------
     torch.Tensor
         Real values, stored as ``complex64``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> coil_images = bartorch.tools.phantom(16, coils=4)
+    >>> coil_images.shape, bartorch.rss(coil_images, 0).shape
+    (torch.Size([4, 1, 16, 16]), torch.Size([1, 16, 16]))
     """
     flags = axes_flags(axes, input.ndim)
     reduced = {input.ndim - 1 - b for b in range(input.ndim) if flags >> b & 1}
@@ -122,6 +135,14 @@ def maps_to_kernels(
     -------
     torch.Tensor
         Kernels ``([sets,] coils, *size)``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> kspace = bartorch.tools.phantom(32, coils=4, kspace=True)
+    >>> maps = bartorch.tools.ecalib(kspace, maps=1)[:, 0]
+    >>> bartorch.maps_to_kernels(maps, 8).shape
+    torch.Size([4, 8, 8])
     """
     from bartorch._fourier import fft
 
@@ -152,6 +173,15 @@ def kernels_to_maps(kernels: torch.Tensor, spatial: tuple[int, ...]) -> torch.Te
     -------
     torch.Tensor
         Maps ``(..., *spatial)``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> kspace = bartorch.tools.phantom(32, coils=4, kspace=True)
+    >>> maps = bartorch.tools.ecalib(kspace, maps=1)[:, 0]
+    >>> kernels = bartorch.maps_to_kernels(maps, 8)
+    >>> bartorch.kernels_to_maps(kernels, (32, 32)).shape
+    torch.Size([4, 32, 32])
     """
     from bartorch._fourier import fft
 
@@ -196,6 +226,13 @@ def resize(input: torch.Tensor, oshape: tuple[int, ...], *, anchor: str = "cente
     ValueError
         If ``oshape`` does not have one size of at least one per axis, or
         ``anchor`` is unknown.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> image = bartorch.tools.phantom(16)
+    >>> bartorch.resize(image, (24, 8)).shape
+    torch.Size([24, 8])
     """
     oshape = tuple(int(n) for n in oshape)
     if len(oshape) != input.ndim:
@@ -236,6 +273,12 @@ def circshift(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> bartorch.circshift(torch.arange(5.0).to(torch.complex64), 2, 0).real
+    tensor([3., 4., 0., 1., 2.])
     """
     shifts, axes = _as_tuple(shifts), _as_tuple(axes)
     if len(shifts) != len(axes):
@@ -271,6 +314,14 @@ def conv(input: torch.Tensor, kernel: torch.Tensor, axes: int | tuple[int, ...])
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.tensor([1, 0, 0, 0], dtype=torch.complex64)
+    >>> kernel = torch.tensor([1, 2], dtype=torch.complex64)
+    >>> bartorch.conv(x, kernel, 0).shape
+    torch.Size([4])
     """
     if kernel.ndim > input.ndim:
         raise ValueError(f"kernel has {kernel.ndim} axes, more than the input's {input.ndim}")
@@ -315,6 +366,13 @@ def median_filter(
     -------
     torch.Tensor
         ``input.shape`` with ``n - length + 1`` along ``axis``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.tensor([1, 9, 2, 3, 4], dtype=torch.complex64)
+    >>> bartorch.median_filter(x, 0, 3).real
+    tensor([2., 3., 3.])
     """
     shape = _filter_shape(input, axis, length)
     dim = _bart_dim(axis, input.ndim)
@@ -341,6 +399,13 @@ def moving_average(input: torch.Tensor, axis: int, length: int) -> torch.Tensor:
     -------
     torch.Tensor
         ``input.shape`` with ``n - length + 1`` along ``axis``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.arange(5.0).to(torch.complex64)
+    >>> bartorch.moving_average(x, 0, 3).real
+    tensor([1., 2., 3.])
     """
     shape = _filter_shape(input, axis, length)
     dim = _bart_dim(axis, input.ndim)
@@ -366,6 +431,14 @@ def normalize(
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.tensor([[3, 4], [0, 2]], dtype=torch.complex64)
+    >>> bartorch.normalize(x, 1).real
+    tensor([[0.6000, 0.8000],
+            [0.0000, 1.0000]])
     """
     flags = axes_flags(axes, input.ndim)
     return dispatch("normalize", [input], None, _pos=[flags], b=l1).reshape(input.shape)
@@ -400,6 +473,13 @@ def mip(
     -------
     torch.Tensor
         ``input.shape`` with size one along ``axes``.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.arange(6.0).to(torch.complex64).reshape(2, 3)
+    >>> bartorch.mip(x, 0, magnitude=True).real
+    tensor([[3., 4., 5.]])
     """
     flags = axes_flags(axes, input.ndim)
     shape = [1 if flags >> (input.ndim - 1 - i) & 1 else n for i, n in enumerate(input.shape)]
@@ -430,6 +510,13 @@ def unwrap(input: torch.Tensor, axis: int, *, bound: float = math.pi) -> torch.T
     -------
     torch.Tensor
         The shape of ``input``.
+
+    Examples
+    --------
+    >>> import math, torch, bartorch
+    >>> phase = torch.tensor([0.0, 3.0, -3.0, -0.5], dtype=torch.complex64)
+    >>> bartorch.unwrap(phase, 0).real
+    tensor([0.0000, 3.0000, 3.2832, 5.7832])
     """
     dim = _bart_dim(axis, input.ndim)
     return dispatch("unwrap", [input], None, _pos=[1 << dim], b=float(bound)).reshape(input.shape)
@@ -456,9 +543,20 @@ def casorati(
     Returns
     -------
     torch.Tensor
-        Shape ``(block_size, n_blocks)``: BART's ``[blocks, block elements]``
-        matrix read in C order.  Column ``s`` is block ``s`` flattened in C
-        order, and blocks are numbered in C order of their start index.
+        Shape ``(block_size, n_blocks)``: column ``s`` is block ``s`` flattened,
+        blocks numbered in C order of their start.
+
+    Notes
+    -----
+    In the returned matrix, column ``s`` is block ``s`` flattened in C order, and blocks
+    are numbered in C order of their start index.
+
+    Examples
+    --------
+    >>> import torch, bartorch
+    >>> x = torch.arange(6.0).to(torch.complex64)
+    >>> bartorch.casorati(x, 3, 0).shape
+    torch.Size([3, 4])
     """
     kernel_shape, axes = _as_tuple(kernel_shape), _as_tuple(axes)
     if len(kernel_shape) != len(axes):

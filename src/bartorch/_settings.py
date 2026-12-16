@@ -5,51 +5,109 @@ from __future__ import annotations
 from bartorch import _cuda
 from bartorch._dispatch import (
     get_debug_level,
-    set_copy_inputs,
     set_debug_level,
     set_num_threads,
 )
 
 __all__ = [
-    "backend_sources",
     "bart_version",
-    "build_info",
     "cuda_available",
     "empty_cuda_memcache",
     "get_debug_level",
-    "set_copy_inputs",
     "set_cuda_streams",
     "set_debug_level",
     "set_num_threads",
+    "show_config",
     "use_cuda_memcache",
 ]
 
 
 def bart_version() -> str:
-    """Version string of the embedded BART."""
+    """Version string of the embedded BART.
+
+    Returns
+    -------
+    str
+        BART's version, such as ``v1.0.00``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> bartorch.bart_version().startswith("v")
+    True
+    """
     from bartorch._lib import library
 
     return library().bartorch_bart_version().decode()
 
 
-def build_info() -> str:
-    """How the library was built: BART version, compiler, nested-function mode, CUDA."""
-    from bartorch._lib import library
+def show_config(mode: str = "stdout") -> dict[str, dict[str, str]] | None:
+    """How the library was built, and the library serving each BLAS, LAPACK and FFT routine.
 
-    return library().bartorch_build_info().decode()
+    ``build`` holds the BART version, the compiler, the nested-function mode,
+    the OpenMP, CUDA and FINUFFT configuration and the width of ``long``;
+    ``routines`` holds, per BLAS and LAPACK routine and for ``fft`` (BART's
+    transform) and ``finufft_fft`` (FINUFFT's), the library that serves it,
+    as resolved when the first command ran.
 
+    Parameters
+    ----------
+    mode : {"stdout", "dicts"}, default="stdout"
+        Print the two tables, or return them.
 
-def backend_sources() -> dict[str, str]:
-    """The library serving each BLAS and LAPACK routine, and the FFT."""
+    Returns
+    -------
+    dict or None
+        ``{"build": {...}, "routines": {...}}`` for ``"dicts"``; ``None`` after
+        printing.
+
+    Raises
+    ------
+    ValueError
+        If ``mode`` is neither.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> config = bartorch.show_config(mode="dicts")
+    >>> config["build"]["bart"].startswith("v")
+    True
+    >>> "fft" in config["routines"]
+    True
+    """
     from bartorch import _backend
     from bartorch._dispatch import _ensure_ready
+    from bartorch._lib import library
 
+    if mode not in ("stdout", "dicts"):
+        raise ValueError(f"mode is 'stdout' or 'dicts', not {mode!r}")
     _ensure_ready()
-    return _backend.sources()
+    text = library().bartorch_build_info().decode()
+    build = dict(entry.partition("=")[::2] for entry in text.split(",") if entry)
+    config = {"build": build, "routines": _backend.sources()}
+    if mode == "dicts":
+        return config
+    for section, table in config.items():
+        print(f"{section}:")
+        for name, value in table.items():
+            print(f"  {name:<18}{value}")
+    return None
 
 
 def cuda_available() -> bool:
-    """Whether BART can run on a CUDA device: built with CUDA, and a device present."""
+    """Whether BART can run on a CUDA device: built with CUDA, and a device present.
+
+    Returns
+    -------
+    bool
+        True when the library has BART's CUDA kernels and torch sees a device.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> isinstance(bartorch.cuda_available(), bool)
+    True
+    """
     return _cuda.available()
 
 
@@ -63,10 +121,20 @@ def set_cuda_streams(n: int) -> None:
     n : int
         Stream count, 1 to 8.
 
+    Returns
+    -------
+    None
+
     Raises
     ------
     ValueError
         If BART refuses ``n``.
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> if bartorch.cuda_available():
+    ...     bartorch.set_cuda_streams(2)
     """
     _cuda.set_streams(n)
 
@@ -80,9 +148,13 @@ def empty_cuda_memcache() -> None:
     Clearing it there frees that memory without slowing the solve.  A no-op
     without CUDA.
 
+    Returns
+    -------
+    None
+
     Examples
     --------
-    >>> x = optim.CG(maxiter=3, device="cuda").inverse(b, A, x)
+    >>> import bartorch
     >>> bartorch.empty_cuda_memcache()
     """
     from bartorch._lib import library
@@ -101,5 +173,15 @@ def use_cuda_memcache(enable: bool) -> None:
     ----------
     enable : bool
         Keep freed memory in BART's cache.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> import bartorch
+    >>> bartorch.use_cuda_memcache(False)
+    >>> bartorch.use_cuda_memcache(True)
     """
     _cuda.use_memcache(enable)

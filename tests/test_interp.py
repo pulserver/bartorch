@@ -217,7 +217,7 @@ def test_a_two_dimensional_shift_leaves_the_leading_axes():
 
 
 def test_a_non_cartesian_shift_is_the_phase_of_the_trajectory():
-    traj = bt.traj(x=8, y=6, radial=True)  # (spokes, samples, 3), (kx, ky, kz)
+    traj = bt.traj(readout=8, spokes=6, radial=True)  # (spokes, samples, 3), (kx, ky, kz)
     ksp = _randn(*traj.shape[:-1], 1, seed=5)
     shift = (0.1, -0.25)  # (y, x) in fields of view
     out = fovshift(ksp, shift, traj=traj)
@@ -227,6 +227,6 @@ def test_a_non_cartesian_shift_is_the_phase_of_the_trajectory():
 
 
 def test_pixels_with_a_trajectory_is_refused():
-    traj = bt.traj(x=8, y=4)
+    traj = bt.traj(readout=8, spokes=4)
     with pytest.raises(ValueError, match="Cartesian"):
         fovshift(_randn(4, 8, 1), (1, 1), traj=traj, pixels=True)

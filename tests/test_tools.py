@@ -24,7 +24,7 @@ from bartorch._options import describe
 
 #: `signal` is private -- a curve from a command is a number, not a model -- so
 #: the guard on its `-C` sequence is reached the way a private command is.
-signal = _call.build("signal", __name__)
+signal = _call.build("signal", __name__, passthrough=True)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,7 +86,7 @@ def test_an_option_the_command_does_not_have_is_refused():
     never reaches BART."""
     with pytest.raises(ValueError, match="has no option called"):
         bt.phantom(8, ncoils=2)
-    with pytest.raises(ValueError, match="has no option called"):
+    with pytest.raises(TypeError, match="definitely_not_an_option"):
         bt.noise(torch.zeros(4, dtype=torch.complex64), definitely_not_an_option=1)
 
 
@@ -103,15 +103,15 @@ def test_the_library_still_works_after_a_refusal():
 
 def test_a_real_option_passed_through_by_name_is_not_refused():
     """A curated wrapper takes the command's other options by BART's name."""
-    image = bt.phantom(8, k=True)
+    image = bt.phantom(8, kspace=True)
     assert tuple(image.shape) == (8, 8)
 
 
 def test_a_derived_wrapper_takes_an_array_as_an_option():
     """An option whose value is an array rather than a number, on a derived
     wrapper: ``coils`` is evaluated on the grid ``grid`` writes."""
-    grid = bt.grid(D=(8, 8, 1))
-    sensitivities = bt.coils(t=grid, n=2)
+    grid = bt.grid(size=(8, 8, 1))
+    sensitivities = bt.coils(grid=grid, first_channels=2)
     assert tuple(sensitivities.shape) == (2, 1, 8, 8)
 
 
@@ -211,7 +211,7 @@ def test_every_translated_argument_is_one_a_caller_can_give():
 
 def test_a_derived_wrapper_takes_axes_where_bart_takes_a_bitmask():
     kspace = bt.phantom(24, coils=2, kspace=True)
-    ours = bt.pattern(kspace, s=0)
+    ours = bt.pattern(kspace, squash_axes=0)
     assert torch.equal(ours, dispatch("pattern", [kspace], None, s=8))
     assert "Axes to squash." in bt.pattern.__doc__
     assert "bitmask" not in bt.pattern.__doc__
@@ -222,10 +222,10 @@ def test_what_a_curated_wrapper_passes_through_takes_axes(monkeypatch):
     for module in (ref, calib):
         monkeypatch.setattr(module, "dispatch", lambda *args, **kwargs: seen.update(kwargs))
     kspace = torch.zeros(2, 3, 8, 8, dtype=torch.complex64)
-    ref.pics(kspace, kspace, L=-3)
-    assert seen["L"] == 4
-    bt.nlinv(kspace, s=(0, -1))
-    assert seen["s"] == 8 | 1
+    ref.pics(kspace, kspace, batch_axes=-3)
+    assert seen["batch_axes"] == 4
+    bt.nlinv(kspace, constant_sensitivity_axes=(0, -1))
+    assert seen["constant_sensitivity_axes"] == 8 | 1
 
 
 def _pics_data():
@@ -258,7 +258,7 @@ def test_pics_takes_terms_and_not_strings():
     with pytest.raises(TypeError, match="regularizers"):
         ref.pics(kspace, maps, R="W:3:0:0.01")
     with pytest.raises(TypeError, match="randshift"):
-        ref.pics(kspace, maps, n=True)
+        ref.pics(kspace, maps, no_cycle_spinning=True)
 
 
 def test_a_setting_pics_gives_once_has_to_agree_across_terms():
@@ -324,10 +324,20 @@ def test_a_command_refuses_a_term_its_parser_does_not_know():
         ref.moba(kspace, maps, r=priors.TotalGeneralizedVariation((-1, -2), 0.01))
 
 
-def test_a_derived_wrapper_is_shaped_like_the_command_line():
-    """``coils`` takes what ``bart coils`` takes, under BART's names."""
-    parameters = inspect.signature(bt.coils).parameters
-    assert "extra" in parameters
+@pytest.mark.parametrize("name", sorted(_coverage.derived_names()))
+def test_a_derived_wrapper_takes_words_and_no_bart_letter(name):
+    """BART's single letters are the command line's; a keyword here is a word."""
+    parameters = inspect.signature(getattr(bt, name)).parameters.values()
+    letters = [
+        p.name for p in parameters if len(p.name) == 1 and p.kind is inspect.Parameter.KEYWORD_ONLY
+    ]
+    passthrough = [p.name for p in parameters if p.kind is inspect.Parameter.VAR_KEYWORD]
+    assert not letters and not passthrough, (name, letters, passthrough)
+
+
+def test_a_derived_wrapper_refuses_bart_s_letter():
+    with pytest.raises(TypeError):
+        bt.noise(torch.zeros(4, dtype=torch.complex64), n=1.0)
 
 
 def test_describe_covers_a_private_command_too():

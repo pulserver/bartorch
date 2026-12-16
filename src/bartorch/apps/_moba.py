@@ -7,9 +7,6 @@ from typing import Any
 import torch
 
 from bartorch import linop, nlop, optim
-from bartorch._operator import Shape
-from bartorch.nlop._base import NonlinearOperator, _chain
-from bartorch.nlop._basic import Multiply
 
 __all__ = ["moba"]
 
@@ -31,7 +28,7 @@ _SCALE_CG_MAXITER = 10
 _SOBOLEV = (880.0, 32.0)
 
 
-def _spatial(voxels: Shape) -> Shape:
+def _spatial(voxels: tuple[int, ...]) -> tuple[int, ...]:
     """The voxel shape with BART's third spatial axis written out."""
     return (1, *voxels) if 2 == len(voxels) else tuple(voxels)
 
@@ -41,7 +38,7 @@ def _estimated_pattern(kspace: torch.Tensor) -> torch.Tensor:
     return (kspace != 0).any(dim=1, keepdim=True).to(torch.complex64)
 
 
-def _joint(sense: nlop.NonlinearSense, model: NonlinearOperator) -> NonlinearOperator:
+def _joint(sense: nlop.NonlinearSense, model: nlop.NonlinearOperator) -> nlop.NonlinearOperator:
     """``noir2_join`` with the signal model in front of the image.
 
     The same four stages :class:`~bartorch.nlop.NonlinearSense` is made of --
@@ -52,15 +49,15 @@ def _joint(sense: nlop.NonlinearSense, model: NonlinearOperator) -> NonlinearOpe
     Inputs are the maps, then the coil coefficients.
     """
     image, coils = sense.image, sense.coils
-    product = Multiply(image.oshape, coils.oshape)
-    made = _chain(coils.to_nonlinear(), product, output=0, input=1)
-    made = _chain(image.to_nonlinear(), made, output=0, input=0)
-    made = _chain(model._reshape_output(0, image.ishape), made, output=0, input=1)
-    made = made._permute_inputs([1, 0])
-    return _chain(made, sense.transform.to_nonlinear(), output=0, input=0)
+    product = nlop.Multiply(image.oshape, coils.oshape)
+    made = coils.to_nonlinear().chain(product, output=0, input=1)
+    made = image.to_nonlinear().chain(made, output=0, input=0)
+    made = model.reshape_output(0, image.ishape).chain(made, output=0, input=1)
+    made = made.permute_inputs([1, 0])
+    return made.chain(sense.transform.to_nonlinear(), output=0, input=0)
 
 
-def _scale(model: nlop.ModelOperator, images) -> float:
+def _scale(model: nlop.SignalModel, images) -> float:
     """What the data is divided by: BART's scaling rule over images of the data.
 
     The rule is the one :func:`bartorch.optim.data_scaling` applies, so that
@@ -81,7 +78,7 @@ def _scale(model: nlop.ModelOperator, images) -> float:
 _INSIDE = 1e-3
 
 
-def _inside(model: nlop.ModelOperator, named: dict[str, Any]) -> dict[str, Any]:
+def _inside(model: nlop.SignalModel, named: dict[str, Any]) -> dict[str, Any]:
     """``named`` with each bounded property clamped strictly inside its bound."""
     clamped = dict(named)
     for name, value in named.items():
@@ -98,7 +95,7 @@ def _inside(model: nlop.ModelOperator, named: dict[str, Any]) -> dict[str, Any]:
     return clamped
 
 
-def _smoothing(model: nlop.ModelOperator, smooth) -> linop.LinearOperator | None:
+def _smoothing(model: nlop.SignalModel, smooth) -> linop.LinearOperator | None:
     """The model's input from the variables solved for: the smooth properties
     through the Sobolev weighting, the rest as they are."""
     if not smooth:
@@ -163,7 +160,7 @@ def _given(kspace, sensitivities, model, traj, pattern):
 
 def moba(
     kspace: torch.Tensor,
-    model: nlop.ModelOperator,
+    model: nlop.SignalModel,
     sensitivities: torch.Tensor | None = None,
     *,
     traj: torch.Tensor | None = None,
@@ -171,6 +168,7 @@ def moba(
     iterations: int = _ITERATIONS,
     cg_maxiter: int = _CG_MAXITER,
     inner: Any = None,
+    inner_settings: dict | None = None,
     alpha: float = 1.0,
     alpha_min: float = 0.0,
     redu: float = 2.0,
@@ -189,17 +187,15 @@ def moba(
     Without ``sensitivities`` the coils are a second unknown, shared by the
     contrasts and represented as in :class:`~bartorch.nlop.NonlinearSense`,
     under a Sobolev weighting.  The model is BlochSim's
-    (:class:`~bartorch.nlop.ModelOperator`), so the result is named maps in
+    (:class:`~bartorch.nlop.SignalModel`), so the result is named maps in
     physical units rather than the command's coefficients.
 
     Parameters
     ----------
     kspace : torch.Tensor
-        Samples ``(contrasts, coils, *samples)``, C order, contrasts in the
-        order of the model's acquisition.  ``*samples`` is the voxel shape on
-        a grid, and ``traj.shape[:-1]`` without a leading contrast axis along
-        a trajectory.
-    model : bartorch.nlop.ModelOperator
+        Samples ``(contrasts, coils, *samples)``, contrasts in the order of the
+        model's acquisition.
+    model : bartorch.nlop.SignalModel
         Signal model on the voxel shape, ``(y, x)`` or ``(z, y, x)``.
     sensitivities : torch.Tensor, default=None
         Coil sensitivities ``(coils, *voxels)``, shared by the contrasts;
@@ -216,10 +212,11 @@ def moba(
         coefficients, not for the bounded parameterization.
     cg_maxiter : int, default=50
         Conjugate-gradient iterations per linearized problem.
-    inner : solver, default=None
-        Solver from :mod:`bartorch.optim` for the linearized problem, whose
-        regularizers penalize the maps; requires ``sensitivities``.  ``None``
-        is conjugate gradients.
+    inner : callable, default=None
+        Solver function of :mod:`bartorch.optim` for the linearized problem;
+        requires ``sensitivities``.  ``None`` is conjugate gradients.
+    inner_settings : dict, default=None
+        Keyword settings of ``inner``; its ``regularizers`` penalize the maps.
     alpha : float, default=1.0
         Tikhonov weight of the first Gauss-Newton step.
     alpha_min : float, default=0.0
@@ -230,32 +227,23 @@ def moba(
         ``(a, b)`` of the coil weighting ``(1 + a |k|^2)^(-b/2)`` when the
         coils are estimated; the command's defaults.
     smooth : dict of str to tuple of float, default=None
-        ``{name: (a, b)}``: properties solved for as smooth maps, through the
-        weighting ``(1 + a |k|^2)^(-b/2)`` of :class:`~bartorch.linop.Sobolev`,
-        as the command treats its B1 and B0 maps.  The weighting applies to
-        the model's variable, the transformed value for a bounded property.
+        ``{name: (a, b)}``: properties solved as smooth maps through the Sobolev
+        weighting ``(1 + a |k|^2)^(-b/2)``.
     start : torch.Tensor, default=None
         Starting point in the model's domain, with the amplitude divided by
-        ``scaling``; built from ``**values`` when ``None``.  A ``smooth``
-        property enters through the weighting's adjoint, which keeps a
-        constant map and smooths any other.
+        ``scaling``; built from ``**values`` when ``None``.
     reference : dict of str, default=None
         Values each step is regularized towards, ``{name: value}`` in physical
-        units with an amplitude in the units of ``kspace``; unnamed properties
-        take the model's defaults, and values are clamped strictly inside the
-        model's bounds.  ``None`` uses the start.  The coil coefficients are
-        regularized towards zero.
+        units; ``None`` uses the start.
     scaling : float, default=None
-        Factor the data is divided by for the solve; the fitted amplitude is
-        multiplied by it again.  ``None`` applies the rule of
-        :func:`bartorch.optim.data_scaling` to least-squares contrast images
-        (known coils) or zero-filled coil images (estimated coils).  A model
-        without an amplitude is fitted to unscaled data.
+        Factor the data is divided by for the solve, and the amplitude
+        multiplied by after it; ``None`` follows
+        :func:`bartorch.optim.data_scaling`.
     return_sensitivities : bool, default=False
         Also return the estimated sensitivities.
     **values
         Starting values ``name=value`` in physical units, as
-        :meth:`~bartorch.nlop.ModelOperator.initial` takes them, with an
+        :meth:`~bartorch.nlop.SignalModel.initial` takes them, with an
         amplitude in the units of ``kspace``.
 
     Returns
@@ -284,11 +272,39 @@ def moba(
     so the default centre is the start instead.  Its influence decays with
     the Tikhonov weight.
 
+    ``kspace``: ``*samples`` is the voxel shape on a grid, and ``traj.shape[:-1]``
+    without a leading contrast axis along a trajectory.
+
+    ``smooth``: The weighting applies to the model's variable, the transformed value
+    for a bounded property.
+
+    ``start``: A ``smooth`` property enters through the weighting's adjoint, which
+    keeps a constant map and smooths any other.
+
+    ``reference``: unnamed properties take the model's defaults, and values are
+    clamped strictly inside the model's bounds. The coil coefficients are
+    regularized towards zero.
+
+    ``scaling``: ``None`` applies the rule of :func:`bartorch.optim.data_scaling` to
+    least-squares contrast images (known coils) or zero-filled coil images
+    (estimated coils). A model without an amplitude is fitted to unscaled data.
+
     Examples
     --------
-    >>> M = nlop.MultiEcho([12.5 * (echo + 1) for echo in range(8)], (128, 128))
-    >>> maps = moba(kspace, M, sensitivities, T2=80.0)
-    >>> maps, sensitivities = moba(kspace, M, return_sensitivities=True, T2=80.0)
+    The maps and the coil sensitivities from Cartesian k-space:
+
+    >>> import torch
+    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from bartorch import apps, nlop
+    >>> te = [10.0, 20.0, 40.0, 80.0]
+    >>> bounds = {"T2": (1.0, 1000.0)}
+    >>> M = nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2", shape=(4, 4), bounds=bounds)
+    >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
+    >>> images = decay[:, None, None].expand(4, 4, 4)
+    >>> kspace = torch.fft.fftn(images[:, None], dim=(-1, -2))
+    >>> maps, coils = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
+    >>> maps["T2"].shape, coils.shape
+    (torch.Size([4, 4]), torch.Size([1, 4, 4]))
     """
     kspace = torch.as_tensor(kspace)
     S = _smoothing(model, smooth)
@@ -314,7 +330,8 @@ def moba(
             alpha_min=alpha_min,
             redu=redu,
             cg_maxiter=cg_maxiter,
-            inner=optim.CG(maxiter=cg_maxiter) if inner is None else inner,
+            inner=optim.cg if inner is None else inner,
+            inner_settings={"maxiter": cg_maxiter} if inner is None else inner_settings,
         )
         if coefficients is None:
             fitted = solver(data * (1.0 / scale), F, x0=x0, xref=xref)
@@ -331,7 +348,7 @@ def moba(
         if return_sensitivities:
             raise ValueError("return_sensitivities returns estimated sensitivities, not given ones")
         A, data = _given(kspace, sensitivities, model, traj, pattern)
-        return fit(A @ solved, data, lambda: optim.CG(maxiter=_SCALE_CG_MAXITER)(data, A))[0]
+        return fit(A @ solved, data, lambda: optim.cg(data, A, maxiter=_SCALE_CG_MAXITER))[0]
 
     if traj is not None:
         raise ValueError(

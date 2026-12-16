@@ -4,7 +4,7 @@ A block is the single implementation of its iteration's step: a solver loops
 over one, and a network stacks several.  ``state = block.start(y, A, x0)``
 initializes a run, ``state = block(state, A)`` takes one step, and
 ``block.output(state, A)`` returns the image.  Step sizes and penalty weights
-are :class:`torch.nn.Parameter`, frozen until ``requires_grad_()`` is called;
+are :class:`torch.nn.parameter.Parameter`, frozen until ``requires_grad_()`` is called;
 while frozen, a step reproduces the library's output bit for bit.  ``cclambda``
 and ``precond`` are ``lsqr2_create``'s, so the step sees
 ``M (A^H A + cclambda) x`` and ``M A^H y``.
@@ -191,19 +191,13 @@ def _normal(A, x: torch.Tensor, cclambda: float, precond=None) -> torch.Tensor:
 
 
 def _prox(term, w: torch.Tensor, gamma, image_shape, k: int = 0) -> torch.Tensor:
-    """``term``'s proximal step at iteration ``k``, a batch item by item.
+    """``term``'s proximal step at iteration ``k``.
 
-    Each item draws from its own generator.  Only a term that follows the
-    iteration, an :class:`~bartorch.priors.ImplicitPrior`, is told ``k``.
+    Only a term that follows the iteration, an
+    :class:`~bartorch.priors.ImplicitPrior`, is told ``k``.
     """
     if getattr(term, "_iterates", False):
         return term.prox(w, gamma, image_shape=image_shape, iteration=k)
-    if getattr(term, "_batches", False):
-        return term.prox(w, gamma, image_shape=image_shape)
-    if w.ndim == len(term.prox_shape(image_shape)) + 1:
-        return torch.stack(
-            [term.prox(v, gamma, image_shape=image_shape, item=i) for i, v in enumerate(w)]
-        )
     return term.prox(w, gamma, image_shape=image_shape)
 
 
@@ -236,8 +230,8 @@ def _refuse_transform(term, image_shape, name: str) -> None:
     if not term.transform_is_identity(tuple(image_shape)):
         raise ValueError(
             f"{name} applies the proximal operator to the image, and {term!r} penalizes a "
-            "transform of it, which this iteration is not given; optim.ADMM and "
-            "optim.PRIDU apply the transform"
+            "transform of it, which this iteration is not given; optim.admm and "
+            "optim.pridu apply the transform"
         )
 
 
@@ -339,6 +333,21 @@ class ISTBlock(nn.Module):
         :class:`PRIDUBlock` take.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.ISTBlock(priors.L1(0.001))
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -406,7 +415,20 @@ class ISTBlock(nn.Module):
         return dataclasses.replace(state, x=x, k=state.k + 1)
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, with the proximal operator applied once more, as in BART."""
+        """Image of ``state``, with the proximal operator applied once more, as in BART.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         last = max(state.k - 1, 0)
         return _prox(self.prior, state.x, self._tau(state, last), A.ishape, last)
 
@@ -444,6 +466,21 @@ class FISTABlock(ISTBlock):
         the identity.
     TypeError
         A term with auxiliary variables.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.FISTABlock(priors.L1(0.001))
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -552,17 +589,15 @@ class ADMMBlock(nn.Module):
     the previous :math:`x`, then updates each term's split :math:`z_j` and
     scaled dual :math:`u_j`.  The state's ``done`` is the residual stopping
     test, and ``invokes`` counts the conjugate-gradient iterations spent, the
-    quantity :class:`~bartorch.optim.ADMM`'s ``maxiter`` budgets.
+    quantity :func:`~bartorch.optim.admm`'s ``maxiter`` budgets.
 
     Parameters
     ----------
     priors : Regularizer or ImplicitPrior, or an iterable of them
         The terms :math:`g_j`, with any transform :math:`G_j`.
     rho : float or sequence of float, default=0.5
-        Penalty parameter :math:`\rho`.  A sequence is a schedule, one value
-        per iteration and the last repeated beyond its end; the scaled duals are
-        rescaled at each change so the unscaled ones carry over (annealed
-        plug-and-play, :math:`\rho_k = \lambda / \sigma_k^2`).
+        Penalty parameter :math:`\rho`, or a schedule of one value per
+        iteration.
     alpha : float, default=1.6
         Over-relaxation parameter.
     cg_maxiter : int, default=10
@@ -611,6 +646,25 @@ class ADMMBlock(nn.Module):
     With ``dynamic_rho`` or ``hogwild`` the state carries :math:`\rho`.  With a
     term that has auxiliary variables the state's ``x`` is the image followed by
     those variables, and :meth:`output` returns the image alone.
+
+    ``rho``: A sequence is a schedule, one value per iteration and the last repeated
+    beyond its end; the scaled duals are rescaled at each change so the unscaled
+    ones carry over (annealed plug-and-play, :math:`\rho_k = \lambda / \sigma_k^2`).
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.ADMMBlock([priors.TotalVariation((-1, -2), 0.001)])
+    >>> state = block.start(y, A)
+    >>> for _ in range(20):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -822,7 +876,20 @@ class ADMMBlock(nn.Module):
         )
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, without any auxiliary variables."""
+        """Image of ``state``, without any auxiliary variables.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         return _front(state, A)
 
     def _solve_x(self, terms, x, rhs, rho, A, first: bool):
@@ -996,6 +1063,21 @@ class PRIDUBlock(nn.Module):
     -----
     With a term that has auxiliary variables the state's ``x`` is the image
     followed by those variables, and :meth:`output` returns the image alone.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> block = optim.PRIDUBlock([priors.TotalVariation((-1, -2), 0.001)])
+    >>> state = block.start(y, A)
+    >>> for _ in range(50):
+    ...     state = block(state, A)
+    >>> xhat = block.output(state, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.01
     """
 
     @dataclasses.dataclass(frozen=True)
@@ -1160,7 +1242,20 @@ class PRIDUBlock(nn.Module):
         )
 
     def output(self, state: State, A) -> torch.Tensor:
-        """Image of ``state``, without any auxiliary variables."""
+        """Image of ``state``, without any auxiliary variables.
+
+        Parameters
+        ----------
+        state : State
+            The state after the last step.
+        A : LinearOperator
+            Encoding operator.
+
+        Returns
+        -------
+        torch.Tensor
+            Image of ``A.ishape``, or ``(batch, *A.ishape)``.
+        """
         return _front(state, A)
 
     def _adapt(self, delta, sigma, tau, terms, A):

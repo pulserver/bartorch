@@ -188,7 +188,7 @@ def test_each_carries_on_into_the_algebra(A):
 
 def test_a_stack_is_solved_by_barts_conjugate_gradients(pair):
     """Which is the reason for it being one operator rather than a list."""
-    from bartorch.optim import CG
+    from bartorch.optim._linear import CG
 
     F, Id = pair
     A = linop.concatenate([F, Id])

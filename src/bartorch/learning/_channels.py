@@ -31,8 +31,11 @@ def as_real(input: torch.Tensor) -> torch.Tensor:
 
     Examples
     --------
-    >>> volume = learning.as_real(image)                      # (2, x, y, z)
-    >>> subject = torchio.Subject(image=torchio.ScalarImage(tensor=volume))
+    >>> import torch
+    >>> from bartorch import learning
+    >>> learning.as_real(torch.tensor([1 + 2j, 3 - 4j]))
+    tensor([[ 1.,  3.],
+            [ 2., -4.]])
     """
     if input.is_complex():
         return torch.stack([input.real, input.imag])
@@ -60,6 +63,13 @@ def as_complex(input: torch.Tensor) -> torch.Tensor:
         ``input`` is complex.
     ValueError
         The leading axis is not of length two.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> learning.as_complex(torch.tensor([[1.0, 3.0], [2.0, -4.0]]))
+    tensor([1.+2.j, 3.-4.j])
     """
     if input.is_complex():
         raise TypeError(f"as_complex takes the real pair, and {input.dtype} is complex already")
@@ -91,10 +101,8 @@ class ComplexNet(nn.Module):
     Parameters
     ----------
     net : callable
-        Called on real ``(batch, 2 * prod(channels), [frames,] *spatial)``
-        tensors as ``net(x)`` or ``net(x, sigma)``, with any further keyword
-        this module is called with, such as ``step``.  Returns its input's
-        shape.
+        Network called on real ``(batch, 2 * prod(channels), [frames,]
+        *spatial)`` tensors as ``net(x)`` or ``net(x, sigma)``.
     spatial : {2, 3}, default=3
         Number of trailing spatial axes.
     channels : int, default=0
@@ -103,12 +111,7 @@ class ComplexNet(nn.Module):
     frames : bool, default=False
         Whether the axis in front of the spatial ones is a frame axis.
     normalize : {"peak", "whiten", None}, default="peak"
-        Scaling of each item around the call, with statistics taken without
-        gradient.  ``"peak"`` divides by the peak modulus, so ``sigma`` is
-        relative to it; ``"whiten"`` subtracts each real channel's mean and
-        decorrelates the channels to unit variance, balancing coefficient maps
-        whose energies differ by orders of magnitude, so ``sigma`` has no fixed
-        unit; ``None`` leaves the item as it is.
+        Per-item scaling around the call: ``"peak"``, ``"whiten"`` or ``None``.
 
     Raises
     ------
@@ -117,10 +120,26 @@ class ComplexNet(nn.Module):
     ValueError
         An unknown ``normalize``.
 
+    Notes
+    -----
+    ``net`` returns its input's shape.
+
+    ``normalize``: ``"peak"`` divides by the peak modulus, so ``sigma`` is relative
+    to it; ``"whiten"`` subtracts each real channel's mean and decorrelates the
+    channels to unit variance, balancing coefficient maps whose energies differ by
+    orders of magnitude, so ``sigma`` has no fixed unit; ``None`` leaves the item as
+    it is.
+
     Examples
     --------
-    >>> net = learning.ComplexNet(learning.UNet(10, steps=True), channels=1, normalize="whiten")
-    >>> prior = priors.ImplicitPrior(net, step=True)      # (5, z, y, x) coefficient maps
+    A two-dimensional network on a complex image, as real and imaginary planes:
+
+    >>> import torch
+    >>> from bartorch import learning
+    >>> unet = learning.UNet(2, spatial=2, widths=(8, 16), groups=4)
+    >>> net = learning.ComplexNet(unet, spatial=2)
+    >>> net(torch.randn(3, 16, 16, dtype=torch.complex64)).shape
+    torch.Size([3, 16, 16])
     """
 
     def __init__(

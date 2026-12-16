@@ -347,3 +347,27 @@ def test_correcting_lines_together_equals_correcting_each_alone():
         np.testing.assert_allclose(
             _numpy(got), _numpy(bt.correct_lines([line], phase)[0]), atol=1e-6
         )
+
+
+@pytest.mark.parametrize("delay", [0.3, -0.7, 2.5])
+def test_a_delayed_readout_is_resampled_from_where_the_lagging_gradient_put_its_samples(
+    ramp_sampled, delay
+):
+    sweep, uniform, support = ramp_sampled
+    index = np.arange(sweep.size) - delay
+    lagged = np.interp(index, np.arange(sweep.size), sweep)
+    lagged[index < 0] = sweep[0] + (sweep[1] - sweep[0]) * index[index < 0]
+    last = index > sweep.size - 1
+    lagged[last] = sweep[-1] + (sweep[-1] - sweep[-2]) * (index[last] - (sweep.size - 1))
+    rng = np.random.default_rng(1)
+    taken, obj = _band_limited(lagged, support, rng)
+    grid = np.arange(support) - support // 2
+    wanted = np.exp(-2j * np.pi * np.outer(uniform, grid)) @ obj
+
+    operator = bt.epi_ramp_operator(
+        torch.as_tensor(sweep), torch.as_tensor(uniform), support, delay=delay
+    )
+    expected = bt.epi_ramp_operator(torch.as_tensor(lagged), torch.as_tensor(uniform), support)
+
+    assert torch.allclose(operator, expected, atol=1e-6)
+    np.testing.assert_allclose(_numpy(operator) @ taken, wanted, atol=1e-3)

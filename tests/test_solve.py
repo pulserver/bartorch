@@ -17,8 +17,9 @@ import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import _dispatch, linop, optim, priors
+from bartorch.apps._pics import _NIHT
 from bartorch.linop import _basic as basic
-from bartorch.optim._linear import NIHT
+from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
 from bartorch.priors._terms import ImageNIHT, WaveletNIHT
 
 
@@ -64,7 +65,7 @@ def test_an_operator_written_here_is_the_one_that_costs_a_crossing():
         return A.adjoint(x)
 
     P = linop.LinearOperator.from_callbacks((8, 8), (8, 8), forward, adjoint)
-    optim.CG(maxiter=5)(_rand(8, 8), P)
+    CG(maxiter=5)(_rand(8, 8), P)
     assert calls, "a Python operator was not called at all"
 
 
@@ -85,7 +86,7 @@ def test_the_solve_is_one_call_into_the_library():
 
     lib.bartorch_solve = Counting()
     try:
-        optim.CG(maxiter=50)(y, A)
+        CG(maxiter=50)(y, A)
     finally:
         lib.bartorch_solve = original
     assert entered == [1]
@@ -106,7 +107,7 @@ def test_the_solve_builds_no_operator_of_its_own():
     term.build(A.ishape)
 
     finufft.reset_counters()
-    optim.FISTA(term, maxiter=25, eigen=True)(y, A)
+    FISTA(term, maxiter=25, eigen=True)(y, A)
     assert finufft.operators_built() == (0, 0)
 
 
@@ -118,8 +119,8 @@ def test_the_tolerance_stops_conjugate_gradients_early():
     diag = torch.linspace(0.1, 1.0, 64).to(torch.complex64).reshape(8, 8)
     A = linop.Diagonal(diag, (8, 8))
     truth = _rand(8, 8)
-    full = optim.CG(maxiter=64)(A(truth), A)
-    early = optim.CG(maxiter=64, tol=0.5)(A(truth), A)
+    full = CG(maxiter=64)(A(truth), A)
+    early = CG(maxiter=64, tol=0.5)(A(truth), A)
     torch.testing.assert_close(full, truth, rtol=1e-3, atol=1e-3)
     assert not torch.equal(early, full)
 
@@ -137,18 +138,18 @@ def test_the_iteration_count_comes_back_from_the_library():
     y = A(_rand(8, 8))
 
     spent: list[int] = []
-    optim.CG(maxiter=5)(y, A, steps=spent)
+    CG(maxiter=5)(y, A, steps=spent)
     assert spent == [5]
 
     # An encoding whose normal is the identity is solved long before the
     # budget runs out, and the count says so rather than repeating it back.
     easy: list[int] = []
-    optim.CG(maxiter=20)(_rand(8, 8), _unitary(), steps=easy)
+    CG(maxiter=20)(_rand(8, 8), _unitary(), steps=easy)
     assert 0 < easy[0] < 20
 
     # And a tolerance stops it sooner still.
     loose: list[int] = []
-    optim.CG(maxiter=20, tol=0.5)(y, A, steps=loose)
+    CG(maxiter=20, tol=0.5)(y, A, steps=loose)
     assert loose[0] < spent[0]
 
 
@@ -157,24 +158,24 @@ def test_asking_for_the_count_does_not_change_the_answer():
     A = linop.Diagonal(diag, (8, 8))
     y = A(_rand(8, 8))
     counted: list[int] = []
-    assert torch.equal(optim.CG(maxiter=7)(y, A, steps=counted), optim.CG(maxiter=7)(y, A))
+    assert torch.equal(CG(maxiter=7)(y, A, steps=counted), CG(maxiter=7)(y, A))
     assert counted
 
 
 def test_an_orthonormal_encoding_gives_back_what_it_was_given():
     A = _unitary()
     truth = _rand(8, 8)
-    torch.testing.assert_close(optim.CG(maxiter=40)(A(truth), A), truth, rtol=1e-3, atol=1e-4)
+    torch.testing.assert_close(CG(maxiter=40)(A(truth), A), truth, rtol=1e-3, atol=1e-4)
 
 
 @pytest.mark.parametrize(
     "make",
     [
-        lambda term: optim.CG(maxiter=5),
-        lambda term: optim.IST(term, maxiter=5),
-        lambda term: optim.FISTA(term, maxiter=5),
-        lambda term: optim.ADMM(term, maxiter=5),
-        lambda term: optim.PRIDU(term, maxiter=5),
+        lambda term: CG(maxiter=5),
+        lambda term: IST(term, maxiter=5),
+        lambda term: FISTA(term, maxiter=5),
+        lambda term: ADMM(term, maxiter=5),
+        lambda term: PRIDU(term, maxiter=5),
     ],
     ids=["cg", "ist", "fista", "admm", "pridu"],
 )
@@ -190,8 +191,8 @@ def test_a_heavier_weight_shrinks_the_answer():
     A = _unitary()
     y = _rand(8, 8)
     # This operator's normal is the identity, so one is the right step.
-    light = optim.FISTA(priors.Wavelet(axes=(-1, -2), weight=0.001), maxiter=30, step=1.0)(y, A)
-    heavy = optim.FISTA(priors.Wavelet(axes=(-1, -2), weight=0.5), maxiter=30, step=1.0)(y, A)
+    light = FISTA(priors.Wavelet(axes=(-1, -2), weight=0.001), maxiter=30, step=1.0)(y, A)
+    heavy = FISTA(priors.Wavelet(axes=(-1, -2), weight=0.5), maxiter=30, step=1.0)(y, A)
     assert heavy.abs().sum() < light.abs().sum()
 
 
@@ -200,7 +201,7 @@ def test_several_terms_are_taken_together():
         priors.Wavelet(axes=(-1, -2), weight=0.01),
         priors.TotalVariation(axes=(-1, -2), weight=0.01),
     ]
-    got = optim.ADMM(terms, maxiter=5)(_rand(8, 8), _unitary())
+    got = ADMM(terms, maxiter=5)(_rand(8, 8), _unitary())
     assert torch.isfinite(got.abs()).all()
 
 
@@ -219,7 +220,7 @@ def test_several_terms_are_taken_together():
     ids=lambda t: type(t).__name__,
 )
 def test_every_term_bart_has_can_be_asked_for(term):
-    got = optim.ADMM(term, maxiter=5)(_rand(8, 8), _unitary())
+    got = ADMM(term, maxiter=5)(_rand(8, 8), _unitary())
     assert torch.isfinite(got.abs()).all()
 
 
@@ -231,7 +232,7 @@ def test_a_term_is_built_once_and_handed_over_as_it_stands():
 
     A = _unitary()
     y = _rand(8, 8)
-    fista = optim.FISTA(term, maxiter=20, step=1.0)
+    fista = FISTA(term, maxiter=20, step=1.0)
     once = fista(y, A)
     twice = fista(y, A)
     assert torch.equal(once, twice)
@@ -247,7 +248,7 @@ def _extending():
 
 
 @pytest.mark.parametrize("term", _extending(), ids=repr)
-@pytest.mark.parametrize("solver", [optim.ADMM, optim.PRIDU])
+@pytest.mark.parametrize("solver", [ADMM, PRIDU])
 def test_a_term_that_adds_unknowns_goes_to_the_iterations_given_a_transform(term, solver):
     """Total generalized variation and the infimal convolutions extend the
     optimization variable, so they are several penalties over a vector larger
@@ -257,7 +258,7 @@ def test_a_term_that_adds_unknowns_goes_to_the_iterations_given_a_transform(term
 
 
 @pytest.mark.parametrize("term", _extending(), ids=repr)
-@pytest.mark.parametrize("solver", [optim.IST, optim.FISTA, NIHT])
+@pytest.mark.parametrize("solver", [IST, FISTA])
 def test_no_other_iteration_takes_a_term_that_adds_unknowns(term, solver):
     """``italgo_choose`` sends these to the alternating directions for the same
     reason: nothing else is given the transform that reaches the extra
@@ -279,7 +280,7 @@ def test_an_infimal_convolution_needs_an_axis_of_each_kind(term):
     question is asked before BART is reached."""
     A = linop.FFT((1, 8, 8), axes=(-1, -2))
     with pytest.raises(ValueError, match="at least one of the image's last three axes"):
-        optim.ADMM(term, maxiter=4)(_rand(1, 8, 8), A)
+        ADMM(term, maxiter=4)(_rand(1, 8, 8), A)
 
 
 @pytest.mark.parametrize(
@@ -309,17 +310,17 @@ def test_the_pairs_pics_takes_once_reach_the_solve(term, other, flag):
     tool = ref.pics(
         kspace, maps, basis=basis, maxiter=20, regularizers=term(_BART_COEFFS), solver="admm"
     )
-    assembled = optim.ADMM(term(_COEFFS), maxiter=20)(y, A)
+    assembled = ADMM(term(_COEFFS), maxiter=20)(y, A)
     assert torch.equal(assembled, tool.reshape(assembled.shape)), (
         f"maximum difference {float((assembled - tool.reshape(assembled.shape)).abs().max()):.3e}"
     )
-    assert not torch.equal(assembled, optim.ADMM(other(_COEFFS), maxiter=20)(y, A))
+    assert not torch.equal(assembled, ADMM(other(_COEFFS), maxiter=20)(y, A))
 
 
 def test_two_terms_cannot_ask_for_different_pairs():
     """One ``--alpha`` for the whole set, as for the block size."""
     A = linop.FFT((1, 8, 8), axes=(-1, -2))
-    solver = optim.ADMM(
+    solver = ADMM(
         [
             priors.TotalGeneralizedVariation((-1, -2), 0.01, alpha=(2.0, 0.5)),
             priors.TotalGeneralizedVariation(0, 0.01),
@@ -336,7 +337,7 @@ def test_two_terms_cannot_ask_for_different_shared_options():
     ``-w`` -- so two terms disagreeing is refused rather than one of them
     silently winning."""
     A = linop.FFT((1, 8, 8), axes=(-1, -2))
-    solver = optim.ADMM(
+    solver = ADMM(
         [
             priors.TotalGeneralizedVariation((-1, -2), 0.01),
             priors.Wavelet((-1, -2), 0.01, family="haar"),
@@ -355,8 +356,8 @@ def test_a_term_that_adds_unknowns_refuses_a_tracked_right_hand_side():
     y = _rand(1, 8, 8).requires_grad_()
     term = priors.TotalGeneralizedVariation((-1, -2), 0.01)
     with pytest.raises(ValueError, match="no backward pass"):
-        optim.ADMM(term, maxiter=4)(y, A)
-    made = optim.ADMM(term.detach(), maxiter=4)(y, A)
+        ADMM(term, maxiter=4)(y, A)
+    made = ADMM(term.detach(), maxiter=4)(y, A)
     made.abs().square().sum().backward()
     assert torch.isfinite(y.grad).all() and 0 < y.grad.abs().sum()
 
@@ -364,9 +365,9 @@ def test_a_term_that_adds_unknowns_refuses_a_tracked_right_hand_side():
 @pytest.mark.parametrize(
     "solver",
     [
-        lambda t: optim.ADMM(t, maxiter=20),
-        lambda t: optim.PRIDU(t, maxiter=12),
-        lambda t: optim.PRIDU(t, maxiter=12, adaptive_step=True),
+        lambda t: ADMM(t, maxiter=20),
+        lambda t: PRIDU(t, maxiter=12),
+        lambda t: PRIDU(t, maxiter=12, adaptive_step=True),
     ],
     ids=["admm", "pridu", "pridu adaptive"],
 )
@@ -411,7 +412,7 @@ def test_a_batch_walks_each_items_unknowns():
 def test_a_term_that_adds_unknowns_takes_no_preconditioner():
     """The preconditioner maps the image, and the step walks a longer vector."""
     A = linop.FFT((1, 8, 8), axes=(-1, -2))
-    solver = optim.ADMM(
+    solver = ADMM(
         priors.TotalGeneralizedVariation((-1, -2), 0.01),
         maxiter=4,
         precond=linop.Identity((1, 8, 8)),
@@ -451,7 +452,7 @@ def test_an_axis_is_an_axis_and_not_a_bitmask():
 
 def test_a_string_says_what_to_use_instead():
     with pytest.raises(TypeError, match="priors.Wavelet"):
-        optim.FISTA("W:3:0:0.01")
+        FISTA("W:3:0:0.01")
 
 
 # --- what it refuses --------------------------------------------------------
@@ -465,7 +466,7 @@ def test_niht_cannot_run_because_bart_asserts_against_its_own_iteration():
     solve here does not, so the assertion would end the process."""
     A = _unitary()
     with pytest.raises(NotImplementedError, match="iter/niht.c"):
-        NIHT(ImageNIHT((-1, -2), count=8), maxiter=4)(_rand(8, 8), A)
+        _NIHT([ImageNIHT((-1, -2), count=8)], maxiter=4)(_rand(8, 8), A)
 
 
 def test_the_tool_reaches_the_same_assertion_and_survives_it():
@@ -477,12 +478,12 @@ def test_the_tool_reaches_the_same_assertion_and_survives_it():
 
 def test_niht_takes_only_hard_thresholding_terms():
     with pytest.raises(TypeError, match="NIHT"):
-        NIHT(priors.Wavelet(axes=(-1, -2), weight=0.01))
+        _NIHT([priors.Wavelet(axes=(-1, -2), weight=0.01)])
 
 
 def test_something_that_is_not_a_term_is_refused():
     with pytest.raises(TypeError, match="bartorch.priors"):
-        optim.ADMM(object())
+        ADMM(object())
 
 
 def test_a_wavelet_family_bart_does_not_have_is_refused_here():
@@ -581,57 +582,57 @@ def _tgv(weight=0.01):
 #: One configuration of ``pics``, as the tool's arguments and as a solver built
 #: from the data scaling (which only PRIDU reads).  The same terms go to both.
 _CONFIGURATIONS = [
-    ("plain", {}, lambda scale: optim.CG(maxiter=20)),
-    ("tikhonov", {"l2": 0.1}, lambda scale: optim.CG(0.1, maxiter=20)),
+    ("plain", {}, lambda scale: CG(maxiter=20)),
+    ("tikhonov", {"l2": 0.1}, lambda scale: CG(0.1, maxiter=20)),
     (
         "wavelet admm",
         {"regularizers": _wavelet(), "solver": "admm"},
-        lambda scale: optim.ADMM(_wavelet(), maxiter=20),
+        lambda scale: ADMM(_wavelet(), maxiter=20),
     ),
     (
         "wavelet fista",
         {"regularizers": _wavelet(), "solver": "fista"},
-        lambda scale: optim.FISTA(_wavelet(), maxiter=20),
+        lambda scale: FISTA(_wavelet(), maxiter=20),
     ),
     (
         "wavelet ist",
         {"regularizers": _wavelet(), "solver": "ist"},
-        lambda scale: optim.IST(_wavelet(), maxiter=20),
+        lambda scale: IST(_wavelet(), maxiter=20),
     ),
     (
         "no cycle spinning",
         {"regularizers": _wavelet(randshift=False), "solver": "fista"},
-        lambda scale: optim.FISTA(_wavelet(randshift=False), maxiter=20),
+        lambda scale: FISTA(_wavelet(randshift=False), maxiter=20),
     ),
     (
         "tv pridu",
         {"regularizers": _tv(), "solver": "pridu"},
-        lambda scale: optim.PRIDU(_tv(), maxiter=20, sigma_tau_ratio=scale),
+        lambda scale: PRIDU(_tv(), maxiter=20, sigma_tau_ratio=scale),
     ),
     (
         "tv admm",
         {"regularizers": _tv(0.005), "solver": "admm"},
-        lambda scale: optim.ADMM(_tv(0.005), maxiter=20),
+        lambda scale: ADMM(_tv(0.005), maxiter=20),
     ),
     (
         "locally low rank",
         {"regularizers": _llr(), "solver": "admm"},
-        lambda scale: optim.ADMM(_llr(), maxiter=20),
+        lambda scale: ADMM(_llr(), maxiter=20),
     ),
     (
         "two terms",
         {"regularizers": [_wavelet(), _tv(0.005)], "solver": "admm"},
-        lambda scale: optim.ADMM([_wavelet(), _tv(0.005)], maxiter=20),
+        lambda scale: ADMM([_wavelet(), _tv(0.005)], maxiter=20),
     ),
     (
         "tgv admm",
         {"regularizers": _tgv(), "solver": "admm"},
-        lambda scale: optim.ADMM(_tgv(), maxiter=20),
+        lambda scale: ADMM(_tgv(), maxiter=20),
     ),
     (
         "tgv pridu",
         {"regularizers": _tgv(), "solver": "pridu"},
-        lambda scale: optim.PRIDU(_tgv(), maxiter=20, sigma_tau_ratio=scale),
+        lambda scale: PRIDU(_tgv(), maxiter=20, sigma_tau_ratio=scale),
     ),
     # The path that adds unknowns builds the whole set inside the solve, from
     # the one block size, wavelet family and shift mode `opt_reg_configure`
@@ -639,17 +640,17 @@ _CONFIGURATIONS = [
     (
         "tgv and a haar wavelet",
         {"regularizers": [_tgv(), _wavelet(family="haar")], "solver": "admm"},
-        lambda scale: optim.ADMM([_tgv(), _wavelet(family="haar")], maxiter=20),
+        lambda scale: ADMM([_tgv(), _wavelet(family="haar")], maxiter=20),
     ),
     (
         "tgv and no cycle spinning",
         {"regularizers": [_tgv(), _wavelet(randshift=False)], "solver": "admm"},
-        lambda scale: optim.ADMM([_tgv(), _wavelet(randshift=False)], maxiter=20),
+        lambda scale: ADMM([_tgv(), _wavelet(randshift=False)], maxiter=20),
     ),
     (
         "tgv and low rank over blocks of four",
         {"regularizers": [_tgv(), _llr()], "solver": "admm"},
-        lambda scale: optim.ADMM([_tgv(), _llr()], maxiter=20),
+        lambda scale: ADMM([_tgv(), _llr()], maxiter=20),
     ),
 ]
 
@@ -735,7 +736,7 @@ def test_an_extending_term_over_a_subspace_is_the_tool_to_the_last_bit(term):
     tool = ref.pics(
         kspace, maps, basis=basis, maxiter=20, regularizers=term(_BART_COEFFS), solver="admm"
     )
-    assembled = optim.ADMM(term(_COEFFS), maxiter=20)(y, A)
+    assembled = ADMM(term(_COEFFS), maxiter=20)(y, A)
     tool = tool.reshape(assembled.shape)
     assert torch.equal(assembled, tool), (
         f"maximum difference {float((assembled - tool).abs().max()):.3e}"
@@ -819,7 +820,7 @@ def test_a_wavelet_term_reused_answers_as_a_freshly_built_one():
     the solve rewinds it, so a kept term answers as a fresh one would."""
     A = _unitary()
     y = _rand(8, 8)
-    fista = optim.FISTA(_wavelet(), maxiter=20, step=1.0)
+    fista = FISTA(_wavelet(), maxiter=20, step=1.0)
     assert torch.equal(fista(y, A), fista(y, A))
 
 
@@ -827,8 +828,8 @@ def test_cycle_spinning_is_on_as_it_is_for_the_tool():
     """``pics -n`` turns it off there, and it changes the answer."""
     A = _unitary()
     y = _rand(8, 8)
-    spun = optim.FISTA(priors.Wavelet((-1, -2), 0.05), maxiter=20, step=1.0)(y, A)
-    still = optim.FISTA(priors.Wavelet((-1, -2), 0.05, randshift=False), maxiter=20, step=1.0)(y, A)
+    spun = FISTA(priors.Wavelet((-1, -2), 0.05), maxiter=20, step=1.0)(y, A)
+    still = FISTA(priors.Wavelet((-1, -2), 0.05, randshift=False), maxiter=20, step=1.0)(y, A)
     assert not torch.equal(spun, still)
 
 
@@ -837,8 +838,8 @@ def test_pridu_is_given_the_scaling_the_data_was_divided_by(_whole_coil_operator
     kspace, maps, A, y, scale = _pics_problem()
     term = priors.TotalVariation(axes=(-1, -2), weight=0.01)
     assert not torch.equal(
-        optim.PRIDU(term, maxiter=20, sigma_tau_ratio=scale)(y, A),
-        optim.PRIDU(term, maxiter=20)(y, A),
+        PRIDU(term, maxiter=20, sigma_tau_ratio=scale)(y, A),
+        PRIDU(term, maxiter=20)(y, A),
     )
 
 
@@ -909,7 +910,7 @@ def _quadratic_cases(A):
 def test_a_quadratic_penalty_is_the_normal_equations_it_claims(case, _small_encoding):
     A, y = _small_encoding
     terms = _quadratic_cases(A)[case]
-    got = optim.CG(terms=terms, maxiter=300)(y, A)
+    got = CG(terms=terms, maxiter=300)(y, A)
     want = _normal_equations(A, y, terms)
     assert (got - want).abs().max() / want.abs().max() < 1e-4
 
@@ -918,7 +919,7 @@ def test_a_weight_and_a_term_go_together(_small_encoding):
     """``lambda_`` stays BART's own, and the terms are added to it."""
     A, y = _small_encoding
     terms = [optim.Tikhonov(0.2, operator=linop.FFT(A.ishape, axes=(-2, -1)))]
-    got = optim.CG(0.05, terms=terms, maxiter=300)(y, A)
+    got = CG(0.05, terms=terms, maxiter=300)(y, A)
     want = _normal_equations(A, y, terms, lambda_=0.05)
     assert (got - want).abs().max() / want.abs().max() < 1e-4
 
@@ -927,7 +928,7 @@ def test_no_terms_is_the_solve_it_always_was(_small_encoding):
     """Nothing is stacked when there is nothing to stack."""
     A, y = _small_encoding
     torch.testing.assert_close(
-        optim.CG(0.1, terms=None, maxiter=12)(y, A), optim.CG(0.1, maxiter=12)(y, A), rtol=0, atol=0
+        CG(0.1, terms=None, maxiter=12)(y, A), CG(0.1, maxiter=12)(y, A), rtol=0, atol=0
     )
 
 
@@ -945,7 +946,7 @@ def test_stacking_does_not_cost_the_encoding_its_own_normal():
     n, coils = 16, 4
     torch.manual_seed(0)
     maps = _rand(coils, n, n)
-    traj = bt.traj(x=n, y=24, r=True)
+    traj = bt.traj(readout=n, spokes=24, radial=True)
     A = linop.NoncartesianSense(maps, (n, n), traj=traj, toeplitz=True)
     y = _rand(*A.oshape)
     G = linop.FFT(A.ishape, axes=(-2, -1))
@@ -982,7 +983,7 @@ def test_the_stacked_data_is_the_terms_laid_end_to_end(_small_encoding):
 def test_a_penalty_that_does_not_fit_the_encoding_is_refused(_small_encoding):
     A, y = _small_encoding
     with pytest.raises(ValueError, match="does not fit an encoding"):
-        optim.CG(terms=optim.Tikhonov(0.1, operator=linop.FFT((1, 4, 4), axes=-1)))(y, A)
+        CG(terms=optim.Tikhonov(0.1, operator=linop.FFT((1, 4, 4), axes=-1)))(y, A)
 
 
 def test_a_negative_weight_is_not_a_penalty():
@@ -993,12 +994,12 @@ def test_a_negative_weight_is_not_a_penalty():
 def test_cg_takes_quadratic_terms_and_not_proximal_ones(_small_encoding):
     A, y = _small_encoding
     with pytest.raises(TypeError, match="takes Tikhonov terms"):
-        optim.CG(terms=priors.L1(0.1))(y, A)
+        CG(terms=priors.L1(0.1))(y, A)
 
 
 def test_a_solver_says_what_it_was_given():
-    assert "Tikhonov" in repr(optim.CG(terms=optim.Tikhonov(0.5)))
-    assert "terms" not in repr(optim.CG(0.5))
+    assert "Tikhonov" in repr(CG(terms=optim.Tikhonov(0.5)))
+    assert "terms" not in repr(CG(0.5))
 
 
 # --- solving from the right-hand side -------------------------------------------------
@@ -1007,7 +1008,7 @@ def test_a_solver_says_what_it_was_given():
 def test_inverse_from_the_adjoint_is_the_call(_small_encoding):
     """``inverse(A^H y)`` solves the normal equations the call solves from ``y``."""
     A, y = _small_encoding
-    solver = optim.CG(0.1, maxiter=300)
+    solver = CG(0.1, maxiter=300)
     torch.testing.assert_close(solver.inverse(A.adjoint(y), A), solver(y, A), rtol=1e-4, atol=1e-5)
 
 
@@ -1017,7 +1018,7 @@ def test_inverse_takes_the_terms_normals_and_not_their_biases(_small_encoding):
     G = linop.FFT(A.ishape, axes=(-2, -1))
     terms = [optim.Tikhonov(0.3, operator=G, bias=_rand(*G.oshape))]
     b = _rand(*A.ishape)
-    got = optim.CG(0.05, terms=terms, maxiter=300).inverse(b, A)
+    got = CG(0.05, terms=terms, maxiter=300).inverse(b, A)
 
     M, Gm = _dense(A), _dense(G)
     lhs = M.conj().T @ M + 0.05 * torch.eye(M.shape[1], dtype=torch.complex64)
@@ -1029,20 +1030,18 @@ def test_inverse_takes_the_terms_normals_and_not_their_biases(_small_encoding):
 def test_inverse_starts_where_it_is_told(_small_encoding):
     """From the answer itself, one iteration leaves it where it is."""
     A, y = _small_encoding
-    solver = optim.CG(0.1, maxiter=300)
+    solver = CG(0.1, maxiter=300)
     b = A.adjoint(y)
     x = solver.inverse(b, A)
-    torch.testing.assert_close(
-        optim.CG(0.1, maxiter=1).inverse(b, A, x0=x), x, rtol=1e-3, atol=1e-4
-    )
+    torch.testing.assert_close(CG(0.1, maxiter=1).inverse(b, A, x0=x), x, rtol=1e-3, atol=1e-4)
 
 
 def test_a_device_where_the_data_already_is_changes_nothing(_small_encoding):
     A, y = _small_encoding
     torch.testing.assert_close(
-        optim.CG(0.1, maxiter=9, device="cpu")(y, A), optim.CG(0.1, maxiter=9)(y, A), rtol=0, atol=0
+        CG(0.1, maxiter=9, device="cpu")(y, A), CG(0.1, maxiter=9)(y, A), rtol=0, atol=0
     )
-    assert "device='cpu'" in repr(optim.CG(device="cpu"))
+    assert "device='cpu'" in repr(CG(device="cpu"))
 
 
 def test_a_device_without_an_index_is_the_same_device(_small_encoding, monkeypatch):
@@ -1051,14 +1050,14 @@ def test_a_device_without_an_index_is_the_same_device(_small_encoding, monkeypat
     cpu = torch.device("cpu")
     assert _same_device(cpu, torch.device("cpu"))
     assert not _same_device(cpu, torch.device("cuda"))
-    assert not optim.CG(0.1, device="cpu")._moves(torch.zeros(2))
-    assert optim.CG(0.1, device="cpu")._moves(torch.zeros(2, device="meta"))
+    assert not CG(0.1, device="cpu")._moves(torch.zeros(2))
+    assert CG(0.1, device="cpu")._moves(torch.zeros(2, device="meta"))
     monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
     assert _same_device(torch.device("cuda"), torch.device("cuda", 0))
     assert not _same_device(torch.device("cuda"), torch.device("cuda", 1))
     host, y = _small_encoding
     with pytest.raises(ValueError, match="built there"):
-        optim.CG(0.1, device="cuda")(y, host)
+        CG(0.1, device="cuda")(y, host)
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a card")
@@ -1066,9 +1065,9 @@ def test_the_vectors_of_a_solve_on_a_card_come_back_to_the_host(_small_encoding)
     host, y = _small_encoding
     torch.manual_seed(0)
     A = linop.CartesianSense(_rand(3, 8, 8), (8, 8), device="cuda")
-    on_card = optim.CG(0.1, maxiter=30, device="cuda")
+    on_card = CG(0.1, maxiter=30, device="cuda")
     b = host.adjoint(y)
-    want = optim.CG(0.1, maxiter=30)(y, host)
+    want = CG(0.1, maxiter=30)(y, host)
     for made in (on_card(y, A), on_card.inverse(b, A, x0=torch.zeros_like(b))):
         assert made.device == y.device
         torch.testing.assert_close(made, want, rtol=1e-3, atol=1e-4)
@@ -1101,7 +1100,7 @@ def test_a_solve_placed_elsewhere_moves_its_operands_and_returns_home():
         seen.append((b.dtype, None if w is None else w.dtype))
         return b * 2
 
-    solver = optim.CG(device="cpu")
+    solver = CG(device="cpu")
     y = torch.ones(3, dtype=torch.complex64)
     made = solver._placed(solve, y, torch.zeros(3, dtype=torch.complex64))
     assert made.device == y.device
@@ -1115,7 +1114,7 @@ def test_a_solve_placed_elsewhere_moves_its_operands_and_returns_home():
 def test_a_solve_on_another_device_is_the_same_solve(_small_encoding, monkeypatch, route):
     """The call and ``inverse`` hand themselves to the placement once, then solve there."""
     A, y = _small_encoding
-    solver = optim.CG(0.1, maxiter=9, device="cpu")
+    solver = CG(0.1, maxiter=9, device="cpu")
     asked = []
 
     def moves(data, A=None):
@@ -1125,10 +1124,6 @@ def test_a_solve_on_another_device_is_the_same_solve(_small_encoding, monkeypatc
     monkeypatch.setattr(solver, "_moves", moves)
     b = A.adjoint(y)
     made = solver(y, A) if route == "call" else solver.inverse(b, A)
-    want = (
-        optim.CG(0.1, maxiter=9)(y, A)
-        if route == "call"
-        else optim.CG(0.1, maxiter=9).inverse(b, A)
-    )
+    want = CG(0.1, maxiter=9)(y, A) if route == "call" else CG(0.1, maxiter=9).inverse(b, A)
     torch.testing.assert_close(made, want, rtol=0, atol=0)
     assert len(asked) == 2

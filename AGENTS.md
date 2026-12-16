@@ -59,8 +59,8 @@ would otherwise have been linked against.
 | `scripts/run_tests.sh` | Builds whatever changed on the C side, then runs the suite against `src/`, without installing. |
 | `scripts/sources.py` | What the library is built from, in one place, so the script and `tests/test_build.py` cannot disagree about it. |
 | `scripts/lint.sh` | Ruff over `src/` and `tests/`, which is what the lint workflow runs; `--fix` writes. |
-| `scripts/benchmark_encodings.py` | The encoding timings `docs/design/composed-encodings.md` records, one case per process, each printing the plan it was lowered into beside its times. |
-| `scripts/benchmark_newton.py` | The Gauss-Newton timings `docs/design/nonlinear-fusion.md` records, with the encoding applied as its normal and as a pair. |
+| `scripts/benchmark_encodings.py` | The encoding timings `docs/developer-guide/internals/design/composed-encodings.md` records, one case per process, each printing the plan it was lowered into beside its times. |
+| `scripts/benchmark_newton.py` | The Gauss-Newton timings `docs/developer-guide/internals/design/nonlinear-fusion.md` records, with the encoding applied as its normal and as a pair. |
 | `scripts/benchmark_patchwise.py` | Time and peak card memory of a U-Net over a host-resident volume, whole and patch by patch, with serial and overlapped copies. |
 | `scripts/build_docs.sh` | Builds the reference the way the workflow does. |
 | `scripts/build_docs_pdf.sh` | Builds the documentation as one PDF, `bartorch-docs.pdf`. |
@@ -84,7 +84,7 @@ signatures, or by a compile definition. The submodule is `pulserver/bart`, a
 downstream fork of Codeberg's `mrirecon/bart` whose `downstream` branch
 carries a small patch stack; a generic portability fix or an embedding hook
 belongs there, as a patch of its own, and FINUFFT, cuFFTDx, PyTorch and the
-C ABI stay here (`docs/guides/developer/bart-fork.md`). Moving the submodule
+C ABI stay here (`docs/developer-guide/internals/bart-fork.md`). Moving the submodule
 to a newer BART should be a pointer bump plus regenerating the tool wrappers.
 
 **No torch or Python in the compiled code.** The library exports only the
@@ -177,7 +177,7 @@ beside it cannot bind to them.
 The pin is master rather than a release because 2.6, which consolidates CPU
 and CUDA under one CMake with the options used here, is not released yet; it
 is `b3584138`, whose upstream CMake CI completed green.  A bump is a change of
-its own (`docs/guides/developer/workflow.md`).  A change FINUFFT needs goes
+its own (`docs/developer-guide/internals/maintenance.md`).  A change FINUFFT needs goes
 upstream rather than into the checkout.
 
 The build fetches what FINUFFT's CMake pins -- xsimd, POET and DUCC0, and
@@ -199,7 +199,7 @@ the process for BART's tables too.  It is not the default because that
 interface is in the `mkl` package alone -- torch exports DFTI on Linux and no
 MKL symbol at all on Windows -- and because what it buys is 10 to 35 per cent
 on a 2D transform and up to 15 on a 3D one on an AVX-512 machine, less on
-AVX2; `docs/design/finufft-embedding.md` has the measurements.  The FFTW names
+AVX2; `docs/developer-guide/internals/design/finufft-embedding.md` has the measurements.  The FFTW names
 in the library are that interface's: the substitution BART plans with defines
 its functions as `bartorch_fftwf_*` (`src/csrc/compat/fftw3.h`), so a plan
 FINUFFT makes in MKL is executed and destroyed there.  The DUCC0
@@ -207,7 +207,7 @@ files FINUFFT compiles are each BSD-3-Clause or GPL-2.0-or-later and are taken
 under the first.  Against the FINUFFT 2.5.1 wheel's FFTW build, on a 256^2
 eight-coil radial set and a 128^3 volume of two million points, the transform
 agrees to 2e-05 and the error against an explicit sum is the same to three
-digits; `docs/design/finufft-embedding.md` has the timings.
+digits; `docs/developer-guide/internals/design/finufft-embedding.md` has the timings.
 
 `FINUFFT_ARCH_FLAGS` is `-march=x86-64` on x86-64 and empty elsewhere, as
 FINUFFT's own wheels are built.  That baseline is compiled into the library,
@@ -667,7 +667,7 @@ vendored runtime.
 and flag set in the fixed-width types of `misc/dimtypes.h` (`bart_dim_t`,
 `bart_stride_t`, `bart_flags_t`, all 64 bits), and the ABI spells them
 `int64_t` and `uint64_t`; `api.c` asserts the two agree, and
-`tests/test_abi.py` holds the header to having no `long` and `build_info()`'s
+`tests/test_abi.py` holds the header to having no `long` and `show_config()`'s
 `long=` to the platform.  The library is clang from MSYS2's CLANG64
 environment: Blocks from the vendored runtime, linked in as objects because
 clang declares it `dllimport`; everything the toolchain would bring as a DLL
@@ -857,7 +857,7 @@ returns a real `LinearPhysics`, whose class is built the first time it is asked
 for, so deepinv is an optional extra and nothing else imports it. Inheriting
 instead would put that import in the path of every operator and tie releases
 here to releases there. The wrapper's own work is `deepinv`'s batch axis,
-which a BART operator does not have, and `A_dagger` as `optim.CG`.
+which a BART operator does not have, and `A_dagger` as `optim.cg`.
 
 It is required only for the deepinv algorithms that evaluate a physics: its
 samplers, and the losses defined in terms of the forward model. A denoiser is
@@ -959,7 +959,7 @@ converts the named maps back into rates in 1/s from times in seconds, and
 `moba`'s amplitudes into the units of the data scaling the command applies.
 Measured on the test phantoms, `mobafit` agrees with the command to 1e-05 of
 each coefficient's peak and `moba -T -l2` to 5e-03 in R2, and both with the
-rates the data was made from.  `cli.route` is what says which route ran.
+rates the data was made from.  `cli._route` is what says which route ran.
 
 `moba`'s `-P`, `-G`, `-D` and `--bloch` each carry a map the command keeps
 smooth -- B1 for `-P` and `--bloch`, B0 for `-G` and `-D` -- and the app keeps
@@ -1016,7 +1016,7 @@ Signal simulation is the exception in the other direction: it is BlochSim's,
 not BART's.  `bloch`, `epg`, `sim`, `signal`, `mobasig`, `pulse` and `seq` are
 private, because what a command returns is a curve and what a fit needs is a
 model -- a forward it can differentiate, with bounds and a starting state --
-which is what `nlop.ModelOperator` is over `blochsim.ModelOperator`, or over any
+which is what `nlop.SignalModel` is over `blochsim.ModelOperator`, or over any
 object with the same value, derivative and adjoint products.  The
 commands stay reachable through `_call.build` so a test can pin BlochSim's
 physics against BART's: its closed forms in `tests/test_signal_models.py` and
@@ -1025,7 +1025,7 @@ SSFP, each after an inversion, and CEST, over up to five pools -- in
 `tests/test_sim_blochsim.py`, and its extended phase graphs -- every sequence
 `epg` plays, with the derivatives it returns -- in `tests/test_epg_blochsim.py`.
 
-`optim.POCS` is the other iteration that is not a least-squares solve: one
+`optim.pocs` is the other iteration that is not a least-squares solve: one
 sweep of a list of projections, applied in turn and in place, which is the
 whole of `italgos.c`'s `pocs` -- it takes no step size, keeps no momentum and
 reads no residual, and `iter2_pocs` is handed an `xupdate_op` that `pocs`
@@ -1097,7 +1097,7 @@ array of dims `[c, b, a]` are the same bytes, so the boundary reverses the
 dimension vector and hands over `data_ptr()`; an operator never copies. The
 one copy is defensive and only for tools: BART maps its inputs
 copy-on-write and some tools write into them, so `dispatch` clones unless
-`set_copy_inputs(False)` says not to.
+`_dispatch.set_copy_inputs(False)` says not to.
 
  `pics` turns its arguments into three things
 and hands them to `lsqr2`: the proximal operators its `-R` strings name, the
@@ -1301,7 +1301,7 @@ Routing BART's device allocations through torch's allocator is a further step:
 
 ## Documentation
 
-`docs/guides/developer/documentation.md` is the authoritative documentation guide for both contributors and agents. Read and follow it before creating or substantially modifying documentation, docstrings, examples, tutorials, or explanatory material.
+`docs/developer-guide/internals/documentation.md` is the authoritative documentation guide for both contributors and agents. Read and follow it before creating or substantially modifying documentation, docstrings, examples, tutorials, or explanatory material.
 
 Treat its distinction between API reference, gallery examples, conceptual explanation, and tutorials/how-to guides as a requirement. Do not transfer the prose style or level of exposition of one documentation type into another.
 
@@ -1325,10 +1325,10 @@ is:
 
 | Section | Directory | What is in it |
 | --- | --- | --- |
-| User guide | `docs/guides/user/` | One page: supported platforms, installation from wheels, getting help; nothing conceptual |
-| Developer guide | `docs/guides/developer/` | Installation (source builds, pre-commit hooks), workflow (pull requests, code of conduct), style, documentation, terminology, internals, layout, the BART fork |
-| Explanations | `docs/explanation/` | The concepts: execution model, data layout and the conversion of data into it, inverse problems, encoding, non-Cartesian sampling, nonlinear models, differentiation, learned reconstruction |
-| Examples | `docs/gallery/`, `docs/examples/` | The Examples, Course and Tours pages in `docs/gallery/`; the executable scripts in `docs/examples/`, rendered by sphinx-gallery into `docs/auto_examples/` |
+| User guide | `docs/user-guide/` | One page: supported platforms, installation from wheels, getting help; nothing conceptual |
+| Developer guide | `docs/developer-guide/` | One page: install, repo structure, linting, naming, docstrings, testing, documentation builds, pull requests, releases, compatibility; internals holds source builds, maintenance, layout, the BART fork, documentation rules and terminology |
+| Explanations | `docs/explanations/` | The concepts: execution model, data layout and the conversion of data into it, inverse problems, encoding, non-Cartesian sampling, nonlinear models, differentiation, learned reconstruction |
+| Examples | `docs/examples/`, `docs/gallery/` | The Examples, Course and Tours pages in `docs/examples/`; the executable scripts in `docs/gallery/`, rendered by sphinx-gallery into `docs/auto_examples/` |
 | API reference | `docs/api/` | One page per public module, listing its objects in tables |
 | Misc | `docs/misc/` | License, related projects, citation |
 
@@ -1342,7 +1342,7 @@ base for the rest.  `tests/test_docs.py` holds every public name to a table
 row and every table row to a public name; `tests/test_docstrings.py` holds each
 documented default to the signature.
 
-The first numbered sections under `docs/examples/` are a course read in order:
+The first numbered sections under `docs/gallery/` are a course read in order:
 each lesson has a short introduction, learning objectives and previous/next
 continuity.  The sections after them are Tours and stand alone: each opens with
 its objective and a prerequisites line naming the course lessons it assumes, and
@@ -1350,38 +1350,34 @@ has no previous or next reference.  The Course is the shortest coherent path
 that gives a new user the framework's core mental model and enough practical
 competence to work independently.  Tours are useful applications, advanced
 branches or specialised workflows that are not necessary for that core
-competence.  `docs/gallery/index.md`, the Examples page, carries a Course
-table and a Tours table listing every lesson and tour; `course.md` and
-`tours.md` beside it carry their own tables and the hidden toctrees over the
-example pages, and `tests/test_docs.py` holds all three to `GALLERY_SECTIONS`.
+competence.  `docs/examples/index.md`, the Examples page, leads to the Course
+and Tours pages beside it without repeating their tables; `course.md` and
+`tours.md` carry the tables and the hidden toctrees over the example pages, and
+`tests/test_docs.py` holds them to `GALLERY_SECTIONS`.
 
 Figures use `docs/gallery_style.py`; no script sets font sizes or DPI.  A
 complex image is drawn with `gallery_style.domain` and keyed with
 `gallery_style.phase_bar`.
 
-An example is a Python script under `docs/examples/<section>/`, named
+An example is a Python script under `docs/gallery/<section>/`, named
 `NN-title.py`, whose module docstring becomes the page and whose numeric prefix
 orders it within its section. A section is a directory with a `README.rst`
 holding its heading and a paragraph stating its aim; the packages it needs
 beyond the common ones are named on the Course or Tours page.  `docs/conf.py`
 lists the sections in the order a reader meets them.
-`docs/examples/README.rst` is the header of the gallery's root, which
+`docs/gallery/README.rst` is the header of the gallery's root, which
 sphinx-gallery writes to `auto_examples/index.rst` as an `:orphan:`, so the
 gallery adds no navigation of its own; each section page is sphinx-gallery's,
 with the section's paragraph and thumbnails.  The sidebar reads Examples,
 Course or Tours, example (`max_navbar_depth` 3), through the toctrees of
-`docs/gallery/`. Code that is not about this library -- figure
+`docs/examples/`. Code that is not about this library -- figure
 layout, colormaps, the phantom's arithmetic -- goes between
 `# sphinx_gallery_start_ignore` and `# sphinx_gallery_end_ignore`, which keeps
 it off the page and in the downloadable script and notebook. Anything a reader
 would type themselves stays visible.  Literature is cited with numbered
 footnotes and listed in a *References* section at the bottom of the page.
 
-An explanation page with more than one `##` section opens with a TL;DR admonition
-(```` ```{admonition} TL;DR ```` with `:class: tldr`) directly under its title,
-stating only what the page establishes; a page with a single section may omit
-it, landing pages, API pages and examples have none, and `tests/test_docs.py`
-holds it.  Every example page carries an *Open in Colab*
+An explanation page opens with a TL;DR admonition and ends in one `note` box naming API objects and one `tip` box naming the gallery example; `tests/test_docs.py` holds both.  Every example page carries an *Open in Colab*
 badge under its title, inserted at build time by `docs/colab.py`, which also
 writes a copy of each gallery notebook into the built site under `_colab/`
 with a note and a `%pip install` cell in front; the notebook the page offers
@@ -1389,7 +1385,7 @@ for download is left as sphinx-gallery writes it.
 
 `./scripts/build_docs.sh` renders the example pages without running them, which
 needs no compiled library; `--execute` runs them, which needs one and the
-packages `docs/gallery/index.md` names. The docs workflow does both, and
+packages `docs/examples/index.md` names. The docs workflow does both, and
 publishes the executed build into the `gh-pages` branch, which Pages serves:
 one directory per version, `latest` from `main` and `vX.Y.Z` and `stable`
 from a release tag, with the version switcher reading `versions.json` beside

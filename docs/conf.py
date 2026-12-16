@@ -61,9 +61,9 @@ templates_path = ["_templates"]
 # The design notes are maintainers' records rather than documentation.
 exclude_patterns = [
     "_build",
-    "design",
-    "examples/README.rst",
-    "examples/*/README.rst",
+    "developer-guide/internals/design",
+    "gallery/README.rst",
+    "gallery/*/README.rst",
     "Thumbs.db",
     ".DS_Store",
 ]
@@ -98,54 +98,60 @@ autodoc_preserve_defaults = True
 napoleon_numpy_docstring = True
 napoleon_google_docstring = False
 napoleon_use_admonition_for_references = False
+napoleon_preprocess_types = True
+napoleon_type_aliases = {
+    "tensor": "torch.Tensor",
+    "callable": ":py:class:`~collections.abc.Callable`",
+    "ndarray": "numpy.ndarray",
+    "Tensor": "torch.Tensor",
+    "device": "torch.device",
+    "Path": "pathlib.Path",
+    "nn.Module": "torch.nn.Module",
+    "Module": "torch.nn.Module",
+    "NonlinearOperator": "bartorch.nlop.NonlinearOperator",
+    "LinearOperator": "bartorch.linop.LinearOperator",
+    "Regularizer": "bartorch.priors.Regularizer",
+    "ImplicitPrior": "bartorch.priors.ImplicitPrior",
+}
+# The glossaries of Python and NumPy are reached through intersphinx, which only
+# an online build loads; offline the words stay plain text.
+if os.environ.get("BARTORCH_DOCS_ONLINE") == "1":
+    napoleon_type_aliases |= {
+        "array_like": ":term:`array_like`",
+        "sequence": ":term:`sequence`",
+        "iterable": ":term:`iterable`",
+    }
+nitpick_ignore_regex = [
+    # Type expressions that are not a single name: unions, subscripted generics and literals.
+    ("py:class", r".*[|\[\](){}=,\"'].*"),
+    ("py:class", r"\d.*"),
+    # Shape and description words that name no object.
+    (
+        "py:class",
+        r"(shape [io]shapes?|solver|State|IRGNMBlock\.State|them|an iterable|pi|file object"
+        r"|gridded|Images|MrdRaw|Plan|Module)",
+    ),
+    ("py:class", r"bartorch\.(_operator\.Operator|linop\._form\.Plan|priors\.(Image|Wavelet)NIHT)"),
+    ("py:attr", r"[io]shapes?"),
+    # Types of optional dependencies and sister packages whose inventories are not loaded.
+    ("py:(class|meth)", r"(pydicom|ismrmrd|torchio|lightning|deepinv|blochsim)\..*"),
+]
 
-#: Objects a gallery example is about, rather than objects every example uses.
-#: Only these pages carry a minigallery of the examples that use them.
-GALLERY_BACKREFERENCES = {
-    "bartorch.nufft",
-    "bartorch.nufft_adjoint",
-    "bartorch.linop.CartesianSense",
-    "bartorch.linop.NoncartesianSense",
-    "bartorch.linop.NUFFT",
-    "bartorch.linop.LinearOperator",
-    "bartorch.nlop.NonlinearSense",
-    "bartorch.nlop.MultiEcho",
-    "bartorch.nlop.IRGNM",
-    "bartorch.optim.FISTA",
-    "bartorch.optim.ADMM",
-    "bartorch.optim.ADMMBlock",
-    "bartorch.optim.data_scaling",
-    "bartorch.priors.TotalVariation",
-    "bartorch.priors.LocallyLowRank",
-    "bartorch.priors.ImplicitPrior",
-    "bartorch.learning.Unrolled",
-    "bartorch.apps.pics",
-    "bartorch.tools.cc",
-    "bartorch.tools.ecalib",
-    "bartorch.tools.ncalib",
-    "bartorch.tools.nlinv",
-    "bartorch.tools.traj",
-    "bartorch.tools.psf",
-    "bartorch.tools.whiten",
-    "bartorch.tools.caldir",
-    "bartorch.apps.moba",
-    "bartorch.apps.mobafit",
-    "bartorch.estimate_density",
-    "bartorch.remove_readout_oversampling",
-    "bartorch.apodize",
-    "bartorch.tools.estimate_epi_phase",
-    "bartorch.tools.correct_lines",
-    "bartorch.tools.epi_ramp_operator",
-    "bartorch.tools.bias_field_correct",
-    "bartorch.tools.Gradunwarp",
-    "bartorch.tools.fit_transfer",
-    "bartorch.tools.deblur",
-    "bartorch.tools.reconstruct_navigator",
-    "bartorch.tools.NavigatorMotionTracker",
+#: Objects nearly every example calls.  Their pages carry no list of the
+#: examples that use them; every other object's page lists its examples.
+TRIVIAL_IN_EXAMPLES = {
+    "bartorch.fft",
+    "bartorch.ifft",
+    "bartorch.rss",
+    "bartorch.tools.phantom",
+    "bartorch.tools.coils",
+    "bartorch.tools.grid",
+    "bartorch.tools.noise",
+    "bartorch.tools.nrmse",
 }
 
 autosummary_context = {
-    "gallery_backreferences": sorted(GALLERY_BACKREFERENCES),
+    "trivial_in_examples": sorted(TRIVIAL_IN_EXAMPLES),
     "class_pages": api_objects.class_context(api_objects.collect(DOCS / "api")),
 }
 
@@ -218,15 +224,15 @@ copybutton_prompt_is_regexp = True
 
 #: The gallery's sections, in the order a reader meets them.
 GALLERY_SECTIONS = [
-    "examples/01-basics",
-    "examples/02-parallel-imaging",
-    "examples/03-regularization",
-    "examples/04-non-cartesian",
-    "examples/05-model-based",
-    "examples/06-learning",
-    "examples/07-tours",
-    "examples/08-workflows",
-    "examples/09-learning-workflows",
+    "gallery/01-basics",
+    "gallery/02-parallel-imaging",
+    "gallery/03-regularization",
+    "gallery/04-non-cartesian",
+    "gallery/05-model-based",
+    "gallery/06-learning",
+    "gallery/07-tours",
+    "gallery/08-workflows",
+    "gallery/09-learning-workflows",
 ]
 
 #: Whether the examples are executed, which `./scripts/build_docs.sh --execute`
@@ -238,7 +244,7 @@ EXECUTE_EXAMPLES = os.environ.get("BARTORCH_DOCS_EXECUTE") == "1"
 sphinx_gallery_conf = {
     "doc_module": "bartorch",
     "backreferences_dir": "generated/backreferences",
-    "examples_dirs": ["examples"],
+    "examples_dirs": ["gallery"],
     "gallery_dirs": ["auto_examples"],
     # Searched against each script's path; nothing matches the second.
     # BARTORCH_DOCS_PATTERN narrows the run to the examples it matches.
@@ -312,14 +318,16 @@ def _unflagged(content: str) -> str:
     )
 
 
-def _compact_signature(_app, what, _name, _obj, _options, _signature, return_annotation):
+def _compact_signature(_app, what, _name, _obj, _options, signature, return_annotation):
     """Head an object's page with ``Name()`` rather than its whole signature.
 
     The Parameters section below states every argument with its type and
     default, which is the readable form of the signature; ``inspect.signature``
-    is unchanged.  Properties and data keep what autodoc gives them.
+    is unchanged.  Properties and data keep what autodoc gives them, and so
+    does an object with no signature to introspect, such as an exception
+    defined on a builtin constructor.
     """
-    if what in {"function", "method", "class", "exception"}:
+    if signature is not None and what in {"function", "method", "class", "exception"}:
         return "()", return_annotation
     return None
 
@@ -354,7 +362,11 @@ _SITE_PAGE = re.compile(
     r"https://pulserver\.github\.io/bartorch/(?:latest|stable|v\d+\.\d+\.\d+)/"
     r"([^\s)\"'<>#]+)\.html"
 )
-_RAW_STATIC = re.compile(r"https://raw\.githubusercontent\.com/pulserver/bartorch/main/docs/_static/")
+_RAW_STATIC = re.compile(
+    r"https://raw\.githubusercontent\.com/pulserver/bartorch/main/docs/_static/"
+)
+#: The badge row belongs to the repository page and not to the documentation's.
+_BADGES = re.compile(r"<!-- badges -->.*?<!-- /badges -->\s*", re.S)
 _PICTURE = re.compile(
     r"<picture>\s*<source[^>]*srcset=\"(?P<dark>[^\"]+)\"[^>]*>\s*"
     r"<img (?P<attributes>[^>]*)src=\"(?P<light>[^\"]+)\"(?P<rest>[^>]*)>\s*</picture>"
@@ -374,6 +386,7 @@ def _readme_for_docs(text: str) -> str:
     becomes the two images the theme shows one of, since the theme's own
     light and dark switch does not reach a media query.
     """
+    text = _BADGES.sub("", text)
     text = _RAW_STATIC.sub("_static/", text)
     text = _SITE_PAGE.sub(_source_of_page, text)
     return _PICTURE.sub(
@@ -429,8 +442,18 @@ def _write_api_object_index(app) -> None:
     api_objects.write(app.srcdir)
 
 
+def _drop_empty_bases(_app, doctree, _docname):
+    """Remove the ``Bases:`` line of a class whose bases are all private or ``object``."""
+    from docutils import nodes
+
+    for paragraph in list(doctree.findall(nodes.paragraph)):
+        if paragraph.astext().strip() == "Bases:":
+            paragraph.parent.remove(paragraph)
+
+
 def setup(app):
     """Wire in the passes this configuration adds."""
+    app.connect("doctree-resolved", _drop_empty_bases)
     _hide_ignored_code_from_the_page_only()
     app.connect("autodoc-process-signature", _compact_signature)
     app.connect("autodoc-process-bases", _public_bases)

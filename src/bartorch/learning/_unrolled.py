@@ -69,7 +69,6 @@ class Unrolled(nn.Module):
 
     :class:`bartorch.optim.FixedPoint` is the alternative without an iteration
     count, differentiated at the fixed point.
-    :doc:`/explanation/learned-reconstruction` compares the strategies.
 
     Parameters
     ----------
@@ -102,10 +101,16 @@ class Unrolled(nn.Module):
 
     Examples
     --------
-    >>> block = optim.ADMMBlock(priors.ImplicitPrior(denoiser), rho=0.05, cg_maxiter=10)
-    >>> block.rho.requires_grad_()
-    >>> model = learning.Unrolled(block, iterations=10, checkpoint=True)
-    >>> model(kspace, A).abs().sub(target).square().mean().backward()
+    >>> import torch
+    >>> from bartorch import learning, linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> model = learning.Unrolled(optim.ISTBlock(priors.L1(0.001)), iterations=10)
+    >>> xhat = model(A(x), A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
+    >>> [round(float((image - x).norm() / x.norm()), 2) for image in model.steps(A(x), A)][:3]
+    [0.05, 0.0, 0.0]
     """
 
     def __init__(
@@ -140,14 +145,38 @@ class Unrolled(nn.Module):
         self.checkpoint = bool(checkpoint)
 
     def block(self, k: int) -> nn.Module:
-        """The block applied at iteration ``k``."""
+        """The block applied at iteration ``k``.
+
+        Parameters
+        ----------
+        k : int
+            Iteration, counted from zero; the blocks repeat past their number.
+
+        Returns
+        -------
+        torch.nn.Module
+        """
         return self.blocks[k % len(self.blocks)]
 
     def steps(self, y: torch.Tensor, A, x0: torch.Tensor | None = None):
         """Yield the image after each iteration.
 
-        Takes the arguments of :meth:`forward`.  A loss on each yielded image, with
-        ``detach=True``, is greedy per-iteration training.
+        A loss on each yielded image, with ``detach=True``, is greedy
+        per-iteration training.
+
+        Parameters
+        ----------
+        y : torch.Tensor
+            Data, with or without a leading batch axis.
+        A : LinearOperator
+            Encoding operator, shared by every item of a batch.
+        x0 : torch.Tensor, default=None
+            Starting image; zero when omitted.
+
+        Yields
+        ------
+        torch.Tensor
+            The image after iterations ``1, 2, ..., iterations``.
         """
         state = self.blocks[0].start(y, A, x0)
         names = _fields(state)

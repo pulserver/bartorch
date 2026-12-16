@@ -5,6 +5,7 @@ import pytest
 import torch
 
 from bartorch import _finufft, linop, optim, tools
+from bartorch.optim._linear import CG
 
 VOXEL = (2.5e-3, 2e-3, 2e-3)
 
@@ -233,7 +234,7 @@ def test_shot_poses_fitted_from_the_image_solved_at_rest_are_the_true_poses(devi
         image.to(device)
     ).cpu()
     at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
-    start = optim.CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
+    start = CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
     found, moved, solved, residual = tools.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, device=device
     )
@@ -261,7 +262,7 @@ def test_shot_poses_fitted_on_the_central_half_of_k_space_are_the_true_poses(dev
         image.to(device)
     ).cpu()
     at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
-    start = optim.CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
+    start = CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
     found, moved, solved, _ = tools.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, centre=0.5, device=device
     )
@@ -281,7 +282,7 @@ def test_shot_poses_of_a_thin_slab_are_true_to_a_fiftieth_of_a_voxel(device):
         image.to(device)
     ).cpu()
     at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
-    start = optim.CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
+    start = CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
     _, moved, _, _ = tools.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, iterations=60, device=device
     )
@@ -454,7 +455,7 @@ def test_joint_poses_at_r8_from_rest_run_until_the_steps_stop_moving_a_voxel(dev
         image.to(device)
     ).cpu()
     at_rest = tools.rigid_encoding(maps, masks, voxel, device=device)
-    start = optim.CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
+    start = CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
     found, moved, _, _ = tools.estimate_rigid_motion(
         kspace, maps, masks, start, voxel, steps=20, tolerance=0.02, device=device
     )

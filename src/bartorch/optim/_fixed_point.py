@@ -108,8 +108,15 @@ class FixedPoint(nn.Module):
 
     Examples
     --------
-    >>> deq = optim.FixedPoint(optim.PRIDUBlock(priors.ImplicitPrior(net, 0.05)), tol=1e-4)
-    >>> deq(kspace, A).abs().sub(target).square().sum().backward()
+    >>> import torch
+    >>> from bartorch import linop, optim, priors, tools
+    >>> x = tools.phantom(16)
+    >>> A = linop.FFT((16, 16), axes=(-1, -2))
+    >>> y = A(x)
+    >>> deq = optim.FixedPoint(optim.ISTBlock(priors.L1(0.001)), max_iter=50)
+    >>> xhat = deq(y, A)
+    >>> round(float((xhat - x).norm() / x.norm()), 2)
+    0.0
     """
 
     def __init__(

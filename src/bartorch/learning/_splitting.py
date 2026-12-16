@@ -35,10 +35,8 @@ def split(
     Parameters
     ----------
     pattern : torch.Tensor
-        The acquired samples, nonzero where acquired: a Cartesian sampling
-        pattern over its phase-encode axes, or a mask over the readouts of a
-        non-Cartesian trajectory, broadcast onto the k-space over its leading
-        axes and wherever it has an extent of one.
+        Acquired samples, nonzero where acquired: a Cartesian pattern or a mask
+        over non-Cartesian readouts.
     fraction : float, default=0.4
         Share of the acquired samples outside ``keep`` that is held out.
     density : {"gaussian", "uniform"}, default="gaussian"
@@ -64,6 +62,16 @@ def split(
     Yaman B, Hosseini SAH, Moeller S, Ellermann J, Ugurbil K, Akcakaya M.
     Self-supervised learning of physics-guided reconstruction neural networks
     without fully sampled reference data. Magn Reson Med 2020;84:3172-3191.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import learning
+    >>> pattern = torch.ones(32, 32)
+    >>> generator = torch.Generator().manual_seed(0)
+    >>> train, loss = learning.split(pattern, 0.4, keep=(8, 8), generator=generator)
+    >>> bool((train * loss).sum() == 0), bool((train + loss == pattern).all())
+    (True, True)
     """
     if not 0.0 < fraction < 1.0:
         raise ValueError(f"the held-out share is strictly between 0 and 1, not {fraction}")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import torch
 
-from bartorch import _call
+from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
@@ -33,24 +33,24 @@ def ecalib(
         k-space with a fully sampled centre, ``(coils, z, y, x)``, or
         ``(coils, y, x)`` for one slice.
     maps : int, default=None
-        Number of sets of sensitivities (``-m``); BART's default is 2.
+        Number of sets of sensitivities; BART's default is 2.
     calib_size : int or tuple of int, default=None
-        Size of the calibration region (``-r``), one for every axis or one per
+        Size of the calibration region, one for every axis or one per
         axis in C order; BART's default is 24 on every axis.
     threshold : float, default=None
         Singular-value threshold of the calibration matrix, which sets the
-        size of its null space (``-t``); BART's default is 0.001.
+        size of its null space; BART's default is 0.001.
     crop : float, default=None
-        Eigenvalue below which a sensitivity is set to zero (``-c``); BART's
+        Eigenvalue below which a sensitivity is set to zero; BART's
         default is 0.8.
     kernel_size : int, default=None
-        Size of the calibration kernel (``-k``); BART's default is 6.
+        Size of the calibration kernel; BART's default is 6.
     softsense : bool, default=False
         Weight the maps by a smooth function of the eigenvalue about ``crop``
-        rather than cropping them (Soft-SENSE, ``-S``).
+        rather than cropping them (Soft-SENSE).
     intensity_correction : bool, default=False
         Normalise the maps to unit l1 norm over the coils, times the square
-        root of the coil count, rather than unit l2 norm (``-I``).
+        root of the coil count, rather than unit l2 norm.
     return_eigenvalues : bool, default=False
         Also return the eigenvalue maps, BART's optional second output.
     **extra
@@ -66,9 +66,16 @@ def ecalib(
 
     Examples
     --------
-    >>> maps = ecalib(kspace, maps=1, crop=0.8)
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1, crop=0.8)
+    >>> maps.shape
+    torch.Size([4, 1, 24, 24])
+    >>> maps, eigenvalues = tools.ecalib(kspace, maps=2, return_eigenvalues=True)
+    >>> maps.shape, eigenvalues.shape
+    (torch.Size([2, 4, 1, 24, 24]), torch.Size([2, 1, 1, 24, 24]))
     """
-    flags: dict = _call.translate("ecalib", dict(extra), [kspace])
+    flags: dict = _call.translate("ecalib", _options.words_only("ecalib", extra), [kspace])
     if maps is not None:
         flags["m"] = maps
     if calib_size is not None:
@@ -121,6 +128,13 @@ def caldir(kspace: torch.Tensor, calib_size: int, **extra) -> torch.Tensor:
     -------
     torch.Tensor
         The sensitivities, in the shape of ``kspace``.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)
+    >>> tools.caldir(kspace, 12).shape
+    torch.Size([4, 1, 24, 24])
     """
     return dispatch("caldir", [kspace], None, _pos=[int(calib_size)], **extra)
 
@@ -148,26 +162,26 @@ def nlinv(
     kspace : torch.Tensor
         Undersampled k-space, ``(..., coils, z, y, x)``.
     maxiter : int, default=None
-        Number of Gauss-Newton steps (``-i``); BART's default is 8.
+        Number of Gauss-Newton steps; BART's default is 8.
     maps : int, default=None
-        Number of sets of sensitivities, ENLIVE (``-m``).
+        Number of sets of sensitivities, ENLIVE.
     traj : torch.Tensor, default=None
-        Non-Cartesian trajectory ``(..., samples, 3)`` in grid units (``-t``).
+        Non-Cartesian trajectory ``(..., samples, 3)`` in grid units.
     pattern : torch.Tensor, default=None
-        Sampling pattern (``-p``).
+        Sampling pattern.
     basis : torch.Tensor, default=None
-        Temporal subspace basis (``-B``).
+        Temporal subspace basis.
     initial : torch.Tensor, default=None
-        Initial image and sensitivities (``-I``).
+        Initial image and sensitivities.
     alpha : float, default=None
         ``a`` of the Sobolev weighting ``(1 + a |k|^2)^(-b/2)`` of the
-        sensitivities (``-a``).  The regularization weight of the first
+        sensitivities.  The regularization weight of the first
         Gauss-Newton step is ``nlinv --alpha``, passed through ``**extra``.
     real : bool, default=False
-        Constrain the image to be real (``-c``).
+        Constrain the image to be real.
     normalize : bool, default=True
         Multiply the image by the root sum of squares of the sensitivities
-        over the coils (see Notes); ``False`` is BART's ``-N``.
+        over the coils (see Notes); ``False`` leaves them unnormalized.
     return_sensitivities : bool, default=False
         Also return the sensitivities, BART's optional second output.
     **extra
@@ -187,8 +201,19 @@ def nlinv(
     :math:`\rho s_c` combined by root sum of squares, with the phase of
     :math:`\rho`.  With several sets combined it is
     :math:`\sqrt{\sum_c |\sum_m \rho_m s_{m,c}|^2}`, which is real.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)
+    >>> image = tools.nlinv(kspace, maxiter=6)
+    >>> image.shape
+    torch.Size([24, 24])
+    >>> image, maps = tools.nlinv(kspace, maxiter=6, return_sensitivities=True)
+    >>> maps.shape
+    torch.Size([4, 1, 24, 24])
     """
-    flags: dict = _call.translate("nlinv", dict(extra), [kspace])
+    flags: dict = _call.translate("nlinv", _options.words_only("nlinv", extra), [kspace])
     if maxiter is not None:
         flags["i"] = maxiter
     if maps is not None:
@@ -236,10 +261,7 @@ def whiten(
     return_covariance : bool, default=False
         Also return the noise covariance, BART's optional third output.
     **extra
-        Further BART ``whiten`` options, by name.  ``o`` and ``c`` take a
-        whitening matrix and a noise covariance in the layout returned here, to
-        use in place of the ones estimated from ``ndata``; ``n`` normalizes the
-        variance to one using ``ndata``.
+        Further BART ``whiten`` options by name.
 
     Returns
     -------
@@ -257,16 +279,27 @@ def whiten(
     from the left, and the returned covariance is the transpose
     :math:`\Psi^T = \overline{\Psi}`.
 
+    ``**extra``: ``o`` and ``c`` take a whitening matrix and a noise covariance in
+    the layout returned here, to use in place of the ones estimated from ``ndata``;
+    ``n`` normalizes the variance to one using ``ndata``.
+
     Examples
     --------
-    >>> white = whiten(data, noise)
-    >>> white, matrix = whiten(data, noise, return_matrix=True)
-    >>> other = whiten(more_data, noise, o=matrix)
+    >>> import torch
+    >>> from bartorch import tools
+    >>> mixing = torch.tensor([[1.0, 0.0], [0.8, 0.6]], dtype=torch.complex64)
+    >>> noise = (mixing @ torch.randn(2, 4096, dtype=torch.complex64)).reshape(2, 1, 1, 4096)
+    >>> white = tools.whiten(noise, noise)
+    >>> covariance = white.reshape(2, -1) @ white.reshape(2, -1).mH / 4096
+    >>> torch.allclose(covariance, torch.eye(2, dtype=torch.complex64), atol=0.1)
+    True
     """
     # BART's outputs are positional: the covariance is the third, so asking for
     # it alone still takes the matrix's slot, which is dropped from the result.
     n_out = 3 if return_covariance else 2 if return_matrix else 1
-    found = dispatch("whiten", [input, ndata], None, _n_out=n_out, **extra)
+    found = dispatch(
+        "whiten", [input, ndata], None, _n_out=n_out, **_options.words_only("whiten", extra)
+    )
     if n_out == 1:
         return found
     white, matrix, *covariance = found
@@ -348,8 +381,16 @@ def rovir_fov(
 
     Examples
     --------
-    >>> matrix = rovir_fov(kspace, traj, coils=6, keep=36)
-    >>> virtual = ccapply(kspace[..., None], matrix, p=6)
+    >>> import torch
+    >>> from bartorch import tools
+
+    >>> g = torch.arange(-8.0, 8.0)
+    >>> k = torch.stack(torch.meshgrid(g, g, g, indexing="ij"), -1).reshape(-1, 1, 3)
+    >>> blob = torch.exp(-2 * (2 * torch.pi / 16) ** 2 * (k * k).sum(-1))
+    >>> kspace = (torch.randn(6, 1, 1) * blob).to(torch.complex64)
+    >>> kspace = kspace + 0.01 * torch.randn(kspace.shape, dtype=torch.complex64)
+    >>> tools.rovir_fov(kspace, k, coils=4).shape
+    torch.Size([6, 6, 1, 1, 1])
     """
     from bartorch._fourier import estimate_density
     from bartorch.linop import NUFFT
@@ -392,7 +433,7 @@ def rovir_fov(
     return matrix, (kept, ratio)
 
 
-def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torch.Tensor:
+def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) -> torch.Tensor:
     """Virtual channels of one readout under an SVD compression, as ``ccapply -S`` gives them.
 
     An SVD compression is one matrix for all of k-space, so a readout streamed
@@ -402,35 +443,44 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, p: int) -> torc
     Parameters
     ----------
     readout : torch.Tensor
-        ``(channels, ...)`` samples, the channels first.
+        ``(coils, ...)`` samples, the coils first.
     matrix : torch.Tensor
-        The compression matrix of :func:`cc` with ``S=True``, ``(channels,
-        channels)`` or ``(channels, channels, 1, 1, 1)``.
-    p : int
+        The compression matrix of :func:`cc` with ``svd=True``, ``(coils,
+        coils)`` or ``(coils, coils, 1, 1, 1)``.
+    channels : int
         Virtual channels kept.
 
     Returns
     -------
     torch.Tensor
-        ``(p, ...)``, in the dtype of ``readout``.
+        ``(channels, ...)``, in the dtype of ``readout``.
 
     Raises
     ------
     ValueError
-        If ``readout`` and ``matrix`` differ in channels, or ``p`` is not
-        between 1 and the channels.
+        If ``readout`` and ``matrix`` differ in coils, or ``channels`` is not
+        between 1 and the coils.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(16, coils=6, kspace=True)
+    >>> matrix = tools.cc(kspace, matrix=True, svd=True)
+    >>> line = kspace[:, 0, 0]
+    >>> tools.ccapply_readout(line, matrix, channels=4).shape
+    torch.Size([4, 16])
     """
-    channels = readout.shape[0]
+    coils = readout.shape[0]
     square = matrix.reshape(matrix.shape[0], matrix.shape[1])
-    if square.shape != (channels, channels):
+    if square.shape != (coils, coils):
         raise ValueError(
-            f"a readout of {channels} channels cannot be projected by a "
-            f"{tuple(square.shape)} matrix"
+            f"a readout of {coils} channels cannot be projected by a {tuple(square.shape)} matrix"
         )
-    if not 1 <= p <= channels:
-        raise ValueError(f"p is {p}; it has to be between 1 and {channels}")
-    virtual = square[:p].conj().to(readout.dtype).to(readout.device)
-    return (virtual @ readout.reshape(channels, -1)).reshape(p, *readout.shape[1:])
+    if not 1 <= channels <= coils:
+        raise ValueError(f"channels is {channels}; it has to be between 1 and {coils}")
+    virtual = square[:channels].conj().to(readout.dtype).to(readout.device)
+    return (virtual @ readout.reshape(coils, -1)).reshape(channels, *readout.shape[1:])
 
 
 def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> torch.Tensor:
@@ -463,6 +513,14 @@ def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> t
     torch.Tensor
         ``(columns, virtual, channels)`` complex64, rows orthonormal, on the
         device of ``matrix``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> q = torch.linalg.qr(torch.randn(16, 4, 4, dtype=torch.complex64)).Q
+    >>> tools.ccregrid(q.mH.contiguous(), 0.24, 20, 0.2).shape
+    torch.Size([20, 4, 4])
     """
     from bartorch._interp import interpolate
 
@@ -492,8 +550,89 @@ _DERIVED = (
     "walsh",
 )
 
+#: The Examples section of each derived wrapper's docstring.
+_EXAMPLES = {
+    "calmat": """
+>>> import torch
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> matrix = tools.calmat(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1))
+>>> matrix.shape
+torch.Size([100, 64])
+>>> int(torch.linalg.matrix_rank(matrix)) < 64   # the null space the coil maps live in
+True
+""",
+    "cc": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=8, kspace=True)
+>>> tools.cc(kspace, channels=4, svd=True).shape
+torch.Size([4, 1, 24, 24])
+>>> tools.cc(kspace, channels=4, matrix=True, geometric=True).shape
+torch.Size([8, 8, 1, 1, 24])
+""",
+    "ccapply": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=8, kspace=True)
+>>> matrix = tools.cc(kspace, matrix=True, svd=True)
+>>> compressed = tools.ccapply(kspace, matrix, channels=4, svd=True)
+>>> compressed.shape
+torch.Size([4, 1, 24, 24])
+>>> round(float(compressed.norm() / kspace.norm()), 2)   # energy kept in 4 of 8 virtual coils
+1.0
+""",
+    "ecaltwo": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> calibration = tools.walsh(kspace, calib_size=(12, 12, 1), block_size=(5, 5, 1))
+>>> maps = tools.ecaltwo(24, 24, 1, calibration, maps=1)
+>>> maps.shape
+torch.Size([4, 1, 24, 24])
+>>> round(float((maps.abs() ** 2).sum(0).mean()), 2)   # the maps have unit root sum of squares
+1.0
+""",
+    "estvar": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> variance = tools.estvar(kspace, kernel_size=(5, 5, 1), calib_size=(12, 12, 1))
+>>> variance > 0
+True
+""",
+    "ncalib": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> maps = tools.ncalib(kspace, newton_steps=6)
+>>> maps.shape
+torch.Size([4, 1, 24, 24])
+>>> round(float((maps.abs() ** 2).sum(0).mean()), 1)   # normalized: unit root sum of squares
+1.0
+""",
+    "phasepole": """
+>>> import torch
+>>> from bartorch import tools
+>>> y, x = torch.meshgrid(torch.arange(24.0) - 11.5, torch.arange(24.0) - 11.5, indexing="ij")
+>>> vortex = torch.exp(1j * torch.atan2(y, x)).to(torch.complex64)[None]
+>>> tools.phasepole(input=vortex, estimate=True).shape
+torch.Size([2, 3])
+""",
+    "rovir": """
+>>> import torch
+>>> from bartorch import tools
+>>> image = tools.phantom(24, coils=4)
+>>> inside, outside = image.clone(), image.clone()
+>>> inside[..., :6], outside[..., 6:] = 0, 0
+>>> tools.rovir(inside, outside).shape
+torch.Size([4, 4, 1, 1, 1])
+""",
+    "walsh": """
+>>> from bartorch import tools
+>>> kspace = tools.phantom(24, coils=4, kspace=True)
+>>> tools.walsh(kspace, calib_size=(12, 12, 1), block_size=(5, 5, 1)).shape
+torch.Size([10, 1, 24, 24])
+""",
+}
+
 for _name in _DERIVED:
-    globals()[_name] = _call.build(_name, __name__)
+    globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 
 __all__ = [*__all__, *_DERIVED]

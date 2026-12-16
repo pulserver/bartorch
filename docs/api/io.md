@@ -3,7 +3,7 @@
 `bartorch.io` reads and writes the files a reconstruction starts from and
 ends in: BART's CFL arrays, ISMRMRD raw data, and DICOM and NIfTI images.
 Every reader returns tensors in bartorch's layout
-({doc}`../explanation/data-layout`) and plain containers beside them: the
+({doc}`../explanations/data-layout`) and plain containers beside them: the
 ISMRMRD header as `ismrmrd` parses it, a dictionary of per-readout or
 per-contrast values, and the image geometry as one `(4, 4)` affine from voxel
 indices `(x, y, z)` -- the last three axes of an image tensor, reversed -- to
@@ -15,6 +15,7 @@ CFL arrays are NumPy arrays in BART's dimension order, the reverse of a
 C-order tensor shape, so `array.T` converts between the two.
 
 ```{eval-rst}
+.. py:module:: bartorch.io
 .. currentmodule:: bartorch.io
 ```
 

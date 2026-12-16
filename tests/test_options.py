@@ -87,7 +87,7 @@ def test_the_help_is_answered_from_the_catalogue_instead():
 def test_the_description_shows_both_spellings_and_the_value_taken():
     said = _options.describe("pics")
     assert "lowmem  (-U)" in said
-    assert "r=lambda" in said
+    assert "regularization=lambda" in said
 
 
 def test_the_description_gathers_a_choice_into_one_line():
@@ -118,3 +118,21 @@ def test_case_is_not_folded():
     table = _options.options_by_name("pics")
     assert table["r"].flag == "-r"
     assert table["R"].flag == "-R"
+
+
+def test_a_word_reaches_the_letter_it_names():
+    assert _flag_string("channels", "cc") == "-p"
+    assert _flag_string("image_domain", "homodyne") == "-I"
+
+
+def test_every_word_names_a_letter_of_its_command_and_no_long_name():
+    for command, words in _options.WORDS.items():
+        options = catalogue.COMMANDS[command].options
+        letters = {o.short for o in options if not o.long}
+        longs = {o.long.replace("-", "_") for o in options if o.long}
+        assert set(words) <= letters, (command, set(words) - letters)
+        assert not {w for w in words.values() if w} & longs, command
+
+
+def test_the_description_of_a_derived_command_shows_the_word_beside_the_letter():
+    assert "channels=N  (-p)" in _options.describe("cc")

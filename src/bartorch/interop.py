@@ -39,7 +39,7 @@ def _physics_class() -> type:
         """A ``deepinv.physics.LinearPhysics`` over a bartorch operator.
 
         ``A`` and ``A_adjoint`` are the operator's and differentiate through its
-        autograd functions; ``A_dagger`` is :class:`bartorch.optim.CG`.
+        autograd functions; ``A_dagger`` is :func:`bartorch.optim.cg`.
 
         Parameters
         ----------
@@ -63,8 +63,8 @@ def _physics_class() -> type:
             self.tol = tol
 
         def A_dagger(self, y, **kwargs):  # noqa: N802
-            """Least-squares solution by :class:`bartorch.optim.CG`."""
-            from bartorch.optim import CG
+            """Least-squares solution by :func:`bartorch.optim.cg`."""
+            from bartorch.optim._linear import CG
 
             solver = CG(
                 lambda_=kwargs.pop("lambda_", self.lambda_),
@@ -84,7 +84,7 @@ def to_deepinv(op, **kwargs):
 
     ``A`` and ``A_adjoint`` apply the operator and its adjoint, differentiably;
     a tensor with one more axis than the operator's shape is a batch, applied
-    item by item.  ``A_dagger`` solves by :class:`bartorch.optim.CG`.
+    item by item.  ``A_dagger`` solves by :func:`bartorch.optim.cg`.
 
     Parameters
     ----------
@@ -107,8 +107,11 @@ def to_deepinv(op, **kwargs):
 
     Examples
     --------
-    >>> physics = interop.to_deepinv(linop.NoncartesianSense(maps, (128, 128), traj=traj))
-    >>> physics.A_dagger(kspace[None]).shape       # a batch of one
-    torch.Size([1, 128, 128])
+    >>> import torch
+    >>> from bartorch import interop, linop
+    >>> physics = interop.to_deepinv(linop.FFT((16, 16), axes=(-1, -2)))
+    >>> x = torch.randn(2, 16, 16, dtype=torch.complex64)
+    >>> torch.allclose(physics.A_adjoint(physics.A(x)), x, atol=1e-5)
+    True
     """
     return _physics_class()(op, **kwargs)

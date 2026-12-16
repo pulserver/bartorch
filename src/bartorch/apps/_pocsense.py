@@ -7,11 +7,7 @@ import math
 import torch
 
 import bartorch
-from bartorch import linop, optim, priors
-from bartorch._operator import Shape
-from bartorch.linop import _basic as basic
-from bartorch.optim._blocks import _prox
-from bartorch.tools import _sampling as sampling
+from bartorch import linop, optim, priors, tools
 
 __all__ = ["pocsense"]
 
@@ -72,7 +68,7 @@ class _Sparsity:
     round.
     """
 
-    def __init__(self, term, axes: tuple[int, ...], shape: Shape):
+    def __init__(self, term, axes: tuple[int, ...], shape: tuple[int, ...]):
         self.term = term
         self.axes = axes
         voxels = math.prod(shape[axis] for axis in axes)
@@ -81,11 +77,11 @@ class _Sparsity:
         # `fftmod` is a command, and a command drops the leading axes that are
         # one; the diagonal is broadcast along the coils, so it needs them.
         modulation = bartorch.fftmod(ones, axes).reshape(broadcast)
-        self.modulation = basic.Diagonal(modulation, shape)
+        self.modulation = linop.Diagonal(modulation, shape)
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         image = self.modulation.H(bartorch.ifft(x, self.axes, uncentred=True))
-        image = _prox(self.term, image, 1.0, tuple(x.shape))
+        image = self.term.prox(image, 1.0, image_shape=tuple(x.shape))
         return bartorch.fft(self.modulation(image), self.axes, uncentred=True)
 
 
@@ -103,7 +99,7 @@ def pocsense(
 
     The steps of BART's POCSENSE application: data scaling, the sampling
     pattern read off the k-space, modulation into BART's uncentred
-    convention, and :class:`bartorch.optim.POCS` sweeps of the projections
+    convention, and :func:`bartorch.optim.pocs` sweeps of the projections
     onto data consistency, the range of the coil sensitivities and, with
     ``alpha``, a sparsity projection.
 
@@ -124,7 +120,7 @@ def pocsense(
         samples.
     robust : float, default=None
         Soft-threshold the residual at measured positions by this amount
-        instead of replacing it with the measurement (``-o``).
+        instead of replacing it with the measurement.
     scaling : float, default=None
         Data scaling; ``None`` estimates it with
         :func:`bartorch.optim.data_scaling`.  The result is in the units of
@@ -138,8 +134,13 @@ def pocsense(
 
     Examples
     --------
-    >>> samples = pocsense(kspace, maps)
-    >>> image = bartorch.rss(bartorch.ifft(samples, (-1, -2, -3), unitary=True), axes=(0,))
+    >>> import bartorch
+    >>> from bartorch import apps, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> samples = apps.pocsense(kspace, maps, maxiter=10)
+    >>> samples.shape
+    torch.Size([4, 1, 32, 32])
     """
     maps = sensitivities.squeeze(1) if sensitivities.ndim > 3 else sensitivities
 
@@ -150,10 +151,10 @@ def pocsense(
 
     scale = optim.data_scaling(kspace) if scaling is None else scaling
     measured = kspace * (1.0 / scale)
-    pattern = sampling.pattern(measured)
+    pattern = tools.pattern(measured)
 
     A = linop.CartesianSense(maps, image_shape, coil_batch=0, modulated=True)
-    P = basic.Sampling(pattern.squeeze(), A.oshape)
+    P = linop.Sampling(pattern.squeeze(), A.oshape)
     # The axes the transform runs along, counted from the last: every spatial
     # axis of the image that has more than one sample.
     spatial = tuple(-1 - axis for axis, size in enumerate(reversed(image_shape)) if size > 1)
@@ -173,6 +174,6 @@ def pocsense(
         else:
             sweep.append(priors.L2(alpha))
 
-    iterate = optim.POCS(sweep, maxiter=_MAXITER if maxiter is None else maxiter)
-    answer = bartorch.fftmod(iterate(data), spatial, inverse=True)
+    solved = optim.pocs(data, sweep, maxiter=_MAXITER if maxiter is None else maxiter)
+    answer = bartorch.fftmod(solved, spatial, inverse=True)
     return (answer * scale).reshape(shape)

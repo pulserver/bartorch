@@ -28,7 +28,7 @@ N, COILS = 16, 2
 
 #: What goes to the model, and what goes to the block.
 _MODEL = {"pattern", "trajectory", "sobolev", "weights", "basis", "mask", "real", "sos", "c"}
-_BLOCK = {"redu", "alpha_min", "cg_maxiter", "cg_tol", "fuse", "inner"}
+_BLOCK = {"redu", "alpha_min", "cg_maxiter", "cg_tol", "fuse", "inner", "inner_settings"}
 
 
 class _Newton:
@@ -127,7 +127,7 @@ def test_the_unknowns_are_the_models_own():
 
 
 def test_off_the_grid_the_step_is_taken_over_the_asymmetric_stage():
-    trajectory = bt.traj(x=16, y=8, r=True)
+    trajectory = bt.traj(readout=16, spokes=8, radial=True)
     newton = _cell((COILS, 8, 8), trajectory=trajectory)
     assert newton.plan.fused
     assert "normal" == newton.plan.domain
@@ -171,7 +171,9 @@ def test_it_recovers_the_image_as_well_as_the_tool_does(problem):
     combined = made[0].abs() * sensitivities[0].abs().square().sum(0).sqrt().reshape(N, N)
     truth = image.abs()
     ours = _relative(combined, truth)
-    theirs = _relative(bt.nlinv(kspace.reshape(COILS, 1, N, N), i=8).abs().reshape(N, N), truth)
+    theirs = _relative(
+        bt.nlinv(kspace.reshape(COILS, 1, N, N), iterations=8).abs().reshape(N, N), truth
+    )
     assert ours < 0.2
     # The same model, the same number of steps: the two answers are the same
     # reconstruction, not merely both plausible.
@@ -306,7 +308,7 @@ def test_a_model_of_the_algebra_steps_over_its_own_bundle():
 
 def test_a_model_with_no_bundle_is_refused():
     """A tie has no chain rule of its own, so the composition carrying one has no step."""
-    made = _combine(nlop.Exp((4,)), nlop.Log((4,)))._link(1, 0)
+    made = _combine(nlop.Exp((4,)), nlop.Log((4,))).link(1, 0)
     with pytest.raises(TypeError, match="no derivative as a function of the point"):
         nlop.IRGNMBlock().start(torch.zeros(4, dtype=torch.complex64), made)
 
@@ -320,16 +322,18 @@ def test_a_model_of_the_algebra_takes_a_batch_too():
 
 def test_the_coil_configurations_barts_network_model_refused_are_taken():
     """``noir2_net`` fits coils on the image's grid; the step here does not care."""
-    trajectory = bt.traj(x=16, y=8, r=True)
+    trajectory = bt.traj(readout=16, spokes=8, radial=True)
     for extra in ({}, {"oversampling_coils": 1.5}, {"oversampled_coils": True}):
-        model = nlop.NoncartesianSense(trajectory, (COILS, 8, 8), **extra)
+        model = nlop.NoncartesianNlinv(trajectory, (COILS, 8, 8), **extra)
         assert nlop.IRGNMBlock().plan(model).fused
 
 
 def test_an_inner_solver_takes_the_linearized_problem(problem):
     """The second form over BART's own model, differentiable by the iterate."""
     _, _, kspace = problem
-    newton = _cell((COILS, N, N), iterations=2, sobolev=_HOLDS, inner=optim.CG(maxiter=20))
+    newton = _cell(
+        (COILS, N, N), iterations=2, sobolev=_HOLDS, inner=optim.cg, inner_settings={"maxiter": 20}
+    )
     y = newton.prepare(kspace)
     x0 = newton.start()
     tracked = x0.clone().requires_grad_(True)

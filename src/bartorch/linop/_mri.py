@@ -168,8 +168,10 @@ class _CartesianNative(_Segmentable, _GridSense):
         pvec = bvec = None
         if p is not None:
             shape = tuple(p.shape)
-            spatial = shape[len(shape) - self.ndim :]
-            z, y, x = spatial if self.ndim == 3 else (1, *spatial)
+            spatial = (1,) * (3 - min(len(shape), self.ndim)) + shape[
+                max(len(shape) - self.ndim, 0) :
+            ]
+            z, y, x = spatial[-3:]
             placed = {0: x, 1: y, 2: z}
             if b is not None:
                 placed[5] = shape[0]
@@ -442,8 +444,10 @@ class _WaveNative(_Segmentable, _GridSense):
         pvec = bvec = None
         if p is not None:
             shape = tuple(p.shape)
-            spatial = shape[len(shape) - self.ndim :]
-            z, y, x = spatial if self.ndim == 3 else (1, *spatial)
+            spatial = (1,) * (3 - min(len(shape), self.ndim)) + shape[
+                max(len(shape) - self.ndim, 0) :
+            ]
+            z, y, x = spatial[-3:]
             placed = {0: x, 1: y, 2: z}
             if b is not None:
                 placed[5] = shape[0]
@@ -876,14 +880,8 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
         Binary sampling mask broadcast over one coil's samples
         ``([frames,] [z,] y, x)``; ``(y, 1)`` samples whole readouts.
     positions : tensor, default=None
-        Alternative to ``pattern``: integer indices of the acquired phase
-        encodes, ``([frames,] shots, d)`` with ``d`` indexing ``(y,)`` in 2D or
-        ``(z, y)`` in 3D, and ``-1`` padding frames with fewer shots.  The
-        samples are then ``(*batches, [batch,] coils, [frames,] shots, x)``.
-        With ``d`` one more, indexing ``(y, x)`` or ``(z, y, x)``, each
-        position is a single sample on the grid -- gridded non-Cartesian
-        samples, say -- and the samples are ``(*batches, [batch,] coils,
-        [frames,] shots)``.
+        Alternative to ``pattern``: integer indices ``([frames,] shots, d)`` of
+        the acquired phase encodes, ``-1`` for padding.
     weights : tensor, default=None
         With ``positions``, a weight per position ``([frames,] shots)``, such
         as the square root of a density compensation: it multiplies the
@@ -942,14 +940,25 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
     transformed along it.  The modulated convention differs by a unit-modulus
     phase on the samples and leaves the normal unchanged.
 
+    ``positions``: The samples are then ``(*batches, [batch,] coils, [frames,]
+    shots, x)``. With ``d`` one more, indexing ``(y, x)`` or ``(z, y, x)``, each
+    position is a single sample on the grid -- gridded non-Cartesian samples, say --
+    and the samples are ``(*batches, [batch,] coils, [frames,] shots)``.
+
     Examples
     --------
-    >>> A = CartesianSense(maps, (y, x), pattern=mask)          # mask (y, 1)
-    >>> x = bartorch.optim.CG(maxiter=30)(kspace, A)
-
-    >>> A = CartesianSense(maps, (4, y, x), pattern=mask, basis=phi)
-    >>> A.ishape, A.oshape                                       # phi (4, 64)
-    ((4, y, x), (coils, 64, y, x))
+    >>> import torch, bartorch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]               # (coils, y, x)
+    >>> mask = torch.zeros(32, 1, dtype=torch.complex64)
+    >>> mask[::2] = 1
+    >>> A = linop.CartesianSense(maps, (32, 32), pattern=mask)
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 32, 32))
+    >>> image = bartorch.optim.cg(kspace[:, 0] * mask, A, maxiter=10)
+    >>> image.shape
+    torch.Size([32, 32])
     """
     if kwargs.get("traj") is not None:
         raise ValueError("a trajectory makes this non-Cartesian; use NoncartesianSense for that")
@@ -1077,10 +1086,7 @@ def WaveSense(  # noqa: N802  (it is a constructor)
     basis : tensor, default=None
         Temporal subspace basis ``(coeffs, frames)``.
     toeplitz : bool, default=True
-        Apply the normal as one coefficient-by-coefficient kernel between the
-        phase-encode transforms, with the point spread function on either
-        side.  A pattern varying along the readout keeps the forward and
-        adjoint applications.
+        Apply the normal in closed form between the phase-encode transforms.
     kernels : bool, default=False
         Read ``sensitivities`` as k-space kernels.
     coil_batch : int, default=1
@@ -1102,13 +1108,20 @@ def WaveSense(  # noqa: N802  (it is a constructor)
         ``cycles``, ``adc`` and ``resolution`` are given, when both are, when
         both ``pattern`` and ``positions`` are, or when ``readout < x``.
 
+    Notes
+    -----
+    ``toeplitz``: A pattern varying along the readout keeps the forward and adjoint
+    applications.
+
     Examples
     --------
-    >>> A = WaveSense(maps, (z, y, x), readout=3 * x, pattern=mask,
-    ...               max_grad=2.7, max_slew=18700.0, cycles=5, adc=5.0688,
-    ...               resolution=(0.1, 0.1))
-    >>> A.oshape
-    (coils, z, y, 3 * x)
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> maps = tools.ecalib(tools.phantom(16, coils=4, kspace=True), maps=1)[:, 0]
+    >>> A = linop.WaveSense(maps, (16, 16), readout=48, max_grad=2.0, max_slew=18000.0,
+    ...                     cycles=3, adc=4.0, resolution=0.15)
+    >>> A.ishape, A.oshape
+    ((16, 16), (4, 16, 48))
     """
     from bartorch.linop._sense import _grid_ndim
 
@@ -1231,8 +1244,16 @@ def FieldCorrected(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> E = CartesianSense(maps, (y, x), pattern=mask)
-    >>> A = FieldCorrected(E, b0_hz, readout_time=times, segments=6)
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(32, coils=4, kspace=True)
+    >>> maps = tools.ecalib(kspace, maps=1)[:, 0]
+    >>> E = linop.CartesianSense(maps, (32, 32))
+    >>> field = torch.linspace(-20.0, 20.0, 32).expand(32, 32)   # Hz
+    >>> times = torch.linspace(0, 5e-3, 32).expand(32, 32)       # s, per sample
+    >>> A = linop.FieldCorrected(E, field, readout_time=times, segments=4)
+    >>> A.ishape, A.oshape
+    ((32, 32), (4, 32, 32))
     """
     if coefficients is None:
         if field_map is None or readout_time is None:

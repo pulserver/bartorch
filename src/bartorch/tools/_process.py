@@ -72,6 +72,14 @@ def warp(
     ValueError
         If ``axes`` are not the trailing axes or ``displacement`` does not
         match ``input``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.arange(8.0).reshape(1, 8)
+    >>> tools.warp(image, torch.ones(1, 8, 1), axes=-1)
+    tensor([[1.+0.j, 2.+0.j, 3.+0.j, 4.+0.j, 5.+0.j, 6.+0.j, 7.+0.j, 0.+0.j]])
     """
     ndim = input.ndim
     axes = _grid.normalize_axes(axes, ndim)
@@ -146,9 +154,16 @@ def affine_transform(
 
     Examples
     --------
-    Swap the two axes of a square image (its transpose):
+    A transpose, written as the matrix that swaps the two axes:
 
-    >>> affine_transform(image, torch.tensor([[0.0, 1, 0], [1, 0, 0]]), axes=(-2, -1))
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = torch.arange(6.0).reshape(2, 3)
+    >>> swap = torch.tensor([[0.0, 1, 0], [1, 0, 0]])
+    >>> tools.affine_transform(image, swap, axes=(-2, -1), oshape=(3, 2))
+    tensor([[0.+0.j, 3.+0.j],
+            [1.+0.j, 4.+0.j],
+            [2.+0.j, 5.+0.j]])
     """
     ndim = input.ndim
     axes = _grid.normalize_axes(axes, ndim)
@@ -235,6 +250,13 @@ def fovshift(
     ValueError
         If ``shift`` has more than three entries, more than ``input`` has
         axes, or ``pixels`` is combined with ``traj``.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(32, kspace=True)
+    >>> tools.fovshift(kspace, (2, -1), pixels=True).shape
+    torch.Size([32, 32])
     """
     shift = [float(s) for s in shift]
     if not 1 <= len(shift) <= 3:
@@ -277,20 +299,32 @@ def register_affine(
     Returns
     -------
     torch.Tensor
-        Real ``(k, k + 1)`` matrix ``[A | t]``, ``k`` two or three, whose rows
-        and columns are the last ``k`` axes in C order.  It maps a position in
-        ``reference`` to the position in ``moved`` that lands there,
-        ``p_moved = A @ p_ref + t``, each in its own grid's field-of-view
-        units ``(index - n // 2) / n``: content of ``moved`` displaced by
-        ``d`` voxels along the last axis gives ``t[-1] = d / n``.
-        ``affine_transform(moved, matrix, axes=tuple(range(-k, 0)))``
-        resamples ``moved`` onto ``reference``.
+        Real ``(k, k + 1)`` matrix ``[A | t]`` mapping a reference position to
+        the moved one, in field-of-view units.
 
     Raises
     ------
     ValueError
         If ``transform`` is unknown, an image has a leading axis above one, or
         only one mask is given or a mask's shape differs from its image's.
+
+    Notes
+    -----
+    The returned matrix maps a position in ``reference`` to the position in
+    ``moved`` that lands there, ``p_moved = A @ p_ref + t``, each in its own grid's
+    field-of-view units ``(index - n // 2) / n``: content of ``moved`` displaced by
+    ``d`` voxels along the last axis gives ``t[-1] = d / n``.
+    ``affine_transform(moved, matrix, axes=tuple(range(-k, 0)))`` resamples
+    ``moved`` onto ``reference``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> reference = tools.phantom(32).abs()
+    >>> moved = torch.roll(reference, 2, 0)
+    >>> tools.register_affine(reference, moved, transform="translation").shape
+    torch.Size([2, 3])
     """
     try:
         flag = _TRANSFORMS[transform]
@@ -361,11 +395,8 @@ def register_nonrigid(
     Returns
     -------
     field : torch.Tensor
-        Real, shape ``(*reference.shape, len(axes))``; component ``i`` is the
-        displacement in voxels along ``axes[i]``, such that
-        ``moved(p + field[p]) ≈ reference(p)``.  What :func:`bartorch.tools.warp`
-        takes: ``warp(moved, field, axes)`` resamples ``moved`` onto
-        ``reference``.
+        Real ``(*reference.shape, len(axes))`` displacement in voxels, as
+        :func:`bartorch.tools.warp` takes it.
     inverse_field : torch.Tensor or None
         Same layout, ``reference(p + inverse_field[p]) ≈ moved(p)``; ``None``
         with ``optical_flow``, for which BART computes no inverse.
@@ -376,6 +407,21 @@ def register_nonrigid(
         If the images differ in shape or have more than eight axes, ``levels``
         is outside one to five, or ``tv_weight`` or ``max_flow`` is given
         without ``optical_flow``.
+
+    Notes
+    -----
+    The returned field is what :func:`bartorch.tools.warp` takes: ``warp(moved, field,
+    axes)`` resamples ``moved`` onto ``reference``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> reference = tools.phantom(32).abs()
+    >>> moved = torch.roll(reference, 1, 0)
+    >>> field, inverse = tools.register_nonrigid(reference, moved, (0, 1))
+    >>> field.shape
+    torch.Size([32, 32, 2])
     """
     _grid.same_shape(reference, moved, "reference and moved")
     ndim = reference.ndim
@@ -434,6 +480,15 @@ def estimate_shift(
     torch.Tensor
         Real, one shift per entry of ``axes`` in that order:
         ``a ≈ torch.roll(b, shifts, axes)`` for whole-voxel shifts.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> a = tools.phantom(32).abs()
+    >>> b = torch.roll(a, (3, -2), (0, 1))
+    >>> tools.estimate_shift(a, b, (0, 1)).round()
+    tensor([-3.,  2.])
     """
     _grid.same_shape(a, b, "a and b")
     axes = _grid.normalize_axes(axes, a.ndim)
@@ -457,6 +512,16 @@ def nrmse(reference: torch.Tensor, input: torch.Tensor, *, scaled: bool = False)
     -------
     float
         The error.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> reference = torch.ones(4, dtype=torch.complex64)
+    >>> round(tools.nrmse(reference, 1.1 * reference), 3)
+    0.1
+    >>> round(tools.nrmse(reference, 1.1 * reference, scaled=True), 3)
+    0.0
     """
     _grid.same_shape(reference, input, "reference and input")
     return float(dispatch("nrmse", [reference, input], False, s=scaled, scientific=True))
@@ -483,6 +548,13 @@ def mse(reference: torch.Tensor, input: torch.Tensor, *, magnitude: bool = False
     -------
     float
         The error.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> tools.mse(torch.zeros(4), torch.full((4,), 2.0))
+    4.0
     """
     return _measure("mse_mag" if magnitude else "mse", reference, input)
 
@@ -513,6 +585,13 @@ def ssim(reference: torch.Tensor, input: torch.Tensor) -> float:
     ------
     ValueError
         If ``y`` or ``x`` is below seven.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> x = tools.phantom(32).abs()
+    >>> round(tools.ssim(x, x), 3)
+    1.0
     """
     if min(reference.shape[-2:], default=0) < 7:
         raise ValueError(f"ssim needs y and x of at least 7, got shape {tuple(reference.shape)}")
@@ -536,6 +615,13 @@ def psnr(reference: torch.Tensor, input: torch.Tensor) -> float:
     -------
     float
         PSNR in decibels.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> x = tools.phantom(32).abs()
+    >>> round(tools.psnr(x, 0.99 * x), 1)
+    52.0
     """
     return _measure("psnr", reference, input)
 
@@ -555,10 +641,8 @@ def roi_stat(
     input : torch.Tensor
         Values the statistic is taken of.
     stat : {"count", "sum", "mean", "std", "energy", "variance"}, default='mean'
-        ``count`` is the sum of the weights, ``sum`` that of the weighted
-        values, ``mean`` their ratio; ``energy`` is the sum of squared
-        deviations from the mean, ``variance`` energy over count, ``std`` its
-        root.
+        Weight sum, weighted sum, their ratio, sum of squared deviations from
+        the mean, that over the count, or its root.
     bessel : bool, default=False
         Divide by count minus one; ``std`` and ``variance`` only.
 
@@ -574,6 +658,15 @@ def roi_stat(
     ValueError
         If ``stat`` is unknown, ``bessel`` is given for another statistic, or
         the shapes do not broadcast.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> roi = torch.zeros(4, 4)
+    >>> roi[:2] = 1
+    >>> tools.roi_stat(roi, torch.arange(16.0).reshape(4, 4), "mean")
+    tensor([[3.5000+0.j]])
     """
     try:
         flag = _STATS[stat]
@@ -597,10 +690,33 @@ def roi_stat(
 
 
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
-_DERIVED = ("homodyne",)
+_DERIVED = ("homodyne", "morphop")
+
+#: The Examples section of each derived wrapper's docstring.
+_EXAMPLES = {
+    "homodyne": """
+>>> import torch
+>>> from bartorch import tools
+>>> kspace = tools.phantom(32, kspace=True)
+>>> kspace[..., :10, :] = 0
+>>> image = tools.homodyne(-2, 0.7, kspace)
+>>> image.shape
+torch.Size([32, 32])
+>>> float(image.imag.abs().max())   # the phase is removed: the image is real
+0.0
+""",
+    "morphop": """
+>>> import torch
+>>> from bartorch import tools
+>>> mask = torch.zeros(1, 9, 9, dtype=torch.complex64)
+>>> mask[0, 4, 4] = 1
+>>> int(tools.morphop(3, mask, dilation=True).real.sum())
+9
+""",
+}
 
 for _name in _DERIVED:
-    globals()[_name] = _call.build(_name, __name__)
+    globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 
 __all__ = [*__all__, *_DERIVED]

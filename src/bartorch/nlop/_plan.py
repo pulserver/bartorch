@@ -3,7 +3,7 @@
 A product of two unknowns behind a linear encoding is the model ``noir`` fits, and
 the rewriting that pays is to apply the encoding once as its normal rather than
 twice as a pair, as ``noir2_join`` already does off the grid.  See
-``docs/design/nonlinear-fusion.md``.
+``docs/developer-guide/internals/design/nonlinear-fusion.md``.
 """
 
 from __future__ import annotations

@@ -70,6 +70,13 @@ def spirit_kernel(
     ------
     ValueError
         If a kernel extent is even or exceeds the calibration region.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> tools.spirit_kernel(kspace[:, 6:18, 6:18], 5).shape
+    torch.Size([4, 4, 5, 5])
     """
     ndim = calibration.ndim - 1
     size = (size,) * ndim if isinstance(size, int) else tuple(size)
@@ -108,6 +115,14 @@ def spirit_weights(kernel: torch.Tensor, grid: tuple[int, ...]) -> torch.Tensor:
     -------
     torch.Tensor
         ``(coils, coils, *grid)``: output coil, input coil, voxel.
+
+    Examples
+    --------
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> kernel = tools.spirit_kernel(kspace[:, 6:18, 6:18], 5)
+    >>> tools.spirit_weights(kernel, (24, 24)).shape
+    torch.Size([4, 4, 24, 24])
     """
     size = tuple(kernel.shape[2:])
     padded = torch.zeros(*kernel.shape[:2], *grid, dtype=kernel.dtype, device=kernel.device)
@@ -151,6 +166,18 @@ def slice_grappa_kernel(
     torch.Tensor
         ``(bands, coils, coils * prod(size))``: the weights of each band's
         centre sample on a block of collapsed k-space.
+
+    Examples
+    --------
+    Two slices, the second shifted by half the field of view along y:
+
+    >>> import torch
+    >>> from bartorch import tools
+    >>> bands = torch.stack([tools.phantom(24, coils=4, kspace=True)[:, 0]] * 2)
+    >>> encoding = torch.ones(2, 24, dtype=torch.complex64)
+    >>> encoding[1, 1::2] = -1
+    >>> tools.slice_grappa_kernel(bands, encoding, (3, 3)).shape
+    torch.Size([2, 4, 36])
     """
     count, coils = bands.shape[:2]
     ndim = bands.ndim - 2
@@ -192,6 +219,18 @@ def slice_grappa(
     torch.Tensor
         ``(bands, coils, lines, *rest)``, each band carrying the weight per
         line it was encoded with; zero-padded at the edges.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> bands = torch.stack([tools.phantom(24, coils=4, kspace=True)[:, 0]] * 2)
+    >>> encoding = torch.ones(2, 24, dtype=torch.complex64)
+    >>> encoding[1, 1::2] = -1
+    >>> kernels = tools.slice_grappa_kernel(bands, encoding, (3, 3))
+    >>> collapsed = (bands * encoding[:, None, :, None]).sum(0)
+    >>> tools.slice_grappa(collapsed, kernels, (3, 3)).shape
+    torch.Size([2, 4, 24, 24])
     """
     ndim = collapsed.ndim - 1
     size = (size,) * ndim if isinstance(size, int) else tuple(size)
@@ -262,16 +301,23 @@ def grappa_kernel(
     Returns
     -------
     list of tuple
-        One ``(position, offsets, weights)`` per skipped cell position:
-        ``offsets`` ``(sources, ndim)`` from the target, ``weights``
-        ``(coils, coils * sources)``, entry ``c * sources + s`` the weight of
-        coil ``c`` at offset ``s``.
+        One ``(position, offsets, weights)`` per skipped cell position.
 
     Raises
     ------
     ValueError
         If a kernel extent is even or exceeds the calibration region, or the
         cell does not match the grid or samples nothing.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> cell = torch.tensor([[True], [False]])
+    >>> kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
+    >>> len(kernels)
+    1
     """
     ndim = calibration.ndim - 1
     size = (size,) * ndim if isinstance(size, int) else tuple(size)
@@ -333,6 +379,15 @@ def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
     ------
     ValueError
         If the pattern samples nothing.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> pattern = torch.zeros(12, 8, dtype=torch.bool)
+    >>> pattern[::3] = True
+    >>> tools.lattice_cell(pattern).flatten()
+    tensor([ True, False, False])
     """
     pattern = torch.as_tensor(pattern, dtype=torch.bool).cpu()
     if not pattern.any():
@@ -390,6 +445,18 @@ def grappa(
     -------
     torch.Tensor
         The filled k-space, on the device of ``kspace``.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> cell = torch.tensor([[True], [False]])
+    >>> sampled = cell.repeat(12, 24)
+    >>> kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
+    >>> filled = tools.grappa(kspace * sampled, kernels, cell)
+    >>> bool((filled[:, ~sampled] != 0).all())
+    True
     """
     coils, grid = kspace.shape[0], tuple(kspace.shape[1:])
     cell = _lattice(cell, len(grid))
