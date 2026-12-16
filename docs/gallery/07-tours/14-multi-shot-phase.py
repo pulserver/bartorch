@@ -8,10 +8,10 @@ their own smooth phase to the image, as motion during diffusion encoding
 leaves it, by estimating the phases and the image in turn as MUSE
 [#muse]_ does.
 
-Each shot reads every fourth phase-encoding line. Together the shots sample
+Each shot reads every second phase-encoding line. Together the shots sample
 k-space fully, but a phase that differs from shot to shot makes the lines
-inconsistent, and a reconstruction that ignores it shows ghosts a quarter of
-the field of view apart. With the phases known, the encoding of shot
+inconsistent, and a reconstruction that ignores it shows ghosts half the field
+of view apart. With the phases known, the encoding of shot
 :math:`s` is the SENSE encoding of the image times :math:`e^{i\\phi_s}` on
 its lines, and the image is again the solution of one linear problem.
 
@@ -24,7 +24,8 @@ and :doc:`../03-regularization/01-operators-and-solvers`.
   :func:`bartorch.tools.shot_encoding`.
 - Fit smooth shot phases over :func:`bartorch.tools.shot_phase_basis` with
   :func:`bartorch.tools.estimate_shot_phases`.
-- Alternate the two to remove the shot-to-shot ghosts.
+- Start from one shot's SENSE image and alternate the two to remove the
+  shot-to-shot ghosts.
 """
 
 # %%
@@ -49,10 +50,10 @@ def panels(columns, rows=1, width=WIDTH):
 # sphinx_gallery_end_ignore
 
 # %%
-# A four-shot acquisition
-# -----------------------
+# A two-shot acquisition
+# ----------------------
 #
-# An analytical phantom under eight simulated coils, read in four
+# An analytical phantom under eight simulated coils, read in two
 # interleaved shots. Each shot's phase is a random second-order polynomial
 # over the field of view, up to about a radian.
 import torch
@@ -64,7 +65,7 @@ from bartorch import linop, optim
 
 SIZE = 128
 COILS = 8
-SHOTS = 4
+SHOTS = 2
 ORDER = 2
 
 image = bt.phantom(SIZE).to(torch.complex64)
@@ -77,7 +78,7 @@ for shot in range(SHOTS):
 
 basis = bt.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
 generator = torch.Generator().manual_seed(4)
-coefficients = 0.5 * torch.randn(SHOTS, basis.shape[0], generator=generator)
+coefficients = 0.4 * torch.randn(SHOTS, basis.shape[0], generator=generator)
 true_phases = torch.einsum("st,tzyx->szyx", coefficients, basis)
 
 encoding = linop.CartesianSense(sensitivities, (SIZE, SIZE))
@@ -100,12 +101,16 @@ ignored = optim.cg(kspace, encoding, lambda_=1e-3, maxiter=30)
 # Phases and image in turn
 # ------------------------
 #
-# Starting from that image, :func:`bartorch.tools.estimate_shot_phases` fits
-# each shot's phase over the polynomial basis, relative to the first shot,
-# and the image is solved again under :func:`bartorch.tools.shot_encoding`
-# with those phases. Three rounds:
+# The first shot alone is a twofold undersampled scan with a single phase,
+# so SENSE reconstructs it without ghosts; its phase is the first shot's.
+# From that image, :func:`bartorch.tools.estimate_shot_phases` fits each
+# shot's phase over the polynomial basis, relative to the first shot, and the
+# image is solved again from every shot under
+# :func:`bartorch.tools.shot_encoding` with those phases. Three rounds:
+first = masks[0, 0].to(torch.complex64)[:, None]  # (y, 1)
+single = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=first)
+corrected = optim.cg(kspace * first, single, lambda_=1e-3, maxiter=30)
 phases = torch.zeros(SHOTS, 1, SIZE, SIZE)
-corrected = ignored
 for _ in range(3):
     phases = bt.estimate_shot_phases(
         kspace[:, None], sensitivities[:, None], masks, corrected[None], phases, basis
@@ -133,8 +138,9 @@ plt.show()
 
 # %%
 # The images are shown at half the phantom's peak to bring out the ghosts.
-# With the phases fitted the shots agree and the ghosts are gone; the image
-# keeps the first shot's phase, which no fit can separate from the object's.
+# Ignoring the phases leaves ghosts half the field of view away. With the
+# phases fitted, compare how much of them remains; the image keeps the first
+# shot's phase, which no fit can separate from the object's.
 #
 # References
 # ----------

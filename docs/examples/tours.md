@@ -32,11 +32,11 @@ pip install PyHySCO
 | {doc}`/auto_examples/07-tours/09-grappa-and-spirit` | GRAPPA, SPIRiT, POCSENSE and closed-form SENSE unfolding against iterative SENSE |
 | {doc}`/auto_examples/07-tours/10-partial-fourier` | Partial Fourier by homodyne detection and POCS |
 
-## Phase and field maps
+## Phase
 
 | Tour | Contents |
 | --- | --- |
-| {doc}`/auto_examples/07-tours/11-field-maps-and-unwrapping` | Single-echo field maps; Laplacian and ROMEO phase unwrapping |
+| {doc}`/auto_examples/07-tours/11-phase-unwrapping` | Laplacian and ROMEO phase unwrapping |
 
 ## Non-Cartesian on the grid
 
@@ -44,18 +44,12 @@ pip install PyHySCO
 | --- | --- |
 | {doc}`/auto_examples/07-tours/12-radial-on-the-grid` | Radial samples gridded by iGROG, reconstructed with Cartesian SENSE |
 
-## Regularization
-
-| Tour | Contents |
-| --- | --- |
-| {doc}`/auto_examples/07-tours/13-total-generalized-variation` | Total generalized variation against total variation on smooth shading |
-
 ## Encodings and multi-shot acquisitions
 
 | Tour | Contents |
 | --- | --- |
-| {doc}`/auto_examples/07-tours/14-wave-encoding` | Wave encoding against Cartesian SENSE at the same acceleration |
-| {doc}`/auto_examples/07-tours/15-multi-shot-phase` | Shot-to-shot phase estimated and corrected, as MUSE |
+| {doc}`/auto_examples/07-tours/13-wave-encoding` | Wave encoding against Cartesian SENSE at the same acceleration |
+| {doc}`/auto_examples/07-tours/14-multi-shot-phase` | Shot-to-shot phase estimated and corrected, as MUSE |
 
 ## Dynamic and quantitative workflows
 
@@ -99,11 +93,10 @@ pip install lightning torchio monai deepinv
 /auto_examples/07-tours/08-noise-prewhitening
 /auto_examples/07-tours/09-grappa-and-spirit
 /auto_examples/07-tours/10-partial-fourier
-/auto_examples/07-tours/11-field-maps-and-unwrapping
+/auto_examples/07-tours/11-phase-unwrapping
 /auto_examples/07-tours/12-radial-on-the-grid
-/auto_examples/07-tours/13-total-generalized-variation
-/auto_examples/07-tours/14-wave-encoding
-/auto_examples/07-tours/15-multi-shot-phase
+/auto_examples/07-tours/13-wave-encoding
+/auto_examples/07-tours/14-multi-shot-phase
 /auto_examples/08-workflows/01-dynamic-golden-angle
 /auto_examples/08-workflows/02-subspace-t1-mapping
 /auto_examples/08-workflows/03-maps-from-scanner-images
