@@ -6,6 +6,7 @@
 /* The landing page is the repository README, whose logo already names the
    project; the heading above it names the page in the sidebar and is not
    printed a second time. */
+/* The landing page opens with the logo; its title stays in the page metadata. */
 section#homepage > h1 { display: none; }
 
 /* The logo and the architecture figure come in a light and a dark variant,
@@ -73,13 +74,6 @@ div.highlight-text .copybtn {
   opacity: 1;
 }
 
-/* Running text is justified, on every page and in the gallery's lessons. */
-.bd-article p,
-.bd-article li {
-  text-align: justify;
-  hyphens: auto;
-}
-
 /* A capability's code and test, under its statement. */
 .bd-article .capabilities li > p + p {
   margin-top: -0.6em;
@@ -122,4 +116,21 @@ html[data-theme="dark"] .bd-content img.plot {
 /* Table cells are too narrow to justify. */
 .bd-article td p, .bd-article th p {
   text-align: left;
+}
+
+/* Body paragraphs are justified; list items, headings, code, tables, equations and captions stay left-aligned. */
+.bd-article p {
+  text-align: justify;
+  hyphens: auto;
+}
+.bd-article li, .bd-article li p {
+  text-align: left;
+  hyphens: manual;
+}
+.bd-article h1, .bd-article h2, .bd-article h3, .bd-article h4,
+.bd-article figcaption, .bd-article .caption, .bd-article .caption p, .bd-article .math,
+.bd-article pre, .bd-article td, .bd-article th,
+.bd-article td p, .bd-article th p, .bd-article dt {
+  text-align: left;
+  hyphens: none;
 }

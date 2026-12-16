@@ -136,7 +136,7 @@ SIZE = 128
 # :class:`~blochsim.simulators.MPnRAGESimulator` is that sequence, an
 # inversion followed by a spoiled gradient-echo train with every shot read,
 # and ``simulate`` evaluates it over an array of parameters at once, giving
-# ``(entries, frames)``. Handed to :func:`bartorch.nlop.Bloch`, the same
+# ``(entries, frames)``. Handed to :func:`bartorch.nlop.BlochSignalModel`, the same
 # object is a model operator, which is how lesson 9 solves for the maps
 # directly; here you only need its forward evaluation.
 #
@@ -311,7 +311,7 @@ trajectory = bt.traj(
 )
 trajectory = trajectory.reshape(FRAMES, 1, SIZE, 3)
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 frames = linop.NoncartesianSense(
@@ -319,7 +319,7 @@ frames = linop.NoncartesianSense(
     (FRAMES, SIZE, SIZE),
     traj=trajectory,
 )
-measured = bt.noise(frames(series), n=1e-5, s=5)
+measured = bt.noise(frames(series), variance=1e-5, seed=5)
 
 # sphinx_gallery_start_ignore
 # The NUFFT is scaled so that a unitary transform leaves the noise standard
@@ -369,7 +369,7 @@ print(A.plan)
 # 0.05 the data determine them within that number of iterations.
 data = measured / optim.data_scaling(measured[..., None], A=A)
 term = priors.TotalVariation(axes=(-1, -2), weight=0.001)
-coefficients = optim.ADMM(term, maxiter=40, rho=0.05)(data, A)
+coefficients = optim.admm(data, A, term, maxiter=40, rho=0.05)
 
 # The series at every time point, from its coefficients.
 recovered = torch.einsum("af,ayx->fyx", basis, coefficients)
@@ -620,7 +620,7 @@ plt.show()
 #    MPnRAGESimulator, and take its first 4 left singular vectors as the
 #    basis. Build linop.NoncartesianSense over (4, y, x) with
 #    traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
-#    coefficient maps with optim.ADMM (40 iterations, rho 0.05) and
+#    coefficient maps with optim.admm (40 iterations, rho 0.05) and
 #    priors.TotalVariation over the spatial axes, weight 0.001, on data
 #    divided by optim.data_scaling. Match each voxel's coefficients to the
 #    dictionary projected onto the basis by the normalized inner product,

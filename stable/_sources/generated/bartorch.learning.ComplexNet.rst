@@ -10,3 +10,6 @@
    .. automethod:: forward
 
 
+
+.. minigallery:: bartorch.learning.ComplexNet
+   :add-heading: Examples using ``ComplexNet``

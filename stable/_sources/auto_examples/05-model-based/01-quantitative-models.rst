@@ -54,9 +54,9 @@ different model.
 
 **Learning objectives**
 
-- Write a :math:`T_2` decay as a signal model,
-  :class:`bartorch.nlop.MultiEcho`, a BlochSim simulator wrapped as a BART
-  nonlinear operator.
+- Write a :math:`T_2` decay as a signal model: BlochSim's multi-echo
+  simulator wrapped by :func:`bartorch.nlop.BlochSignalModel` as a BART nonlinear
+  operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
   :class:`bartorch.nlop.IRGNM`.
@@ -92,7 +92,7 @@ echoes are acquired 12.5 ms apart. The echo images follow the
 mono-exponential decay, written out explicitly here rather than taken from
 the model that is fitted below.
 
-.. GENERATED FROM PYTHON SOURCE LINES 175-198
+.. GENERATED FROM PYTHON SOURCE LINES 175-200
 
 .. code-block:: Python
 
@@ -101,6 +101,8 @@ the model that is fitted below.
     import torch
 
     import bartorch.tools as bt
+
+    from blochsim.simulators import MultiEchoSimulator
 
     from bartorch import apps, linop, nlop, optim
 
@@ -130,7 +132,7 @@ the model that is fitted below.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 199-214
+.. GENERATED FROM PYTHON SOURCE LINES 201-216
 
 These are the maps to be estimated. In the BrainWeb table white matter
 has a :math:`T_2` of 70 ms and grey matter 83 ms; the cerebrospinal fluid in
@@ -145,10 +147,10 @@ eight fully sampled central lines and the rest drawn at random, with a
 different draw per echo, so that the missing lines differ between echoes.
 The echoes are a batch of the encoding rather than an axis inside it: they
 share the coils and the transform and differ only in the pattern. So the
-encoding :math:`E` is the Cartesian SENSE operator of lesson 6 followed by
+encoding :math:`E` is the Cartesian SENSE operator of lesson 5 followed by
 a diagonal that applies each echo's pattern to its samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 214-256
+.. GENERATED FROM PYTHON SOURCE LINES 216-258
 
 .. code-block:: Python
 
@@ -163,7 +165,7 @@ a diagonal that applies each echo's pattern to its samples.
     pattern = linop.Diagonal(lines.to(torch.complex64), encoding.oshape)
     E = pattern @ encoding
 
-    measured = bt.noise(E(contrasts), n=1e-6, s=9)
+    measured = bt.noise(E(contrasts), variance=1e-6, seed=9)
     data = measured / float(E.H(measured).abs().max())
 
     print(f"{E.ishape} -> {E.oshape}")
@@ -187,7 +189,7 @@ a diagonal that applies each echo's pattern to its samples.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 257-271
+.. GENERATED FROM PYTHON SOURCE LINES 259-274
 
 Each row is one echo, each white column an acquired phase encode. The
 central block is common to all echoes; outside it, each echo has its own
@@ -196,19 +198,25 @@ lines, so the aliasing differs from echo to echo.
 The signal model
 ----------------
 
-:class:`bartorch.nlop.MultiEcho` is the decay as a nonlinear operator: it
-maps parameter maps to one image per echo. Its unknowns are :math:`T_2` and
-a complex amplitude, carried as three real maps in a bounded
+:func:`bartorch.nlop.BlochSignalModel` over BlochSim's ``MultiEchoSimulator`` is the
+decay as a nonlinear operator: it maps parameter maps to one image per echo.
+Its unknowns are :math:`T_2`, bounded to 1 to 1000 ms, and a complex
+amplitude, carried as three real maps in a bounded
 parameterisation rather than in their own units. So you build a starting
 point from values in physical units with
-:meth:`~bartorch.nlop.ModelOperator.initial`, and convert a fit back to
-milliseconds with :meth:`~bartorch.nlop.ModelOperator.split`.
+:meth:`~bartorch.nlop.SignalModel.initial`, and convert a fit back to
+milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 271-276
+.. GENERATED FROM PYTHON SOURCE LINES 274-284
 
 .. code-block:: Python
 
-    M = nlop.MultiEcho([float(te) for te in ECHO_TIMES], (SIZE, SIZE))
+    M = nlop.BlochSignalModel(
+        MultiEchoSimulator(TE=[float(te) for te in ECHO_TIMES]),
+        "T2",
+        shape=(SIZE, SIZE),
+        bounds={"T2": (1.0, 1000.0)},
+    )
     start = M.initial(T2=80.0)
 
     print(f"unknowns {M.names}: {M.ishapes[0]} -> {M.oshapes[0]}")
@@ -226,7 +234,7 @@ milliseconds with :meth:`~bartorch.nlop.ModelOperator.split`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 277-284
+.. GENERATED FROM PYTHON SOURCE LINES 285-292
 
 Two-step fit
 ------------
@@ -236,14 +244,14 @@ gradients on the SENSE normal equations, then fit the model to the echo
 images voxel by voxel with :func:`bartorch.apps.mobafit`, Levenberg-Marquardt
 over the model alone.
 
-.. GENERATED FROM PYTHON SOURCE LINES 284-305
+.. GENERATED FROM PYTHON SOURCE LINES 292-313
 
 .. code-block:: Python
 
     STEPS = 20
 
     start_time = time.perf_counter()
-    images = optim.CG(maxiter=40)(data, E)
+    images = optim.cg(data, E, maxiter=40)
     two_step = apps.mobafit(images, M, iterations=STEPS, T2=80.0)
     print(f"reconstruct, then fit: {time.perf_counter() - start_time:5.1f} s")
 
@@ -261,12 +269,12 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.6 s
+    reconstruct, then fit:   0.5 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-320
+.. GENERATED FROM PYTHON SOURCE LINES 314-338
 
 These images are the input of the voxelwise fit. Each reconstructed echo
 carries residual aliasing and noise, different in every echo because every
@@ -283,13 +291,36 @@ Gauss-Newton solver of lesson 4. The derivative of the composition is the
 encoding applied to the derivative of the model, which is the derivative a
 Gauss-Newton step requires.
 
-.. GENERATED FROM PYTHON SOURCE LINES 320-325
+Three choices make the fit well posed, and they are the ones
+:func:`bartorch.apps.moba` makes:
+
+- the data are divided by the scale :func:`bartorch.optim.data_scaling`
+  reads off ten CG iterations of the echo images, so that the amplitude
+  starts at the order of the data;
+- each Gauss-Newton step is regularized towards the starting maps
+  (``xref``) with a weight that starts at one and halves every step;
+- each linearized problem gets 50 CG iterations.
+
+.. GENERATED FROM PYTHON SOURCE LINES 338-356
 
 .. code-block:: Python
 
     start_time = time.perf_counter()
-    solver = nlop.IRGNM(iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
-    model_based = solver(data, E @ M, x0=start)
+    echo_images = optim.cg(measured, E, maxiter=10)
+    scale = optim.data_scaling(echo_images, A=linop.Identity(tuple(echo_images.shape)))
+    start = M.initial(T2=80.0)
+    solver = nlop.IRGNM(
+        iterations=STEPS,
+        alpha=1.0,
+        alpha_min=0.0,
+        redu=2.0,
+        cg_maxiter=50,
+        inner=optim.cg,
+        inner_settings={"maxiter": 50},
+    )
+    fitted = solver(measured * (1.0 / scale), E @ M, x0=start, xref=start)
+    model_based = M.split(fitted)
+    model_based["amplitude"] = model_based["amplitude"] * scale
     print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 
 
@@ -300,12 +331,12 @@ Gauss-Newton step requires.
 
  .. code-block:: none
 
-    model inside the operator:  12.3 s
+    model inside the operator:  10.2 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-341
+.. GENERATED FROM PYTHON SOURCE LINES 357-369
 
 Both routes are Gauss-Newton loops of the same number of steps. They differ
 in the forward operator that maps the unknowns to the data: the model alone,
@@ -316,18 +347,14 @@ solves each step per voxel and damps each voxel separately.
 Model-based reconstruction app
 ------------------------------
 
-:func:`bartorch.apps.moba` assembles the model-based fit from the
-k-space, the model, the sensitivities and the sampling pattern, and returns
-the maps in their own units. It scales the data by the rule of
-:func:`bartorch.optim.data_scaling` and regularizes each Gauss-Newton step
-towards the starting maps rather than towards zero, so its result is not
-identical to the fit above.
+:func:`bartorch.apps.moba` is the fit above in one call: it builds ``E``
+from the sensitivities and the sampling pattern, scales the data, runs
+:class:`bartorch.nlop.IRGNM` and returns the maps in their own units.
 
-.. GENERATED FROM PYTHON SOURCE LINES 341-352
+.. GENERATED FROM PYTHON SOURCE LINES 369-379
 
 .. code-block:: Python
 
-    start_time = time.perf_counter()
     one_call = apps.moba(
         measured,
         M,
@@ -336,7 +363,7 @@ identical to the fit above.
         iterations=STEPS,
         T2=80.0,
     )
-    print(f"apps.moba: {time.perf_counter() - start_time:5.1f} s")
+    print(f"identical to apps.moba: {torch.equal(model_based['T2'], one_call['T2'])}")
 
 
 
@@ -346,12 +373,12 @@ identical to the fit above.
 
  .. code-block:: none
 
-    apps.moba:  12.9 s
+    identical to apps.moba: True
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 353-358
+.. GENERATED FROM PYTHON SOURCE LINES 380-385
 
 Map comparison
 --------------
@@ -359,14 +386,13 @@ Map comparison
 Read the three :math:`T_2` maps back and compare them with the phantom,
 inside the head:
 
-.. GENERATED FROM PYTHON SOURCE LINES 358-388
+.. GENERATED FROM PYTHON SOURCE LINES 385-414
 
 .. code-block:: Python
 
     estimates = {
         "two-step": two_step["T2"],
-        "model-based": M.split(model_based)["T2"],
-        "apps.moba": one_call["T2"],
+        "model-based": model_based["T2"],
     }
 
     truth = t2[support]
@@ -386,14 +412,14 @@ inside the head:
     *
 
       .. image-sg:: /auto_examples/05-model-based/images/sphx_glr_01-quantitative-models_004.png
-         :alt: reference, two-step, model-based, apps.moba
+         :alt: reference, two-step, model-based
          :srcset: /auto_examples/05-model-based/images/sphx_glr_01-quantitative-models_004.png
          :class: sphx-glr-multi-img
 
     *
 
       .. image-sg:: /auto_examples/05-model-based/images/sphx_glr_01-quantitative-models_005.png
-         :alt: $T_2$ error, two-step, model-based, apps.moba
+         :alt: $T_2$ error, two-step, model-based
          :srcset: /auto_examples/05-model-based/images/sphx_glr_01-quantitative-models_005.png
          :class: sphx-glr-multi-img
 
@@ -403,28 +429,26 @@ inside the head:
  .. code-block:: none
 
         two-step: median  86.2 ms, relative error 0.744
-     model-based: median  81.5 ms, relative error 0.007
-       apps.moba: median  81.3 ms, relative error 0.057
+     model-based: median  81.3 ms, relative error 0.057
          phantom: median  81.5 ms
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 389-419
+.. GENERATED FROM PYTHON SOURCE LINES 415-444
 
 The two-step map is dominated by the errors of the echo images: a voxelwise
 fit cannot distinguish residual aliasing from decay, and where a late echo
 is too bright or too dark the fitted :math:`T_2` is far off. Its median is
-close to the phantom's, but its relative error is the largest of the three.
-The model-based fits reach a much lower error from the same data, because
+close to the phantom's, but its relative error is the larger of the two.
+The model-based fit reaches a much lower error from the same data, because
 the model admits only echo images that decay exponentially, and the
 aliasing of eight different sampling patterns is not such an image.
 
-The fit inside the operator reproduces the phantom almost exactly, because
-every voxel of the phantom decays with a single :math:`T_2`, as the model
-assumes. A measured voxel holding two tissues decays with two, and a single
-exponential cannot represent it. :func:`bartorch.apps.moba` regularizes
-each Gauss-Newton step towards the starting maps, and its residual error is
+Every voxel of the phantom decays with a single :math:`T_2`, as the model
+assumes; a measured voxel holding two tissues decays with two, and a single
+exponential cannot represent it. Each Gauss-Newton step is regularized
+towards the starting maps, and the residual error is
 largest where :math:`T_2` is farthest from the starting value of 80 ms: in
 the cerebrospinal fluid of the ventricles and at the scalp.
 
@@ -433,7 +457,7 @@ linearized problem, the ``inner`` solver of :func:`bartorch.apps.moba`,
 penalizes the maps rather than the echo images. Without ``sensitivities``,
 :func:`bartorch.apps.moba` estimates the coils jointly with the maps, as
 lesson 4 estimates them jointly with an image.
-:doc:`../../explanation/nonlinear` describes the model-based approach in
+:doc:`/explanations/nonlinear` describes the model-based approach in
 more detail.
 
 Exercise: fully sampled echoes
@@ -443,7 +467,7 @@ Is the error of the two-step route caused by the voxelwise fit or by the
 echo images it is given? Run the same fit on the fully sampled, noise-free
 echo images of the phantom:
 
-.. GENERATED FROM PYTHON SOURCE LINES 419-425
+.. GENERATED FROM PYTHON SOURCE LINES 444-450
 
 .. code-block:: Python
 
@@ -466,7 +490,7 @@ echo images of the phantom:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 426-451
+.. GENERATED FROM PYTHON SOURCE LINES 451-477
 
 On the fully sampled echoes the voxelwise fit reaches a relative error far
 below the two-step result on the undersampled data, of the same order as the
@@ -488,13 +512,14 @@ What this lesson built, stated the way you would ask an agent for it:
    R = 4 per echo with 8 central lines and a different random pattern per
    echo. Encode with linop.CartesianSense over (echo, y, x) followed by a
    linop.Diagonal of the patterns. Model the decay with
-   nlop.MultiEcho(TE, (64, 64)), starting at T2 = 80 ms. Compare (a) CG
+   nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
+   at T2 = 80 ms. Compare (a) CG
    (40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
    with the sensitivities and patterns (20 steps). Report the median and the
    relative error of T2 inside the head, and show the maps and |error| maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 453-468
+.. GENERATED FROM PYTHON SOURCE LINES 479-494
 
 References
 ----------
@@ -515,7 +540,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 27.029 seconds)
+   **Total running time of the script:** (0 minutes 21.973 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

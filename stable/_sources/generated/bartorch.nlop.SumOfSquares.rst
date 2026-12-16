@@ -10,3 +10,6 @@
 
 Also has the methods and properties of :class:`~bartorch.nlop.NonlinearOperator`.
 
+
+.. minigallery:: bartorch.nlop.SumOfSquares
+   :add-heading: Examples using ``SumOfSquares``

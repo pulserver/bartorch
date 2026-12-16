@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=9832df02" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=4739a2df"></script>
+    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.56';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.56" />
+  <meta name="docsearch:version" content="v0.0.57" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -197,46 +197,51 @@
             </li>
         </ul>
         <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../guides/user/index.html">User guide</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../guides/developer/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/installation.html">Development installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/workflow.html">Development workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../guides/developer/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/layout.html">Repository layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/bart-fork.html">BART fork</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanation/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/learned-reconstruction.html">Learned reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/performance.html">Performance</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-regularized-reconstruction.html">5. Choosing a regularizer</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-operators-and-solvers.html">6. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
@@ -244,7 +249,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
@@ -253,6 +258,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
@@ -502,6 +513,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.apply_susceptibility"><code class="docutils literal notranslate"><span class="pre">apply_susceptibility()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-apply-susceptibility">Examples using <code class="docutils literal notranslate"><span class="pre">apply_susceptibility</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -540,22 +552,20 @@ instead of the full Jacobian.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>image</strong> (<em>torch.Tensor</em>) – Real or complex image, 2D or 3D.</p></li>
-<li><p><strong>field_map</strong> (<em>torch.Tensor</em>) – Displacement along the phase-encoding axis in the units of
-<code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>, on cell edges: one sample longer than <code class="docutils literal notranslate"><span class="pre">image</span></code> along
-that axis and of its size along the others, as
-<code class="xref py py-attr docutils literal notranslate"><span class="pre">SusceptibilityCorrection.field_map</span></code>.</p></li>
-<li><p><strong>voxel_size</strong> (<em>tuple</em><em> of </em><em>float</em>) – Voxel size per axis of the image, in the units of <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
-<li><p><strong>phase_encoding_axis</strong> (<em>int</em><em>, </em><em>default=0</em>) – Phase-encoding axis of <code class="docutils literal notranslate"><span class="pre">image</span></code> and <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
-<li><p><strong>blip</strong> (<em>{&quot;up&quot;</em><em>, </em><em>&quot;down&quot;}</em><em>, </em><em>default='up'</em>) – Phase-encoding polarity of <code class="docutils literal notranslate"><span class="pre">image</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;up&quot;</span></code> for the image passed as
+<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Real or complex image, 2D or 3D.</p></li>
+<li><p><strong>field_map</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Displacement along the phase-encoding axis in <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code> units, on
+cell edges, as <code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection.field_map</span></code>.</p></li>
+<li><p><strong>voxel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>) – Voxel size per axis of the image, in the units of <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
+<li><p><strong>phase_encoding_axis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Phase-encoding axis of <code class="docutils literal notranslate"><span class="pre">image</span></code> and <code class="docutils literal notranslate"><span class="pre">field_map</span></code>.</p></li>
+<li><p><strong>blip</strong> (<code class="docutils literal notranslate"><span class="pre">{&quot;up&quot;,</span> <span class="pre">&quot;down&quot;}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'up'</span></code>) – Phase-encoding polarity of <code class="docutils literal notranslate"><span class="pre">image</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;up&quot;</span></code> for the image passed as
 <code class="docutils literal notranslate"><span class="pre">blip_up</span></code> to <a class="reference internal" href="bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>.</p></li>
-<li><p><strong>jacobian_weight</strong> (<em>float</em><em> | </em><em>None</em><em>, </em><em>default=None</em>) – Weight <span class="math notranslate nohighlight">\(\kappa\)</span> in <span class="math notranslate nohighlight">\((0, 1]\)</span> of the intensity term, as in
+<li><p><strong>jacobian_weight</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span> <span class="pre">|</span> <span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Weight <span class="math notranslate nohighlight">\(\kappa\)</span> in <span class="math notranslate nohighlight">\((0, 1]\)</span> of the intensity term, as in
 <a class="reference internal" href="bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>; <code class="docutils literal notranslate"><span class="pre">None</span></code> is 1, the full Jacobian.</p></li>
-<li><p><strong>echo_time</strong> (<em>float</em><em>, </em><em>default=None</em>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
+<li><p><strong>echo_time</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
 <code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
-<li><p><strong>t2star</strong> (<em>float</em><em>, </em><em>default=None</em>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
+<li><p><strong>t2star</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Given together instead of <code class="docutils literal notranslate"><span class="pre">jacobian_weight</span></code>: <span class="math notranslate nohighlight">\(\kappa = 1 -\)</span>
 <code class="docutils literal notranslate"><span class="pre">echo_time</span> <span class="pre">/</span> <span class="pre">t2star</span></code>, clipped to <code class="docutils literal notranslate"><span class="pre">[JACOBIAN_WEIGHT_FLOOR,</span> <span class="pre">1]</span></code>.</p></li>
-<li><p><strong>order</strong> (<em>{0</em><em>, </em><em>1</em><em>, </em><em>3}</em><em>, </em><em>default=3</em>) – Interpolation along the phase-encoding axis: nearest neighbour,
+<li><p><strong>order</strong> (<code class="docutils literal notranslate"><span class="pre">{0,</span> <span class="pre">1,</span> <span class="pre">3}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">3</span></code>) – Interpolation along the phase-encoding axis: nearest neighbour,
 linear, or Keys cubic (<span class="math notranslate nohighlight">\(a = -1/2\)</span>), the kernels of
 <a class="reference internal" href="bartorch.tools.warp.html#bartorch.tools.warp" title="bartorch.tools.warp"><code class="xref py py-func docutils literal notranslate"><span class="pre">warp()</span></code></a>.</p></li>
 </ul>
@@ -564,7 +574,7 @@ linear, or Keys cubic (<span class="math notranslate nohighlight">\(a = -1/2\)</
 <dd class="field-even"><p>The corrected image, of the shape of <code class="docutils literal notranslate"><span class="pre">image</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>torch.Tensor</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">field_map</span></code> is not one sample longer than <code class="docutils literal notranslate"><span class="pre">image</span></code> along the
@@ -573,8 +583,26 @@ linear, or Keys cubic (<span class="math notranslate nohighlight">\(a = -1/2\)</
     or the Jacobian weight options are out of range or combined wrongly.</p>
 </dd>
 </dl>
+<p class="rubric">Examples</p>
+<p>A uniform displacement of three voxels along the phase-encoding axis, as the
+field map on cell edges carries it:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">image</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">field</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">33</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span> <span class="mf">3.0</span> <span class="o">*</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">up</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">apply_susceptibility</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="n">voxel_size</span><span class="o">=</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">torch</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">up</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="n">dims</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
+<section id="examples-using-apply-susceptibility">
+<h2>Examples using <code class="docutils literal notranslate"><span class="pre">apply_susceptibility</span></code><a class="headerlink" href="#examples-using-apply-susceptibility" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the susceptibility distortion of a measured EPI pair. In an echo-planar image, the phase-encoding direction is sampled once per echo spacing rather than once per dwell time, so its bandwidth per pixel is only a few tens of hertz. A spin off resonance by \Delta f is displaced along phase encoding by \Delta f divided by that bandwidth, which near the frontal sinus and the petrous bone comes to several millimetres at 3 T. The orbitofrontal cortex and the temporal poles are compressed or stretched, and signal piles up where neighbouring voxels are displaced onto the same place."><img alt="" src="../_images/sphx_glr_07-epi-susceptibility-distortion_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html"><span class="doc">Susceptibility distortion in EPI</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Susceptibility distortion in EPI</div>
+</div></div></section>
 </section>
 
 
@@ -607,6 +635,7 @@ linear, or Keys cubic (<span class="math notranslate nohighlight">\(a = -1/2\)</
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.apply_susceptibility"><code class="docutils literal notranslate"><span class="pre">apply_susceptibility()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-apply-susceptibility">Examples using <code class="docutils literal notranslate"><span class="pre">apply_susceptibility</span></code></a></li>
 </ul>
   </nav></div>
 

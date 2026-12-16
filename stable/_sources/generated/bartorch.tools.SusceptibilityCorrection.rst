@@ -8,3 +8,6 @@
    :show-inheritance:
 
 
+
+.. minigallery:: bartorch.tools.SusceptibilityCorrection
+   :add-heading: Examples using ``SusceptibilityCorrection``

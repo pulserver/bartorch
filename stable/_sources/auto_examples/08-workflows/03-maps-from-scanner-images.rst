@@ -51,12 +51,13 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 - Read a multi-echo series stored as one DICOM series per echo, with its
   echo times and its voxel-to-world affine.
-- Fit :class:`bartorch.nlop.MultiEcho` to magnitude images with
+- Fit BlochSim's multi-echo decay, wrapped by :func:`bartorch.nlop.BlochSignalModel`,
+  to magnitude images with
   :func:`bartorch.apps.mobafit`.
 - Write the map as a DICOM series of the same study, and as NIfTI, in the
   geometry of the input.
 
-.. GENERATED FROM PYTHON SOURCE LINES 42-110
+.. GENERATED FROM PYTHON SOURCE LINES 43-111
 
 
 
@@ -65,7 +66,7 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-128
+.. GENERATED FROM PYTHON SOURCE LINES 112-129
 
 DICOM export
 ------------
@@ -85,11 +86,12 @@ the images as ``(contrasts, slices, rows, columns)`` in order of echo time,
 the echo times themselves in milliseconds, and the affine from voxel
 indices to RAS millimetres. Every echo has to cover the same slices.
 
-.. GENERATED FROM PYTHON SOURCE LINES 128-150
+.. GENERATED FROM PYTHON SOURCE LINES 129-152
 
 .. code-block:: Python
 
     import torch
+    from blochsim.simulators import MultiEchoSimulator
 
     from bartorch import apps, io, nlop
 
@@ -120,7 +122,7 @@ indices to RAS millimetres. Every echo has to cover the same slices.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 151-165
+.. GENERATED FROM PYTHON SOURCE LINES 153-168
 
 Three of the echoes, on one window. The cerebrospinal fluid in the
 ventricles, with the longest :math:`T_2`, keeps its signal across the train,
@@ -129,7 +131,8 @@ while the scalp fat loses most of it.
 Decay fitting
 -------------
 
-Build :class:`bartorch.nlop.MultiEcho` on the echo times the files state
+Wrap BlochSim's ``MultiEchoSimulator`` with :func:`bartorch.nlop.BlochSignalModel`, on
+the echo times the files state
 and on the in-plane shape of the slice. The fit is voxel by voxel, so you
 can drop the slice axis; for a volume, build the model on
 ``(slices, rows, columns)`` instead. DICOM intensities are in arbitrary
@@ -137,12 +140,17 @@ units: the fit scales the echoes to unit peak and returns the amplitude in
 the units of the files. The map is set to zero where the first echo is
 below 5 % of the peak, outside the head.
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-176
+.. GENERATED FROM PYTHON SOURCE LINES 168-184
 
 .. code-block:: Python
 
     images = echoes.image[:, 0].to(torch.complex64)
-    M = nlop.MultiEcho(te.tolist(), tuple(images.shape[1:]))
+    M = nlop.BlochSignalModel(
+        MultiEchoSimulator(TE=te.tolist()),
+        "T2",
+        shape=tuple(images.shape[1:]),
+        bounds={"T2": (1.0, 1000.0)},
+    )
     maps = apps.mobafit(images, M, magnitude=True, T2=80.0)
 
     head = images[0].abs() > 0.05 * images.abs().max()
@@ -168,7 +176,7 @@ below 5 % of the peak, outside the head.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 177-185
+.. GENERATED FROM PYTHON SOURCE LINES 185-193
 
 DICOM output
 ------------
@@ -179,7 +187,7 @@ and frame of reference, and you give it a number and a description of its
 own. ``ImageType`` marks it as derived. NIfTI stores the same affine, and
 that is what a registration or segmentation package reads.
 
-.. GENERATED FROM PYTHON SOURCE LINES 185-201
+.. GENERATED FROM PYTHON SOURCE LINES 193-209
 
 .. code-block:: Python
 
@@ -208,15 +216,15 @@ that is what a registration or segmentation package reads.
  .. code-block:: none
 
 
-    PosixPath('/tmp/tmptrcqhwv2/t2-map.nii.gz')
+    PosixPath('/tmp/tmpts8g7z_6/t2-map.nii.gz')
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 202-203
+.. GENERATED FROM PYTHON SOURCE LINES 210-211
 
 Reading the series back confirms the study and the geometry:
 
-.. GENERATED FROM PYTHON SOURCE LINES 203-227
+.. GENERATED FROM PYTHON SOURCE LINES 211-235
 
 .. code-block:: Python
 
@@ -258,7 +266,7 @@ Reading the series back confirms the study and the geometry:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 228-249
+.. GENERATED FROM PYTHON SOURCE LINES 236-258
 
 The map you read back from DICOM, beside the :math:`T_2` the images were
 simulated with, and the difference between the two. The error is largest
@@ -275,9 +283,10 @@ What this tour built, stated the way you would ask an agent for it:
    Estimate a T2 map from a multi-echo spin-echo exported as one DICOM
    series per echo (series 101-108), with bartorch. Read all series with
    io.read_dicom, taking the echo times from echoes.timings["echo_time"]
-   and the geometry from echoes.affine. Fit nlop.MultiEcho on those echo
-   times with apps.mobafit(magnitude=True, T2=80.0), and zero the map
-   where the first echo is below 5 % of the peak. Write the map with
+   and the geometry from echoes.affine. Fit
+   nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2") on those echo times with
+   apps.mobafit(magnitude=True, T2=80.0), and zero the map where the first
+   echo is below 5 % of the peak. Write the map with
    io.write_dicom as series 201 of the same study (header=echoes.header,
    ImageType DERIVED) and with io.write_nifti, both in the input affine.
    Read the DICOM back and check the study UID and the affine.
@@ -285,7 +294,7 @@ What this tour built, stated the way you would ask an agent for it:
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.790 seconds)
+   **Total running time of the script:** (0 minutes 0.682 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_03-maps-from-scanner-images.py:

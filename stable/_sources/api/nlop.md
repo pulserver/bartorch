@@ -5,11 +5,12 @@ one or more outputs, with its derivative $DF_x$ at a point and the adjoint of
 that derivative.  `F(*x)` evaluates it, `F.linearize(*x)` returns $DF_x$ as a
 {obj}`~bartorch.linop.LinearOperator`, `a @ b` composes (applying `b` first,
 either side possibly linear), and `F.partial(i, value)` fixes input `i`.
-{doc}`../explanation/nonlinear` describes the reconstruction problems these
-operators model, and {doc}`../explanation/learned-reconstruction` how they and the
+{doc}`../explanations/nonlinear` describes the reconstruction problems these
+operators model, and {doc}`../explanations/learned-reconstruction` how they and the
 Gauss-Newton steps enter autograd.
 
 ```{eval-rst}
+.. py:module:: bartorch.nlop
 .. currentmodule:: bartorch.nlop
 ```
 
@@ -25,8 +26,8 @@ Gauss-Newton steps enter autograd.
 | Object | Inputs | Model |
 | --- | --- | --- |
 | {obj}`~bartorch.nlop.NonlinearSense` | Image, Sobolev-weighted coil coefficients | BART's `noir` model, $y_c = PF(S_c x)$ with sensitivities $S_c$ estimated jointly |
-| {obj}`~bartorch.nlop.CartesianSense` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` on a Cartesian grid |
-| {obj}`~bartorch.nlop.NoncartesianSense` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` along a trajectory |
+| {obj}`~bartorch.nlop.CartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` on a Cartesian grid |
+| {obj}`~bartorch.nlop.NoncartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` along a trajectory |
 | {obj}`~bartorch.nlop.CoilSense` | Image, sensitivities | Product of image and unweighted sensitivities in front of any linear encoding |
 
 ## Signal models
@@ -37,10 +38,8 @@ to one image per contrast.
 
 | Object | Unknowns | Signal |
 | --- | --- | --- |
-| {obj}`~bartorch.nlop.ModelOperator` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
-| {obj}`~bartorch.nlop.InversionRecovery` | $T_1$, optional complex amplitude | Inversion recovery at a series of inversion times |
-| {obj}`~bartorch.nlop.MultiEcho` | $T_2$ or $T_2^*$, optional complex amplitude | Mono-exponential decay at a series of echo times |
-| {obj}`~bartorch.nlop.Bloch` | Any simulated tissue property | Bloch simulation of a BlochSim sequence |
+| {obj}`~bartorch.nlop.SignalModel` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
+| {obj}`~bartorch.nlop.BlochSignalModel` | Any property of a BlochSim simulator | Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train |
 
 ## Elementary operators
 
@@ -48,7 +47,7 @@ to one image per contrast.
 | --- | --- |
 | {obj}`~bartorch.nlop.Multiply` | Pointwise product of two inputs, with broadcasting |
 | {obj}`~bartorch.nlop.Divide` | Pointwise quotient of two inputs |
-| {obj}`~bartorch.nlop.Weighted` | $a x + b z$ of two inputs |
+| {obj}`~bartorch.nlop.LinearCombination` | $a x + b z$ of two inputs |
 | {obj}`~bartorch.nlop.Constant` | Operator of no inputs returning a fixed tensor |
 | {obj}`~bartorch.nlop.Exp` | $e^x$ |
 | {obj}`~bartorch.nlop.Log` | $\log x$ |
@@ -57,8 +56,8 @@ to one image per contrast.
 | {obj}`~bartorch.nlop.Add` | $x + c$ |
 | {obj}`~bartorch.nlop.Inverse` | $1/x$ |
 | {obj}`~bartorch.nlop.Abs` | $\lvert x \rvert$ |
-| {obj}`~bartorch.nlop.SmoothAbs` | $\sqrt{\lvert x \rvert^2 + \epsilon}$ |
-| {obj}`~bartorch.nlop.Phase` | $x / \lvert x \rvert$ |
+| {obj}`~bartorch.nlop.SmoothMagnitude` | $\sqrt{\lvert x \rvert^2 + \epsilon}$ |
+| {obj}`~bartorch.nlop.UnitPhase` | $x / \lvert x \rvert$ |
 | {obj}`~bartorch.nlop.SumOfSquares` | $\sum \lvert x \rvert^2$ over axes |
 | {obj}`~bartorch.nlop.RootSumOfSquares` | $\sqrt{\sum \lvert x \rvert^2}$ over axes |
 

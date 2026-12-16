@@ -10,8 +10,8 @@ of an iterative reconstruction, and puts a network where the regularizer was.
 In lesson 10 you take a pretrained denoiser and use it inside BART's ADMM and
 FISTA, with no training at all: plug-and-play. In lesson 11 you train a network
 through BART's ADMM, end to end (MoDL). The learning
-workflows among the :doc:`/gallery/tours` go further.
-:doc:`/explanation/learned-reconstruction` explains where a network enters a
+workflows among the :doc:`/examples/tours` go further.
+:doc:`/explanations/learned-reconstruction` explains where a network enters a
 reconstruction.
 
 
@@ -28,7 +28,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 5 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
 
 .. only:: html
 

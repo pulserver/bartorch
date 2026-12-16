@@ -14,7 +14,7 @@ regularizer on real problems.
 - Plug-and-play with a noise level that anneals over the iterations.
 - Voxel-wise uncertainty, calibrated.
 
-:doc:`/explanation/learned-reconstruction` explains where a network enters a
+:doc:`/explanations/learned-reconstruction` explains where a network enters a
 reconstruction.
 
 

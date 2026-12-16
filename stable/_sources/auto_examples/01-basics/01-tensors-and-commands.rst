@@ -69,7 +69,7 @@ then further dimensions for sets of maps, echoes, frames and so on. A torch
 tensor holding the same bytes in C order has the reversed shape, so no copy
 is made between the two. A 2D multichannel image is therefore
 ``(coils, 1, y, x)``: the 1 is BART's ``z``, and the readout is the last
-axis. :doc:`/explanation/data-layout` lists the layouts you meet in the rest
+axis. :doc:`/explanations/data-layout` lists the layouts you meet in the rest
 of the course.
 
 :func:`bartorch.tools.phantom` is BART's ``phantom`` command. On its own it
@@ -298,13 +298,13 @@ The command line
 ----------------
 
 A function of :mod:`bartorch.tools` takes BART's options as keyword
-arguments, under their long names or their single-letter flags, and reverses
+arguments named in words after their long options, and reverses
 the shape of every tensor it hands to BART. The ``bartorch`` console command
 takes BART's own command lines and works on CFL files, so a script written
 for the ``bart`` executable runs against the same library.
 :func:`bartorch.cli.main` runs one such command line in your process.
-:func:`bartorch.io.writecfl` wants the array in BART's order, which is the
-transpose of a C-order array:
+:func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
+the array in BART's order, which is the transpose of a C-order array:
 
 .. GENERATED FROM PYTHON SOURCE LINES 232-246
 
@@ -319,7 +319,7 @@ transpose of a C-order array:
         target = str(Path(directory) / "kspace")
         bartorch.io.writecfl(source, coil_images.numpy().T)
         status = bartorch.cli.main(["fft", "-u", "3", source, target])
-        from_files = torch.as_tensor(bartorch.cli.read(target))
+        from_files = torch.as_tensor(bartorch.io.readcfl(target).T.copy())
 
     print(f"exit status {status}")
     print(f"identical to bartorch.fft: {torch.equal(from_files, kspace)}")
@@ -348,8 +348,8 @@ the results are identical, bit for bit.
 One difference matters later. A BART command is not recorded by autograd, so
 its result has no gradient with respect to its inputs. The operators of
 :mod:`bartorch.linop` and the solvers of :mod:`bartorch.optim`, which you
-meet in lesson 6 (:doc:`../03-regularization/02-operators-and-solvers`), are
-differentiable. :doc:`../../explanation/execution-model` describes both
+meet in lesson 5 (:doc:`../03-regularization/01-operators-and-solvers`), are
+differentiable. :doc:`/explanations/execution-model` describes both
 routes.
 
 Exercise: matrix size
@@ -436,7 +436,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.070 seconds)
+   **Total running time of the script:** (0 minutes 0.826 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_01-tensors-and-commands.py:

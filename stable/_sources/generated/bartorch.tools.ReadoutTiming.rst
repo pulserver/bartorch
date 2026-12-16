@@ -10,3 +10,6 @@
    .. automethod:: from_trajectory
 
 
+
+.. minigallery:: bartorch.tools.ReadoutTiming
+   :add-heading: Examples using ``ReadoutTiming``

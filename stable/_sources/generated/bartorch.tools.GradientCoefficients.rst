@@ -14,3 +14,6 @@
    .. automethod:: from_file
 
 
+
+.. minigallery:: bartorch.tools.GradientCoefficients
+   :add-heading: Examples using ``GradientCoefficients``

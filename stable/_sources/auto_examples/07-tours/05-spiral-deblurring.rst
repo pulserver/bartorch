@@ -320,14 +320,14 @@ with :math:`E` the NUFFT, and temporal and spatial coefficients
 :math:`b_l(t)` and :math:`c_l(r)` fitted to :math:`e^{2\pi i f(r) t}` over
 the histogram of the field map [#sutton]_. Then you solve that model like
 any other. :func:`~bartorch.linop.FieldCorrected` builds the operator from
-the field map and the sample times, and :class:`~bartorch.optim.CG` solves
+the field map and the sample times, and :func:`~bartorch.optim.cg` solves
 the normal equations. Unlike a conjugate-phase method, this does not
 assume the field to be constant over the size of the blurring.
 
 As references, you also run the same CG without the field map, on the data
 off and on resonance.
 
-.. GENERATED FROM PYTHON SOURCE LINES 357-371
+.. GENERATED FROM PYTHON SOURCE LINES 357-370
 
 .. code-block:: Python
 
@@ -340,10 +340,9 @@ off and on resonance.
         mask=head,
         segments=transfer.terms,
     )
-    solve = optim.CG(maxiter=20)
-    model_based = solve(off_resonance[None, ..., 0], A)
-    model_uncorrected = solve(off_resonance[None, ..., 0], E)
-    model_reference = solve(on_resonance[None, ..., 0], E)
+    model_based = optim.cg(off_resonance[None, ..., 0], A, maxiter=20)
+    model_uncorrected = optim.cg(off_resonance[None, ..., 0], E, maxiter=20)
+    model_reference = optim.cg(on_resonance[None, ..., 0], E, maxiter=20)
 
 
 
@@ -352,7 +351,7 @@ off and on resonance.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 372-382
+.. GENERATED FROM PYTHON SOURCE LINES 371-381
 
 Results
 -------
@@ -365,7 +364,7 @@ what you compare each image with, as the normalised root-mean-square error
 (NRMSE) over the brain. The two on-resonance reconstructions themselves are
 compared with the object after a least-squares scaling.
 
-.. GENERATED FROM PYTHON SOURCE LINES 382-430
+.. GENERATED FROM PYTHON SOURCE LINES 381-429
 
 
 
@@ -416,7 +415,7 @@ compared with the object after a least-squares scaling.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 431-452
+.. GENERATED FROM PYTHON SOURCE LINES 430-451
 
 Both corrections restore the position of the cortex, in the overview and in
 the two enlarged regions, and both bring the NRMSE over the brain well
@@ -440,7 +439,7 @@ largest :math:`\sum_m |a_m(f)|` (``amplification``, the factor by which
 noise and residual error are amplified), and the NRMSE of the corrected
 image over the brain.
 
-.. GENERATED FROM PYTHON SOURCE LINES 452-467
+.. GENERATED FROM PYTHON SOURCE LINES 451-466
 
 .. code-block:: Python
 
@@ -469,7 +468,7 @@ image over the brain.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 468-496
+.. GENERATED FROM PYTHON SOURCE LINES 467-495
 
 With too few frequencies the transfer is poorly approximated and the image
 is off. Once the transfer error is small, more frequencies leave the image
@@ -496,11 +495,11 @@ What this tour built, stated the way you would ask an agent for it:
    interleaf, bt.fit_transfer over the band of the field map, bt.deblur.
    Also reconstruct with linop.FieldCorrected around a single-coil
    linop.NoncartesianSense (as many segments as MFI frequencies, masked
-   to the head) and optim.CG, 20 iterations. Report the brain NRMSE of
+   to the head) and optim.cg, 20 iterations. Report the brain NRMSE of
    each against the on-resonance reconstruction of the same kind, and
    tabulate the MFI error for 9 to 25 frequencies.
 
-.. GENERATED FROM PYTHON SOURCE LINES 498-519
+.. GENERATED FROM PYTHON SOURCE LINES 497-518
 
 References
 ----------
@@ -527,7 +526,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.420 seconds)
+   **Total running time of the script:** (0 minutes 2.985 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_05-spiral-deblurring.py:

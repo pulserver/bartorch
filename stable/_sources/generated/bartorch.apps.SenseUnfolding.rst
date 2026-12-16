@@ -10,3 +10,6 @@
    .. automethod:: __call__
 
 
+
+.. minigallery:: bartorch.apps.SenseUnfolding
+   :add-heading: Examples using ``SenseUnfolding``

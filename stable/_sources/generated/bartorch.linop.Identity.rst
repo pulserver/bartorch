@@ -10,3 +10,6 @@
 
 Also has the methods and properties of :class:`~bartorch.linop.LinearOperator`.
 
+
+.. minigallery:: bartorch.linop.Identity
+   :add-heading: Examples using ``Identity``

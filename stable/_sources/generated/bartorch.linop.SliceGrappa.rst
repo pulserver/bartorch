@@ -14,3 +14,6 @@
 
 Also has the methods and properties of :class:`~bartorch.linop.LinearOperator`.
 
+
+.. minigallery:: bartorch.linop.SliceGrappa
+   :add-heading: Examples using ``SliceGrappa``

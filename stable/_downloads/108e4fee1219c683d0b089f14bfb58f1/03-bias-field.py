@@ -108,11 +108,11 @@ image, brain, white, grey = (torch.as_tensor(a) for a in brainweb_slice(SIZE, FO
 
 
 def shaded_image(elements):
-    grid = bt.grid(D=(SIZE, SIZE, 1))
-    sensitivities = bt.coils(t=grid, n=8)[elements, 0]
+    grid = bt.grid(size=(SIZE, SIZE, 1))
+    sensitivities = bt.coils(grid=grid, first_channels=8)[elements, 0]
     bias = bartorch.rss(sensitivities, axes=(0,)).abs()
     sensitivities = sensitivities / bias[brain].mean()
-    coil_images = bt.noise(sensitivities * image, n=1e-4, s=3)
+    coil_images = bt.noise(sensitivities * image, variance=1e-4, seed=3)
     shaded = bartorch.rss(coil_images, axes=(0,)).abs()
     return shaded, bias / bias[brain].mean()
 

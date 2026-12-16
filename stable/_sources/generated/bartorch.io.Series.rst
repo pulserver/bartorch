@@ -8,3 +8,6 @@
    :show-inheritance:
 
 
+
+.. minigallery:: bartorch.io.Series
+   :add-heading: Examples using ``Series``

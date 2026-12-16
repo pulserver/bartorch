@@ -10,3 +10,6 @@
 
 Also has the methods and properties of :class:`~bartorch.priors.Regularizer`.
 
+
+.. minigallery:: bartorch.priors.L1
+   :add-heading: Examples using ``L1``

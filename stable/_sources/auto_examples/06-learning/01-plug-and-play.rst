@@ -22,7 +22,7 @@
 10. Plug-and-play reconstruction
 ================================
 
-In lesson 9 the prior knowledge was a signal model; in lesson 5 it was an
+In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an
 explicit penalty, a wavelet or total-variation term with a weight. In this
 lesson the prior is a pretrained denoising network, used in place of the
 penalty inside the same ADMM and FISTA iterations.
@@ -107,12 +107,12 @@ estimating them.
     ACCELERATION = 4
     CALIBRATION = 16
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
     pattern = simulate(ACCELERATION, CALIBRATION)  # (y, 1)
 
     A = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern)
-    data = bt.noise(A(image), n=1e-3, s=42) * pattern
+    data = bt.noise(A(image), variance=1e-3, seed=42) * pattern
     zero_filled = A.H(data)
 
 
@@ -137,7 +137,7 @@ thermal noise. The orange box marks the region enlarged below.
 Explicit penalty
 ----------------
 
-The reference is total variation under ADMM, as in lesson 5. Of the
+The reference is total variation under ADMM, as in lesson 6. Of the
 weights 0.002, 0.005, 0.01 and 0.02, 0.005 gives the lowest NRMSE against
 the phantom and 0.02 the highest SSIM; 0.01 is within 0.001 of that NRMSE
 with an SSIM close to the highest, and is used here.
@@ -230,7 +230,7 @@ You run the same prior under ADMM and under FISTA.
  .. code-block:: none
 
     Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
-      0%|          | 0.00/125M [00:00<?, ?B/s]     32%|███▏      | 39.6M/125M [00:00<00:00, 415MB/s]     64%|██████▎   | 79.2M/125M [00:00<00:00, 357MB/s]    100%|██████████| 125M/125M [00:00<00:00, 413MB/s] 
+      0%|          | 0.00/125M [00:00<?, ?B/s]      0%|          | 512k/125M [00:00<00:25, 5.07MB/s]      9%|▉         | 11.5M/125M [00:00<00:01, 69.0MB/s]     53%|█████▎    | 65.5M/125M [00:00<00:00, 294MB/s]      94%|█████████▍| 117M/125M [00:00<00:00, 391MB/s]     100%|██████████| 125M/125M [00:00<00:00, 313MB/s]
 
 
 
@@ -387,7 +387,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 46.115 seconds)
+   **Total running time of the script:** (0 minutes 23.092 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_01-plug-and-play.py:

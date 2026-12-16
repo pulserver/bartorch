@@ -107,11 +107,11 @@ adds a Rician floor in the background.
 
 
     def shaded_image(elements):
-        grid = bt.grid(D=(SIZE, SIZE, 1))
-        sensitivities = bt.coils(t=grid, n=8)[elements, 0]
+        grid = bt.grid(size=(SIZE, SIZE, 1))
+        sensitivities = bt.coils(grid=grid, first_channels=8)[elements, 0]
         bias = bartorch.rss(sensitivities, axes=(0,)).abs()
         sensitivities = sensitivities / bias[brain].mean()
-        coil_images = bt.noise(sensitivities * image, n=1e-4, s=3)
+        coil_images = bt.noise(sensitivities * image, variance=1e-4, seed=3)
         shaded = bartorch.rss(coil_images, axes=(0,)).abs()
         return shaded, bias / bias[brain].mean()
 
@@ -426,7 +426,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.560 seconds)
+   **Total running time of the script:** (0 minutes 2.945 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:

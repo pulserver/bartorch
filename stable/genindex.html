@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=9832df02" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=7ac06a1c" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=4739a2df"></script>
+    <script src="_static/documentation_options.js?v=fcc520c2"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.56';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.56" />
+  <meta name="docsearch:version" content="v0.0.57" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -196,46 +196,51 @@
             </li>
         </ul>
         <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="guides/user/index.html">User guide</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="guides/developer/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/installation.html">Development installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/workflow.html">Development workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="guides/developer/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="guides/developer/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/layout.html">Repository layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="guides/developer/bart-fork.html">BART fork</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/capabilities.html">Capabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/source-builds.html">Source builds</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/maintenance.html">Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/layout.html">Repository layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/bart-fork.html">BART fork</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/documentation.html">Documentation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="developer-guide/internals/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="explanation/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="explanation/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/learned-reconstruction.html">Learned reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="explanation/performance.html">Performance</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
-<li class="toctree-l3"><a class="reference internal" href="auto_examples/03-regularization/01-regularized-reconstruction.html">5. Choosing a regularizer</a></li>
-<li class="toctree-l3"><a class="reference internal" href="auto_examples/03-regularization/02-operators-and-solvers.html">6. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
@@ -243,7 +248,7 @@
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
@@ -252,6 +257,12 @@
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
@@ -479,16 +490,6 @@
 </li>
         <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.__call__">(bartorch.nlop.NonlinearOperator method)</a>
 </li>
-        <li><a href="generated/bartorch.optim.ADMM.html#bartorch.optim.ADMM.__call__">(bartorch.optim.ADMM method)</a>
-</li>
-        <li><a href="generated/bartorch.optim.CG.html#bartorch.optim.CG.__call__">(bartorch.optim.CG method)</a>
-</li>
-        <li><a href="generated/bartorch.optim.IST.html#bartorch.optim.IST.__call__">(bartorch.optim.IST method)</a>
-</li>
-        <li><a href="generated/bartorch.optim.POCS.html#bartorch.optim.POCS.__call__">(bartorch.optim.POCS method)</a>
-</li>
-        <li><a href="generated/bartorch.optim.PRIDU.html#bartorch.optim.PRIDU.__call__">(bartorch.optim.PRIDU method)</a>
-</li>
         <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.__call__">(bartorch.tools.Gradunwarp method)</a>
 </li>
         <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.__call__">(bartorch.tools.RigidRegistration method)</a>
@@ -514,8 +515,6 @@
         <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa.adjoint">(bartorch.linop.SliceGrappa method)</a>
 </li>
       </ul></li>
-      <li><a href="generated/bartorch.optim.ADMM.html#bartorch.optim.ADMM">ADMM (class in bartorch.optim)</a>
-</li>
       <li><a href="generated/bartorch.optim.admm.html#bartorch.optim.admm">admm() (in module bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.ADMMBlock.html#bartorch.optim.ADMMBlock">ADMMBlock (class in bartorch.optim)</a>
@@ -552,23 +551,96 @@
 <h2 id="B">B</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.b0_direction">b0_direction (bartorch.io.Acquisition attribute)</a>
-</li>
-      <li><a href="generated/bartorch.backend_sources.html#bartorch.backend_sources">backend_sources() (in module bartorch)</a>
-</li>
       <li><a href="generated/bartorch.band_limit.html#bartorch.band_limit">band_limit() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.bart_version.html#bartorch.bart_version">bart_version() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.BartError.html#bartorch.BartError">BartError</a>
 </li>
+      <li>
+    bartorch
+
+      <ul>
+        <li><a href="api/functions.html#module-bartorch">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.apps
+
+      <ul>
+        <li><a href="api/apps.html#module-bartorch.apps">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.cli
+
+      <ul>
+        <li><a href="api/cli.html#module-bartorch.cli">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.interop
+
+      <ul>
+        <li><a href="api/interop.html#module-bartorch.interop">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.io
+
+      <ul>
+        <li><a href="api/io.html#module-bartorch.io">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.learning
+
+      <ul>
+        <li><a href="api/learning.html#module-bartorch.learning">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.linop
+
+      <ul>
+        <li><a href="api/linop.html#module-bartorch.linop">module</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li>
+    bartorch.nlop
+
+      <ul>
+        <li><a href="api/nlop.html#module-bartorch.nlop">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.optim
+
+      <ul>
+        <li><a href="api/optim.html#module-bartorch.optim">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.priors
+
+      <ul>
+        <li><a href="api/priors.html#module-bartorch.priors">module</a>
+</li>
+      </ul></li>
+      <li>
+    bartorch.tools
+
+      <ul>
+        <li><a href="api/tools.html#module-bartorch.tools">module</a>
+</li>
+      </ul></li>
       <li><a href="generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct">bias_field_correct() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.bin.html#bartorch.tools.bin">bin() (in module bartorch.tools)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.nlop.Bloch.html#bartorch.nlop.Bloch">Bloch() (in module bartorch.nlop)</a>
+      <li><a href="generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel">BlochSignalModel() (in module bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.block">block() (bartorch.learning.Unrolled method)</a>
 
@@ -578,11 +650,7 @@
       </ul></li>
       <li><a href="generated/bartorch.linop.block_diag.html#bartorch.linop.block_diag">block_diag() (in module bartorch.linop)</a>
 </li>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.body_part">body_part (bartorch.io.Acquisition attribute)</a>
-</li>
       <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.build">build() (bartorch.priors.Regularizer method)</a>
-</li>
-      <li><a href="generated/bartorch.build_info.html#bartorch.build_info">build_info() (in module bartorch)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -596,12 +664,10 @@
 </li>
       <li><a href="generated/bartorch.tools.calmat.html#bartorch.tools.calmat">calmat() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense">CartesianSense() (in module bartorch.linop)</a>
-
-      <ul>
-        <li><a href="generated/bartorch.nlop.CartesianSense.html#bartorch.nlop.CartesianSense">(in module bartorch.nlop)</a>
+      <li><a href="generated/bartorch.nlop.CartesianNlinv.html#bartorch.nlop.CartesianNlinv">CartesianNlinv() (in module bartorch.nlop)</a>
 </li>
-      </ul></li>
+      <li><a href="generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense">CartesianSense() (in module bartorch.linop)</a>
+</li>
       <li><a href="generated/bartorch.casorati.html#bartorch.casorati">casorati() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.tools.cc.html#bartorch.tools.cc">cc() (in module bartorch.tools)</a>
@@ -612,11 +678,13 @@
 </li>
       <li><a href="generated/bartorch.tools.ccregrid.html#bartorch.tools.ccregrid">ccregrid() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.optim.CG.html#bartorch.optim.CG">CG (class in bartorch.optim)</a>
-</li>
       <li><a href="generated/bartorch.optim.cg.html#bartorch.optim.cg">cg() (in module bartorch.optim)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator.channels">channels (bartorch.nlop.ModelOperator attribute)</a>
+      <li><a href="generated/bartorch.optim.cg_normal.html#bartorch.optim.cg_normal">cg_normal() (in module bartorch.optim)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.chain">chain() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.channels">channels (bartorch.nlop.SignalModel attribute)</a>
 </li>
       <li><a href="generated/bartorch.circshift.html#bartorch.circshift">circshift() (in module bartorch)</a>
 </li>
@@ -642,6 +710,8 @@
 </li>
       <li><a href="generated/bartorch.nlop.CoilSense.html#bartorch.nlop.CoilSense">CoilSense() (in module bartorch.nlop)</a>
 </li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.combine">combine() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
       <li><a href="generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet">ComplexNet (class in bartorch.learning)</a>
 </li>
       <li><a href="generated/bartorch.linop.ComponentDiagonal.html#bartorch.linop.ComponentDiagonal">ComponentDiagonal (class in bartorch.linop)</a>
@@ -656,7 +726,7 @@
 </li>
       <li><a href="generated/bartorch.nlop.Constant.html#bartorch.nlop.Constant">Constant (class in bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator.contrasts">contrasts (bartorch.nlop.ModelOperator attribute)</a>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.contrasts">contrasts (bartorch.nlop.SignalModel attribute)</a>
 </li>
       <li><a href="generated/bartorch.conv.html#bartorch.conv">conv() (in module bartorch)</a>
 </li>
@@ -768,13 +838,9 @@
 </li>
       <li><a href="generated/bartorch.tools.field_map_from_phase.html#bartorch.tools.field_map_from_phase">field_map_from_phase() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.field_strength">field_strength (bartorch.io.Acquisition attribute)</a>
-</li>
       <li><a href="generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected">FieldCorrected() (in module bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.filter">filter (bartorch.tools.NavigatorMotionTracker attribute)</a>
-</li>
-      <li><a href="generated/bartorch.optim.FISTA.html#bartorch.optim.FISTA">FISTA (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.fista.html#bartorch.optim.fista">fista() (in module bartorch.optim)</a>
 </li>
@@ -787,8 +853,6 @@
       <li><a href="generated/bartorch.linop.Flip.html#bartorch.linop.Flip">Flip (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.flip.html#bartorch.flip">flip() (in module bartorch)</a>
-</li>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.flip_angle">flip_angle (bartorch.io.Acquisition attribute)</a>
 </li>
       <li><a href="generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet.forward">forward() (bartorch.learning.ComplexNet method)</a>
 
@@ -922,19 +986,15 @@
 </li>
       <li><a href="generated/bartorch.priors.InfimalConvolutionTV.html#bartorch.priors.InfimalConvolutionTV">InfimalConvolutionTV (class in bartorch.priors)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator.initial">initial() (bartorch.nlop.ModelOperator method)</a>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.initial">initial() (bartorch.nlop.SignalModel method)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.initialized">initialized (bartorch.tools.RigidMotionEKF attribute)</a>
 </li>
-      <li><a href="generated/bartorch.interpolate.html#bartorch.interpolate">interpolate() (in module bartorch)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.interpolate.html#bartorch.interpolate">interpolate() (in module bartorch)</a>
+</li>
       <li><a href="generated/bartorch.nlop.Inverse.html#bartorch.nlop.Inverse">Inverse (class in bartorch.nlop)</a>
-</li>
-      <li><a href="generated/bartorch.optim.CG.html#bartorch.optim.CG.inverse">inverse() (bartorch.optim.CG method)</a>
-</li>
-      <li><a href="generated/bartorch.nlop.InversionRecovery.html#bartorch.nlop.InversionRecovery">InversionRecovery() (in module bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM">IRGNM (class in bartorch.nlop)</a>
 </li>
@@ -942,10 +1002,12 @@
 </li>
       <li><a href="generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock">IRGNMBlock (class in bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.ishape">ishape (bartorch.nlop.NonlinearOperator property)</a>
+      <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.ishape">ishape (bartorch.linop.LinearOperator attribute)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.ishape">(bartorch.nlop.NonlinearOperator property)</a>
 </li>
-      <li><a href="generated/bartorch.optim.IST.html#bartorch.optim.IST">IST (class in bartorch.optim)</a>
-</li>
+      </ul></li>
       <li><a href="generated/bartorch.optim.ist.html#bartorch.optim.ist">ist() (in module bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock">ISTBlock (class in bartorch.optim)</a>
@@ -994,11 +1056,15 @@
 </li>
       <li><a href="generated/bartorch.tools.lattice_cell.html#bartorch.tools.lattice_cell">lattice_cell() (in module bartorch.tools)</a>
 </li>
+      <li><a href="generated/bartorch.nlop.LinearCombination.html#bartorch.nlop.LinearCombination">LinearCombination (class in bartorch.nlop)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.linearize">linearize() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator">LinearOperator (class in bartorch.linop)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.link">link() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.priors.LocallyLowRank.html#bartorch.priors.LocallyLowRank">LocallyLowRank (class in bartorch.priors)</a>
 </li>
@@ -1034,23 +1100,48 @@
 </li>
       <li><a href="generated/bartorch.median_filter.html#bartorch.median_filter">median_filter() (in module bartorch)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.mip.html#bartorch.mip">mip() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.apps.moba.html#bartorch.apps.moba">moba() (in module bartorch.apps)</a>
 </li>
       <li><a href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit">mobafit() (in module bartorch.apps)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator">ModelOperator (class in bartorch.nlop)</a>
+      <li>
+    module
+
+      <ul>
+        <li><a href="api/functions.html#module-bartorch">bartorch</a>
 </li>
+        <li><a href="api/apps.html#module-bartorch.apps">bartorch.apps</a>
+</li>
+        <li><a href="api/cli.html#module-bartorch.cli">bartorch.cli</a>
+</li>
+        <li><a href="api/interop.html#module-bartorch.interop">bartorch.interop</a>
+</li>
+        <li><a href="api/io.html#module-bartorch.io">bartorch.io</a>
+</li>
+        <li><a href="api/learning.html#module-bartorch.learning">bartorch.learning</a>
+</li>
+        <li><a href="api/linop.html#module-bartorch.linop">bartorch.linop</a>
+</li>
+        <li><a href="api/nlop.html#module-bartorch.nlop">bartorch.nlop</a>
+</li>
+        <li><a href="api/optim.html#module-bartorch.optim">bartorch.optim</a>
+</li>
+        <li><a href="api/priors.html#module-bartorch.priors">bartorch.priors</a>
+</li>
+        <li><a href="api/tools.html#module-bartorch.tools">bartorch.tools</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.learning.moments.html#bartorch.learning.moments">moments() (in module bartorch.learning)</a>
+</li>
+      <li><a href="generated/bartorch.tools.morphop.html#bartorch.tools.morphop">morphop() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.moving_average.html#bartorch.moving_average">moving_average() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.tools.mse.html#bartorch.tools.mse">mse() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.nlop.MultiEcho.html#bartorch.nlop.MultiEcho">MultiEcho() (in module bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.Multiply.html#bartorch.nlop.Multiply">Multiply (class in bartorch.nlop)</a>
 </li>
@@ -1062,7 +1153,7 @@
 <h2 id="N">N</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator.names">names (bartorch.nlop.ModelOperator property)</a>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.names">names (bartorch.nlop.SignalModel property)</a>
 </li>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker">NavigatorMotionTracker (class in bartorch.tools)</a>
 </li>
@@ -1084,9 +1175,9 @@
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense">NoncartesianSense (class in bartorch.linop)</a>
+      <li><a href="generated/bartorch.nlop.NoncartesianNlinv.html#bartorch.nlop.NoncartesianNlinv">NoncartesianNlinv() (in module bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.NoncartesianSense.html#bartorch.nlop.NoncartesianSense">NoncartesianSense() (in module bartorch.nlop)</a>
+      <li><a href="generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense">NoncartesianSense (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator">NonlinearOperator (class in bartorch.nlop)</a>
 </li>
@@ -1116,8 +1207,14 @@
 </li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.opnorm">opnorm() (bartorch.linop.LinearOperator method)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.oshape">oshape (bartorch.nlop.NonlinearOperator property)</a>
+      <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.oshape">oshape (bartorch.linop.LinearOperator attribute)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.oshape">(bartorch.nlop.NonlinearOperator property)</a>
 </li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.output">output() (bartorch.nlop.IRGNMBlock method)</a>
 
       <ul>
@@ -1142,13 +1239,7 @@
 </li>
       <li><a href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier">partial_fourier() (in module bartorch.apps)</a>
 </li>
-      <li><a href="generated/bartorch.apps.partial_fourier_acquired.html#bartorch.apps.partial_fourier_acquired">partial_fourier_acquired() (in module bartorch.apps)</a>
-</li>
-      <li><a href="generated/bartorch.apps.partial_fourier_merge.html#bartorch.apps.partial_fourier_merge">partial_fourier_merge() (in module bartorch.apps)</a>
-</li>
       <li><a href="generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase">partial_fourier_phase() (in module bartorch.apps)</a>
-</li>
-      <li><a href="generated/bartorch.apps.partial_fourier_pocs.html#bartorch.apps.partial_fourier_pocs">partial_fourier_pocs() (in module bartorch.apps)</a>
 </li>
       <li><a href="generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range">partial_fourier_range() (in module bartorch.apps)</a>
 </li>
@@ -1158,11 +1249,11 @@
 </li>
       <li><a href="generated/bartorch.linop.Permute.html#bartorch.linop.Permute">Permute (class in bartorch.linop)</a>
 </li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.permute_inputs">permute_inputs() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.permute_outputs">permute_outputs() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
       <li><a href="generated/bartorch.tools.phantom.html#bartorch.tools.phantom">phantom() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.nlop.Phase.html#bartorch.nlop.Phase">Phase() (in module bartorch.nlop)</a>
-</li>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.phase_range">phase_range (bartorch.io.Acquisition attribute)</a>
 </li>
       <li><a href="generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole">phasepole() (in module bartorch.tools)</a>
 </li>
@@ -1174,12 +1265,10 @@
 </li>
       <li><a href="generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.plan">plan() (bartorch.nlop.IRGNMBlock method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.optim.POCS.html#bartorch.optim.POCS">POCS (class in bartorch.optim)</a>
-</li>
       <li><a href="generated/bartorch.optim.pocs.html#bartorch.optim.pocs">pocs() (in module bartorch.optim)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.optim.POCSBlock.html#bartorch.optim.POCSBlock">POCSBlock (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense">pocsense() (in module bartorch.apps)</a>
@@ -1199,8 +1288,6 @@
       <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.predict">predict() (bartorch.tools.RigidMotionEKF method)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense.prepare">prepare() (bartorch.nlop.NonlinearSense method)</a>
-</li>
-      <li><a href="generated/bartorch.optim.PRIDU.html#bartorch.optim.PRIDU">PRIDU (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.pridu.html#bartorch.optim.pridu">pridu() (in module bartorch.optim)</a>
 </li>
@@ -1231,8 +1318,6 @@
       <li><a href="generated/bartorch.tools.raga.html#bartorch.tools.raga">raga() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain">RandomGain (class in bartorch.learning)</a>
-</li>
-      <li><a href="generated/bartorch.cli.read.html#bartorch.cli.read">read() (in module bartorch.cli)</a>
 </li>
       <li><a href="generated/bartorch.tools.CoefficientAccessor.html#bartorch.tools.CoefficientAccessor.read_coefficients">read_coefficients() (bartorch.tools.CoefficientAccessor method)</a>
 </li>
@@ -1272,15 +1357,19 @@
 </li>
       <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.resample">resample() (bartorch.tools.RigidRegistration method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.reset">reset() (bartorch.tools.NavigatorMotionTracker method)</a>
 
       <ul>
         <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.reset">(bartorch.tools.RigidMotionEKF method)</a>
 </li>
       </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.linop.Reshape.html#bartorch.linop.Reshape">Reshape (class in bartorch.linop)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.reshape_input">reshape_input() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.reshape_output">reshape_output() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.linop.Resize.html#bartorch.linop.Resize">Resize (class in bartorch.linop)</a>
 </li>
@@ -1316,8 +1405,6 @@
 </li>
       <li><a href="generated/bartorch.nlop.RootSumOfSquares.html#bartorch.nlop.RootSumOfSquares">RootSumOfSquares (class in bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.cli.route.html#bartorch.cli.route">route() (in module bartorch.cli)</a>
-</li>
       <li><a href="generated/bartorch.tools.rovir.html#bartorch.tools.rovir">rovir() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.rovir_fov.html#bartorch.tools.rovir_fov">rovir_fov() (in module bartorch.tools)</a>
@@ -1332,6 +1419,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.sake.html#bartorch.tools.sake">sake() (in module bartorch.tools)</a>
 </li>
+      <li><a href="generated/bartorch.linop.Sampling.html#bartorch.linop.Sampling">Sampling (class in bartorch.linop)</a>
+</li>
       <li><a href="generated/bartorch.linop.ScaledSum.html#bartorch.linop.ScaledSum">ScaledSum (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding">SenseUnfolding (class in bartorch.apps)</a>
@@ -1341,9 +1430,11 @@
       <li><a href="generated/bartorch.io.Series.html#bartorch.io.Series">Series (class in bartorch.io)</a>
 </li>
       <li><a href="generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal.set">set() (bartorch.linop.Diagonal method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.linop.Sampling.html#bartorch.linop.Sampling.set">(bartorch.linop.Sampling method)</a>
 </li>
-      <li><a href="generated/bartorch.set_copy_inputs.html#bartorch.set_copy_inputs">set_copy_inputs() (in module bartorch)</a>
-</li>
+      </ul></li>
       <li><a href="generated/bartorch.set_cuda_streams.html#bartorch.set_cuda_streams">set_cuda_streams() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.set_debug_level.html#bartorch.set_debug_level">set_debug_level() (in module bartorch)</a>
@@ -1362,22 +1453,26 @@
 </li>
       <li><a href="generated/bartorch.tools.ShotSense.html#bartorch.tools.ShotSense">ShotSense (class in bartorch.tools)</a>
 </li>
+      <li><a href="generated/bartorch.show_config.html#bartorch.show_config">show_config() (in module bartorch)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel">SignalModel (class in bartorch.nlop)</a>
+</li>
       <li><a href="generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa">slice_grappa() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel">slice_grappa_kernel() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa">SliceGrappa (class in bartorch.linop)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.SmoothAbs.html#bartorch.nlop.SmoothAbs">SmoothAbs (class in bartorch.nlop)</a>
+      <li><a href="generated/bartorch.nlop.SmoothMagnitude.html#bartorch.nlop.SmoothMagnitude">SmoothMagnitude (class in bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev">Sobolev (class in bartorch.linop)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.soft_thresh.html#bartorch.soft_thresh">soft_thresh() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.source_grid">source_grid (bartorch.tools.Gradunwarp property)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer">SpiralTransfer (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency">spirit_consistency() (in module bartorch.linop)</a>
@@ -1386,7 +1481,7 @@
 </li>
       <li><a href="generated/bartorch.tools.spirit_weights.html#bartorch.tools.spirit_weights">spirit_weights() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.nlop.ModelOperator.html#bartorch.nlop.ModelOperator.split">split() (bartorch.nlop.ModelOperator method)</a>
+      <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.split">split() (bartorch.nlop.SignalModel method)</a>
 
       <ul>
         <li><a href="generated/bartorch.learning.split.html#bartorch.learning.split">(in module bartorch.learning)</a>
@@ -1490,12 +1585,14 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.learning.UNet.html#bartorch.learning.UNet">UNet (class in bartorch.learning)</a>
 </li>
-      <li><a href="generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled">Unrolled (class in bartorch.learning)</a>
+      <li><a href="generated/bartorch.nlop.UnitPhase.html#bartorch.nlop.UnitPhase">UnitPhase() (in module bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.unwrap.html#bartorch.unwrap">unwrap() (in module bartorch)</a>
+      <li><a href="generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled">Unrolled (class in bartorch.learning)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.unwrap.html#bartorch.unwrap">unwrap() (in module bartorch)</a>
+</li>
       <li><a href="generated/bartorch.tools.upat.html#bartorch.tools.upat">upat() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.update">update() (bartorch.tools.RigidMotionEKF method)</a>
@@ -1510,13 +1607,9 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction.validation_step">validation_step() (bartorch.learning.Reconstruction method)</a>
 </li>
-      <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.velocity">velocity (bartorch.tools.RigidMotionEKF property)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.vendor">vendor (bartorch.io.Acquisition attribute)</a>
-</li>
-      <li><a href="generated/bartorch.io.Acquisition.html#bartorch.io.Acquisition.voxel_size">voxel_size (bartorch.io.Acquisition attribute)</a>
+      <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.velocity">velocity (bartorch.tools.RigidMotionEKF property)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1541,8 +1634,6 @@
       <li><a href="generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense">WaveSense() (in module bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.weight">weight (bartorch.priors.Regularizer attribute)</a>
-</li>
-      <li><a href="generated/bartorch.nlop.Weighted.html#bartorch.nlop.Weighted">Weighted (class in bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.tools.whiten.html#bartorch.tools.whiten">whiten() (in module bartorch.tools)</a>
 </li>

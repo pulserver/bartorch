@@ -10,3 +10,6 @@
    .. automethod:: read_coefficients
 
 
+
+.. minigallery:: bartorch.tools.CoefficientAccessor
+   :add-heading: Examples using ``CoefficientAccessor``

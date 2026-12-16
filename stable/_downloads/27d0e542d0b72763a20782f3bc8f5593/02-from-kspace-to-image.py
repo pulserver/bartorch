@@ -18,7 +18,7 @@ estimate the coil sensitivities, and solve the SENSE model
 
 where :math:`S` multiplies by the coil sensitivities, :math:`F` is the Fourier
 transform, :math:`P` keeps the phase encodes you acquired, and
-:math:`\\varepsilon` is noise. :doc:`../../explanation/encoding` derives the
+:math:`\\varepsilon` is noise. :doc:`/explanations/encoding` derives the
 model.
 
 **Learning objectives**
@@ -26,8 +26,10 @@ model.
 - Recognise the aliasing of an undersampled Cartesian scan.
 - Compress the channels with :func:`bartorch.tools.cc` and estimate their
   sensitivities with :func:`bartorch.tools.ecalib` (ESPIRiT).
-- Reconstruct with :func:`bartorch.apps.pics`, first as SENSE and then with a
-  wavelet penalty (compressed sensing), and compare the two to the truth.
+- Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
+  it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
+  :func:`bartorch.apps.pics`.
+- Add a wavelet penalty (compressed sensing) and compare the two to the truth.
 - See how far each one goes as you skip more lines.
 
 Previous: :doc:`01-tensors-and-commands`. Next:
@@ -175,15 +177,15 @@ import torch
 import bartorch
 import bartorch.tools as bt
 
-from bartorch import apps, priors
+from bartorch import apps, linop, optim, priors
 
 COILS = 8
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 kspace = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-kspace = bt.noise(kspace, n=1e-4, s=42)
+kspace = bt.noise(kspace, variance=1e-4, seed=42)
 print(f"k-space {tuple(kspace.shape)}: (coils, y, x)")
 
 # sphinx_gallery_start_ignore
@@ -255,8 +257,8 @@ plt.show()
 # instead of eight.
 VIRTUAL = 6
 
-matrix = bt.cc(measured, p=VIRTUAL, M=True, r=CALIBRATION)
-compressed = bt.ccapply(measured, matrix, p=VIRTUAL)
+matrix = bt.cc(measured, channels=VIRTUAL, matrix=True, calib_size=CALIBRATION)
+compressed = bt.ccapply(measured, matrix, channels=VIRTUAL)
 print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 
 # %%
@@ -287,10 +289,30 @@ plt.show()
 # -----
 #
 # With the sensitivities you can solve the model at the top of the page.
-# :func:`bartorch.apps.pics` does it the way BART's ``pics`` command does;
-# with only ``l2``, a small Tikhonov weight, it is SENSE [#sense]_, solved by
-# conjugate gradients:
-sense = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+# :class:`bartorch.linop.CartesianSense` is the operator :math:`A = PFS`: it
+# takes an image of ``(y, x)`` to the k-space of every channel, zero on the
+# lines you skipped.
+A = linop.CartesianSense(maps.squeeze(1), (SIZE, SIZE), bt.pattern(compressed).squeeze())
+print(f"{A.ishape} -> {A.oshape}")
+# %%
+# SENSE [#sense]_ is the image whose predicted k-space is closest to the
+# measured one, with a small Tikhonov weight :math:`\lambda` against noise:
+#
+# .. math::
+#
+#    \hat x = \arg\min_x \lVert A x - y \rVert_2^2 + \lambda \lVert x \rVert_2^2.
+#
+# :func:`bartorch.optim.cg` solves it by conjugate gradients. The data are
+# first divided by the scale :func:`bartorch.optim.data_scaling` estimates,
+# so that the weight does not depend on the units of the k-space, and the
+# image is multiplied back:
+scale = optim.data_scaling(compressed)
+sense = optim.cg(compressed.squeeze(1) / scale, A, lambda_=0.001, maxiter=60) * scale
+# %%
+# :func:`bartorch.apps.pics` runs these steps in one call, as BART's ``pics``
+# command does; with only ``l2`` it is the same conjugate-gradient SENSE:
+one_call = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+print(f"relative difference to pics: {float((sense - one_call).norm() / one_call.norm()):.1e}")
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, bars=1)
@@ -356,7 +378,7 @@ for name, estimate in results.items():
 # the true ones, and the image then carries it too.
 #
 # The wavelet weight, 0.004, is a choice: a larger one removes more noise and
-# more fine detail with it. Lesson 5 shows how to choose it.
+# more fine detail with it. Lesson 6 shows how to choose it.
 #
 # Exercise: acceleration factor
 # -----------------------------
@@ -367,7 +389,7 @@ accelerations = (2, 3, 4, 5, 6)
 scores = {"SENSE": [], "wavelet CS": []}
 for R in accelerations:
     acquired = kspace[:, None] * simulate(R, CALIBRATION)
-    data = bt.ccapply(acquired, matrix, p=VIRTUAL)
+    data = bt.ccapply(acquired, matrix, channels=VIRTUAL)
     maps_R = bt.ecalib(data, maps=1, calib_size=CALIBRATION, crop=0.8)
     sense_R = apps.pics(data, maps_R, l2=0.001, maxiter=60)
     wavelet_R = apps.pics(

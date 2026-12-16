@@ -12,7 +12,7 @@ calibration region is too small for that, and you estimate the image and the
 sensitivities together by nonlinear inversion. If your channels carry
 correlated noise, whiten them first: the tour
 :doc:`/auto_examples/07-tours/08-noise-prewhitening` shows how.
-:doc:`/explanation/encoding` and :doc:`/explanation/nonlinear` give the
+:doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` give the
 background.
 
 

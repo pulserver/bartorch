@@ -6,10 +6,11 @@ normal operator $A^H A$.  Operators combine by `A @ B` (composition), `A + B`,
 `A - B`, `c * A`, `A ** n`, `A.H` (adjoint), `A.T` (transpose) and `A[key]`
 (restriction of the codomain); each result is a {obj}`~bartorch.linop.LinearOperator`,
 and a composition of BART-backed operators is built as one BART operator.
-{doc}`../explanation/encoding` describes the MRI encoding these operators
-implement and {doc}`../explanation/learned-reconstruction` their autograd behaviour.
+{doc}`../explanations/encoding` describes the MRI encoding these operators
+implement and {doc}`../explanations/learned-reconstruction` their autograd behaviour.
 
 ```{eval-rst}
+.. py:module:: bartorch.linop
 .. currentmodule:: bartorch.linop
 ```
 
@@ -55,12 +56,14 @@ implement and {doc}`../explanation/learned-reconstruction` their autograd behavi
 | {obj}`~bartorch.linop.Real` | Real part (real-linear) |
 | {obj}`~bartorch.linop.FFT` | Unitary Fourier transform along axes, centred by default |
 | {obj}`~bartorch.linop.NUFFT` | Non-uniform Fourier transform along a trajectory, with optional weights and basis |
+| {obj}`~bartorch.linop.Sampling` | Multiplication by a sampling pattern; its own adjoint |
 | {obj}`~bartorch.linop.MultiplySum` | Multiplication by a tensor followed by summation over axes absent from the codomain |
 
 ## Matrix, convolution, finite-difference and smoothing operators
 
 | Object | Description |
 | --- | --- |
+| {obj}`~bartorch.linop.Sampling` | Multiplication by a sampling pattern, broadcast over the axes where it is one |
 | {obj}`~bartorch.linop.Matrix` | Multiplication by a matrix along one axis |
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
@@ -79,7 +82,9 @@ implement and {doc}`../explanation/learned-reconstruction` their autograd behavi
 | {obj}`~bartorch.linop.block_diag` | Block-diagonal operator |
 | {obj}`~bartorch.linop.block` | Block matrix of operators |
 
-## Shape and indexing operators
+## Operator algebra
+
+Operators that rearrange, select or reduce the elements of an array.
 
 | Object | Description |
 | --- | --- |
@@ -106,5 +111,5 @@ through callbacks, one call into Python per application.  A subclass that
 defines `forward` and `adjoint` in Python is equivalent.
 
 Complete reconstructions with these operators are in
-{doc}`../auto_examples/03-regularization/02-operators-and-solvers` and
+{doc}`../auto_examples/03-regularization/01-operators-and-solvers` and
 {doc}`../auto_examples/04-non-cartesian/02-radial-sense`.

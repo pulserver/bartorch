@@ -14,3 +14,6 @@
    .. automethod:: output
 
 
+
+.. minigallery:: bartorch.optim.POCSBlock
+   :add-heading: Examples using ``POCSBlock``

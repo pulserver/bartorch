@@ -14,7 +14,7 @@ The Course's encodings applied to a time series and to quantitative mapping.
 - Fit a :math:`T_2` decay to magnitude images read from DICOM, as the scanner
   exports them, and write the map back.
 
-:doc:`/explanation/non-cartesian` and :doc:`/explanation/nonlinear` give the
+:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give the
 background.
 
 
