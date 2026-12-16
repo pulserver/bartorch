@@ -16,3 +16,6 @@
    .. autoproperty:: matrix
 
 
+
+.. minigallery:: bartorch.tools.RigidMotionEstimate
+   :add-heading: Examples using ``RigidMotionEstimate``

@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=9832df02" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -195,46 +195,51 @@
             </li>
         </ul>
         <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../guides/user/index.html">User guide</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../guides/developer/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/installation.html">Development installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/workflow.html">Development workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../guides/developer/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/layout.html">Repository layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/bart-fork.html">BART fork</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanation/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/learned-reconstruction.html">Learned reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/performance.html">Performance</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-regularized-reconstruction.html">5. Choosing a regularizer</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-operators-and-solvers.html">6. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
@@ -242,7 +247,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
@@ -251,6 +256,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
@@ -505,6 +516,7 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.RigidRegistration.__call__"><code class="docutils literal notranslate"><span class="pre">RigidRegistration.__call__()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-rigidregistration">Examples using <code class="docutils literal notranslate"><span class="pre">RigidRegistration</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -521,8 +533,7 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="bartorch.tools.RigidRegistration">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">RigidRegistration</span></span><a class="headerlink" href="#bartorch.tools.RigidRegistration" title="Link to this definition">#</a></dt>
-<dd><p>Bases:</p>
-<p>Multi-resolution rigid registration of magnitude images with SimpleITK.</p>
+<dd><p>Multi-resolution rigid registration of magnitude images with SimpleITK.</p>
 <p>Regular-step gradient descent over an Euler transform initialized at the
 images’ geometric centres, with linear interpolation.  Complex inputs are
 registered by their modulus, and both images are normalized to zero mean
@@ -530,15 +541,15 @@ and unit standard deviation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>metric</strong> (<em>{&quot;correlation&quot;</em><em>, </em><em>&quot;mutual_information&quot;</em><em>, </em><em>&quot;mean_squares&quot;}</em><em>, </em><em>default='correlation'</em>) – Similarity metric; mutual information uses 32 histogram bins.</p></li>
-<li><p><strong>iterations</strong> (<em>int</em><em>, </em><em>default=50</em>) – Optimizer iterations per resolution level.</p></li>
-<li><p><strong>sampling_percentage</strong> (<em>float</em><em>, </em><em>default=0.2</em>) – Fraction of voxels the metric samples at random, with a fixed seed.
+<li><p><strong>metric</strong> (<code class="docutils literal notranslate"><span class="pre">{&quot;correlation&quot;,</span> <span class="pre">&quot;mutual_information&quot;,</span> <span class="pre">&quot;mean_squares&quot;}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'correlation'</span></code>) – Similarity metric; mutual information uses 32 histogram bins.</p></li>
+<li><p><strong>iterations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">50</span></code>) – Optimizer iterations per resolution level.</p></li>
+<li><p><strong>sampling_percentage</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.2</span></code>) – Fraction of voxels the metric samples at random, with a fixed seed.
 One samples every voxel.</p></li>
-<li><p><strong>shrink_factors</strong> (<em>sequence</em><em> of </em><em>int</em><em>, </em><em>default=</em><em>(</em><em>4</em><em>, </em><em>2</em><em>, </em><em>1</em><em>)</em>) – Pyramid shrink factor per level, coarsest first.</p></li>
-<li><p><strong>smoothing_sigmas</strong> (<em>sequence</em><em> of </em><em>float</em><em>, </em><em>default=</em><em>(</em><em>2.0</em><em>, </em><em>1.0</em><em>, </em><em>0.0</em><em>)</em>) – Gaussian smoothing per level, in physical units.</p></li>
-<li><p><strong>learning_rate</strong> (<em>float</em><em>, </em><em>default=1.0</em>) – Initial optimizer step.</p></li>
-<li><p><strong>min_step</strong> (<em>float</em><em>, </em><em>default=0.0001</em>) – Step at which the optimizer stops.</p></li>
-<li><p><strong>threads</strong> (<em>int</em><em>, </em><em>default=1</em>) – ITK threads for the registration.  ITK’s thread count is process-wide;
+<li><p><strong>shrink_factors</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-class docutils literal notranslate"><span class="pre">(4</span></code>, <code class="docutils literal notranslate"><span class="pre">2</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">1)</span></code>) – Pyramid shrink factor per level, coarsest first.</p></li>
+<li><p><strong>smoothing_sigmas</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-class docutils literal notranslate"><span class="pre">(2.0</span></code>, <code class="docutils literal notranslate"><span class="pre">1.0</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">0.0)</span></code>) – Gaussian smoothing per level, in physical units.</p></li>
+<li><p><strong>learning_rate</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) – Initial optimizer step.</p></li>
+<li><p><strong>min_step</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0001</span></code>) – Step at which the optimizer stops.</p></li>
+<li><p><strong>threads</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1</span></code>) – ITK threads for the registration.  ITK’s thread count is process-wide;
 it is set for the call and restored after it.</p></li>
 </ul>
 </dd>
@@ -548,8 +559,14 @@ it is set for the call and restored after it.</p></li>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">estimate</span> <span class="o">=</span> <span class="n">RigidRegistration</span><span class="p">()(</span><span class="n">fixed</span><span class="p">,</span> <span class="n">moving</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">estimate</span><span class="o">.</span><span class="n">parameters</span>  <span class="c1"># (angle, tx, ty)</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidRegistration</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fixed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">32</span><span class="p">,</span> <span class="mi">32</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fixed</span><span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">22</span><span class="p">,</span> <span class="mi">12</span><span class="p">:</span><span class="mi">20</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">moved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">fixed</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">estimate</span> <span class="o">=</span> <span class="n">RigidRegistration</span><span class="p">()(</span><span class="n">fixed</span><span class="p">,</span> <span class="n">moved</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">estimate</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>
+<span class="go">array([0., 2.])</span>
 </pre></div>
 </div>
 <dl class="py method">
@@ -559,10 +576,10 @@ it is set for the call and restored after it.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>fixed</strong> (<em>torch.Tensor</em><em> or </em><em>numpy.ndarray</em>) – One 2D or 3D image each, after squeezing singleton axes.</p></li>
-<li><p><strong>moving</strong> (<em>torch.Tensor</em><em> or </em><em>numpy.ndarray</em>) – One 2D or 3D image each, after squeezing singleton axes.</p></li>
-<li><p><strong>initial</strong> (<a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><em>RigidMotionEstimate</em></a><em>, </em><em>default=None</em>) – Starting parameters; the geometric-centre initialization otherwise.</p></li>
-<li><p><strong>spacing</strong> (<em>sequence</em><em> of </em><em>float</em><em>, </em><em>default=None</em>) – Voxel size per axis in SimpleITK <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y[,</span> <span class="pre">z])</span></code> order; one
+<li><p><strong>fixed</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – One 2D or 3D image each, after squeezing singleton axes.</p></li>
+<li><p><strong>moving</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – One 2D or 3D image each, after squeezing singleton axes.</p></li>
+<li><p><strong>initial</strong> (<a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEstimate</span></code></a>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Starting parameters; the geometric-centre initialization otherwise.</p></li>
+<li><p><strong>spacing</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Voxel size per axis in SimpleITK <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y[,</span> <span class="pre">z])</span></code> order; one
 otherwise.  Translations come back in its unit.</p></li>
 </ul>
 </dd>
@@ -571,7 +588,7 @@ otherwise.  Translations come back in its unit.</p></li>
 final metric value and the optimizer’s stop condition.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate">RigidMotionEstimate</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEstimate</span></code></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -583,12 +600,12 @@ final metric value and the optimizer’s stop condition.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>moving</strong> (<em>torch.Tensor</em><em> or </em><em>numpy.ndarray</em>) – Image to resample; complex values are resampled by their modulus.</p></li>
-<li><p><strong>estimate</strong> (<a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><em>RigidMotionEstimate</em></a>) – Transform from the reference grid into <code class="docutils literal notranslate"><span class="pre">moving</span></code>, as
+<li><p><strong>moving</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Image to resample; complex values are resampled by their modulus.</p></li>
+<li><p><strong>estimate</strong> (<a class="reference internal" href="bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEstimate</span></code></a>) – Transform from the reference grid into <code class="docutils literal notranslate"><span class="pre">moving</span></code>, as
 <a class="reference internal" href="#bartorch.tools.RigidRegistration.estimate" title="bartorch.tools.RigidRegistration.estimate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">estimate()</span></code></a> returns it.</p></li>
-<li><p><strong>reference</strong> (<em>torch.Tensor</em><em> or </em><em>numpy.ndarray</em><em>, </em><em>default=None</em>) – Image whose grid is resampled onto; the grid of <code class="docutils literal notranslate"><span class="pre">moving</span></code> otherwise.</p></li>
-<li><p><strong>spacing</strong> (<em>sequence</em><em> of </em><em>float</em><em>, </em><em>default=None</em>) – Voxel size, as in <a class="reference internal" href="#bartorch.tools.RigidRegistration.estimate" title="bartorch.tools.RigidRegistration.estimate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">estimate()</span></code></a>.</p></li>
-<li><p><strong>default_value</strong> (<em>float</em><em>, </em><em>default=0.0</em>) – Value outside <code class="docutils literal notranslate"><span class="pre">moving</span></code>.</p></li>
+<li><p><strong>reference</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Image whose grid is resampled onto; the grid of <code class="docutils literal notranslate"><span class="pre">moving</span></code> otherwise.</p></li>
+<li><p><strong>spacing</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Voxel size, as in <a class="reference internal" href="#bartorch.tools.RigidRegistration.estimate" title="bartorch.tools.RigidRegistration.estimate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">estimate()</span></code></a>.</p></li>
+<li><p><strong>default_value</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Value outside <code class="docutils literal notranslate"><span class="pre">moving</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -596,7 +613,7 @@ final metric value and the optimizer’s stop condition.</p>
 of <code class="docutils literal notranslate"><span class="pre">moving</span></code> when it is a tensor.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>torch.Tensor</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
 </dd>
 </dl>
 </dd></dl>
@@ -609,6 +626,12 @@ of <code class="docutils literal notranslate"><span class="pre">moving</span></c
 
 </dd></dl>
 
+<section id="examples-using-rigidregistration">
+<h2>Examples using <code class="docutils literal notranslate"><span class="pre">RigidRegistration</span></code><a class="headerlink" href="#examples-using-rigidregistration" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html"><span class="doc">Rigid head motion from navigators</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Rigid head motion from navigators</div>
+</div></div></section>
 </section>
 
 
@@ -646,6 +669,7 @@ of <code class="docutils literal notranslate"><span class="pre">moving</span></c
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.RigidRegistration.__call__"><code class="docutils literal notranslate"><span class="pre">RigidRegistration.__call__()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-rigidregistration">Examples using <code class="docutils literal notranslate"><span class="pre">RigidRegistration</span></code></a></li>
 </ul>
   </nav></div>
 

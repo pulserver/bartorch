@@ -6,10 +6,10 @@
 ```{toctree}
 :hidden:
 
-guides/user/index
-guides/developer/index
-explanation/index
-gallery/index
+user-guide/index
+developer-guide/index
+explanations/index
+examples/index
 api/index
 misc/index
 ```

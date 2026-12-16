@@ -22,7 +22,7 @@
 10. Plug-and-play reconstruction
 ================================
 
-In lesson 9 the prior knowledge was a signal model; in lesson 5 it was an
+In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an
 explicit penalty, a wavelet or total-variation term with a weight. In this
 lesson the prior is a pretrained denoising network, used in place of the
 penalty inside the same ADMM and FISTA iterations.
@@ -107,12 +107,12 @@ estimating them.
     ACCELERATION = 4
     CALIBRATION = 16
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
     pattern = simulate(ACCELERATION, CALIBRATION)  # (y, 1)
 
     A = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern)
-    data = bt.noise(A(image), n=1e-3, s=42) * pattern
+    data = bt.noise(A(image), variance=1e-3, seed=42) * pattern
     zero_filled = A.H(data)
 
 
@@ -137,7 +137,7 @@ thermal noise. The orange box marks the region enlarged below.
 Explicit penalty
 ----------------
 
-The reference is total variation under ADMM, as in lesson 5. Of the
+The reference is total variation under ADMM, as in lesson 6. Of the
 weights 0.002, 0.005, 0.01 and 0.02, 0.005 gives the lowest NRMSE against
 the phantom and 0.02 the highest SSIM; 0.01 is within 0.001 of that NRMSE
 with an SSIM close to the highest, and is used here.
@@ -230,7 +230,7 @@ You run the same prior under ADMM and under FISTA.
  .. code-block:: none
 
     Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
-      0%|          | 0.00/125M [00:00<?, ?B/s]      3%|▎         | 4.25M/125M [00:00<00:02, 44.1MB/s]      7%|▋         | 9.00M/125M [00:00<00:02, 47.2MB/s]     11%|█         | 13.5M/125M [00:00<00:02, 46.7MB/s]     14%|█▍        | 18.0M/125M [00:00<00:02, 46.7MB/s]     19%|█▊        | 23.2M/125M [00:00<00:02, 49.4MB/s]     23%|██▎       | 28.2M/125M [00:00<00:02, 50.0MB/s]     27%|██▋       | 33.1M/125M [00:00<00:01, 49.2MB/s]     30%|███       | 37.9M/125M [00:00<00:02, 44.5MB/s]     34%|███▍      | 42.2M/125M [00:00<00:02, 40.4MB/s]     37%|███▋      | 46.2M/125M [00:01<00:02, 37.1MB/s]     40%|████      | 50.0M/125M [00:01<00:02, 33.4MB/s]     43%|████▎     | 53.4M/125M [00:01<00:02, 29.9MB/s]     45%|████▌     | 56.4M/125M [00:01<00:02, 26.1MB/s]     47%|████▋     | 59.0M/125M [00:01<00:02, 24.5MB/s]     49%|████▉     | 61.5M/125M [00:01<00:02, 23.6MB/s]     51%|█████▏    | 63.9M/125M [00:01<00:02, 22.1MB/s]     53%|█████▎    | 66.1M/125M [00:02<00:03, 19.8MB/s]     55%|█████▍    | 68.1M/125M [00:02<00:03, 18.3MB/s]     56%|█████▌    | 70.0M/125M [00:02<00:03, 17.2MB/s]     58%|█████▊    | 71.8M/125M [00:02<00:03, 14.6MB/s]     59%|█████▉    | 73.2M/125M [00:02<00:03, 13.5MB/s]     60%|█████▉    | 74.6M/125M [00:02<00:04, 12.5MB/s]     63%|██████▎   | 77.9M/125M [00:03<00:02, 17.2MB/s]     66%|██████▋   | 82.8M/125M [00:03<00:01, 25.4MB/s]     70%|██████▉   | 87.1M/125M [00:03<00:01, 30.4MB/s]     73%|███████▎  | 91.0M/125M [00:03<00:01, 32.8MB/s]     76%|███████▌  | 94.4M/125M [00:03<00:00, 33.5MB/s]     78%|███████▊  | 97.8M/125M [00:03<00:00, 31.9MB/s]     81%|████████  | 101M/125M [00:03<00:00, 32.2MB/s]      85%|████████▍ | 106M/125M [00:03<00:00, 36.8MB/s]     89%|████████▊ | 110M/125M [00:03<00:00, 40.5MB/s]     92%|█████████▏| 115M/125M [00:03<00:00, 42.6MB/s]     96%|█████████▌| 120M/125M [00:04<00:00, 43.8MB/s]    100%|█████████▉| 124M/125M [00:04<00:00, 44.9MB/s]    100%|██████████| 125M/125M [00:04<00:00, 31.5MB/s]
+      0%|          | 0.00/125M [00:00<?, ?B/s]      3%|▎         | 3.62M/125M [00:00<00:03, 38.0MB/s]     14%|█▍        | 17.6M/125M [00:00<00:01, 97.2MB/s]     22%|██▏       | 26.9M/125M [00:00<00:01, 96.8MB/s]     29%|██▉       | 36.1M/125M [00:00<00:01, 55.7MB/s]     40%|███▉      | 49.6M/125M [00:00<00:01, 76.4MB/s]     47%|████▋     | 58.9M/125M [00:00<00:00, 73.3MB/s]     65%|██████▌   | 81.4M/125M [00:00<00:00, 114MB/s]     100%|██████████| 125M/125M [00:01<00:00, 127MB/s] 
 
 
 
@@ -387,7 +387,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 54.964 seconds)
+   **Total running time of the script:** (0 minutes 40.509 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_01-plug-and-play.py:

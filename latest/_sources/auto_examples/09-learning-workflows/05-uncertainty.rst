@@ -95,7 +95,7 @@ eight to check the calibration on.
     train_images = brain_slices(subject=0, count=24)
     valid_images = brain_slices(subject=4, count=16)
 
-    coils = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    coils = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities = coils / bartorch.rss(coils, axes=(0,), keepdim=True)
 
     ky = torch.arange(SIZE) - SIZE / 2
@@ -430,7 +430,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 37.306 seconds)
+   **Total running time of the script:** (1 minutes 18.978 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:

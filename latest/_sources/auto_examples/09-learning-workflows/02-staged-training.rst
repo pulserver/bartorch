@@ -139,7 +139,7 @@ at which the unfolding of CG-SENSE amplifies the noise visibly.
 
 .. code-block:: Python
 
-    coils = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    coils = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities = coils / bartorch.rss(coils, axes=(0,), keepdim=True)
 
     ky = torch.arange(SIZE) - SIZE / 2
@@ -475,11 +475,11 @@ prior.
  .. code-block:: none
 
                    untrained   PSNR 26.45 dB   SSIM 0.654
-         denoiser pretrained   PSNR 28.58 dB   SSIM 0.941
-                      greedy   PSNR 28.35 dB   SSIM 0.791
-                  end to end   PSNR 29.76 dB   SSIM 0.846
+         denoiser pretrained   PSNR 26.42 dB   SSIM 0.655
+                      greedy   PSNR 26.45 dB   SSIM 0.647
+                  end to end   PSNR 26.47 dB   SSIM 0.651
      CG SENSE, 20 iterations   PSNR 24.30 dB   SSIM 0.558
-    learned step: 1.168
+    learned step: 1.110
 
 
 
@@ -513,7 +513,7 @@ reaches on a real dataset.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
-         :alt: CG-SENSE NRMSE 0.137, unrolled, staged NRMSE 0.073
+         :alt: CG-SENSE NRMSE 0.137, unrolled, staged NRMSE 0.109
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
          :class: sphx-glr-multi-img
 
@@ -557,7 +557,7 @@ back to the network's precision.
 
  .. code-block:: none
 
-    restored: PSNR 29.76 dB
+    restored: PSNR 26.47 dB
 
 
 
@@ -643,7 +643,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (2 minutes 28.935 seconds)
+   **Total running time of the script:** (1 minutes 57.427 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_02-staged-training.py:

@@ -8,3 +8,6 @@
    :show-inheritance:
 
 
+
+.. minigallery:: bartorch.io.Acquisition
+   :add-heading: Examples using ``Acquisition``

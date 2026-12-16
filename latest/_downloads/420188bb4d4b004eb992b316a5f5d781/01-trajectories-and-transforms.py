@@ -23,7 +23,7 @@ evaluates
 to a requested tolerance. The sum runs over the :math:`N` voxels :math:`m` of
 an image with :math:`n_d` voxels along dimension :math:`d`, and :math:`k_j` is
 the position of sample :math:`j` in grid units.
-:doc:`../../explanation/non-cartesian` states the conventions and the
+:doc:`/explanations/non-cartesian` states the conventions and the
 accuracy.
 
 **Learning objectives**
@@ -38,7 +38,7 @@ accuracy.
   point spread function (PSF) of an undersampled radial trajectory to its
   streaks.
 
-Previous: :doc:`../03-regularization/02-operators-and-solvers`. Next:
+Previous: :doc:`../03-regularization/02-regularized-reconstruction`. Next:
 :doc:`02-radial-sense`, where you remove the streaks of an undersampled radial
 scan with the coils and a penalty.
 """

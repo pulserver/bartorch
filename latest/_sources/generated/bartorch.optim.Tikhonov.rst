@@ -8,3 +8,6 @@
    :show-inheritance:
 
 
+
+.. minigallery:: bartorch.optim.Tikhonov
+   :add-heading: Examples using ``Tikhonov``

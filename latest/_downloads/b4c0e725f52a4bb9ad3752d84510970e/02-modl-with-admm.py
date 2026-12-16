@@ -51,7 +51,7 @@ repeats it. The network enters the proximal step through
 - Cut the memory of a deeper unrolled network with checkpointing or
   per-iteration training.
 
-Previous: :doc:`01-plug-and-play`. Next: the :doc:`Tours </gallery/tours>`,
+Previous: :doc:`01-plug-and-play`. Next: the :doc:`Tours </examples/tours>`,
 where you continue with standalone topics; the learning workflows among them
 cover networks for complex volumes,
 staged and self-supervised training, annealed plug-and-play and
@@ -224,7 +224,7 @@ COILS = 8
 ACCELERATION = 4
 CENTRE = 8  # phase encodes always acquired
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 # sphinx_gallery_start_ignore
@@ -508,7 +508,7 @@ plt.show()
 # iteration.
 #
 # :class:`~bartorch.learning.Unrolled` provides two alternatives, neither of
-# which changes the forward value (:doc:`../../explanation/learned-reconstruction`):
+# which changes the forward value (:doc:`/explanations/learned-reconstruction`):
 #
 # * ``detach=True`` starts each iteration from a detached state, so the graph
 #   spans one iteration. With a loss on each image that

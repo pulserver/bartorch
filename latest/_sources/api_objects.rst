@@ -49,7 +49,6 @@ bartorch
    kernels_to_maps
    BartError
    set_num_threads
-   set_copy_inputs
    set_debug_level
    get_debug_level
    cuda_available
@@ -57,8 +56,7 @@ bartorch
    use_cuda_memcache
    empty_cuda_memcache
    bart_version
-   build_info
-   backend_sources
+   show_config
 
 bartorch.linop
 --------------
@@ -84,6 +82,7 @@ bartorch.linop
    Real
    FFT
    NUFFT
+   Sampling
    MultiplySum
    Matrix
    Convolve
@@ -124,16 +123,14 @@ bartorch.nlop
    NonlinearOperator
    TorchOperator
    NonlinearSense
-   CartesianSense
-   NoncartesianSense
+   CartesianNlinv
+   NoncartesianNlinv
    CoilSense
-   ModelOperator
-   InversionRecovery
-   MultiEcho
-   Bloch
+   SignalModel
+   BlochSignalModel
    Multiply
    Divide
-   Weighted
+   LinearCombination
    Constant
    Exp
    Log
@@ -142,8 +139,8 @@ bartorch.nlop
    Add
    Inverse
    Abs
-   SmoothAbs
-   Phase
+   SmoothMagnitude
+   UnitPhase
    SumOfSquares
    RootSumOfSquares
    IRGNM
@@ -159,27 +156,22 @@ bartorch.optim
    :toctree: generated
    :nosignatures:
 
-   CG
-   IST
-   FISTA
-   ADMM
-   PRIDU
-   POCS
-   Tikhonov
-   maxeigen
-   mean_diagonal
-   POCSBlock
    cg
+   cg_normal
    ist
    fista
    admm
    pridu
    pocs
+   Tikhonov
    ISTBlock
    FISTABlock
    ADMMBlock
    PRIDUBlock
+   POCSBlock
    FixedPoint
+   maxeigen
+   mean_diagonal
    data_scaling
 
 bartorch.priors
@@ -249,9 +241,6 @@ bartorch.apps
    partial_fourier
    partial_fourier_range
    partial_fourier_phase
-   partial_fourier_acquired
-   partial_fourier_merge
-   partial_fourier_pocs
    pocsense
    SenseUnfolding
    mobafit
@@ -311,6 +300,7 @@ bartorch.tools
    phasepole
    fovshift
    homodyne
+   morphop
    affine_transform
    warp
    register_affine
@@ -389,8 +379,6 @@ bartorch.cli
    :nosignatures:
 
    main
-   route
-   read
 
 bartorch.interop
 ----------------

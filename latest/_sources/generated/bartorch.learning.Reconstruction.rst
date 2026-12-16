@@ -18,3 +18,6 @@
    .. automethod:: on_validation_epoch_end
 
 
+
+.. minigallery:: bartorch.learning.Reconstruction
+   :add-heading: Examples using ``Reconstruction``

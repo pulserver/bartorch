@@ -57,7 +57,7 @@ on this incoherent aliasing.
 - Reconstruct by gridding, by CG-SENSE and by SENSE with total variation, and
   name the residual artefact of each.
 - Rebuild the same reconstruction from the operator and
-  :class:`bartorch.optim.ADMM`, and compare the two forms of the normal
+  :func:`bartorch.optim.admm`, and compare the two forms of the normal
   operator.
 
 Previous: :doc:`01-trajectories-and-transforms`. Next:
@@ -112,13 +112,13 @@ and the estimated sensitivities, not from a model mismatch.
     COILS = 8
     SPOKES = 48
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
     trajectory = bt.traj(readout=SIZE, spokes=SPOKES, radial=True, golden=True)
 
     E = linop.NoncartesianSense(sensitivities, (SIZE, SIZE), traj=trajectory)
-    measured = bt.noise(E(image), n=1e-4, s=7)
+    measured = bt.noise(E(image), variance=1e-4, seed=7)
 
     print(f"{E.ishape} -> {E.oshape}")
     print(E.plan)
@@ -180,7 +180,7 @@ maps are not.
 
 .. code-block:: Python
 
-    maps = bt.ncalib(measured[..., None], t=trajectory, N=True)
+    maps = bt.ncalib(measured[..., None], traj=trajectory, normalize=True)
 
 
 
@@ -347,7 +347,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 1.02 s
+    pics: 0.81 s
 
 
 
@@ -380,7 +380,7 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:
 
         gridding: NRMSE 0.324, SSIM 0.418
         CG-SENSE: NRMSE 0.087, SSIM 0.565
-      SENSE + TV: NRMSE 0.086, SSIM 0.854
+      SENSE + TV: NRMSE 0.084, SSIM 0.864
 
 
 
@@ -397,7 +397,7 @@ compares shapes, not overall scale.
 CG-SENSE from an operator and a solver
 --------------------------------------
 
-The same reconstruction can be assembled from its parts, as in lesson 6:
+The same reconstruction can be assembled from its parts, as in lesson 5:
 the encoding operator over the estimated maps, and the ADMM solver with the
 same term. ``pics`` also divides the data by a scale before solving and
 multiplies the image back by it; off the grid it estimates the scale from
@@ -413,7 +413,7 @@ operator.
     data = measured / scale
 
     start = time.perf_counter()
-    assembled = optim.ADMM(term, maxiter=ITERATIONS)(data, A) * scale
+    assembled = optim.admm(data, A, term, maxiter=ITERATIONS) * scale
     print(f"operator and solver: {time.perf_counter() - start:.2f} s")
 
     difference = (assembled.squeeze() - reconstruction.squeeze()).abs().max()
@@ -428,7 +428,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.99 s
+    operator and solver: 0.78 s
     relative difference from pics: 0.0e+00
 
 
@@ -464,7 +464,7 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
     )
 
     start = time.perf_counter()
-    paired = optim.ADMM(term, maxiter=ITERATIONS)(data, pair) * scale
+    paired = optim.admm(data, pair, term, maxiter=ITERATIONS) * scale
     print(f"without the Toeplitz normal: {time.perf_counter() - start:.2f} s")
 
     relative = float((paired - assembled).abs().max() / assembled.abs().max())
@@ -478,7 +478,7 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
 
  .. code-block:: none
 
-    without the Toeplitz normal: 0.41 s
+    without the Toeplitz normal: 0.37 s
     relative difference 3.2e-02
 
 
@@ -553,12 +553,12 @@ What this lesson built, stated the way you would ask an agent for it:
    Reconstruct a 2D golden-angle radial multichannel acquisition (8 coils,
    48 spokes of 192 samples, 192x192 matrix) with bartorch. Simulate it with
    linop.NoncartesianSense and bt.noise. Estimate normalized sensitivities
-   with bt.ncalib(kspace[..., None], t=traj, N=True). Reconstruct three ways:
+   with bt.ncalib(kspace[..., None], traj=traj, normalize=True). Reconstruct three ways:
    gridding (ramp-weighted bartorch.nufft_adjoint, root sum of squares),
    CG-SENSE (apps.pics, 30 iterations) and SENSE with total variation
    (priors.TotalVariation over the last two axes, weight 0.0005, ADMM,
    30 iterations). Repeat the TV reconstruction with optim.data_scaling and
-   optim.ADMM over the operator, with and without the Toeplitz normal, and
+   optim.admm over the operator, with and without the Toeplitz normal, and
    report the differences. Report NRMSE and SSIM of the magnitudes against
    the reference after a global least-squares scale.
 
@@ -598,7 +598,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 8.669 seconds)
+   **Total running time of the script:** (0 minutes 6.919 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:

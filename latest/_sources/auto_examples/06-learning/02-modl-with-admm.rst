@@ -70,7 +70,7 @@ repeats it. The network enters the proximal step through
 - Cut the memory of a deeper unrolled network with checkpointing or
   per-iteration training.
 
-Previous: :doc:`01-plug-and-play`. Next: the :doc:`Tours </gallery/tours>`,
+Previous: :doc:`01-plug-and-play`. Next: the :doc:`Tours </examples/tours>`,
 where you continue with standalone topics; the learning workflows among them
 cover networks for complex volumes,
 staged and self-supervised training, annealed plug-and-play and
@@ -160,7 +160,7 @@ item.
     ACCELERATION = 4
     CENTRE = 8  # phase encodes always acquired
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
     pattern = lines.to(torch.complex64)[:, None].expand(SIZE, SIZE).contiguous().to(DEVICE)
@@ -422,8 +422,8 @@ denoiser, the conjugate-gradient solves and :math:`\rho`.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
-    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:15 • 0:00:00 0.77it/s loss: 0.000 psnr:
-                                                                   32.747 ssim:     
+    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:12 • 0:00:00 0.94it/s loss: 0.000 psnr:
+                                                                   32.766 ssim:     
                                                                    0.888            
     rho ended at 0.027
 
@@ -502,7 +502,7 @@ penalty in place of the network, run for fifty iterations rather than five.
              adjoint   PSNR 23.71 dB   SSIM 0.679
             CG SENSE   PSNR 29.69 dB   SSIM 0.681
        ADMM, wavelet   PSNR 31.64 dB   SSIM 0.898
-           MoDL, K=5   PSNR 32.76 dB   SSIM 0.887
+           MoDL, K=5   PSNR 32.77 dB   SSIM 0.887
 
 
 
@@ -535,7 +535,7 @@ iteration count; a convolutional network stores every activation, once per
 iteration.
 
 :class:`~bartorch.learning.Unrolled` provides two alternatives, neither of
-which changes the forward value (:doc:`../../explanation/learned-reconstruction`):
+which changes the forward value (:doc:`/explanations/learned-reconstruction`):
 
 * ``detach=True`` starts each iteration from a detached state, so the graph
   spans one iteration. With a loss on each image that
@@ -587,7 +587,7 @@ is propagated through all of them:
 
  .. code-block:: none
 
-    rho's gradient: 0.000105206 recorded, 0.000105206 recomputed
+    rho's gradient: 0.000198312 recorded, 0.000198312 recomputed
 
 
 
@@ -699,7 +699,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (4 minutes 46.021 seconds)
+   **Total running time of the script:** (3 minutes 53.780 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_02-modl-with-admm.py:

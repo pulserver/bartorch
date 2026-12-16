@@ -207,7 +207,7 @@ trajectory = bt.traj(
 )
 trajectory = trajectory.reshape(FRAMES, SPOKES, SIZE, 3)
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 A = linop.NoncartesianSense(
@@ -215,7 +215,7 @@ A = linop.NoncartesianSense(
     (FRAMES, SIZE, SIZE),
     traj=trajectory,
 )
-measured = bt.noise(A(series), n=1e-4, s=3)
+measured = bt.noise(A(series), variance=1e-4, seed=3)
 
 print(f"{A.ishape} -> {A.oshape}")
 print(A.plan)
@@ -245,7 +245,7 @@ gridded = A.H(measured * density.to(torch.complex64))
 
 data = measured / optim.data_scaling(measured[..., None], A=A)
 temporal_tv = priors.TotalVariation(axes=(-3,), weight=0.02)
-temporal = optim.ADMM(temporal_tv, maxiter=30)(data, A)
+temporal = optim.admm(data, A, temporal_tv, maxiter=30)
 
 for name, volume in (("gridding", gridded), ("temporal TV", temporal)):
     nrmse = bt.nrmse(series.abs(), volume, scaled=True)
@@ -393,7 +393,7 @@ for join in (1, 2, 4):
 #    golden=True, reshaped to (frames, spokes, readout, 3)), 8 coils, with
 #    bartorch. Encode with linop.NoncartesianSense over (frames, y, x).
 #    Reconstruct (a) frame by frame, as the adjoint of density-compensated
-#    data (|k| floored at 0.25), and (b) jointly, with optim.ADMM (30
+#    data (|k| floored at 0.25), and (b) jointly, with optim.admm (30
 #    iterations) and priors.TotalVariation over the frame axis (-3), weight
 #    0.02, on data divided by optim.data_scaling. Report NRMSE over all
 #    frames and of the mean grey-matter time-intensity curve.

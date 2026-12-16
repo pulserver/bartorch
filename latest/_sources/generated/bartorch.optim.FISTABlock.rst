@@ -14,3 +14,6 @@
 
 Also has the methods and properties of :class:`~bartorch.optim.ISTBlock`.
 
+
+.. minigallery:: bartorch.optim.FISTABlock
+   :add-heading: Examples using ``FISTABlock``

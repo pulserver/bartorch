@@ -171,6 +171,108 @@ against an independent field map.
     </div>
 
 
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_09-grappa-and-spirit_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/09-grappa-and-spirit`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS).">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_10-partial-fourier_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/10-partial-fourier`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_11-phase-unwrapping_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/11-phase-unwrapping`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Phase unwrapping</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_12-radial-on-the-grid_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/12-radial-on-the-grid`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Radial samples on the Cartesian grid</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_13-wave-encoding_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/13-wave-encoding`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Wave encoding</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_14-multi-shot-phase_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/14-multi-shot-phase`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
+    </div>
+
+
 .. thumbnail-parent-div-close
 
 .. raw:: html
@@ -189,4 +291,10 @@ against an independent field map.
    /auto_examples/07-tours/06-navigator-motion
    /auto_examples/07-tours/07-epi-susceptibility-distortion
    /auto_examples/07-tours/08-noise-prewhitening
+   /auto_examples/07-tours/09-grappa-and-spirit
+   /auto_examples/07-tours/10-partial-fourier
+   /auto_examples/07-tours/11-phase-unwrapping
+   /auto_examples/07-tours/12-radial-on-the-grid
+   /auto_examples/07-tours/13-wave-encoding
+   /auto_examples/07-tours/14-multi-shot-phase
 

@@ -3,17 +3,18 @@
 `bartorch.tools` exposes BART's command-line applications that have no
 operator or pipeline counterpart here, one function per command, run in this
 process.  Array arguments and results are C-order tensors in BART's dimension
-order reversed ({doc}`../explanation/data-layout`), and axis arguments are
+order reversed ({doc}`../explanations/data-layout`), and axis arguments are
 axis indices rather than BART bitmasks;
 the results of a BART command are not recorded by autograd.  Functions marked *wrapped* have a
 hand-written signature; the others are generated from BART's declaration of the
 command and take its options under their long names.  Reconstructions are
 {mod}`bartorch.apps`, or an encoding from {mod}`bartorch.linop` under a solver
-from {mod}`bartorch.optim`; {doc}`../explanation/execution-model` compares the
+from {mod}`bartorch.optim`; {doc}`../explanations/execution-model` compares the
 two routes.  The last three sections, corrections and rigid motion, hold
 functions and classes with no BART command behind them.
 
 ```{eval-rst}
+.. py:module:: bartorch.tools
 .. currentmodule:: bartorch.tools
 ```
 
@@ -81,6 +82,7 @@ functions and classes with no BART command behind them.
 | --- | --- |
 | {obj}`~bartorch.tools.fovshift` | Field-of-view shift of k-space by a linear phase (wrapped) |
 | {obj}`~bartorch.tools.homodyne` | Homodyne partial-Fourier reconstruction of asymmetrically sampled k-space |
+| {obj}`~bartorch.tools.morphop` | Erosion, dilation, opening, closing, skeleton or labelling of a binary mask |
 | {obj}`~bartorch.tools.affine_transform` | Resampling on an affinely mapped grid (wrapped) |
 | {obj}`~bartorch.tools.warp` | Resampling through a displacement field (wrapped) |
 | {obj}`~bartorch.tools.register_affine` | Affine registration by mutual information (wrapped) |

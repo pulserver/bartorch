@@ -14,3 +14,6 @@
    .. automethod:: output
 
 
+
+.. minigallery:: bartorch.optim.PRIDUBlock
+   :add-heading: Examples using ``PRIDUBlock``

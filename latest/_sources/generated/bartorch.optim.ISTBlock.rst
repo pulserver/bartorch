@@ -14,3 +14,6 @@
    .. automethod:: output
 
 
+
+.. minigallery:: bartorch.optim.ISTBlock
+   :add-heading: Examples using ``ISTBlock``

@@ -10,3 +10,6 @@
    .. automethod:: forward
 
 
+
+.. minigallery:: bartorch.learning.NeighborhoodAttention3d
+   :add-heading: Examples using ``NeighborhoodAttention3d``

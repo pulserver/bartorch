@@ -24,3 +24,6 @@
    .. automethod:: detach
 
 
+
+.. minigallery:: bartorch.priors.Regularizer
+   :add-heading: Examples using ``Regularizer``

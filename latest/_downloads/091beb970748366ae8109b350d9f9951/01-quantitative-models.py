@@ -35,9 +35,9 @@ different model.
 
 **Learning objectives**
 
-- Write a :math:`T_2` decay as a signal model,
-  :class:`bartorch.nlop.MultiEcho`, a BlochSim simulator wrapped as a BART
-  nonlinear operator.
+- Write a :math:`T_2` decay as a signal model: BlochSim's multi-echo
+  simulator wrapped by :func:`bartorch.nlop.BlochSignalModel` as a BART nonlinear
+  operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
   :class:`bartorch.nlop.IRGNM`.
@@ -158,7 +158,7 @@ t2 = torch.where(support, T2.clamp(20.0, 400.0), torch.tensor(50.0))
 
 # BART's analytical head coil on the image grid, normalized so that the
 # combination of the coil images is the image itself.
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=8)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=8)[:, 0]
 sensitivities = sensitivities / bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 # sphinx_gallery_end_ignore
 
@@ -177,6 +177,8 @@ import time
 import torch
 
 import bartorch.tools as bt
+
+from blochsim.simulators import MultiEchoSimulator
 
 from bartorch import apps, linop, nlop, optim
 
@@ -209,7 +211,7 @@ plt.show()
 # different draw per echo, so that the missing lines differ between echoes.
 # The echoes are a batch of the encoding rather than an axis inside it: they
 # share the coils and the transform and differ only in the pattern. So the
-# encoding :math:`E` is the Cartesian SENSE operator of lesson 6 followed by
+# encoding :math:`E` is the Cartesian SENSE operator of lesson 5 followed by
 # a diagonal that applies each echo's pattern to its samples.
 ACCELERATION = 4
 
@@ -229,7 +231,7 @@ encoding = linop.CartesianSense(
 pattern = linop.Diagonal(lines.to(torch.complex64), encoding.oshape)
 E = pattern @ encoding
 
-measured = bt.noise(E(contrasts), n=1e-6, s=9)
+measured = bt.noise(E(contrasts), variance=1e-6, seed=9)
 data = measured / float(E.H(measured).abs().max())
 
 print(f"{E.ishape} -> {E.oshape}")
@@ -261,14 +263,20 @@ plt.show()
 # The signal model
 # ----------------
 #
-# :class:`bartorch.nlop.MultiEcho` is the decay as a nonlinear operator: it
-# maps parameter maps to one image per echo. Its unknowns are :math:`T_2` and
-# a complex amplitude, carried as three real maps in a bounded
+# :func:`bartorch.nlop.BlochSignalModel` over BlochSim's ``MultiEchoSimulator`` is the
+# decay as a nonlinear operator: it maps parameter maps to one image per echo.
+# Its unknowns are :math:`T_2`, bounded to 1 to 1000 ms, and a complex
+# amplitude, carried as three real maps in a bounded
 # parameterisation rather than in their own units. So you build a starting
 # point from values in physical units with
-# :meth:`~bartorch.nlop.ModelOperator.initial`, and convert a fit back to
-# milliseconds with :meth:`~bartorch.nlop.ModelOperator.split`.
-M = nlop.MultiEcho([float(te) for te in ECHO_TIMES], (SIZE, SIZE))
+# :meth:`~bartorch.nlop.SignalModel.initial`, and convert a fit back to
+# milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
+M = nlop.BlochSignalModel(
+    MultiEchoSimulator(TE=[float(te) for te in ECHO_TIMES]),
+    "T2",
+    shape=(SIZE, SIZE),
+    bounds={"T2": (1.0, 1000.0)},
+)
 start = M.initial(T2=80.0)
 
 print(f"unknowns {M.names}: {M.ishapes[0]} -> {M.oshapes[0]}")
@@ -284,7 +292,7 @@ print(f"unknowns {M.names}: {M.ishapes[0]} -> {M.oshapes[0]}")
 STEPS = 20
 
 start_time = time.perf_counter()
-images = optim.CG(maxiter=40)(data, E)
+images = optim.cg(data, E, maxiter=40)
 two_step = apps.mobafit(images, M, iterations=STEPS, T2=80.0)
 print(f"reconstruct, then fit: {time.perf_counter() - start_time:5.1f} s")
 
@@ -317,9 +325,32 @@ plt.show()
 # Gauss-Newton solver of lesson 4. The derivative of the composition is the
 # encoding applied to the derivative of the model, which is the derivative a
 # Gauss-Newton step requires.
+#
+# Three choices make the fit well posed, and they are the ones
+# :func:`bartorch.apps.moba` makes:
+#
+# - the data are divided by the scale :func:`bartorch.optim.data_scaling`
+#   reads off ten CG iterations of the echo images, so that the amplitude
+#   starts at the order of the data;
+# - each Gauss-Newton step is regularized towards the starting maps
+#   (``xref``) with a weight that starts at one and halves every step;
+# - each linearized problem gets 50 CG iterations.
 start_time = time.perf_counter()
-solver = nlop.IRGNM(iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
-model_based = solver(data, E @ M, x0=start)
+echo_images = optim.cg(measured, E, maxiter=10)
+scale = optim.data_scaling(echo_images, A=linop.Identity(tuple(echo_images.shape)))
+start = M.initial(T2=80.0)
+solver = nlop.IRGNM(
+    iterations=STEPS,
+    alpha=1.0,
+    alpha_min=0.0,
+    redu=2.0,
+    cg_maxiter=50,
+    inner=optim.cg,
+    inner_settings={"maxiter": 50},
+)
+fitted = solver(measured * (1.0 / scale), E @ M, x0=start, xref=start)
+model_based = M.split(fitted)
+model_based["amplitude"] = model_based["amplitude"] * scale
 print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 
 # %%
@@ -332,13 +363,9 @@ print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 # Model-based reconstruction app
 # ------------------------------
 #
-# :func:`bartorch.apps.moba` assembles the model-based fit from the
-# k-space, the model, the sensitivities and the sampling pattern, and returns
-# the maps in their own units. It scales the data by the rule of
-# :func:`bartorch.optim.data_scaling` and regularizes each Gauss-Newton step
-# towards the starting maps rather than towards zero, so its result is not
-# identical to the fit above.
-start_time = time.perf_counter()
+# :func:`bartorch.apps.moba` is the fit above in one call: it builds ``E``
+# from the sensitivities and the sampling pattern, scales the data, runs
+# :class:`bartorch.nlop.IRGNM` and returns the maps in their own units.
 one_call = apps.moba(
     measured,
     M,
@@ -347,7 +374,7 @@ one_call = apps.moba(
     iterations=STEPS,
     T2=80.0,
 )
-print(f"apps.moba: {time.perf_counter() - start_time:5.1f} s")
+print(f"identical to apps.moba: {torch.equal(model_based['T2'], one_call['T2'])}")
 
 # %%
 # Map comparison
@@ -357,8 +384,7 @@ print(f"apps.moba: {time.perf_counter() - start_time:5.1f} s")
 # inside the head:
 estimates = {
     "two-step": two_step["T2"],
-    "model-based": M.split(model_based)["T2"],
-    "apps.moba": one_call["T2"],
+    "model-based": model_based["T2"],
 }
 
 truth = t2[support]
@@ -369,14 +395,14 @@ for name, estimate in estimates.items():
 print(f"{'phantom':>12}: median {float(truth.median()):5.1f} ms")
 
 # sphinx_gallery_start_ignore
-figure, axes = panels(2, 2, width=0.8 * WIDTH)
+figure, axes = panels(3, 1, width=0.8 * WIDTH)
 t2_map(axes[0, 0], torch.where(support, t2, torch.zeros(())), "reference")
 for axis, (name, values) in zip(axes.flat[1:], estimates.items()):
     t2_map(axis, torch.where(support, values, torch.zeros(())).detach(), name)
 t2_bar(figure, axes)
 plt.show()
 
-figure, axes = panels(3)
+figure, axes = panels(2)
 for axis, (name, values) in zip(axes[0], estimates.items()):
     difference = torch.where(support, (values.detach() - t2).abs(), torch.zeros(()))
     handle = show(axis, difference.numpy(), name, vmax=40.0, cmap="magma")
@@ -389,16 +415,15 @@ plt.show()
 # The two-step map is dominated by the errors of the echo images: a voxelwise
 # fit cannot distinguish residual aliasing from decay, and where a late echo
 # is too bright or too dark the fitted :math:`T_2` is far off. Its median is
-# close to the phantom's, but its relative error is the largest of the three.
-# The model-based fits reach a much lower error from the same data, because
+# close to the phantom's, but its relative error is the larger of the two.
+# The model-based fit reaches a much lower error from the same data, because
 # the model admits only echo images that decay exponentially, and the
 # aliasing of eight different sampling patterns is not such an image.
 #
-# The fit inside the operator reproduces the phantom almost exactly, because
-# every voxel of the phantom decays with a single :math:`T_2`, as the model
-# assumes. A measured voxel holding two tissues decays with two, and a single
-# exponential cannot represent it. :func:`bartorch.apps.moba` regularizes
-# each Gauss-Newton step towards the starting maps, and its residual error is
+# Every voxel of the phantom decays with a single :math:`T_2`, as the model
+# assumes; a measured voxel holding two tissues decays with two, and a single
+# exponential cannot represent it. Each Gauss-Newton step is regularized
+# towards the starting maps, and the residual error is
 # largest where :math:`T_2` is farthest from the starting value of 80 ms: in
 # the cerebrospinal fluid of the ventricles and at the scalp.
 #
@@ -407,7 +432,7 @@ plt.show()
 # penalizes the maps rather than the echo images. Without ``sensitivities``,
 # :func:`bartorch.apps.moba` estimates the coils jointly with the maps, as
 # lesson 4 estimates them jointly with an image.
-# :doc:`../../explanation/nonlinear` describes the model-based approach in
+# :doc:`/explanations/nonlinear` describes the model-based approach in
 # more detail.
 #
 # Exercise: fully sampled echoes
@@ -443,7 +468,8 @@ print(f"voxelwise fit, fully sampled: relative error {error:.3f}")
 #    R = 4 per echo with 8 central lines and a different random pattern per
 #    echo. Encode with linop.CartesianSense over (echo, y, x) followed by a
 #    linop.Diagonal of the patterns. Model the decay with
-#    nlop.MultiEcho(TE, (64, 64)), starting at T2 = 80 ms. Compare (a) CG
+#    nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
+#    at T2 = 80 ms. Compare (a) CG
 #    (40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
 #    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
 #    with the sensitivities and patterns (20 steps). Report the median and the

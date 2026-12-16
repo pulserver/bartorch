@@ -42,7 +42,7 @@ evaluates
 to a requested tolerance. The sum runs over the :math:`N` voxels :math:`m` of
 an image with :math:`n_d` voxels along dimension :math:`d`, and :math:`k_j` is
 the position of sample :math:`j` in grid units.
-:doc:`../../explanation/non-cartesian` states the conventions and the
+:doc:`/explanations/non-cartesian` states the conventions and the
 accuracy.
 
 **Learning objectives**
@@ -57,7 +57,7 @@ accuracy.
   point spread function (PSF) of an undersampled radial trajectory to its
   streaks.
 
-Previous: :doc:`../03-regularization/02-operators-and-solvers`. Next:
+Previous: :doc:`../03-regularization/02-regularized-reconstruction`. Next:
 :doc:`02-radial-sense`, where you remove the streaks of an undersampled radial
 scan with the coils and a penalty.
 
@@ -408,8 +408,8 @@ timing below compares both forms:
 
  .. code-block:: none
 
-    A^H A as a convolution      1.0 ms
-    A^H A as two transforms     0.9 ms
+    A^H A as a convolution      0.9 ms
+    A^H A as two transforms     0.8 ms
     relative difference      2.7e-03
 
 
@@ -562,7 +562,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.752 seconds)
+   **Total running time of the script:** (0 minutes 1.330 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_01-trajectories-and-transforms.py:

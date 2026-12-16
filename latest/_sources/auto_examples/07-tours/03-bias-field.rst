@@ -85,6 +85,37 @@ grey matter, and you measure the uniformity of each class over those.
 
 
 
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 0.00B [00:00, ?B/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 1.00kB [00:00, 3.48kB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 40.1kB [00:00, 122kB/s] 
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 181kB [00:00, 476kB/s] 
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 769kB [00:00, 2.01MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 2.50MB [00:00, 6.23MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 3.50MB [00:00, 7.06MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 4.50MB [00:01, 7.53MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 5.50MB [00:01, 7.70MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 6.36MB [00:01, 8.03MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.15MB [00:01, 7.74MB/s]
+
+    Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.90MB [00:01, 7.11MB/s]
+
+                                                                    
 
 
 
@@ -107,11 +138,11 @@ adds a Rician floor in the background.
 
 
     def shaded_image(elements):
-        grid = bt.grid(D=(SIZE, SIZE, 1))
-        sensitivities = bt.coils(t=grid, n=8)[elements, 0]
+        grid = bt.grid(size=(SIZE, SIZE, 1))
+        sensitivities = bt.coils(grid=grid, first_channels=8)[elements, 0]
         bias = bartorch.rss(sensitivities, axes=(0,)).abs()
         sensitivities = sensitivities / bias[brain].mean()
-        coil_images = bt.noise(sensitivities * image, n=1e-4, s=3)
+        coil_images = bt.noise(sensitivities * image, variance=1e-4, seed=3)
         shaded = bartorch.rss(coil_images, axes=(0,)).abs()
         return shaded, bias / bias[brain].mean()
 
@@ -426,7 +457,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.793 seconds)
+   **Total running time of the script:** (0 minutes 6.002 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:

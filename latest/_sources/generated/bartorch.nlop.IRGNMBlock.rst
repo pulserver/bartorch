@@ -16,3 +16,6 @@
    .. automethod:: output
 
 
+
+.. minigallery:: bartorch.nlop.IRGNMBlock
+   :add-heading: Examples using ``IRGNMBlock``

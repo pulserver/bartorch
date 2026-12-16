@@ -32,7 +32,8 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 - Read a multi-echo series stored as one DICOM series per echo, with its
   echo times and its voxel-to-world affine.
-- Fit :class:`bartorch.nlop.MultiEcho` to magnitude images with
+- Fit BlochSim's multi-echo decay, wrapped by :func:`bartorch.nlop.BlochSignalModel`,
+  to magnitude images with
   :func:`bartorch.apps.mobafit`.
 - Write the map as a DICOM series of the same study, and as NIfTI, in the
   geometry of the input.
@@ -126,6 +127,7 @@ for number, (te, image) in enumerate(zip(ECHO_TIMES, magnitude), start=101):
 # the echo times themselves in milliseconds, and the affine from voxel
 # indices to RAS millimetres. Every echo has to cover the same slices.
 import torch
+from blochsim.simulators import MultiEchoSimulator
 
 from bartorch import apps, io, nlop
 
@@ -155,7 +157,8 @@ plt.show()
 # Decay fitting
 # -------------
 #
-# Build :class:`bartorch.nlop.MultiEcho` on the echo times the files state
+# Wrap BlochSim's ``MultiEchoSimulator`` with :func:`bartorch.nlop.BlochSignalModel`, on
+# the echo times the files state
 # and on the in-plane shape of the slice. The fit is voxel by voxel, so you
 # can drop the slice axis; for a volume, build the model on
 # ``(slices, rows, columns)`` instead. DICOM intensities are in arbitrary
@@ -163,7 +166,12 @@ plt.show()
 # the units of the files. The map is set to zero where the first echo is
 # below 5 % of the peak, outside the head.
 images = echoes.image[:, 0].to(torch.complex64)
-M = nlop.MultiEcho(te.tolist(), tuple(images.shape[1:]))
+M = nlop.BlochSignalModel(
+    MultiEchoSimulator(TE=te.tolist()),
+    "T2",
+    shape=tuple(images.shape[1:]),
+    bounds={"T2": (1.0, 1000.0)},
+)
 maps = apps.mobafit(images, M, magnitude=True, T2=80.0)
 
 head = images[0].abs() > 0.05 * images.abs().max()
@@ -240,9 +248,10 @@ plt.show()
 #    Estimate a T2 map from a multi-echo spin-echo exported as one DICOM
 #    series per echo (series 101-108), with bartorch. Read all series with
 #    io.read_dicom, taking the echo times from echoes.timings["echo_time"]
-#    and the geometry from echoes.affine. Fit nlop.MultiEcho on those echo
-#    times with apps.mobafit(magnitude=True, T2=80.0), and zero the map
-#    where the first echo is below 5 % of the peak. Write the map with
+#    and the geometry from echoes.affine. Fit
+#    nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2") on those echo times with
+#    apps.mobafit(magnitude=True, T2=80.0), and zero the map where the first
+#    echo is below 5 % of the peak. Write the map with
 #    io.write_dicom as series 201 of the same study (header=echoes.header,
 #    ImageType DERIVED) and with io.write_nifti, both in the input affine.
 #    Read the DICOM back and check the study UID and the affine.

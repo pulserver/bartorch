@@ -16,3 +16,6 @@
    .. automethod:: error
 
 
+
+.. minigallery:: bartorch.tools.SpiralTransfer
+   :add-heading: Examples using ``SpiralTransfer``

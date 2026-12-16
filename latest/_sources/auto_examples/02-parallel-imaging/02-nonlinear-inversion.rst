@@ -55,8 +55,8 @@ change.
   parameter.
 
 Previous: :doc:`01-coil-calibration`. Next:
-:doc:`../03-regularization/01-regularized-reconstruction`, where you add a
-prior on the image to the reconstruction and learn how to choose it.
+:doc:`../03-regularization/01-operators-and-solvers`, where you build the
+encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 
 .. GENERATED FROM PYTHON SOURCE LINES 44-170
 
@@ -94,11 +94,11 @@ the acquired phase encodes.
     ACCELERATION = 3
     CALIBRATION = 6  # lines at the centre, far fewer than ESPIRiT needs
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
     kspace = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-    kspace = bt.noise(kspace, n=1e-5, s=42)
+    kspace = bt.noise(kspace, variance=1e-5, seed=42)
 
     lines = simulate(ACCELERATION, CALIBRATION)
     pattern = lines.reshape(SIZE, 1).to(torch.complex64)
@@ -202,7 +202,7 @@ map, and the joint problem needs no separate penalty on the coils.
 
 This matters because the pair is determined only up to a common factor:
 multiply every map by a nonzero function :math:`\gamma(r)`, divide the image
-by it, and the data do not change (:doc:`../../explanation/nonlinear`). The
+by it, and the data do not change (:doc:`/explanations/nonlinear`). The
 weighting restricts :math:`\gamma` to smooth functions, so your estimate can
 differ from the true maps by a smooth common magnitude and phase. To compare
 the two, you remove that factor: divide the maps by their root sum of
@@ -325,12 +325,12 @@ expressions.
 
 What the operator form gives you is access to everything around the step.
 You can hand the linearized problem to a solver from :mod:`bartorch.optim`
-instead of the conjugate gradients inside the library (``inner=optim.CG()``
+instead of the conjugate gradients inside the library (``inner=optim.cg``
 is the same method written out, and a regularized solver makes the step a
 regularized one), unroll the loop as :class:`bartorch.nlop.IRGNMBlock`, and
 differentiate a Gauss-Newton step with respect to the data, the iterate,
 the regularization centre and :math:`\alpha`
-(:doc:`../../explanation/learned-reconstruction`). Putting a signal model in front
+(:doc:`/explanations/learned-reconstruction`). Putting a signal model in front
 of the same encoding, to reconstruct parameter maps rather than an image, is
 lesson 9 (:doc:`../05-model-based/01-quantitative-models`).
 
@@ -423,7 +423,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 7.032 seconds)
+   **Total running time of the script:** (0 minutes 6.090 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py:

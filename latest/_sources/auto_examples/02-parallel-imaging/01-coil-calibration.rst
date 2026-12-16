@@ -45,6 +45,9 @@ region to see which of the three still works.
 - Estimate coil sensitivities with :func:`bartorch.tools.caldir`,
   :func:`bartorch.tools.ecalib` (ESPIRiT) and :func:`bartorch.tools.nlinv`,
   and use each in :func:`bartorch.apps.pics`.
+- Fit the maps to the central lines alone, by hand and with
+  :func:`bartorch.apps.nlinv_maps`, and reconstruct with them in one call
+  with :func:`bartorch.apps.nlinv_pics`.
 - Recognise what a poor set of maps does to a SENSE reconstruction.
 - Explain why ESPIRiT needs an ACS region larger than its kernel, and why
   nonlinear inversion does not.
@@ -54,7 +57,7 @@ Previous: :doc:`../01-basics/02-from-kspace-to-image`. Next:
 sensitivities together and write that reconstruction out as an operator and a
 solver.
 
-.. GENERATED FROM PYTHON SOURCE LINES 40-89
+.. GENERATED FROM PYTHON SOURCE LINES 43-92
 
 
 
@@ -63,7 +66,7 @@ solver.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-98
+.. GENERATED FROM PYTHON SOURCE LINES 93-101
 
 Simulated acquisition
 ---------------------
@@ -74,7 +77,7 @@ eight-channel head coil. As in lesson 1, you ask for its k-space directly
 not share the discretization of the reconstructions below. Then you add
 complex Gaussian noise of variance 2 to every sample.
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-134
+.. GENERATED FROM PYTHON SOURCE LINES 101-137
 
 .. code-block:: Python
 
@@ -83,14 +86,14 @@ complex Gaussian noise of variance 2 to every sample.
     import bartorch
     import bartorch.tools as bt
 
-    from bartorch import apps
+    from bartorch import apps, priors
 
     SIZE = 128
     COILS = 8
     ACCELERATION = 3
 
     clean = bt.phantom(SIZE, coils=COILS, kspace=True)
-    kspace = bt.noise(clean, n=2.0, s=3)
+    kspace = bt.noise(clean, variance=2.0, seed=3)
 
 
 
@@ -100,7 +103,7 @@ complex Gaussian noise of variance 2 to every sample.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 135-141
+.. GENERATED FROM PYTHON SOURCE LINES 138-144
 
 You acquire every third phase encode, plus a central block of
 ``calibration`` lines in full. Regular undersampling by :math:`R` replicates
@@ -109,7 +112,7 @@ voxel of the zero-filled image is the sum of three voxels a third of the
 field of view apart. Only the sensitivities, which differ between those
 three voxels, can separate them.
 
-.. GENERATED FROM PYTHON SOURCE LINES 141-164
+.. GENERATED FROM PYTHON SOURCE LINES 144-167
 
 .. code-block:: Python
 
@@ -148,7 +151,7 @@ three voxels, can separate them.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-180
+.. GENERATED FROM PYTHON SOURCE LINES 168-183
 
 The images are windowed at half the intensity of the skull, which
 saturates. In the zero-filled image you see the three overlapping copies of
@@ -166,7 +169,7 @@ a low-resolution image per channel from the ACS region alone and divides
 each by their root sum of squares. It is the simplest estimate, and its
 resolution is the resolution of the ACS block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 180-182
+.. GENERATED FROM PYTHON SOURCE LINES 183-185
 
 .. code-block:: Python
 
@@ -179,7 +182,7 @@ resolution is the resolution of the ACS block:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 183-188
+.. GENERATED FROM PYTHON SOURCE LINES 186-191
 
 **ESPIRiT** [#espirit]_ slides a small kernel over the ACS region, builds a
 calibration matrix from every position of it, and takes the sensitivities as
@@ -187,7 +190,7 @@ the eigenvectors of an operator derived from that matrix. ``crop`` sets the
 maps to zero where the eigenvalue falls below it, which keeps the background
 out of the reconstruction:
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-190
+.. GENERATED FROM PYTHON SOURCE LINES 191-193
 
 .. code-block:: Python
 
@@ -200,7 +203,7 @@ out of the reconstruction:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 191-198
+.. GENERATED FROM PYTHON SOURCE LINES 194-201
 
 **Nonlinear inversion** [#nlinv]_ estimates the sensitivities and the image
 together, from every acquired sample; the ACS region is just part of the
@@ -210,7 +213,7 @@ twelve suit this noise level. You divide its maps by their root sum of
 squares, which is the normalization the other two use. Lesson 4 is about
 this method.
 
-.. GENERATED FROM PYTHON SOURCE LINES 198-218
+.. GENERATED FROM PYTHON SOURCE LINES 201-221
 
 .. code-block:: Python
 
@@ -244,7 +247,7 @@ this method.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 219-236
+.. GENERATED FROM PYTHON SOURCE LINES 222-239
 
 Here is channel 2 from each: brightness is the magnitude and colour the
 phase. The phase of a set of maps is only defined up to a phase common to
@@ -264,7 +267,7 @@ weight and the same number of conjugate-gradient iterations, so the only
 thing that differs is the maps. The image ``nlinv`` returned with its maps
 is a fourth estimate.
 
-.. GENERATED FROM PYTHON SOURCE LINES 236-271
+.. GENERATED FROM PYTHON SOURCE LINES 239-274
 
 .. code-block:: Python
 
@@ -315,13 +318,115 @@ is a fourth estimate.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 272-287
+.. GENERATED FROM PYTHON SOURCE LINES 275-295
 
 All three sets of maps unfold the three copies, and so does ``nlinv`` on its
 own. The error maps, at 3 % of the image peak, show what is left. The
 direct estimate leaves a faint residual fold at the edges of the phantom,
 where its low-resolution maps are least accurate; ESPIRiT and nonlinear
 inversion leave mostly noise.
+
+Maps from the central lines only
+--------------------------------
+
+Nonlinear inversion over the whole k-space costs a full reconstruction.
+The maps are smooth, so they can be fitted to the central lines alone and
+brought to the full grid by zero-filling their k-space:
+
+1. crop the k-space to its central 24 lines with :func:`bartorch.resize`;
+2. fit the maps there with :func:`bartorch.tools.nlinv`, its Sobolev weight
+   ``alpha`` scaled by the square of the crop ratio so that the weighting
+   is, in physical frequency, the one of the full grid (220 is BART's
+   default);
+3. zero-fill their k-space to the full grid and normalize them to unit
+   root sum of squares.
+
+.. GENERATED FROM PYTHON SOURCE LINES 295-303
+
+.. code-block:: Python
+
+    CENTRAL = 24
+    coils = measured.shape[0]
+    low = bartorch.resize(measured, (coils, 1, CENTRAL, CENTRAL)).contiguous()
+    _, low_maps = bt.nlinv(low, maps=1, alpha=220.0 * (CENTRAL / SIZE) ** 2, return_sensitivities=True)
+    spectrum = bartorch.fft(low_maps.reshape(low.shape), axes=(-1, -2))
+    upsampled = bartorch.ifft(bartorch.resize(spectrum, measured.shape), axes=(-1, -2))
+    by_hand = upsampled / bartorch.rss(upsampled, axes=(0,), keepdim=True).real.clamp_min(1e-12)
+
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 304-306
+
+:func:`bartorch.apps.nlinv_maps` runs these three steps, and is the default
+choice for coil maps in the shipped reconstructions:
+
+.. GENERATED FROM PYTHON SOURCE LINES 306-312
+
+.. code-block:: Python
+
+    fitted = apps.nlinv_maps(measured, size=CENTRAL)
+    print(f"nlinv_maps {tuple(fitted.shape)}")
+    print(f"same as by hand: {torch.allclose(fitted, by_hand, atol=1e-5)}")
+    fitted_sense = apps.pics(measured, fitted, l2=0.001, maxiter=40)
+    print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
+
+
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    nlinv_maps (8, 1, 128, 128)
+    same as by hand: True
+      nlinv_maps  NRMSE 0.026
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 313-320
+
+Its error sits beside those of the three full-resolution estimates above;
+the fit runs on a 24-line grid instead of the full one.
+
+:func:`bartorch.apps.nlinv_pics` is the reconstruction the shipped
+Cartesian recons run: ``nlinv_maps``, then ``pics`` with the wavelet term
+of lesson 2, then :func:`bartorch.apps.partial_fourier` on an axis acquired
+on one side only (none here):
+
+.. GENERATED FROM PYTHON SOURCE LINES 320-325
+
+.. code-block:: Python
+
+    shipped = apps.nlinv_pics(measured, size=CENTRAL, wavelet=0.005, iterations=30)
+    by_steps = apps.pics(measured, fitted, regularizers=priors.Wavelet((-1, -2), 0.005), maxiter=30)
+    print(f"{'nlinv_pics':>12}  NRMSE {error(shipped):.3f}")
+    print(f"{'by steps':>12}  NRMSE {error(by_steps):.3f}")
+
+
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+      nlinv_pics  NRMSE 0.029
+        by steps  NRMSE 0.029
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 326-338
+
+The two differ only by the random shifts of the wavelet grid that ``pics``
+draws at each iteration.
 
 ACS size
 --------
@@ -333,7 +438,7 @@ still runs, on an image of eight lines' resolution. ``nlinv`` uses every
 acquired sample, so the ACS region affects it only through its first
 Gauss-Newton steps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 287-326
+.. GENERATED FROM PYTHON SOURCE LINES 338-377
 
 .. code-block:: Python
 
@@ -390,7 +495,7 @@ Gauss-Newton steps.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 327-347
+.. GENERATED FROM PYTHON SOURCE LINES 378-398
 
 ESPIRiT returns maps that are zero in every voxel, which no reconstruction
 can use. With the direct estimate you see residual aliasing: maps at the
@@ -413,7 +518,7 @@ Between eight and 24 lines the outcome changes. Sweep the size of the ACS
 region for the two estimators that use only the ACS block, and compare how
 their errors depend on it:
 
-.. GENERATED FROM PYTHON SOURCE LINES 347-374
+.. GENERATED FROM PYTHON SOURCE LINES 398-425
 
 .. code-block:: Python
 
@@ -451,7 +556,7 @@ their errors depend on it:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-399
+.. GENERATED FROM PYTHON SOURCE LINES 426-450
 
 The ESPIRiT error is close to its 24-line value from twelve lines on: once
 the kernel has enough positions in the ACS region, more lines add little.
@@ -478,7 +583,7 @@ What this lesson built, stated the way you would ask an agent for it:
    inside the phantom against the noise-free RSS image, after a global
    scale. Repeat with 24 and with 8 ACS lines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 401-417
+.. GENERATED FROM PYTHON SOURCE LINES 452-468
 
 References
 ----------
@@ -500,7 +605,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.757 seconds)
+   **Total running time of the script:** (0 minutes 6.026 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_01-coil-calibration.py:

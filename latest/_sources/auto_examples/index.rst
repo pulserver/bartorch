@@ -4,7 +4,7 @@ Gallery source pages
 ====================
 
 The pages sphinx-gallery generates from the example scripts. The documentation
-presents them through :doc:`/gallery/index` and the Course and Tours pages
+presents them through :doc:`/examples/index` and the Course and Tours pages
 under it.
 
 
@@ -33,8 +33,8 @@ with an image. Lesson 1 shows how BART's arrays look as PyTorch tensors and how
 you call a BART command on them. Lesson 2 reconstructs an undersampled
 Cartesian scan through the three steps the rest of the Course builds on:
 channel compression, coil sensitivities from ESPIRiT, and a regularized SENSE
-reconstruction. :doc:`/explanation/encoding` derives the signal model, and
-:doc:`/explanation/data-layout` lists the array layouts.
+reconstruction. :doc:`/explanations/encoding` derives the signal model, and
+:doc:`/explanations/data-layout` lists the array layouts.
 
 
 .. raw:: html
@@ -98,7 +98,7 @@ calibration region is too small for that, and you estimate the image and the
 sensitivities together by nonlinear inversion. If your channels carry
 correlated noise, whiten them first: the tour
 :doc:`/auto_examples/07-tours/08-noise-prewhitening` shows how.
-:doc:`/explanation/encoding` and :doc:`/explanation/nonlinear` give the
+:doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` give the
 background.
 
 
@@ -158,11 +158,10 @@ Regularization
 
 Past the acceleration your coils can support, SENSE amplifies noise and leaves
 aliasing behind. A regularizer adds what you know about the image. In lesson 5
-you compare Tikhonov, wavelet and total-variation penalties on one scan and
-choose their weight. In lesson 6 you write the same reconstruction yourself, as
-an encoding operator and a solver, which is how you reconstruct anything BART
-has no command for. :doc:`/explanation/regularizers` and :doc:`/explanation/solvers` explain
-the penalties and the iterations.
+you build a penalized reconstruction yourself, as an encoding operator, a
+penalty and a solver, and obtain what ``pics`` returns. In lesson 6 you compare
+Tikhonov, wavelet and total-variation penalties on one scan and choose their
+weight.
 
 
 .. raw:: html
@@ -178,35 +177,35 @@ the penalties and the iterations.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a weight of 0.004, both fixed without justification. In this lesson you choose them. You reconstruct one noisy, undersampled SENSE acquisition with three different penalties, sweep the weight of each, and compare under- and over-regularized images. Then you combine two penalties in one reconstruction.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you built SENSE from its operator and conjugate gradients, and handed pics a wavelet penalty. In this lesson you assemble the penalized reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the solver on it, and obtain exactly what pics returns, bit for bit. Then you extend the operator with one written in Python, and differentiate through it.">
 
 .. only:: html
 
-  .. image:: /auto_examples/03-regularization/images/thumb/sphx_glr_01-regularized-reconstruction_thumb.png
+  .. image:: /auto_examples/03-regularization/images/thumb/sphx_glr_01-operators-and-solvers_thumb.png
     :alt:
 
-  :doc:`/auto_examples/03-regularization/01-regularized-reconstruction`
+  :doc:`/auto_examples/03-regularization/01-operators-and-solvers`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">5. Choosing a regularizer</div>
+      <div class="sphx-glr-thumbnail-title">5. Custom encoding and solver</div>
     </div>
 
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 5 you handed pics the data, the maps and a penalty, and it did the rest. In this lesson you assemble the same reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the solver on it, and obtain exactly what pics returns, bit for bit. Then you extend the operator with one written in Python, and differentiate through it.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a weight of 0.004, both fixed without justification. In this lesson you choose them. You reconstruct one noisy, undersampled SENSE acquisition with three different penalties, sweep the weight of each, and compare under- and over-regularized images. Then you combine two penalties in one reconstruction.">
 
 .. only:: html
 
-  .. image:: /auto_examples/03-regularization/images/thumb/sphx_glr_02-operators-and-solvers_thumb.png
+  .. image:: /auto_examples/03-regularization/images/thumb/sphx_glr_02-regularized-reconstruction_thumb.png
     :alt:
 
-  :doc:`/auto_examples/03-regularization/02-operators-and-solvers`
+  :doc:`/auto_examples/03-regularization/02-regularized-reconstruction`
 
 .. raw:: html
 
-      <div class="sphx-glr-thumbnail-title">6. Custom encoding and solver</div>
+      <div class="sphx-glr-thumbnail-title">6. Choosing a regularizer</div>
     </div>
 
 
@@ -225,7 +224,7 @@ density compensation and the point spread function. In lesson 8 you
 reconstruct an undersampled golden-angle radial scan by non-Cartesian SENSE,
 with coil sensitivities estimated from the radial data themselves. The tour
 :doc:`/auto_examples/08-workflows/01-dynamic-golden-angle` extends it to a time
-series. :doc:`/explanation/non-cartesian` defines the transform and its
+series. :doc:`/explanations/non-cartesian` defines the transform and its
 accuracy.
 
 
@@ -289,7 +288,7 @@ and fit the maps directly to the multi-echo k-space, so that every echo
 constrains the same unknowns. The tours
 :doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` and
 :doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` show the linear
-subspace alternative and a fit to DICOM images. :doc:`/explanation/nonlinear`
+subspace alternative and a fit to DICOM images. :doc:`/explanations/nonlinear`
 compares the formulations.
 
 
@@ -335,8 +334,8 @@ of an iterative reconstruction, and puts a network where the regularizer was.
 In lesson 10 you take a pretrained denoiser and use it inside BART's ADMM and
 FISTA, with no training at all: plug-and-play. In lesson 11 you train a network
 through BART's ADMM, end to end (MoDL). The learning
-workflows among the :doc:`/gallery/tours` go further.
-:doc:`/explanation/learned-reconstruction` explains where a network enters a
+workflows among the :doc:`/examples/tours` go further.
+:doc:`/explanations/learned-reconstruction` explains where a network enters a
 reconstruction.
 
 
@@ -353,7 +352,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 5 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
+    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
 
 .. only:: html
 
@@ -560,6 +559,108 @@ against an independent field map.
     </div>
 
 
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_09-grappa-and-spirit_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/09-grappa-and-spirit`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS).">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_10-partial-fourier_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/10-partial-fourier`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_11-phase-unwrapping_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/11-phase-unwrapping`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Phase unwrapping</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_12-radial-on-the-grid_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/12-radial-on-the-grid`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Radial samples on the Cartesian grid</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_13-wave-encoding_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/13-wave-encoding`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Wave encoding</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does.">
+
+.. only:: html
+
+  .. image:: /auto_examples/07-tours/images/thumb/sphx_glr_14-multi-shot-phase_thumb.png
+    :alt:
+
+  :doc:`/auto_examples/07-tours/14-multi-shot-phase`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
+    </div>
+
+
 .. thumbnail-parent-div-close
 
 .. raw:: html
@@ -578,7 +679,7 @@ The Course's encodings applied to a time series and to quantitative mapping.
 - Fit a :math:`T_2` decay to magnitude images read from DICOM, as the scanner
   exports them, and write the map back.
 
-:doc:`/explanation/non-cartesian` and :doc:`/explanation/nonlinear` give the
+:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give the
 background.
 
 
@@ -662,7 +763,7 @@ regularizer on real problems.
 - Plug-and-play with a noise level that anneals over the iterations.
 - Voxel-wise uncertainty, calibrated.
 
-:doc:`/explanation/learned-reconstruction` explains where a network enters a
+:doc:`/explanations/learned-reconstruction` explains where a network enters a
 reconstruction.
 
 

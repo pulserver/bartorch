@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=9832df02" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -195,46 +195,51 @@
             </li>
         </ul>
         <ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="../guides/user/index.html">User guide</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../guides/developer/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/installation.html">Development installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/workflow.html">Development workflow</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/style.html">Coding style</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/documentation.html">Documentation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/terminology.html">Terminology and conventions</a></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../guides/developer/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../guides/developer/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/layout.html">Repository layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../guides/developer/bart-fork.html">BART fork</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanation/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/learned-reconstruction.html">Learned reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanation/performance.html">Performance</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-regularized-reconstruction.html">5. Choosing a regularizer</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-operators-and-solvers.html">6. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
@@ -242,7 +247,7 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
 </ul>
 </details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../gallery/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
@@ -251,6 +256,12 @@
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
@@ -506,9 +517,17 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.from_callbacks"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.from_callbacks()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.linearize"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.linearize()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.__call__"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.__call__()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.link"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.link()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.reshape_input"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.reshape_input()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.reshape_output"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.reshape_output()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.permute_inputs"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.permute_inputs()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.permute_outputs"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.permute_outputs()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.partial"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.partial()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.combine"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.combine()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.chain"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.chain()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-nonlinearoperator">Examples using <code class="docutils literal notranslate"><span class="pre">NonlinearOperator</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -543,7 +562,7 @@ operator.</p>
 <dd><p>Shape of each input and of each output, C order.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple of tuple of int</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></p>
 </dd>
 </dl>
 </dd></dl>
@@ -554,18 +573,21 @@ operator.</p>
 <dd><p>Domain and codomain of an operator with one input and one output.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>tuple of int</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></p>
 </dd>
 </dl>
 </dd></dl>
 
 <p class="rubric">Examples</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">M</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">MultiEcho</span><span class="p">([</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">40.0</span><span class="p">],</span> <span class="p">(</span><span class="mi">64</span><span class="p">,</span> <span class="mi">64</span><span class="p">))</span>    <span class="c1"># echo times in ms</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">theta</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">initial</span><span class="p">(</span><span class="n">T2</span><span class="o">=</span><span class="mf">80.0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">M</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([3, 64, 64])</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">D</span> <span class="o">=</span> <span class="n">M</span><span class="o">.</span><span class="n">linearize</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>            <span class="c1"># the derivative at theta, a LinearOperator</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">E</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">FFT</span><span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">oshape</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">))</span> <span class="o">@</span> <span class="n">M</span>    <span class="c1"># still a NonlinearOperator</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">nlop</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">F</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">Exp</span><span class="p">((</span><span class="mi">4</span><span class="p">,))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">requires_grad</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">F</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
+<span class="go">tensor([1., 1., 1., 1.], grad_fn=&lt;SelectBackward0&gt;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">D</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">linearize</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>   <span class="c1"># a LinearOperator</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">(</span><span class="n">linop</span><span class="o">.</span><span class="n">FFT</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="n">axes</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">@</span> <span class="n">F</span><span class="p">)</span><span class="o">.</span><span class="n">oshape</span>
+<span class="go">(4,)</span>
 </pre></div>
 </div>
 <dl class="py property">
@@ -588,13 +610,13 @@ operator.</p>
 derivative and adjoint are taken until the next evaluation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>*xs</strong> (<em>torch.Tensor</em>) – One tensor per input, of the shapes in <code class="xref py py-attr docutils literal notranslate"><span class="pre">ishapes</span></code>.</p>
+<dd class="field-odd"><p><strong>*xs</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – One tensor per input, of the shapes in <code class="xref py py-attr docutils literal notranslate"><span class="pre">ishapes</span></code>.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>One complex64 tensor per output; the tensor itself for one output.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>torch.Tensor or tuple of torch.Tensor</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>ValueError</strong> – If the number of tensors is not the number of inputs, or the inputs
@@ -610,25 +632,24 @@ derivative and adjoint are taken until the next evaluation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>oshape</strong> (<em>tuple</em><em> of </em><em>int</em><em> or </em><em>sequence</em><em> of </em><em>tuple</em><em> of </em><em>int</em>) – Codomain and domain, C order.  A sequence of shapes gives that many
+<li><p><strong>oshape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The codomain’s shape, C order.  A sequence of shapes gives that many</p></li>
+<li><p><strong>ishape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The domain’s shape, C order.  A sequence of shapes gives that many
 outputs or inputs.</p></li>
-<li><p><strong>ishape</strong> (<em>tuple</em><em> of </em><em>int</em><em> or </em><em>sequence</em><em> of </em><em>tuple</em><em> of </em><em>int</em>) – Codomain and domain, C order.  A sequence of shapes gives that many
-outputs or inputs.</p></li>
-<li><p><strong>forward</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">forward(*xs)</span></code>, one tensor per input, returning one tensor per
+<li><p><strong>forward</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>) – <code class="docutils literal notranslate"><span class="pre">forward(*xs)</span></code>, one tensor per input, returning one tensor per
 output.  Each call sets the point at which <code class="docutils literal notranslate"><span class="pre">derivative</span></code> and
 <code class="docutils literal notranslate"><span class="pre">adjoint</span></code> are taken.</p></li>
-<li><p><strong>derivative</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">derivative(dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(dy)</span></code> for one input and one
+<li><p><strong>derivative</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>) – <code class="docutils literal notranslate"><span class="pre">derivative(dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(dy)</span></code> for one input and one
 output; <code class="docutils literal notranslate"><span class="pre">derivative(o,</span> <span class="pre">i,</span> <span class="pre">dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(o,</span> <span class="pre">i,</span> <span class="pre">dy)</span></code>, the
 derivative of output <code class="docutils literal notranslate"><span class="pre">o</span></code> by input <code class="docutils literal notranslate"><span class="pre">i</span></code> and its adjoint, for
 several.</p></li>
-<li><p><strong>adjoint</strong> (<em>callable</em>) – <code class="docutils literal notranslate"><span class="pre">derivative(dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(dy)</span></code> for one input and one
+<li><p><strong>adjoint</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>) – <code class="docutils literal notranslate"><span class="pre">derivative(dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(dy)</span></code> for one input and one
 output; <code class="docutils literal notranslate"><span class="pre">derivative(o,</span> <span class="pre">i,</span> <span class="pre">dx)</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint(o,</span> <span class="pre">i,</span> <span class="pre">dy)</span></code>, the
 derivative of output <code class="docutils literal notranslate"><span class="pre">o</span></code> by input <code class="docutils literal notranslate"><span class="pre">i</span></code> and its adjoint, for
 several.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator">NonlinearOperator</a></p>
+<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -640,22 +661,18 @@ several.</p></li>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>*xs</strong> (<em>torch.Tensor</em>) – The point, one tensor per input.</p></li>
-<li><p><strong>input</strong> (<em>int</em><em>, </em><em>default=None</em>) – Input to differentiate by, the others held at their values.
+<li><p><strong>*xs</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – The point, one tensor per input.</p></li>
+<li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Input to differentiate by, the others held at their values.
 <code class="docutils literal notranslate"><span class="pre">None</span></code> differentiates by all inputs, flattened and concatenated in
 input order into one vector, as a Gauss-Newton step does.</p></li>
-<li><p><strong>output</strong> (<em>int</em><em>, </em><em>default=0</em>) – Output to differentiate.</p></li>
+<li><p><strong>output</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Output to differentiate.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">DF(x)</span></code>.  It holds the point: later evaluations of the operator do
-not change it, and it is differentiable by <code class="docutils literal notranslate"><span class="pre">x</span></code>.  For an operator
-that does not supply its derivative as a function of the point, it
-is instead taken at the last evaluated point and follows later
-evaluations.</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">DF(x)</span></code>, fixed at <code class="docutils literal notranslate"><span class="pre">x</span></code> and differentiable by it.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator">LinearOperator</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.LinearOperator</span></code></a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
@@ -664,6 +681,12 @@ evaluations.</p>
 </ul>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>The returned operator holds the point: later evaluations of the
+operator do not change it, and it is differentiable by <code class="docutils literal notranslate"><span class="pre">x</span></code>. For an
+operator that does not supply its derivative as a function of the point,
+it is instead taken at the last evaluated point and follows later
+evaluations.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -672,13 +695,102 @@ evaluations.</p>
 <dd><p>Evaluate <code class="docutils literal notranslate"><span class="pre">F(*xs)</span></code>, recorded for autograd when an input requires a gradient.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>*xs</strong> (<em>torch.Tensor</em>) – One tensor per input.</p>
+<dd class="field-odd"><p><strong>*xs</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – One tensor per input.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>One tensor per output; the tensor itself for one output.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>torch.Tensor or tuple of torch.Tensor</p>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.link">
+<span class="sig-name descname"><span class="pre">link</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.link" title="Link to this definition">#</a></dt>
+<dd><p>Tie an output back into an input; both arguments go away.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_link</span></code>.  What is left is <code class="docutils literal notranslate"><span class="pre">f(...,</span> <span class="pre">g(...),</span> <span class="pre">...)</span></code> with the
+intermediate hidden.  The output has to be computed before the input is
+read: in a <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.combine" title="bartorch.nlop.NonlinearOperator.combine"><code class="xref py py-meth docutils literal notranslate"><span class="pre">combine()</span></code></a>, the output belongs to the second operator.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>output</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Output that feeds the input.</p></li>
+<li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Input it feeds; its shape has to hold as many entries as the output.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One input and one output fewer.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.reshape_input">
+<span class="sig-name descname"><span class="pre">reshape_input</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.reshape_input" title="Link to this definition">#</a></dt>
+<dd><p>This operator with one input’s shape written differently.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_reshape_in</span></code>.  The number of entries is unchanged; what
+changes is how BART reads them, which lets two arguments of the same
+size but different rank meet in <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.chain" title="bartorch.nlop.NonlinearOperator.chain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">chain()</span></code></a> or <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.link" title="bartorch.nlop.NonlinearOperator.link"><code class="xref py py-meth docutils literal notranslate"><span class="pre">link()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Input to reshape.</p></li>
+<li><p><strong>shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Its new shape, C order.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.reshape_output">
+<span class="sig-name descname"><span class="pre">reshape_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.reshape_output" title="Link to this definition">#</a></dt>
+<dd><p>This operator with one output’s shape written differently.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_reshape_out</span></code>; see <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.reshape_input" title="bartorch.nlop.NonlinearOperator.reshape_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">reshape_input()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>output</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Output to reshape.</p></li>
+<li><p><strong>shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Its new shape, C order.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.permute_inputs">
+<span class="sig-name descname"><span class="pre">permute_inputs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.permute_inputs" title="Link to this definition">#</a></dt>
+<dd><p>Reorder the inputs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>perm</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The new input <code class="docutils literal notranslate"><span class="pre">i</span></code> is the old input <code class="docutils literal notranslate"><span class="pre">perm[i]</span></code>.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.permute_outputs">
+<span class="sig-name descname"><span class="pre">permute_outputs</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.permute_outputs" title="Link to this definition">#</a></dt>
+<dd><p>Reorder the outputs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>perm</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The new output <code class="docutils literal notranslate"><span class="pre">o</span></code> is the old output <code class="docutils literal notranslate"><span class="pre">perm[o]</span></code>.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -690,8 +802,8 @@ evaluations.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>input</strong> (<em>int</em>) – Input to fix; negative counts from the last.</p></li>
-<li><p><strong>value</strong> (<em>torch.Tensor</em>) – Its value, of that input’s shape.</p></li>
+<li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Input to fix; negative counts from the last.</p></li>
+<li><p><strong>value</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Its value, of that input’s shape.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -699,13 +811,70 @@ evaluations.</p>
 order.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator">NonlinearOperator</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
 </dd>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.combine">
+<span class="sig-name descname"><span class="pre">combine</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.combine" title="Link to this definition">#</a></dt>
+<dd><p>Place <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">other</span></code> side by side, sharing no argument.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_combine</span></code>.  BART applies <code class="docutils literal notranslate"><span class="pre">other</span></code> first, so an output
+of <code class="docutils literal notranslate"><span class="pre">other</span></code> can be linked into an input of <code class="docutils literal notranslate"><span class="pre">self</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> (<a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a>)</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The inputs of <code class="docutils literal notranslate"><span class="pre">self</span></code> then those of <code class="docutils literal notranslate"><span class="pre">other</span></code>; the outputs in the
+same order.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.chain">
+<span class="sig-name descname"><span class="pre">chain</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.chain" title="Link to this definition">#</a></dt>
+<dd><p>Feed one output of <code class="docutils literal notranslate"><span class="pre">self</span></code> into one input of <code class="docutils literal notranslate"><span class="pre">other</span></code>.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_chain2</span></code>; <code class="docutils literal notranslate"><span class="pre">self</span></code> runs first.  For two operators of one
+argument each it is <code class="docutils literal notranslate"><span class="pre">other</span> <span class="pre">&#64;</span> <span class="pre">self</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>other</strong> (<a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a>) – Operator applied second.</p></li>
+<li><p><strong>output</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Output of <code class="docutils literal notranslate"><span class="pre">self</span></code> to feed.</p></li>
+<li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Input of <code class="docutils literal notranslate"><span class="pre">other</span></code> it feeds.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The remaining inputs of <code class="docutils literal notranslate"><span class="pre">other</span></code> then all inputs of <code class="docutils literal notranslate"><span class="pre">self</span></code>; all
+outputs of <code class="docutils literal notranslate"><span class="pre">other</span></code> then the remaining outputs of <code class="docutils literal notranslate"><span class="pre">self</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearOperator</span></code></a></p>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nlop</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">F</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">Exp</span><span class="p">((</span><span class="mi">4</span><span class="p">,))</span><span class="o">.</span><span class="n">chain</span><span class="p">(</span><span class="n">nlop</span><span class="o">.</span><span class="n">Multiply</span><span class="p">((</span><span class="mi">4</span><span class="p">,),</span> <span class="p">(</span><span class="mi">4</span><span class="p">,)),</span> <span class="nb">input</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">F</span><span class="o">.</span><span class="n">ishapes</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">oshapes</span>
+<span class="go">(((4,), (4,)), ((4,),))</span>
+</pre></div>
+</div>
+</dd></dl>
+
+</dd></dl>
+
+<section id="examples-using-nonlinearoperator">
+<h2>Examples using <code class="docutils literal notranslate"><span class="pre">NonlinearOperator</span></code><a class="headerlink" href="#examples-using-nonlinearoperator" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a></p>
+  <div class="sphx-glr-thumbnail-title">4. Joint reconstruction of image and sensitivity maps</div>
+</div></div></section>
 </section>
 
 
@@ -744,9 +913,17 @@ order.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.from_callbacks"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.from_callbacks()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.linearize"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.linearize()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.__call__"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.__call__()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.link"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.link()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.reshape_input"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.reshape_input()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.reshape_output"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.reshape_output()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.permute_inputs"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.permute_inputs()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.permute_outputs"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.permute_outputs()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.partial"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.partial()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.combine"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.combine()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.NonlinearOperator.chain"><code class="docutils literal notranslate"><span class="pre">NonlinearOperator.chain()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-nonlinearoperator">Examples using <code class="docutils literal notranslate"><span class="pre">NonlinearOperator</span></code></a></li>
 </ul>
   </nav></div>
 

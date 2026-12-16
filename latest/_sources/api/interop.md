@@ -6,6 +6,7 @@ reverse direction needs no adapter: a denoiser is accepted by
 {meth}`bartorch.linop.LinearOperator.from_callbacks`.
 
 ```{eval-rst}
+.. py:module:: bartorch.interop
 .. currentmodule:: bartorch.interop
 ```
 

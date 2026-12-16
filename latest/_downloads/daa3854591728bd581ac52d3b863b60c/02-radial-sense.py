@@ -38,7 +38,7 @@ on this incoherent aliasing.
 - Reconstruct by gridding, by CG-SENSE and by SENSE with total variation, and
   name the residual artefact of each.
 - Rebuild the same reconstruction from the operator and
-  :class:`bartorch.optim.ADMM`, and compare the two forms of the normal
+  :func:`bartorch.optim.admm`, and compare the two forms of the normal
   operator.
 
 Previous: :doc:`01-trajectories-and-transforms`. Next:
@@ -179,13 +179,13 @@ from bartorch import apps, linop, optim, priors
 COILS = 8
 SPOKES = 48
 
-sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
 sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
 trajectory = bt.traj(readout=SIZE, spokes=SPOKES, radial=True, golden=True)
 
 E = linop.NoncartesianSense(sensitivities, (SIZE, SIZE), traj=trajectory)
-measured = bt.noise(E(image), n=1e-4, s=7)
+measured = bt.noise(E(image), variance=1e-4, seed=7)
 
 print(f"{E.ishape} -> {E.oshape}")
 print(E.plan)
@@ -237,7 +237,7 @@ plt.show()
 # the field of view appears in the image as its reciprocal, a smooth intensity
 # shading. ESPIRiT maps are normalized by construction; nonlinear-inversion
 # maps are not.
-maps = bt.ncalib(measured[..., None], t=trajectory, N=True)
+maps = bt.ncalib(measured[..., None], traj=trajectory, normalize=True)
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, 2)
@@ -391,7 +391,7 @@ for name, estimate in results.items():
 # CG-SENSE from an operator and a solver
 # --------------------------------------
 #
-# The same reconstruction can be assembled from its parts, as in lesson 6:
+# The same reconstruction can be assembled from its parts, as in lesson 5:
 # the encoding operator over the estimated maps, and the ADMM solver with the
 # same term. ``pics`` also divides the data by a scale before solving and
 # multiplies the image back by it; off the grid it estimates the scale from
@@ -402,7 +402,7 @@ scale = optim.data_scaling(measured[..., None], A=A)
 data = measured / scale
 
 start = time.perf_counter()
-assembled = optim.ADMM(term, maxiter=ITERATIONS)(data, A) * scale
+assembled = optim.admm(data, A, term, maxiter=ITERATIONS) * scale
 print(f"operator and solver: {time.perf_counter() - start:.2f} s")
 
 difference = (assembled.squeeze() - reconstruction.squeeze()).abs().max()
@@ -433,7 +433,7 @@ pair = linop.NoncartesianSense(
 )
 
 start = time.perf_counter()
-paired = optim.ADMM(term, maxiter=ITERATIONS)(data, pair) * scale
+paired = optim.admm(data, pair, term, maxiter=ITERATIONS) * scale
 print(f"without the Toeplitz normal: {time.perf_counter() - start:.2f} s")
 
 relative = float((paired - assembled).abs().max() / assembled.abs().max())
@@ -493,12 +493,12 @@ for count, score in zip(counts, scores):
 #    Reconstruct a 2D golden-angle radial multichannel acquisition (8 coils,
 #    48 spokes of 192 samples, 192x192 matrix) with bartorch. Simulate it with
 #    linop.NoncartesianSense and bt.noise. Estimate normalized sensitivities
-#    with bt.ncalib(kspace[..., None], t=traj, N=True). Reconstruct three ways:
+#    with bt.ncalib(kspace[..., None], traj=traj, normalize=True). Reconstruct three ways:
 #    gridding (ramp-weighted bartorch.nufft_adjoint, root sum of squares),
 #    CG-SENSE (apps.pics, 30 iterations) and SENSE with total variation
 #    (priors.TotalVariation over the last two axes, weight 0.0005, ADMM,
 #    30 iterations). Repeat the TV reconstruction with optim.data_scaling and
-#    optim.ADMM over the operator, with and without the Toeplitz normal, and
+#    optim.admm over the operator, with and without the Toeplitz normal, and
 #    report the differences. Report NRMSE and SSIM of the magnitudes against
 #    the reference after a global least-squares scale.
 

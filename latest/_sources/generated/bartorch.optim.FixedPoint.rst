@@ -10,3 +10,6 @@
    .. automethod:: forward
 
 
+
+.. minigallery:: bartorch.optim.FixedPoint
+   :add-heading: Examples using ``FixedPoint``

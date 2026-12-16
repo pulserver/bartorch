@@ -12,3 +12,6 @@
    .. automethod:: extra_repr
 
 
+
+.. minigallery:: bartorch.learning.Patchwise
+   :add-heading: Examples using ``Patchwise``

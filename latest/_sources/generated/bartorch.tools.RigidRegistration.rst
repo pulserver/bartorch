@@ -14,3 +14,6 @@
    .. automethod:: __call__
 
 
+
+.. minigallery:: bartorch.tools.RigidRegistration
+   :add-heading: Examples using ``RigidRegistration``

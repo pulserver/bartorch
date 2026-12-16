@@ -139,7 +139,7 @@ Cartesian lessons, :math:`10^{-4}` per sample.
     )
     trajectory = trajectory.reshape(FRAMES, SPOKES, SIZE, 3)
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
     A = linop.NoncartesianSense(
@@ -147,7 +147,7 @@ Cartesian lessons, :math:`10^{-4}` per sample.
         (FRAMES, SIZE, SIZE),
         traj=trajectory,
     )
-    measured = bt.noise(A(series), n=1e-4, s=3)
+    measured = bt.noise(A(series), variance=1e-4, seed=3)
 
     print(f"{A.ishape} -> {A.oshape}")
     print(A.plan)
@@ -197,7 +197,7 @@ same in every frame and is retained.
 
     data = measured / optim.data_scaling(measured[..., None], A=A)
     temporal_tv = priors.TotalVariation(axes=(-3,), weight=0.02)
-    temporal = optim.ADMM(temporal_tv, maxiter=30)(data, A)
+    temporal = optim.admm(data, A, temporal_tv, maxiter=30)
 
     for name, volume in (("gridding", gridded), ("temporal TV", temporal)):
         nrmse = bt.nrmse(series.abs(), volume, scaled=True)
@@ -399,7 +399,7 @@ What this tour built, stated the way you would ask an agent for it:
    golden=True, reshaped to (frames, spokes, readout, 3)), 8 coils, with
    bartorch. Encode with linop.NoncartesianSense over (frames, y, x).
    Reconstruct (a) frame by frame, as the adjoint of density-compensated
-   data (|k| floored at 0.25), and (b) jointly, with optim.ADMM (30
+   data (|k| floored at 0.25), and (b) jointly, with optim.admm (30
    iterations) and priors.TotalVariation over the frame axis (-3), weight
    0.02, on data divided by optim.data_scaling. Report NRMSE over all
    frames and of the mean grey-matter time-intensity curve.
@@ -428,7 +428,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 7.124 seconds)
+   **Total running time of the script:** (0 minutes 5.894 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_01-dynamic-golden-angle.py:

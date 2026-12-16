@@ -37,7 +37,7 @@ estimate the coil sensitivities, and solve the SENSE model
 
 where :math:`S` multiplies by the coil sensitivities, :math:`F` is the Fourier
 transform, :math:`P` keeps the phase encodes you acquired, and
-:math:`\varepsilon` is noise. :doc:`../../explanation/encoding` derives the
+:math:`\varepsilon` is noise. :doc:`/explanations/encoding` derives the
 model.
 
 **Learning objectives**
@@ -45,24 +45,175 @@ model.
 - Recognise the aliasing of an undersampled Cartesian scan.
 - Compress the channels with :func:`bartorch.tools.cc` and estimate their
   sensitivities with :func:`bartorch.tools.ecalib` (ESPIRiT).
-- Reconstruct with :func:`bartorch.apps.pics`, first as SENSE and then with a
-  wavelet penalty (compressed sensing), and compare the two to the truth.
+- Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
+  it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
+  :func:`bartorch.apps.pics`.
+- Add a wavelet penalty (compressed sensing) and compare the two to the truth.
 - See how far each one goes as you skip more lines.
 
 Previous: :doc:`01-tensors-and-commands`. Next:
 :doc:`../02-parallel-imaging/01-coil-calibration`, where you look more closely
 at where the coil sensitivities come from.
 
-.. GENERATED FROM PYTHON SOURCE LINES 39-163
+.. GENERATED FROM PYTHON SOURCE LINES 41-165
 
 
 
 
 
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+
+    Downloading tissues:   0%|          | 0/10 [00:00<?, ?it/s]
+
+    Downloading phantom_1.0mm_normal_bck: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_bck: 1.00kB [00:00, 5.37kB/s]
+
+    Downloading phantom_1.0mm_normal_bck: 40.1kB [00:00, 156kB/s] 
+
+    Downloading phantom_1.0mm_normal_bck: 181kB [00:00, 555kB/s] 
+
+    Downloading phantom_1.0mm_normal_bck: 769kB [00:00, 2.18MB/s]
+
+    Downloading phantom_1.0mm_normal_bck: 1.00MB [00:00, 2.11MB/s]
+
+    Downloading phantom_1.0mm_normal_bck: 1.50MB [00:00, 2.24MB/s]
+
+    Downloading phantom_1.0mm_normal_bck: 1.75MB [00:01, 2.15MB/s]
+
+    Downloading phantom_1.0mm_normal_bck: 2.00MB [00:01, 2.23MB/s]
+
+                                                                  
+    Downloading tissues:  10%|█         | 1/10 [00:02<00:18,  2.04s/it]
+
+    Downloading phantom_1.0mm_normal_csf: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_csf: 1.00kB [00:00, 8.61kB/s]
+
+    Downloading phantom_1.0mm_normal_csf: 40.1kB [00:00, 193kB/s] 
+
+    Downloading phantom_1.0mm_normal_csf: 188kB [00:00, 708kB/s] 
+
+                                                                
+    Downloading tissues:  20%|██        | 2/10 [00:03<00:12,  1.50s/it]
+
+    Downloading phantom_1.0mm_normal_gry: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_gry: 1.00kB [00:00, 7.27kB/s]
+
+    Downloading phantom_1.0mm_normal_gry: 40.1kB [00:00, 181kB/s] 
+
+    Downloading phantom_1.0mm_normal_gry: 204kB [00:00, 691kB/s] 
+
+    Downloading phantom_1.0mm_normal_gry: 864kB [00:00, 2.65MB/s]
+
+                                                                 
+    Downloading tissues:  30%|███       | 3/10 [00:04<00:09,  1.34s/it]
+
+    Downloading phantom_1.0mm_normal_wht: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_wht: 1.00kB [00:00, 5.80kB/s]
+
+    Downloading phantom_1.0mm_normal_wht: 40.1kB [00:00, 163kB/s] 
+
+    Downloading phantom_1.0mm_normal_wht: 207kB [00:00, 660kB/s] 
+
+                                                                
+    Downloading tissues:  40%|████      | 4/10 [00:05<00:07,  1.22s/it]
+
+    Downloading phantom_1.0mm_normal_fat: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_fat: 1.00kB [00:00, 7.49kB/s]
+
+    Downloading phantom_1.0mm_normal_fat: 40.1kB [00:00, 184kB/s] 
+
+    Downloading phantom_1.0mm_normal_fat: 204kB [00:00, 697kB/s] 
+
+                                                                
+    Downloading tissues:  50%|█████     | 5/10 [00:06<00:05,  1.11s/it]
+
+    Downloading phantom_1.0mm_normal_m-s: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_m-s: 1.00kB [00:00, 5.22kB/s]
+
+    Downloading phantom_1.0mm_normal_m-s: 40.1kB [00:00, 154kB/s] 
+
+    Downloading phantom_1.0mm_normal_m-s: 188kB [00:00, 577kB/s] 
+
+    Downloading phantom_1.0mm_normal_m-s: 769kB [00:00, 2.08MB/s]
+
+    Downloading phantom_1.0mm_normal_m-s: 1.25MB [00:00, 2.73MB/s]
+
+    Downloading phantom_1.0mm_normal_m-s: 1.75MB [00:00, 3.16MB/s]
+
+    Downloading phantom_1.0mm_normal_m-s: 2.25MB [00:01, 3.09MB/s]
+
+                                                                  
+    Downloading tissues:  60%|██████    | 6/10 [00:07<00:05,  1.29s/it]
+
+    Downloading phantom_1.0mm_normal_skn: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_skn: 1.00kB [00:00, 5.90kB/s]
+
+    Downloading phantom_1.0mm_normal_skn: 40.1kB [00:00, 164kB/s] 
+
+    Downloading phantom_1.0mm_normal_skn: 204kB [00:00, 651kB/s] 
+
+    Downloading phantom_1.0mm_normal_skn: 769kB [00:00, 2.24MB/s]
+
+    Downloading phantom_1.0mm_normal_skn: 1.25MB [00:00, 2.86MB/s]
+
+    Downloading phantom_1.0mm_normal_skn: 1.75MB [00:00, 3.21MB/s]
+
+    Downloading phantom_1.0mm_normal_skn: 2.25MB [00:00, 3.37MB/s]
+
+    Downloading phantom_1.0mm_normal_skn: 2.75MB [00:01, 3.03MB/s]
+
+                                                                  
+    Downloading tissues:  70%|███████   | 7/10 [00:09<00:04,  1.46s/it]
+
+    Downloading phantom_1.0mm_normal_skl: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_skl: 1.00kB [00:00, 7.91kB/s]
+
+    Downloading phantom_1.0mm_normal_skl: 40.1kB [00:00, 186kB/s] 
+
+    Downloading phantom_1.0mm_normal_skl: 173kB [00:00, 586kB/s] 
+
+                                                                
+    Downloading tissues:  80%|████████  | 8/10 [00:10<00:02,  1.38s/it]
+
+    Downloading phantom_1.0mm_normal_gli: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_gli: 1.00kB [00:00, 5.89kB/s]
+
+                                                                  
+    Downloading tissues:  90%|█████████ | 9/10 [00:11<00:01,  1.17s/it]
+
+    Downloading phantom_1.0mm_normal_mit: 0.00B [00:00, ?B/s]
+
+    Downloading phantom_1.0mm_normal_mit: 1.00kB [00:00, 5.14kB/s]
+
+    Downloading phantom_1.0mm_normal_mit: 40.1kB [00:00, 153kB/s] 
+
+    Downloading phantom_1.0mm_normal_mit: 204kB [00:00, 627kB/s] 
+
+    Downloading phantom_1.0mm_normal_mit: 863kB [00:00, 2.48MB/s]
+
+    Downloading phantom_1.0mm_normal_mit: 1.25MB [00:00, 2.84MB/s]
+
+    Downloading phantom_1.0mm_normal_mit: 1.75MB [00:00, 2.89MB/s]
+
+                                                                  
+    Downloading tissues: 100%|██████████| 10/10 [00:13<00:00,  1.26s/it]
+                                                                        
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 164-173
+.. GENERATED FROM PYTHON SOURCE LINES 166-175
 
 Simulated acquisition
 ---------------------
@@ -74,7 +225,7 @@ head coil: every channel sees the image through its own sensitivity, and
 the scanner records the Fourier transform of each channel image, plus
 thermal noise.
 
-.. GENERATED FROM PYTHON SOURCE LINES 173-199
+.. GENERATED FROM PYTHON SOURCE LINES 175-201
 
 .. code-block:: Python
 
@@ -83,15 +234,15 @@ thermal noise.
     import bartorch
     import bartorch.tools as bt
 
-    from bartorch import apps, priors
+    from bartorch import apps, linop, optim, priors
 
     COILS = 8
 
-    sensitivities = bt.coils(t=bt.grid(D=(SIZE, SIZE, 1)), n=COILS)[:, 0]
+    sensitivities = bt.coils(grid=bt.grid(size=(SIZE, SIZE, 1)), first_channels=COILS)[:, 0]
     sensitivities /= bartorch.rss(sensitivities, axes=(0,), keepdim=True)
 
     kspace = bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True)
-    kspace = bt.noise(kspace, n=1e-4, s=42)
+    kspace = bt.noise(kspace, variance=1e-4, seed=42)
     print(f"k-space {tuple(kspace.shape)}: (coils, y, x)")
 
 
@@ -113,7 +264,7 @@ thermal noise.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 200-219
+.. GENERATED FROM PYTHON SOURCE LINES 202-221
 
 On the right is one channel's sensitivity: brightness is its magnitude,
 colour its phase. It is strong near its coil element and weak across the
@@ -135,7 +286,7 @@ sampled block of 24 central lines: the autocalibration (ACS) region, from
 which you will estimate the coil sensitivities. The pattern is a column, so
 it broadcasts over the readout and the channels.
 
-.. GENERATED FROM PYTHON SOURCE LINES 219-226
+.. GENERATED FROM PYTHON SOURCE LINES 221-228
 
 .. code-block:: Python
 
@@ -159,13 +310,13 @@ it broadcasts over the readout and the channels.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 227-230
+.. GENERATED FROM PYTHON SOURCE LINES 229-232
 
 The simplest thing you can do with these data is to transform each channel
 back as it is, with zeros in the missing lines, and combine the channels by
 root sum of squares:
 
-.. GENERATED FROM PYTHON SOURCE LINES 230-242
+.. GENERATED FROM PYTHON SOURCE LINES 232-244
 
 .. code-block:: Python
 
@@ -185,7 +336,7 @@ root sum of squares:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 243-256
+.. GENERATED FROM PYTHON SOURCE LINES 245-258
 
 Readout runs horizontally, phase encoding vertically. The zero-filled image
 is the aliasing you have to remove: every missing line leaves a faint copy
@@ -201,14 +352,14 @@ combinations of channels that carry most of it [#huangcc]_ and
 channels lose almost nothing, and every later step works on six channels
 instead of eight.
 
-.. GENERATED FROM PYTHON SOURCE LINES 256-262
+.. GENERATED FROM PYTHON SOURCE LINES 258-264
 
 .. code-block:: Python
 
     VIRTUAL = 6
 
-    matrix = bt.cc(measured, p=VIRTUAL, M=True, r=CALIBRATION)
-    compressed = bt.ccapply(measured, matrix, p=VIRTUAL)
+    matrix = bt.cc(measured, channels=VIRTUAL, matrix=True, calib_size=CALIBRATION)
+    compressed = bt.ccapply(measured, matrix, channels=VIRTUAL)
     print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 
 
@@ -224,7 +375,7 @@ instead of eight.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-269
+.. GENERATED FROM PYTHON SOURCE LINES 265-271
 
 Coil sensitivities
 ------------------
@@ -233,7 +384,7 @@ ESPIRiT [#espirit]_ estimates the sensitivities from the ACS region alone.
 ``crop`` sets them to zero where ESPIRiT finds no signal, which keeps the
 background out of the reconstruction. Lesson 3 looks inside this step.
 
-.. GENERATED FROM PYTHON SOURCE LINES 269-285
+.. GENERATED FROM PYTHON SOURCE LINES 271-287
 
 .. code-block:: Python
 
@@ -259,21 +410,73 @@ background out of the reconstruction. Lesson 3 looks inside this step.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 286-293
+.. GENERATED FROM PYTHON SOURCE LINES 288-295
 
 SENSE
 -----
 
 With the sensitivities you can solve the model at the top of the page.
-:func:`bartorch.apps.pics` does it the way BART's ``pics`` command does;
-with only ``l2``, a small Tikhonov weight, it is SENSE [#sense]_, solved by
-conjugate gradients:
+:class:`bartorch.linop.CartesianSense` is the operator :math:`A = PFS`: it
+takes an image of ``(y, x)`` to the k-space of every channel, zero on the
+lines you skipped.
 
-.. GENERATED FROM PYTHON SOURCE LINES 293-304
+.. GENERATED FROM PYTHON SOURCE LINES 295-297
 
 .. code-block:: Python
 
-    sense = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+    A = linop.CartesianSense(maps.squeeze(1), (SIZE, SIZE), bt.pattern(compressed).squeeze())
+    print(f"{A.ishape} -> {A.oshape}")
+
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    (192, 192) -> (6, 192, 192)
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 298-309
+
+SENSE [#sense]_ is the image whose predicted k-space is closest to the
+measured one, with a small Tikhonov weight :math:`\lambda` against noise:
+
+.. math::
+
+   \hat x = \arg\min_x \lVert A x - y \rVert_2^2 + \lambda \lVert x \rVert_2^2.
+
+:func:`bartorch.optim.cg` solves it by conjugate gradients. The data are
+first divided by the scale :func:`bartorch.optim.data_scaling` estimates,
+so that the weight does not depend on the units of the k-space, and the
+image is multiplied back:
+
+.. GENERATED FROM PYTHON SOURCE LINES 309-311
+
+.. code-block:: Python
+
+    scale = optim.data_scaling(compressed)
+    sense = optim.cg(compressed.squeeze(1) / scale, A, lambda_=0.001, maxiter=60) * scale
+
+
+
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 312-314
+
+:func:`bartorch.apps.pics` runs these steps in one call, as BART's ``pics``
+command does; with only ``l2`` it is the same conjugate-gradient SENSE:
+
+.. GENERATED FROM PYTHON SOURCE LINES 314-326
+
+.. code-block:: Python
+
+    one_call = apps.pics(compressed, maps, l2=0.001, maxiter=60)
+    print(f"relative difference to pics: {float((sense - one_call).norm() / one_call.norm()):.1e}")
 
 
 
@@ -285,10 +488,16 @@ conjugate gradients:
    :class: sphx-glr-single-img
 
 
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    relative difference to pics: 7.0e-05
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 305-318
+
+.. GENERATED FROM PYTHON SOURCE LINES 327-340
 
 The folded copies are gone. What is left is noise, strongest in the middle
 of the head where the coils are least distinct and the inversion amplifies
@@ -304,7 +513,7 @@ image is sparse in a wavelet basis while noise is not. So you can ask
 coefficients [#lustig]_: give it a :class:`bartorch.priors.Wavelet` term
 over the two image axes, and let FISTA [#beck]_ solve it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 318-342
+.. GENERATED FROM PYTHON SOURCE LINES 340-364
 
 .. code-block:: Python
 
@@ -341,14 +550,14 @@ over the two image axes, and let FISTA [#beck]_ solve it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 343-347
+.. GENERATED FROM PYTHON SOURCE LINES 365-369
 
 The error maps are on one scale. The wavelet penalty removes most of the
 noise and the speckle; in the enlarged region behind the ventricles the
 cortex is sharp and the white matter smooth. The NRMSE and SSIM say the
 same:
 
-.. GENERATED FROM PYTHON SOURCE LINES 347-352
+.. GENERATED FROM PYTHON SOURCE LINES 369-374
 
 .. code-block:: Python
 
@@ -372,7 +581,7 @@ same:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 353-366
+.. GENERATED FROM PYTHON SOURCE LINES 375-388
 
 ``scaled=True`` fits one global factor before comparing, so that only the
 shape of the error counts and not the overall scale of the image. You
@@ -380,7 +589,7 @@ compare magnitudes because ESPIRiT's maps can carry a different phase from
 the true ones, and the image then carries it too.
 
 The wavelet weight, 0.004, is a choice: a larger one removes more noise and
-more fine detail with it. Lesson 5 shows how to choose it.
+more fine detail with it. Lesson 6 shows how to choose it.
 
 Exercise: acceleration factor
 -----------------------------
@@ -388,7 +597,7 @@ Exercise: acceleration factor
 How far can you push the acceleration? Rerun the same two reconstructions
 with every third, fourth, fifth and sixth line, keeping the ACS block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 366-394
+.. GENERATED FROM PYTHON SOURCE LINES 388-416
 
 .. code-block:: Python
 
@@ -396,7 +605,7 @@ with every third, fourth, fifth and sixth line, keeping the ACS block:
     scores = {"SENSE": [], "wavelet CS": []}
     for R in accelerations:
         acquired = kspace[:, None] * simulate(R, CALIBRATION)
-        data = bt.ccapply(acquired, matrix, p=VIRTUAL)
+        data = bt.ccapply(acquired, matrix, channels=VIRTUAL)
         maps_R = bt.ecalib(data, maps=1, calib_size=CALIBRATION, crop=0.8)
         sense_R = apps.pics(data, maps_R, l2=0.001, maxiter=60)
         wavelet_R = apps.pics(
@@ -421,7 +630,7 @@ with every third, fourth, fifth and sixth line, keeping the ACS block:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 395-415
+.. GENERATED FROM PYTHON SOURCE LINES 417-437
 
 Both errors grow with the acceleration. The wavelet penalty stays ahead
 everywhere, but its lead shrinks: with fewer lines there is less incoherence
@@ -444,7 +653,7 @@ What this lesson built, stated the way you would ask an agent for it:
    FISTA, 100 iterations). Report NRMSE and SSIM of both magnitudes against
    the reference after a global least-squares scale.
 
-.. GENERATED FROM PYTHON SOURCE LINES 417-446
+.. GENERATED FROM PYTHON SOURCE LINES 439-468
 
 References
 ----------
@@ -479,7 +688,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.434 seconds)
+   **Total running time of the script:** (0 minutes 19.404 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_02-from-kspace-to-image.py:

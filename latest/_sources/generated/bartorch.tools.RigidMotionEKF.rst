@@ -20,3 +20,6 @@
    .. automethod:: step
 
 
+
+.. minigallery:: bartorch.tools.RigidMotionEKF
+   :add-heading: Examples using ``RigidMotionEKF``

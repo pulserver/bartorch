@@ -10,3 +10,6 @@
    .. automethod:: forward
 
 
+
+.. minigallery:: bartorch.learning.UNet
+   :add-heading: Examples using ``UNet``
