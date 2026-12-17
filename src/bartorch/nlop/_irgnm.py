@@ -521,7 +521,7 @@ def irgnm(
     inner=None,
     inner_settings=None,
     fuse: bool = True,
-):
+) -> torch.Tensor | tuple[torch.Tensor, ...]:
     """Solve ``F(x) = y`` by iteratively regularized Gauss-Newton.
 
     Each step linearizes ``F`` at the current iterate and solves

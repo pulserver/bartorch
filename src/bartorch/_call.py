@@ -284,7 +284,17 @@ def _identifier(name: str) -> str:
 def signature_for(name: str) -> inspect.Signature:
     """The signature a derived wrapper for *name* has."""
     parameters, _ = _parameters(COMMANDS[name])
-    return inspect.Signature(parameters, return_annotation="torch.Tensor | tuple | str | None")
+    return inspect.Signature(parameters, return_annotation=_returned(COMMANDS[name]))
+
+
+def _returned(command) -> str:
+    """The return annotation of a derived wrapper: what its docstring's Returns states."""
+    count = len(command.outputs[: _outputs(command)])
+    if count == 0:
+        return _NUMBERS[command.name][2] if command.name in _NUMBERS else "str"
+    if count == 1:
+        return "torch.Tensor"
+    return f"tuple[{', '.join(['torch.Tensor'] * count)}]"
 
 
 #: Commands whose only output BART marks optional and then needs anyway.
@@ -446,11 +456,19 @@ def _default(parameter: inspect.Parameter) -> str:
 
 
 #: Commands whose printed line is returned as numbers: the type the docstring
-#: states, and the parser of BART's text.
+#: states, the parser of BART's text, and the return annotation.
 _NUMBERS = {
-    "estdelay": ("tuple of float", lambda text: tuple(float(v) for v in text.strip().split(":"))),
-    "estdims": ("tuple of int", lambda text: tuple(int(v) for v in text.split())),
-    "estvar": ("float", lambda text: float(text.rsplit(":", 1)[-1])),
+    "estdelay": (
+        "tuple of float",
+        lambda text: tuple(float(v) for v in text.strip().split(":")),
+        "tuple[float, ...]",
+    ),
+    "estdims": (
+        "tuple of int",
+        lambda text: tuple(int(v) for v in text.split()),
+        "tuple[int, ...]",
+    ),
+    "estvar": ("float", lambda text: float(text.rsplit(":", 1)[-1]), "float"),
 }
 
 
@@ -513,9 +531,7 @@ def build(name: str, module: str, *, passthrough: bool = False, examples: str | 
     call.__name__ = name
     call.__qualname__ = name
     call.__module__ = module
-    call.__signature__ = inspect.Signature(
-        parameters, return_annotation="torch.Tensor | tuple | str | None"
-    )
+    call.__signature__ = inspect.Signature(parameters, return_annotation=_returned(command))
     call.__doc__ = _docstring(command, parameters)
     if examples:
         call.__doc__ += "\nExamples\n--------\n" + examples.strip("\n") + "\n"

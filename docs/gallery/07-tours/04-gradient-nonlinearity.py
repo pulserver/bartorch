@@ -16,7 +16,7 @@ positions where the voxels were actually encoded.
 
 In this tour you warp a grid phantom in a coronal slice over a 450 mm field
 of view with a coil described by third-order harmonics, and correct it with
-:class:`bartorch.tools.Gradunwarp`. The coil is a generic one, defined in the
+:class:`bartorch.correct.Gradunwarp`. The coil is a generic one, defined in the
 code; no manufacturer's table is used.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
@@ -24,11 +24,11 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 **Learning objectives**
 
 - Describe a gradient coil's nonlinearity by its spherical-harmonic
-  coefficients with :class:`~bartorch.tools.GradientCoefficients`.
+  coefficients with :class:`~bartorch.correct.GradientCoefficients`.
 - Relate the displacement to the distance from isocentre and to the gradient
   axis.
 - Correct the geometry and the intensity of an image with
-  :class:`~bartorch.tools.Gradunwarp`, and tell the two apart.
+  :class:`~bartorch.correct.Gradunwarp`, and tell the two apart.
 - Place an image in scanner coordinates by its orientation and field of
   view.
 """
@@ -64,13 +64,13 @@ def displacement_at(displacement_mm, offset_mm, r):
 import numpy as np
 import torch
 
-import bartorch.tools as bt
+from bartorch import correct
 
 # %%
 # The coil
 # --------
 #
-# :class:`~bartorch.tools.GradientCoefficients` holds the cosine and sine
+# :class:`~bartorch.correct.GradientCoefficients` holds the cosine and sine
 # coefficients :math:`\alpha_{nm}` and :math:`\beta_{nm}` of each gradient
 # field's departure from linearity, in the Siemens convention: harmonics
 # normalized over a reference radius :math:`R_0`, and positions in scanner
@@ -91,7 +91,7 @@ beta = np.zeros_like(alpha)
 alpha[0, 3, 1] = -0.04  # x gradient
 beta[1, 3, 1] = -0.04  # y gradient
 alpha[2, 3, 0] = -0.06  # z gradient
-coil = bt.GradientCoefficients(
+coil = correct.GradientCoefficients(
     basis="normalized", alpha=alpha, beta=beta, reference_radius_mm=250.0
 )
 
@@ -109,7 +109,7 @@ coil = bt.GradientCoefficients(
 SIZE, FOV_MM = 256, 450.0
 VOXEL_MM = FOV_MM / SIZE
 coronal = np.array([[0.0, 1.0], [0.0, 0.0], [-1.0, 0.0]])
-unwarp = bt.Gradunwarp(
+unwarp = correct.Gradunwarp(
     coil,
     shape=(SIZE, SIZE),
     fov_mm=(FOV_MM, FOV_MM),
@@ -117,7 +117,7 @@ unwarp = bt.Gradunwarp(
 )
 
 # %%
-# :class:`~bartorch.tools.Gradunwarp` evaluates the expansion at every voxel
+# :class:`~bartorch.correct.Gradunwarp` evaluates the expansion at every voxel
 # of the corrected grid. Its ``source_grid`` is the index into the acquired
 # image at which each voxel was encoded, so the displacement is the
 # difference from the voxel's own index:
@@ -235,14 +235,14 @@ plt.show()
 # The correction
 # --------------
 #
-# Calling the :class:`~bartorch.tools.Gradunwarp` on an image resamples it at
+# Calling the :class:`~bartorch.correct.Gradunwarp` on an image resamples it at
 # the source grid by cubic B-spline interpolation and multiplies it by the
 # Jacobian determinant, which restores the intensity. With ``jacobian=False``
 # it corrects the geometry only, which lets you see the two parts separately:
 image = torch.as_tensor(acquired, dtype=torch.float32)
 corrected = unwarp(image).numpy()
 
-geometry = bt.Gradunwarp(
+geometry = correct.Gradunwarp(
     coil,
     shape=(SIZE, SIZE),
     fov_mm=(FOV_MM, FOV_MM),
@@ -328,10 +328,10 @@ plt.show()
 # acquired lines move inwards and brighten along :math:`z`, move outwards
 # along :math:`x`, and the corrected lines sit on the object's.
 #
-# For a real coil, :meth:`~bartorch.tools.GradientCoefficients.from_file`
+# For a real coil, :meth:`~bartorch.correct.GradientCoefficients.from_file`
 # reads the manufacturer's table, and
-# :meth:`~bartorch.tools.Gradunwarp.from_mrd` and
-# :meth:`~bartorch.tools.Gradunwarp.from_affine` take the geometry of the
+# :meth:`~bartorch.correct.Gradunwarp.from_mrd` and
+# :meth:`~bartorch.correct.Gradunwarp.from_affine` take the geometry of the
 # image from an MRD header or an affine. Scanners apply a two-dimensional
 # correction in the plane of the slice by default; the through-plane
 # displacement moves signal between slices, and correcting it needs the whole
@@ -345,8 +345,8 @@ plt.show()
 for term in (-0.03, -0.06, -0.12):
     stronger = alpha.copy()
     stronger[2, 3, 0] = term
-    trial = bt.Gradunwarp(
-        bt.GradientCoefficients(
+    trial = correct.Gradunwarp(
+        correct.GradientCoefficients(
             basis="normalized",
             alpha=stronger,
             beta=beta,
@@ -373,8 +373,8 @@ for term in (-0.03, -0.06, -0.12):
 #
 #    Correct the gradient-nonlinearity distortion of a 2D coronal slice
 #    (256 x 256, 450 mm field of view, rows superior to inferior along -z,
-#    columns along +x) with bt.Gradunwarp. Describe the coil with
-#    bt.GradientCoefficients (normalized basis, R0 250 mm, third-order
+#    columns along +x) with correct.Gradunwarp. Describe the coil with
+#    correct.GradientCoefficients (normalized basis, R0 250 mm, third-order
 #    alpha_31 for x, beta_31 for y, alpha_30 for z). Apply the full
 #    correction and a geometry-only one (jacobian=False), report the NRMSE of
 #    each against the object, and the displacement in mm at 100, 150 and

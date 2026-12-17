@@ -650,9 +650,8 @@ def test_moba_estimates_the_coils_with_the_decay(device):
     model = _multi_echo(MOBA_ECHO_TIMES, (MOBA_SIZE, MOBA_SIZE))
     kspace = _moba_kspace(images, coils).to(device)
 
-    fitted, estimated = apps.moba(
-        kspace, model, return_sensitivities=True, **MOBA_SETTINGS, T2=80.0
-    )
+    fitted = apps.moba(kspace, model, return_sensitivities=True, **MOBA_SETTINGS, T2=80.0)
+    estimated = fitted.pop("sensitivities")
     assert estimated.device.type == device
     fitted, estimated = {name: m.cpu() for name, m in fitted.items()}, estimated.cpu()
 
@@ -682,7 +681,7 @@ def test_moba_fits_a_model_without_an_amplitude_to_unscaled_data():
     assert float(((fitted["T2"] - t2).abs() / t2).max()) < 0.01
 
 
-def test_moba_estimating_the_coils_returns_the_maps_alone_unless_asked():
+def test_moba_estimating_the_coils_adds_them_to_the_maps_only_when_asked():
     from bartorch import nlop
 
     images, coils, *_ = _moba_phantom()
@@ -690,11 +689,12 @@ def test_moba_estimating_the_coils_returns_the_maps_alone_unless_asked():
     kspace = _moba_kspace(images, coils)
 
     alone = apps.moba(kspace, model, **MOBA_SETTINGS, T2=80.0)
-    with_coils, _ = apps.moba(kspace, model, return_sensitivities=True, **MOBA_SETTINGS, T2=80.0)
+    with_coils = apps.moba(kspace, model, return_sensitivities=True, **MOBA_SETTINGS, T2=80.0)
 
-    assert isinstance(alone, dict)
-    for name, value in with_coils.items():
-        assert torch.equal(alone[name], value)
+    assert "sensitivities" not in alone
+    assert set(with_coils) == {*alone, "sensitivities"}
+    for name, value in alone.items():
+        assert torch.equal(with_coils[name], value)
 
 
 def test_moba_regularizes_towards_the_start_unless_given_a_reference():

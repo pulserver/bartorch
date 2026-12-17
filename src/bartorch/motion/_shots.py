@@ -4,10 +4,16 @@ from __future__ import annotations
 
 import contextlib
 import math
+from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
+if TYPE_CHECKING:
+    from bartorch import linop
+
 __all__ = [
+    "RigidMotionFit",
+    "ShotPoseFit",
     "ShotSense",
     "estimate_rigid_motion",
     "estimate_shot_poses",
@@ -24,6 +30,61 @@ __all__ = [
 #: where the transforms' own normal at 1e-3 lands 2e-3 from it. The adjoint,
 #: taken once a solve, takes 0.36 s at 1e-5 on an A40 against 0.07 s at 1e-3.
 TOEPLITZ_TOLERANCE = 1e-5
+
+
+class RigidMotionFit(NamedTuple):
+    """Shot poses and the image fitted with them, from :func:`estimate_rigid_motion`.
+
+    Parameters
+    ----------
+    rotations : torch.Tensor
+        ``(shots, 3, 3)`` float64 rotation matrices.
+    shifts : torch.Tensor
+        ``(shots, 3)`` float64 displacements, millimetres.
+    image : torch.Tensor
+        ``(z, y, x)`` image of the last step, on the device of the input image.
+    residual : float
+        ``||A x - M y|| / ||M y||`` of that image under the poses.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import motion
+    >>> fit = motion.RigidMotionFit(torch.eye(3)[None], torch.zeros(1, 3), torch.ones(2, 2, 2), 0.0)
+    >>> fit.rotations.shape
+    torch.Size([1, 3, 3])
+    """
+
+    rotations: torch.Tensor
+    shifts: torch.Tensor
+    image: torch.Tensor
+    residual: float
+
+
+class ShotPoseFit(NamedTuple):
+    """Shot poses fitted against a fixed image, from :func:`estimate_shot_poses`.
+
+    Parameters
+    ----------
+    rotations : torch.Tensor
+        ``(shots, 3, 3)`` float64 rotation matrices.
+    shifts : torch.Tensor
+        ``(shots, 3)`` float64 displacements, millimetres.
+    residual : float
+        ``||g A x - M y|| / ||M y||`` of the image under the poses and gains.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import motion
+    >>> fit = motion.ShotPoseFit(torch.eye(3)[None], torch.zeros(1, 3), 0.0)
+    >>> fit.shifts.shape
+    torch.Size([1, 3])
+    """
+
+    rotations: torch.Tensor
+    shifts: torch.Tensor
+    residual: float
 
 
 def _lines(masks: torch.Tensor):
@@ -104,7 +165,7 @@ def rigid_encoding(
     *,
     toeplitz: bool | None = False,
     device=None,
-):
+) -> linop.LinearOperator:
     r"""SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.
 
     Shot :math:`s` reads, on its lines, the object turned by :math:`R_s`
@@ -174,13 +235,13 @@ def rigid_encoding(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> E = tools.rigid_encoding(maps, masks, voxel)
+    >>> E = motion.rigid_encoding(maps, masks, voxel)
     >>> E.ishape, E.oshape
     ((4, 8, 8), (2, 4, 8, 8))
     """
@@ -331,13 +392,13 @@ class ShotSense:
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> sense = tools.ShotSense(maps, masks, voxel)
+    >>> sense = motion.ShotSense(maps, masks, voxel)
     >>> sense.posed().oshape
     (2, 4, 8, 8)
     """
@@ -698,7 +759,7 @@ def estimate_rigid_motion(
     fixed_coils: bool = False,
     moving_phase: torch.Tensor | None = None,
     device=None,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, float]:
+) -> RigidMotionFit:
     r"""Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.
 
     Each of ``steps`` Gauss-Newton steps linearises the encoding of
@@ -780,15 +841,9 @@ def estimate_rigid_motion(
 
     Returns
     -------
-    rotations : torch.Tensor
-        ``(shots, 3, 3)`` float64 rotation matrices.
-    shifts : torch.Tensor
-        ``(shots, 3)`` float64 displacements.
-    image : torch.Tensor
-        ``(z, y, x)`` image of the last step, on the grid the fit ran on, on
-        the device of ``image``.
-    residual : float
-        ``||A x - M y|| / ||M y||`` of that image under the returned poses.
+    RigidMotionFit
+        ``rotations`` ``(shots, 3, 3)``, ``shifts`` ``(shots, 3)``, the
+        ``image`` of the last step and its ``residual``.
 
     Raises
     ------
@@ -798,14 +853,14 @@ def estimate_rigid_motion(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
-    >>> turns, shifts, solved, residual = tools.estimate_rigid_motion(
+    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
+    >>> turns, shifts, solved, residual = motion.estimate_rigid_motion(
     ...     kspace, maps, masks, image, voxel, steps=1, iterations=5
     ... )
     >>> solved.shape
@@ -911,7 +966,7 @@ def estimate_rigid_motion(
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
     if phase is not None:
         image = image * phase.conj()
-    return turn, move, (image * scale).to(home), residual
+    return RigidMotionFit(turn, move, (image * scale).to(home), residual)
 
 
 def estimate_shot_poses(
@@ -930,7 +985,7 @@ def estimate_shot_poses(
     fixed_coils: bool = False,
     moving_phase: torch.Tensor | None = None,
     device=None,
-) -> tuple[torch.Tensor, torch.Tensor, float]:
+) -> ShotPoseFit:
     r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
 
     Each shot's lines are fitted, under :func:`rigid_encoding`, as the
@@ -994,13 +1049,9 @@ def estimate_shot_poses(
 
     Returns
     -------
-    rotations : torch.Tensor
-        ``(shots, 3, 3)`` float64 rotation matrices.
-    shifts : torch.Tensor
-        ``(shots, 3)`` float64 displacements.
-    residual : float
-        ``||g A x - M y|| / ||M y||`` of the template under the returned poses
-        and gains.
+    ShotPoseFit
+        ``rotations`` ``(shots, 3, 3)``, ``shifts`` ``(shots, 3)`` and the
+        ``residual`` of the template under them.
 
     Raises
     ------
@@ -1010,16 +1061,15 @@ def estimate_shot_poses(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
-    >>> poses = tools.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
-    >>> turns, shifts, residual = poses
-    >>> turns.shape, shifts.shape
+    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
+    >>> poses = motion.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
+    >>> poses.rotations.shape, poses.shifts.shape
     (torch.Size([2, 3, 3]), torch.Size([2, 3]))
     """
     from bartorch import linop
@@ -1106,4 +1156,4 @@ def estimate_shot_poses(
             break
     error = signal * gain[owner][None, :, None] - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
-    return turn, move, residual
+    return ShotPoseFit(turn, move, residual)

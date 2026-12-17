@@ -1018,7 +1018,8 @@ def _moba(options: dict[str, list[Any]], inputs: list, outputs: int) -> Call:
         made["smooth"] = smooth
 
     def written(answer) -> list[torch.Tensor]:
-        maps, coils = answer if isinstance(answer, tuple) else (answer, None)
+        maps = dict(answer)
+        coils = maps.pop("sensitivities", None)
         stacked = coefficients(maps).reshape(-1, *_spatial(grid))
         # (coefficients, z, y, x) is BART's (x, y, z, 1, 1, 1, coefficients).
         arrays = [stacked.reshape(-1, 1, 1, 1, *_spatial(grid))]

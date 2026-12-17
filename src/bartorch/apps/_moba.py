@@ -7,7 +7,6 @@ from typing import Any
 import torch
 
 from bartorch import linop, nlop, optim
-from bartorch.nlop._irgnm import IRGNM
 
 __all__ = ["moba"]
 
@@ -243,7 +242,7 @@ def moba(
         multiplied by after it; ``None`` follows
         :func:`bartorch.optim.data_scaling`.
     return_sensitivities : bool, default=False
-        Also return the estimated sensitivities.
+        Also return the estimated sensitivities, under ``"sensitivities"``.
     **values
         Starting values ``name=value`` in physical units, as
         :meth:`~bartorch.nlop.SignalModel.initial` takes them, with an
@@ -251,13 +250,9 @@ def moba(
 
     Returns
     -------
-    maps : dict of str to torch.Tensor
-        Fitted maps in physical units, keyed by unknown.  With estimated coils,
-        amplitude and sensitivities share a complex factor the data does not
-        determine.
-    sensitivities : torch.Tensor
-        Estimated sensitivities ``(coils, *voxels)``; only with
-        ``return_sensitivities``.
+    dict of str to torch.Tensor
+        Fitted maps in physical units, keyed by unknown; with
+        ``return_sensitivities`` also ``"sensitivities"``, ``(coils, *voxels)``.
 
     Raises
     ------
@@ -274,6 +269,9 @@ def moba(
     the coils starting at zero the data has no derivative by the maps there,
     so the default centre is the start instead.  Its influence decays with
     the Tikhonov weight.
+
+    Estimated coils and the amplitude share a complex factor the data does not
+    determine.
 
     ``kspace``: ``*samples`` is the voxel shape on a grid, and ``traj.shape[:-1]``
     without a leading contrast axis along a trajectory.
@@ -305,8 +303,8 @@ def moba(
     >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
     >>> images = decay[:, None, None].expand(4, 4, 4)
     >>> kspace = torch.fft.fftn(images[:, None], dim=(-1, -2))
-    >>> maps, coils = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
-    >>> maps["T2"].shape, coils.shape
+    >>> maps = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
+    >>> maps["T2"].shape, maps["sensitivities"].shape
     (torch.Size([4, 4]), torch.Size([1, 4, 4]))
     """
     kspace = torch.as_tensor(kspace)
@@ -327,20 +325,24 @@ def moba(
 
         x0 = lifted(packed(values) if start is None else start)
         xref = x0 if reference is None else lifted(packed(_inside(model, reference)))
-        solver = IRGNM(
-            iterations=iterations,
-            alpha=alpha,
-            alpha_min=alpha_min,
-            redu=redu,
-            cg_maxiter=cg_maxiter,
-            inner=optim.cg if inner is None else inner,
-            inner_settings={"maxiter": cg_maxiter} if inner is None else inner_settings,
-        )
+        settings = {
+            "iterations": iterations,
+            "alpha": alpha,
+            "alpha_min": alpha_min,
+            "redu": redu,
+            "cg_maxiter": cg_maxiter,
+            "inner": optim.cg if inner is None else inner,
+            "inner_settings": {"maxiter": cg_maxiter} if inner is None else inner_settings,
+        }
         if coefficients is None:
-            fitted = solver(data * (1.0 / scale), F, x0=x0, xref=xref)
+            fitted = nlop.irgnm(data * (1.0 / scale), F, x0=x0, xref=xref, **settings)
         else:
-            fitted, coefficients = solver(
-                data * (1.0 / scale), F, x0=(x0, coefficients), xref=(xref, coefficients)
+            fitted, coefficients = nlop.irgnm(
+                data * (1.0 / scale),
+                F,
+                x0=(x0, coefficients),
+                xref=(xref, coefficients),
+                **settings,
             )
         maps = model.split(fitted if S is None else S(fitted))
         if "amplitude" in maps:
@@ -389,6 +391,6 @@ def moba(
         lambda: sense.transform.adjoint(data),
         torch.zeros(sense.ishapes[1], dtype=torch.complex64, device=kspace.device),
     )
-    if not return_sensitivities:
-        return maps
-    return maps, sense.coils(coefficients).reshape(coils, *voxels)
+    if return_sensitivities:
+        maps["sensitivities"] = sense.coils(coefficients).reshape(coils, *voxels)
+    return maps

@@ -67,7 +67,33 @@ _STRING_VRS = {"AE", "AS", "CS", "DA", "DT", "LO", "LT", "PN", "SH", "ST", "TM",
 
 
 class Images(NamedTuple):
-    """Images sorted into contrasts, with their geometry and acquisition timings."""
+    """Images sorted into contrasts, with their geometry and acquisition timings.
+
+    What :func:`read_dicom` and :func:`read_nifti` return.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        ``float32`` ``(contrasts, slices, rows, columns)``, rescale slope and
+        intercept applied.
+    affine : torch.Tensor
+        ``float64`` ``(4, 4)``, voxel indices ``(x, y, z)`` to RAS millimetres.
+    timings : dict of str to torch.Tensor
+        ``inversion_time``, ``echo_time``, ``repetition_time`` in milliseconds
+        and ``flip_angle`` in degrees, one per contrast, NaN where unstated.
+    header : object
+        First dataset or header read: a template for :func:`write_dicom`.
+
+    Examples
+    --------
+    >>> import tempfile, torch
+    >>> from bartorch import io
+    >>> folder = tempfile.mkdtemp()
+    >>> paths = io.write_dicom(folder, torch.ones(2, 4, 4), torch.eye(4))
+    >>> image, affine, timings, header = io.read_dicom(folder)
+    >>> sorted(timings)
+    ['echo_time', 'flip_angle', 'inversion_time', 'repetition_time']
+    """
 
     image: torch.Tensor
     affine: torch.Tensor
@@ -98,8 +124,8 @@ def read_dicom(path: str | Sequence[str], *, series: Any = None) -> Images:
     Returns
     -------
     Images
-        Named tuple of ``image`` ``(contrasts, slices, rows, columns)``,
-        ``affine`` to RAS mm, ``timings`` and ``header``.
+        ``image`` ``(contrasts, slices, rows, columns)``, ``affine``, ``timings``
+        and ``header``.
 
     Raises
     ------
@@ -109,15 +135,6 @@ def read_dicom(path: str | Sequence[str], *, series: Any = None) -> Images:
         slices.
     ImportError
         If ``pydicom`` is not installed.
-
-    Notes
-    -----
-    In the returned tuple, ``image`` is ``float32`` with the rescale slope and
-    intercept applied; ``affine`` is ``float64`` ``(4, 4)``, from voxel indices
-    ``(column, row, slice)`` to RAS millimetres; ``timings`` holds
-    ``inversion_time``, ``echo_time`` and ``repetition_time`` in milliseconds and
-    ``flip_angle`` in degrees, one per contrast, NaN where the files state none;
-    ``header`` is the first dataset read, a template for :func:`write_dicom`.
 
     Examples
     --------

@@ -37,7 +37,7 @@ class ReadoutTiming:
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import ReadoutTiming
+    >>> from bartorch.correct import ReadoutTiming
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
@@ -161,7 +161,7 @@ class SpiralTransfer:
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import SpiralTransfer
+    >>> from bartorch.correct import SpiralTransfer
     >>> frequencies = np.linspace(-100.0, 100.0, 5)
     >>> transfer = SpiralTransfer(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
     >>> transfer.weights.shape
@@ -309,7 +309,7 @@ def fit_transfer(
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import ReadoutTiming, fit_transfer
+    >>> from bartorch.correct import ReadoutTiming, fit_transfer
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
@@ -473,7 +473,7 @@ def deblur(
     Examples
     --------
     >>> import numpy as np, torch
-    >>> from bartorch.tools import ReadoutTiming, deblur, fit_transfer
+    >>> from bartorch.correct import ReadoutTiming, deblur, fit_transfer
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
@@ -518,7 +518,7 @@ def deblur(
                 working *= factor
             contribution = torch.fft.ifftn(working, dim=axes)
         else:
-            from bartorch.tools._correct._triton_spiral import separable_convolve
+            from bartorch.correct._triton_spiral import separable_convolve
 
             contribution = separable_convolve(image, complex(transfer.rates[term]), axes)
         if fused is not None:
@@ -567,7 +567,7 @@ def _fused_accumulate(image: torch.Tensor):
     if image.device.type != "cuda" or image.dtype != torch.complex64:
         return None
     try:
-        from bartorch.tools._correct._triton_spiral import accumulate_weighted
+        from bartorch.correct._triton_spiral import accumulate_weighted
     except ImportError:
         return None
     return accumulate_weighted

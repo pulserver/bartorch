@@ -129,7 +129,7 @@ nitpick_ignore_regex = [
     (
         "py:class",
         r"(shape [io]shapes?|solver|State|IRGNMBlock\.State|them|an iterable|pi|file object"
-        r"|gridded|Images|MrdRaw|Plan|Module)",
+        r"|gridded|Plan|Module)",
     ),
     ("py:class", r"bartorch\.(_operator\.Operator|linop\._form\.Plan)"),
     ("py:attr", r"[io]shapes?"),

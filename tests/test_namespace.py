@@ -13,10 +13,12 @@ import bartorch
 NAMESPACES = (
     "apps",
     "cli",
+    "correct",
     "interop",
     "io",
     "learning",
     "linop",
+    "motion",
     "nlop",
     "optim",
     "priors",
