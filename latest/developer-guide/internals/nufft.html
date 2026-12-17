@@ -281,6 +281,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -671,7 +673,7 @@ frees it.  A new trajectory (<code class="docutils literal notranslate"><span cl
 <code class="docutils literal notranslate"><span class="pre">_finufft.octets_kept</span></code> the functions taken over.</p>
 <p><code class="docutils literal notranslate"><span class="pre">_finufft.planned_at(tolerance)</span></code> plans the transforms of the operators built
 inside it at another tolerance, as the calibrating tools and a Toeplitz
-<a class="reference internal" href="../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> do.  The tolerance is read when an
+<a class="reference internal" href="../../generated/bartorch.motion.rigid_encoding.html#bartorch.motion.rigid_encoding" title="bartorch.motion.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> do.  The tolerance is read when an
 operator is built; the library’s first use sets it to bartorch’s defaults,
 which <code class="docutils literal notranslate"><span class="pre">planned_at</span></code> triggers before setting its own.</p>
 </section>
@@ -733,7 +735,7 @@ whose adjoint makes a solve’s right-hand side <span class="math notranslate no
 amplify the difference: a posed rigid encoding solved through the octet normal
 with its transforms at the default tolerance lands more than an order of
 magnitude further from the accurate solve than the same solve through the
-transforms’ own normal. <a class="reference internal" href="../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> therefore plans
+transforms’ own normal. <a class="reference internal" href="../../generated/bartorch.motion.rigid_encoding.html#bartorch.motion.rigid_encoding" title="bartorch.motion.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> therefore plans
 its transforms at <code class="docutils literal notranslate"><span class="pre">TOEPLITZ_TOLERANCE</span></code> when the octet kernels apply its normal.</p>
 </section>
 </section>

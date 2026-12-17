@@ -31,7 +31,7 @@ registration and any quantitative comparison across the field of view.
 
 In this tour you shade a T1-weighted head with a head array that has no
 anterior elements, estimate the field with N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`, and compare the corrected image
+:func:`bartorch.correct.bias_field_correct`, and compare the corrected image
 and the estimated field with the object and the true field.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
@@ -47,7 +47,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
   of a field of large range, and a smooth intensity variation that belongs to
   the object.
 
-.. GENERATED FROM PYTHON SOURCE LINES 33-84
+.. GENERATED FROM PYTHON SOURCE LINES 33-85
 
 .. code-block:: Python
 
@@ -56,6 +56,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
     import bartorch
     import bartorch.tools as bt
+    from bartorch import correct
 
 
 
@@ -64,7 +65,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-92
+.. GENERATED FROM PYTHON SOURCE LINES 86-93
 
 The object
 ----------
@@ -74,7 +75,7 @@ through the lateral ventricles, 128 x 128 over a 220 mm field of view. The
 BrainWeb tissue model also tells you which voxels are at least 90 % white or
 grey matter, and you measure the uniformity of each class over those.
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-98
+.. GENERATED FROM PYTHON SOURCE LINES 93-99
 
 .. code-block:: Python
 
@@ -85,41 +86,10 @@ grey matter, and you measure the uniformity of each class over those.
 
 
 
-.. rst-class:: sphx-glr-script-out
-
- .. code-block:: none
 
 
 
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 0.00B [00:00, ?B/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 1.00kB [00:00, 3.48kB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 40.1kB [00:00, 122kB/s] 
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 181kB [00:00, 476kB/s] 
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 769kB [00:00, 2.01MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 2.50MB [00:00, 6.23MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 3.50MB [00:00, 7.06MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 4.50MB [00:01, 7.53MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 5.50MB [00:01, 7.70MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 6.36MB [00:01, 8.03MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.15MB [00:01, 7.74MB/s]
-
-    Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.90MB [00:01, 7.11MB/s]
-
-                                                                    
-
-
-
-.. GENERATED FROM PYTHON SOURCE LINES 99-108
+.. GENERATED FROM PYTHON SOURCE LINES 100-109
 
 The shaded image
 ----------------
@@ -131,7 +101,7 @@ independent complex Gaussian noise. Their root sum of squares is the object
 weighted by the bias field :math:`B = \sqrt{\sum_c |S_c|^2}`, and the noise
 adds a Rician floor in the background.
 
-.. GENERATED FROM PYTHON SOURCE LINES 108-127
+.. GENERATED FROM PYTHON SOURCE LINES 109-128
 
 .. code-block:: Python
 
@@ -163,7 +133,7 @@ adds a Rician floor in the background.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 128-142
+.. GENERATED FROM PYTHON SOURCE LINES 129-143
 
 N4 correction
 -------------
@@ -180,11 +150,11 @@ The field is fitted on the image shrunk by ``shrink_factor``. The default
 of 4 would leave a 32 x 32 grid of this 128 matrix, so you pass 2, which
 keeps 64 x 64. Ask for the field as well as the corrected image:
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-148
+.. GENERATED FROM PYTHON SOURCE LINES 143-149
 
 .. code-block:: Python
 
-    corrected, estimate = bt.bias_field_correct(
+    corrected, estimate = correct.bias_field_correct(
         shaded,
         shrink_factor=2,
         return_field=True,
@@ -197,14 +167,14 @@ keeps 64 x 64. Ask for the field as well as the corrected image:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 149-153
+.. GENERATED FROM PYTHON SOURCE LINES 150-154
 
 You measure the uniformity of a tissue class by its coefficient of
 variation, the standard deviation over the mean. The object has some too,
 from partial volume at the class boundaries, so that is the floor to
 compare with.
 
-.. GENERATED FROM PYTHON SOURCE LINES 153-169
+.. GENERATED FROM PYTHON SOURCE LINES 154-170
 
 
 
@@ -221,7 +191,7 @@ compare with.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 170-177
+.. GENERATED FROM PYTHON SOURCE LINES 171-178
 
 The correction takes the white-matter variation from more than ten times
 the object's to about three times it, and keeps the white/grey contrast of
@@ -231,7 +201,7 @@ A multiplicative field is only determined up to a constant factor, and the
 correction leaves that factor in the image. So you compare the estimate with
 the true field after scaling both to unit mean over the brain:
 
-.. GENERATED FROM PYTHON SOURCE LINES 177-263
+.. GENERATED FROM PYTHON SOURCE LINES 178-264
 
 .. code-block:: Python
 
@@ -282,7 +252,7 @@ the true field after scaling both to unit mean over the brain:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 264-280
+.. GENERATED FROM PYTHON SOURCE LINES 265-281
 
 The images share one window, each scaled to its white-matter mean. In the
 shaded image you see the frontal lobes darker than the occipital lobes.
@@ -301,14 +271,14 @@ image. You can give it a mask of the whole head instead, which adds the
 scalp and the skull, or a brain mask such as a skull-stripping tool gives
 you; here the BrainWeb tissue model provides it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-290
+.. GENERATED FROM PYTHON SOURCE LINES 281-291
 
 .. code-block:: Python
 
 
     masks = {"Otsu": None, "head": torch.as_tensor(head), "brain": brain}
     for name, mask in masks.items():
-        trial = bt.bias_field_correct(shaded, mask=mask, shrink_factor=2)
+        trial = correct.bias_field_correct(shaded, mask=mask, shrink_factor=2)
         spread = variation(trial, white)
         print(f"{name:5s} mask: white-matter variation {spread:.3f}")
 
@@ -327,7 +297,7 @@ you; here the BrainWeb tissue model provides it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 291-301
+.. GENERATED FROM PYTHON SOURCE LINES 292-302
 
 N4 sharpens one histogram over the whole mask. The scalp and the skull
 bring intensity classes of their own, so the fit over the head mask is the
@@ -340,12 +310,12 @@ Residual bias
 The estimate gets worse as the range of the field grows. Keep only the four
 posterior elements, and the field falls steeply towards the frontal pole:
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-328
+.. GENERATED FROM PYTHON SOURCE LINES 302-329
 
 .. code-block:: Python
 
     steep, steep_bias = shaded_image([0, 1, 6, 7])
-    steep_corrected, steep_estimate = bt.bias_field_correct(
+    steep_corrected, steep_estimate = correct.bias_field_correct(
         steep,
         shrink_factor=2,
         return_field=True,
@@ -371,7 +341,7 @@ posterior elements, and the field falls steeply towards the frontal pole:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 329-350
+.. GENERATED FROM PYTHON SOURCE LINES 330-351
 
 N4 overestimates the field at the frontal pole: its estimate does not fall
 as far as the true one, so the corrected frontal cortex stays darker than
@@ -395,12 +365,12 @@ field that is smooth on the scale of the head needs few grid points, and
 each N4 iteration gets cheaper as their number falls. Vary
 ``shrink_factor`` and watch the white-matter uniformity:
 
-.. GENERATED FROM PYTHON SOURCE LINES 350-355
+.. GENERATED FROM PYTHON SOURCE LINES 351-356
 
 .. code-block:: Python
 
     for shrink in (1, 2, 4, 8):
-        trial = bt.bias_field_correct(shaded, shrink_factor=shrink)
+        trial = correct.bias_field_correct(shaded, shrink_factor=shrink)
         spread = variation(trial, white)
         print(f"shrink_factor {shrink}: white-matter variation {spread:.3f}")
 
@@ -420,7 +390,7 @@ each N4 iteration gets cheaper as their number falls. Vary
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 356-373
+.. GENERATED FROM PYTHON SOURCE LINES 357-374
 
 Factors of 1 to 4 do about equally well here. At 8 the shrunk image is 16 x
 16 and holds too few voxels of each tissue class, and the variation rises.
@@ -433,14 +403,14 @@ What this tour built, stated the way you would ask an agent for it:
 .. code-block:: text
 
    Correct the receive bias field of a 2D root-sum-of-squares magnitude
-   image with bt.bias_field_correct (N4), shrink_factor 2, returning the
+   image with correct.bias_field_correct (N4), shrink_factor 2, returning the
    field. Compare a mask of None (Otsu), the whole head and the brain.
    Report the coefficient of variation over white and grey matter before
    and after, the white/grey contrast, and the fraction of brain voxels
    where the estimated field, scaled to unit brain mean, is within 10 % of
    the true field.
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-386
+.. GENERATED FROM PYTHON SOURCE LINES 376-387
 
 References
 ----------
@@ -457,7 +427,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.002 seconds)
+   **Total running time of the script:** (0 minutes 4.424 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:

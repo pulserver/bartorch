@@ -605,7 +605,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.026 seconds)
+   **Total running time of the script:** (0 minutes 7.162 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_01-coil-calibration.py:

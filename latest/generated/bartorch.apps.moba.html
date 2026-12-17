@@ -277,6 +277,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -530,7 +532,7 @@
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">moba</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.moba" title="Link to this definition">#</a></dt>
 <dd><p>Fit a signal model to k-space: model-based reconstruction of parameter maps.</p>
 <p>The method of BART’s <code class="docutils literal notranslate"><span class="pre">moba</span></code>: the model <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">P</span> <span class="pre">F</span> <span class="pre">(S</span> <span class="pre">.</span> <span class="pre">M(theta))</span></code>,
-fitted to the samples by Gauss-Newton (<a class="reference internal" href="bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.IRGNM</span></code></a>).
+fitted to the samples by Gauss-Newton (<a class="reference internal" href="bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a>).
 Without <code class="docutils literal notranslate"><span class="pre">sensitivities</span></code> the coils are a second unknown, shared by the
 contrasts and represented as in <a class="reference internal" href="bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense" title="bartorch.nlop.NonlinearSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonlinearSense</span></code></a>,
 under a Sobolev weighting.  The model is BlochSim’s
@@ -569,24 +571,21 @@ units; <code class="docutils literal notranslate"><span class="pre">None</span><
 <li><p><strong>scaling</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Factor the data is divided by for the solve, and the amplitude
 multiplied by after it; <code class="docutils literal notranslate"><span class="pre">None</span></code> follows
 <a class="reference internal" href="bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.data_scaling()</span></code></a>.</p></li>
-<li><p><strong>return_sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Also return the estimated sensitivities.</p></li>
+<li><p><strong>return_sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Also return the estimated sensitivities, under <code class="docutils literal notranslate"><span class="pre">&quot;sensitivities&quot;</span></code>.</p></li>
 <li><p><strong>**values</strong> – Starting values <code class="docutils literal notranslate"><span class="pre">name=value</span></code> in physical units, as
 <a class="reference internal" href="bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.initial" title="bartorch.nlop.SignalModel.initial"><code class="xref py py-meth docutils literal notranslate"><span class="pre">initial()</span></code></a> takes them, with an
 amplitude in the units of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><ul class="simple">
-<li><p><strong>maps</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> to <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Fitted maps in physical units, keyed by unknown.  With estimated coils,
-amplitude and sensitivities share a complex factor the data does not
-determine.</p></li>
-<li><p><strong>sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Estimated sensitivities <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*voxels)</span></code>; only with
-<code class="docutils literal notranslate"><span class="pre">return_sensitivities</span></code>.</p></li>
-</ul>
-</p>
+<dd class="field-even"><p>Fitted maps in physical units, keyed by unknown; with
+<code class="docutils literal notranslate"><span class="pre">return_sensitivities</span></code> also <code class="docutils literal notranslate"><span class="pre">&quot;sensitivities&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*voxels)</span></code>.</p>
 </dd>
-<dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">traj</span></code> or <code class="docutils literal notranslate"><span class="pre">inner</span></code> is given without <code class="docutils literal notranslate"><span class="pre">sensitivities</span></code>, if
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> to <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">traj</span></code> or <code class="docutils literal notranslate"><span class="pre">inner</span></code> is given without <code class="docutils literal notranslate"><span class="pre">sensitivities</span></code>, if
     <code class="docutils literal notranslate"><span class="pre">return_sensitivities</span></code> is set with <code class="docutils literal notranslate"><span class="pre">sensitivities</span></code>, if <code class="docutils literal notranslate"><span class="pre">kspace</span></code>
     does not match the encoding’s samples, or if <code class="docutils literal notranslate"><span class="pre">smooth</span></code> names a
     property the model does not solve for.</p>
@@ -598,6 +597,8 @@ parameterization is the middle of each bound with no amplitude, and with
 the coils starting at zero the data has no derivative by the maps there,
 so the default centre is the start instead.  Its influence decays with
 the Tikhonov weight.</p>
+<p>Estimated coils and the amplitude share a complex factor the data does not
+determine.</p>
 <p><code class="docutils literal notranslate"><span class="pre">kspace</span></code>: <code class="docutils literal notranslate"><span class="pre">*samples</span></code> is the voxel shape on a grid, and <code class="docutils literal notranslate"><span class="pre">traj.shape[:-1]</span></code>
 without a leading contrast axis along a trajectory.</p>
 <p><code class="docutils literal notranslate"><span class="pre">smooth</span></code>: The weighting applies to the model’s variable, the transformed value
@@ -621,8 +622,8 @@ least-squares contrast images (known coils) or zero-filled coil images
 <span class="gp">&gt;&gt;&gt; </span><span class="n">decay</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">te</span><span class="p">)</span> <span class="o">/</span> <span class="mf">60.0</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">images</span> <span class="o">=</span> <span class="n">decay</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">kspace</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">fftn</span><span class="p">(</span><span class="n">images</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">dim</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">maps</span><span class="p">,</span> <span class="n">coils</span> <span class="o">=</span> <span class="n">apps</span><span class="o">.</span><span class="n">moba</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">return_sensitivities</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="mf">80.0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">maps</span><span class="p">[</span><span class="s2">"T2"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">coils</span><span class="o">.</span><span class="n">shape</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">maps</span> <span class="o">=</span> <span class="n">apps</span><span class="o">.</span><span class="n">moba</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">M</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">return_sensitivities</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="mf">80.0</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">maps</span><span class="p">[</span><span class="s2">"T2"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">maps</span><span class="p">[</span><span class="s2">"sensitivities"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(torch.Size([4, 4]), torch.Size([1, 4, 4]))</span>
 </pre></div>
 </div>

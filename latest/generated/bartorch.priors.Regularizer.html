@@ -279,6 +279,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -517,7 +519,6 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.weight"><code class="docutils literal notranslate"><span class="pre">Regularizer.weight</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.axes"><code class="docutils literal notranslate"><span class="pre">Regularizer.axes</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.joint_axes"><code class="docutils literal notranslate"><span class="pre">Regularizer.joint_axes</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.count"><code class="docutils literal notranslate"><span class="pre">Regularizer.count</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.build"><code class="docutils literal notranslate"><span class="pre">Regularizer.build()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.prox_shape"><code class="docutils literal notranslate"><span class="pre">Regularizer.prox_shape()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.prox"><code class="docutils literal notranslate"><span class="pre">Regularizer.prox()</span></code></a></li>
@@ -599,17 +600,6 @@ norm.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="bartorch.priors.Regularizer.count">
-<span class="sig-name descname"><span class="pre">count</span></span><a class="headerlink" href="#bartorch.priors.Regularizer.count" title="Link to this definition">#</a></dt>
-<dd><p>For an NIHT term, the percentage of entries kept; zero otherwise.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></p>
 </dd>
 </dl>
 </dd></dl>
@@ -902,7 +892,6 @@ only the denoiser is trained.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.weight"><code class="docutils literal notranslate"><span class="pre">Regularizer.weight</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.axes"><code class="docutils literal notranslate"><span class="pre">Regularizer.axes</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.joint_axes"><code class="docutils literal notranslate"><span class="pre">Regularizer.joint_axes</span></code></a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.count"><code class="docutils literal notranslate"><span class="pre">Regularizer.count</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.build"><code class="docutils literal notranslate"><span class="pre">Regularizer.build()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.prox_shape"><code class="docutils literal notranslate"><span class="pre">Regularizer.prox_shape()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.priors.Regularizer.prox"><code class="docutils literal notranslate"><span class="pre">Regularizer.prox()</span></code></a></li>

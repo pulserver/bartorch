@@ -143,9 +143,8 @@ bartorch.nlop
    UnitPhase
    SumOfSquares
    RootSumOfSquares
-   IRGNM
-   IRGNMBlock
    irgnm
+   IRGNMBlock
 
 bartorch.optim
 --------------
@@ -267,6 +266,7 @@ bartorch.tools
    raga
    grog
    igrog
+   GriddedSamples
    psf
    wavepsf
    estdims
@@ -313,6 +313,16 @@ bartorch.tools
    roi_stat
    sake
    lrmatrix
+
+bartorch.correct
+----------------
+
+.. currentmodule:: bartorch.correct
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
    epi_ramp_operator
    estimate_epi_phase
    estimate_epi_echo_phase
@@ -336,16 +346,27 @@ bartorch.tools
    correct_susceptibility
    apply_susceptibility
    SusceptibilityCorrection
+
+bartorch.motion
+---------------
+
+.. currentmodule:: bartorch.motion
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
    reconstruct_navigator
    RigidRegistration
    RigidMotionEstimate
    RigidMotionEKF
    NavigatorMotionTracker
    rigid_encoding
-   shot_sense
    ShotSense
    estimate_rigid_motion
    estimate_shot_poses
+   RigidMotionFit
+   ShotPoseFit
 
 bartorch.io
 -----------
@@ -357,8 +378,10 @@ bartorch.io
    :nosignatures:
 
    read_mrd
+   MrdRaw
    read_mrd_stream
    read_dicom
+   Images
    to_dicom
    write_dicom
    read_nifti

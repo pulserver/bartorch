@@ -281,6 +281,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -550,7 +552,7 @@ array than far from it. The shading biases segmentation, intensity-based
 registration and any quantitative comparison across the field of view.</p>
 <p>In this tour you shade a T1-weighted head with a head array that has no
 anterior elements, estimate the field with N4 <a class="footnote-reference brackets" href="#tustison" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> through
-<a class="reference internal" href="../../generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.bias_field_correct()</span></code></a>, and compare the corrected image
+<a class="reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.bias_field_correct()</span></code></a>, and compare the corrected image
 and the estimated field with the object and the true field.</p>
 <p>Prerequisites: lesson 1, <a class="reference internal" href="../01-basics/01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>.</p>
 <p><strong>Learning objectives</strong></p>
@@ -568,6 +570,7 @@ the object.</p></li>
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span></pre></div></div>
 <section id="the-object">
 <h2>The object<a class="headerlink" href="#the-object" title="Link to this heading">#</a></h2>
@@ -577,42 +580,6 @@ BrainWeb tissue model also tells you which voxels are at least 90 % white or
 grey matter, and you measure the uniformity of each class over those.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">SIZE</span><span class="p">,</span> <span class="n">FOV_MM</span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span> <span class="mf">220.0</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Downloading T1+ICBM+normal+1mm+pn0+rf0: 0.00B [00:00, ?B/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 1.00kB [00:00, 3.48kB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 40.1kB [00:00, 122kB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 181kB [00:00, 476kB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 769kB [00:00, 2.01MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 2.50MB [00:00, 6.23MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 3.50MB [00:00, 7.06MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 4.50MB [00:01, 7.53MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 5.50MB [00:01, 7.70MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 6.36MB [00:01, 8.03MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.15MB [00:01, 7.74MB/s]
-
-
-Downloading T1+ICBM+normal+1mm+pn0+rf0: 7.90MB [00:01, 7.11MB/s]
-</pre></div>
-</div>
 </section>
 <section id="the-shaded-image">
 <h2>The shaded image<a class="headerlink" href="#the-shaded-image" title="Link to this heading">#</a></h2>
@@ -650,7 +617,7 @@ form classes.</p>
 <p>The field is fitted on the image shrunk by <code class="docutils literal notranslate"><span class="pre">shrink_factor</span></code>. The default
 of 4 would leave a 32 x 32 grid of this 128 matrix, so you pass 2, which
 keeps 64 x 64. Ask for the field as well as the corrected image:</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">corrected</span><span class="p">,</span> <span class="n">estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><span class="n">bt</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">corrected</span><span class="p">,</span> <span class="n">estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">shaded</span><span class="p">,</span><span class="w">
 </span>    <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="w">
 </span>    <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
@@ -699,7 +666,7 @@ scalp and the skull, or a brain mask such as a skull-stripping tool gives
 you; here the BrainWeb tissue model provides it.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">masks</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">Otsu</span><span class="s2">&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">head</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">head</span><span class="p">)</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">brain</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">brain</span><span class="p">}</span><span class="w">
 </span><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">masks</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><span class="n">bt</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
+</span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
 </span>    <span class="n">spread</span> <span class="o">=</span> <span class="n">variation</span><span class="p">(</span><span class="n">trial</span><span class="p">,</span> <span class="n">white</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">5s</span><span class="si">}</span><span class="s2"> mask: white-matter variation </span><span class="si">{</span><span class="n">spread</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -718,7 +685,7 @@ field by, gives the most uniform white matter.</p>
 <p>The estimate gets worse as the range of the field grows. Keep only the four
 posterior elements, and the field falls steeply towards the frontal pole:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">steep</span><span class="p">,</span> <span class="n">steep_bias</span> <span class="o">=</span> <span class="n">shaded_image</span><span class="p">(</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span><span class="p">)</span><span class="w">
-</span><span class="n">steep_corrected</span><span class="p">,</span> <span class="n">steep_estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><span class="n">bt</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
+</span><span class="n">steep_corrected</span><span class="p">,</span> <span class="n">steep_estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">steep</span><span class="p">,</span><span class="w">
 </span>    <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="w">
 </span>    <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
@@ -748,7 +715,7 @@ field that is smooth on the scale of the head needs few grid points, and
 each N4 iteration gets cheaper as their number falls. Vary
 <code class="docutils literal notranslate"><span class="pre">shrink_factor</span></code> and watch the white-matter uniformity:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">for</span> <span class="n">shrink</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><span class="n">bt</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="n">shrink</span><span class="p">)</span><span class="w">
+</span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="n">shrink</span><span class="p">)</span><span class="w">
 </span>    <span class="n">spread</span> <span class="o">=</span> <span class="n">variation</span><span class="p">(</span><span class="n">trial</span><span class="p">,</span> <span class="n">white</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">shrink_factor </span><span class="si">{</span><span class="n">shrink</span><span class="si">}</span><span class="s2">: white-matter variation </span><span class="si">{</span><span class="n">spread</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -765,7 +732,7 @@ shrink_factor 8: white-matter variation 0.056
 <h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
 <p>What this tour built, stated the way you would ask an agent for it:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Correct the receive bias field of a 2D root-sum-of-squares magnitude
-image with bt.bias_field_correct (N4), shrink_factor 2, returning the
+image with correct.bias_field_correct (N4), shrink_factor 2, returning the
 field. Compare a mask of None (Otsu), the whole head and the brain.
 Report the coefficient of variation over white and grey matter before
 and after, the white/grey contrast, and the fraction of brain voxels
@@ -791,7 +758,7 @@ phantom. <em>IEEE Trans Med Imaging</em> 17(3):463-468 (1998).
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.002 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.424 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-03-bias-field-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/bce1b2bc5ed92953167b6926bb450aec/03-bias-field.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-bias-field.ipynb</span></code></a></p>

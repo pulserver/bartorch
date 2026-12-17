@@ -133,7 +133,8 @@ SIZE = 128
 #
 # The dictionary is simulated from the sequence that is played, one curve per
 # :math:`T_1`.
-# :class:`~blochsim.simulators.MPnRAGESimulator` is that sequence, an
+# :class:`~blochsim.simulators.MPRAGESimulator` with every shot sampled
+# (``sampled="all"``, ``TI`` to the first shot) is that sequence, an
 # inversion followed by a spoiled gradient-echo train with every shot read,
 # and ``simulate`` evaluates it over an array of parameters at once, giving
 # ``(entries, frames)``. Handed to :func:`bartorch.nlop.BlochSignalModel`, the same
@@ -148,7 +149,7 @@ import bartorch
 import bartorch.tools as bt
 
 from bartorch import linop, optim, priors
-from blochsim.simulators import MPnRAGESimulator
+from blochsim.simulators import MPRAGESimulator
 
 COILS = 8
 FRAMES = 400
@@ -159,7 +160,7 @@ FLIP = 6.0  # degrees
 
 t1_values = torch.linspace(100.0, 4500.0, 200)  # ms
 
-sequence = MPnRAGESimulator(nshots=FRAMES, flip=FLIP, TR=TR)
+sequence = MPRAGESimulator(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
 dictionary = torch.as_tensor(sequence.simulate(T1=t1_values))
 
 atoms = dictionary.T.to(torch.complex64)  # (frames, entries)
@@ -617,8 +618,8 @@ plt.show()
 #    train of 400 shots (TR 4.1 ms, flip 6 degrees), one golden-angle radial
 #    spoke per shot, 128 x 128, 8 coils, with bartorch. Simulate a
 #    dictionary over 200 T1 values from 100 to 4500 ms with blochsim's
-#    MPnRAGESimulator, and take its first 4 left singular vectors as the
-#    basis. Build linop.NoncartesianSense over (4, y, x) with
+#    MPRAGESimulator(sampled="all"), and take its first 4 left singular
+#    vectors as the basis. Build linop.NoncartesianSense over (4, y, x) with
 #    traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
 #    coefficient maps with optim.admm (40 iterations, rho 0.05) and
 #    priors.TotalVariation over the spatial axes, weight 0.001, on data

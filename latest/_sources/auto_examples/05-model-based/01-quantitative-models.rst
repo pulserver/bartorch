@@ -59,7 +59,7 @@ different model.
   operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
-  :class:`bartorch.nlop.IRGNM`.
+  :func:`bartorch.nlop.irgnm`.
 - Run the k-space fit in one call with :func:`bartorch.apps.moba`.
 - Explain, from the echo images and the error maps, why the model-based fit
   is more accurate at the same undersampling.
@@ -269,7 +269,7 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.6 s
+    reconstruct, then fit:   0.7 s
 
 
 
@@ -286,7 +286,7 @@ Model-based forward operator
 ----------------------------
 
 The model-based route composes the model with the encoding, ``E @ M``, and
-fits the k-space directly with :class:`bartorch.nlop.IRGNM`, the
+fits the k-space directly with :func:`bartorch.nlop.irgnm`, the
 Gauss-Newton solver of lesson 4. The derivative of the composition is the
 encoding applied to the derivative of the model, which is the derivative a
 Gauss-Newton step requires.
@@ -301,7 +301,7 @@ Three choices make the fit well posed, and they are the ones
   (``xref``) with a weight that starts at one and halves every step;
 - each linearized problem gets 50 CG iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-356
+.. GENERATED FROM PYTHON SOURCE LINES 338-359
 
 .. code-block:: Python
 
@@ -309,7 +309,11 @@ Three choices make the fit well posed, and they are the ones
     echo_images = optim.cg(measured, E, maxiter=10)
     scale = optim.data_scaling(echo_images, A=linop.Identity(tuple(echo_images.shape)))
     start = M.initial(T2=80.0)
-    solver = nlop.IRGNM(
+    fitted = nlop.irgnm(
+        measured * (1.0 / scale),
+        E @ M,
+        x0=start,
+        xref=start,
         iterations=STEPS,
         alpha=1.0,
         alpha_min=0.0,
@@ -318,7 +322,6 @@ Three choices make the fit well posed, and they are the ones
         inner=optim.cg,
         inner_settings={"maxiter": 50},
     )
-    fitted = solver(measured * (1.0 / scale), E @ M, x0=start, xref=start)
     model_based = M.split(fitted)
     model_based["amplitude"] = model_based["amplitude"] * scale
     print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
@@ -331,12 +334,12 @@ Three choices make the fit well posed, and they are the ones
 
  .. code-block:: none
 
-    model inside the operator:  12.0 s
+    model inside the operator:  15.8 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 357-369
+.. GENERATED FROM PYTHON SOURCE LINES 360-372
 
 Both routes are Gauss-Newton loops of the same number of steps. They differ
 in the forward operator that maps the unknowns to the data: the model alone,
@@ -349,9 +352,9 @@ Model-based reconstruction app
 
 :func:`bartorch.apps.moba` is the fit above in one call: it builds ``E``
 from the sensitivities and the sampling pattern, scales the data, runs
-:class:`bartorch.nlop.IRGNM` and returns the maps in their own units.
+:func:`bartorch.nlop.irgnm` and returns the maps in their own units.
 
-.. GENERATED FROM PYTHON SOURCE LINES 369-379
+.. GENERATED FROM PYTHON SOURCE LINES 372-382
 
 .. code-block:: Python
 
@@ -378,7 +381,7 @@ from the sensitivities and the sampling pattern, scales the data, runs
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 380-385
+.. GENERATED FROM PYTHON SOURCE LINES 383-388
 
 Map comparison
 --------------
@@ -386,7 +389,7 @@ Map comparison
 Read the three :math:`T_2` maps back and compare them with the phantom,
 inside the head:
 
-.. GENERATED FROM PYTHON SOURCE LINES 385-414
+.. GENERATED FROM PYTHON SOURCE LINES 388-417
 
 .. code-block:: Python
 
@@ -435,7 +438,7 @@ inside the head:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 415-444
+.. GENERATED FROM PYTHON SOURCE LINES 418-447
 
 The two-step map is dominated by the errors of the echo images: a voxelwise
 fit cannot distinguish residual aliasing from decay, and where a late echo
@@ -467,7 +470,7 @@ Is the error of the two-step route caused by the voxelwise fit or by the
 echo images it is given? Run the same fit on the fully sampled, noise-free
 echo images of the phantom:
 
-.. GENERATED FROM PYTHON SOURCE LINES 444-450
+.. GENERATED FROM PYTHON SOURCE LINES 447-453
 
 .. code-block:: Python
 
@@ -490,7 +493,7 @@ echo images of the phantom:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 451-477
+.. GENERATED FROM PYTHON SOURCE LINES 454-480
 
 On the fully sampled echoes the voxelwise fit reaches a relative error far
 below the two-step result on the undersampled data, of the same order as the
@@ -514,12 +517,12 @@ What this lesson built, stated the way you would ask an agent for it:
    linop.Diagonal of the patterns. Model the decay with
    nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
    at T2 = 80 ms. Compare (a) CG
-   (40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
+   (40 iterations) per echo followed by apps.mobafit, (b) nlop.irgnm on
    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
    with the sensitivities and patterns (20 steps). Report the median and the
    relative error of T2 inside the head, and show the maps and |error| maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 479-494
+.. GENERATED FROM PYTHON SOURCE LINES 482-497
 
 References
 ----------
@@ -540,7 +543,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 25.371 seconds)
+   **Total running time of the script:** (0 minutes 33.501 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

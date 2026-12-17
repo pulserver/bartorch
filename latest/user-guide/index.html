@@ -279,6 +279,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -595,13 +597,13 @@ install PyTorch first with the command from the
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pyhysco</span></code></p></td>
 <td><p>PyHySCO (GPL-3.0-only)</p></td>
-<td><p><a class="reference internal" href="../generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.correct_susceptibility()</span></code></a></p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.correct.correct_susceptibility.html#bartorch.correct.correct_susceptibility" title="bartorch.correct.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.correct_susceptibility()</span></code></a></p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>DeepInverse (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">deepinv</span></code>) is used by <a class="reference internal" href="../generated/bartorch.interop.to_deepinv.html#bartorch.interop.to_deepinv" title="bartorch.interop.to_deepinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.interop.to_deepinv()</span></code></a>
-and Triton by <a class="reference internal" href="../generated/bartorch.tools.deblur.html#bartorch.tools.deblur" title="bartorch.tools.deblur"><code class="xref py py-func docutils literal notranslate"><span class="pre">deblur()</span></code></a> on a CUDA device; neither has an
+and Triton by <a class="reference internal" href="../generated/bartorch.correct.deblur.html#bartorch.correct.deblur" title="bartorch.correct.deblur"><code class="xref py py-func docutils literal notranslate"><span class="pre">deblur()</span></code></a> on a CUDA device; neither has an
 extra.</p>
 <p>Verify the installation:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
@@ -675,8 +677,8 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 <li><p>Apple MPS devices are not supported.</p></li>
 <li><p>CUDA builds exist for Linux x86-64 only.</p></li>
 <li><p>A call whose tensors sit on different devices raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
-<li><p>BART’s <code class="docutils literal notranslate"><span class="pre">niht</span></code> solver cannot run: <code class="docutils literal notranslate"><span class="pre">WaveletNIHT</span></code> and <code class="docutils literal notranslate"><span class="pre">ImageNIHT</span></code> terms raise
-<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code> at solve time.</p></li>
+<li><p>BART’s <code class="docutils literal notranslate"><span class="pre">niht</span></code> solver and its hard-thresholding terms (<code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">H</span></code>, <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>) are
+not offered: BART’s own iteration cannot run them.</p></li>
 </ul>
 </section>
 <section id="getting-help">

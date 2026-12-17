@@ -281,6 +281,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -585,7 +587,8 @@ partial-volume bias of a voxelwise fit.</p></li>
 <h2>The dictionary and its subspace<a class="headerlink" href="#the-dictionary-and-its-subspace" title="Link to this heading">#</a></h2>
 <p>The dictionary is simulated from the sequence that is played, one curve per
 <span class="math notranslate nohighlight">\(T_1\)</span>.
-<code class="xref py py-class docutils literal notranslate"><span class="pre">MPnRAGESimulator</span></code> is that sequence, an
+<code class="xref py py-class docutils literal notranslate"><span class="pre">MPRAGESimulator</span></code> with every shot sampled
+(<code class="docutils literal notranslate"><span class="pre">sampled=&quot;all&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">TI</span></code> to the first shot) is that sequence, an
 inversion followed by a spoiled gradient-echo train with every shot read,
 and <code class="docutils literal notranslate"><span class="pre">simulate</span></code> evaluates it over an array of parameters at once, giving
 <code class="docutils literal notranslate"><span class="pre">(entries,</span> <span class="pre">frames)</span></code>. Handed to <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a>, the same
@@ -599,7 +602,7 @@ one row per coefficient.</p>
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">optim</span><span class="p">,</span> <span class="n">priors</span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">simulators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPnRAGESimulator</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">simulators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPRAGESimulator</span><span class="w">
 </span><span class="w">
 </span><span class="n">COILS</span> <span class="o">=</span> <span class="mi">8</span><span class="w">
 </span><span class="n">FRAMES</span> <span class="o">=</span> <span class="mi">400</span><span class="w">
@@ -610,7 +613,7 @@ one row per coefficient.</p>
 </span><span class="w">
 </span><span class="n">t1_values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">100.0</span><span class="p">,</span> <span class="mf">4500.0</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>  <span class="c1"># ms</span><span class="w">
 </span><span class="w">
-</span><span class="n">sequence</span> <span class="o">=</span> <span class="n">MPnRAGESimulator</span><span class="p">(</span><span class="n">nshots</span><span class="o">=</span><span class="n">FRAMES</span><span class="p">,</span> <span class="n">flip</span><span class="o">=</span><span class="n">FLIP</span><span class="p">,</span> <span class="n">TR</span><span class="o">=</span><span class="n">TR</span><span class="p">)</span><span class="w">
+</span><span class="n">sequence</span> <span class="o">=</span> <span class="n">MPRAGESimulator</span><span class="p">(</span><span class="n">TI</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">flip</span><span class="o">=</span><span class="n">FLIP</span><span class="p">,</span> <span class="n">TR</span><span class="o">=</span><span class="n">TR</span><span class="p">,</span> <span class="n">nshots</span><span class="o">=</span><span class="n">FRAMES</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">sampled</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">all</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">dictionary</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span><span class="n">T1</span><span class="o">=</span><span class="n">t1_values</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">atoms</span> <span class="o">=</span> <span class="n">dictionary</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>  <span class="c1"># (frames, entries)</span><span class="w">
@@ -846,8 +849,8 @@ its own <span class="math notranslate nohighlight">\(T_1\)</span> and that of it
 train of 400 shots (TR 4.1 ms, flip 6 degrees), one golden-angle radial
 spoke per shot, 128 x 128, 8 coils, with bartorch. Simulate a
 dictionary over 200 T1 values from 100 to 4500 ms with blochsim's
-MPnRAGESimulator, and take its first 4 left singular vectors as the
-basis. Build linop.NoncartesianSense over (4, y, x) with
+MPRAGESimulator(sampled="all"), and take its first 4 left singular
+vectors as the basis. Build linop.NoncartesianSense over (4, y, x) with
 traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
 coefficient maps with optim.admm (40 iterations, rho 0.05) and
 priors.TotalVariation over the spatial axes, weight 0.001, on data
@@ -904,7 +907,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 13.096 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 15.248 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-02-subspace-t1-mapping-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/61325bbe0539322f98a8d7ddb91b2520/02-subspace-t1-mapping.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-subspace-t1-mapping.ipynb</span></code></a></p>

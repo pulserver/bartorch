@@ -277,6 +277,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -545,11 +547,11 @@ to grid units; <code class="docutils literal notranslate"><span class="pre">None
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Named tuple; <code class="docutils literal notranslate"><span class="pre">kspace</span></code> is <code class="docutils literal notranslate"><span class="pre">(*loops,</span> <span class="pre">coils,</span> <span class="pre">[partitions,]</span>
-<span class="pre">phase_encodes,</span> <span class="pre">readout)</span></code>, zero where nothing was acquired.</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">kspace</span></code> <code class="docutils literal notranslate"><span class="pre">(*loops,</span> <span class="pre">coils,</span> <span class="pre">[partitions,]</span> <span class="pre">phase_encodes,</span> <span class="pre">readout)</span></code>
+with its mask, trajectory, noise, axis names, affine and header.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">MrdRaw</span></code></p>
+<dd class="field-odd"><p><a class="reference internal" href="bartorch.io.MrdRaw.html#bartorch.io.MrdRaw" title="bartorch.io.MrdRaw"><code class="xref py py-class docutils literal notranslate"><span class="pre">MrdRaw</span></code></a></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
@@ -568,23 +570,7 @@ the phase encodes are the shots and the readout the samples of each, which is
 how <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a> takes them; the shots and
 partitions number what the header’s encoding limits state, or where it states
 none, what the readouts’ counters reach, and never the encoded matrix, which is
-the image’s. <code class="docutils literal notranslate"><span class="pre">mask</span></code>, <code class="docutils literal notranslate"><span class="pre">reference</span></code> <code class="docutils literal notranslate"><span class="pre">bool</span></code>, the shape of <code class="docutils literal notranslate"><span class="pre">kspace</span></code> without
-its coil axis: every placed sample, and the samples of parallel-imaging
-calibration readouts. <code class="docutils literal notranslate"><span class="pre">trajectory</span></code> <code class="docutils literal notranslate"><span class="pre">float32</span></code>, the shape of <code class="docutils literal notranslate"><span class="pre">mask</span></code> with
-<code class="docutils literal notranslate"><span class="pre">(kx,</span> <span class="pre">ky,</span> <span class="pre">kz)</span></code> last, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when no readout carries one. Components a
-readout does not carry are zero. <code class="docutils literal notranslate"><span class="pre">noise</span></code> <code class="docutils literal notranslate"><span class="pre">complex64</span></code>, <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">samples)</span></code>,
-the noise readouts side by side, or <code class="docutils literal notranslate"><span class="pre">None</span></code>. <code class="docutils literal notranslate"><span class="pre">axes</span></code> The name of each axis of
-<code class="docutils literal notranslate"><span class="pre">kspace</span></code>: the counter names, <code class="docutils literal notranslate"><span class="pre">&quot;coil&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;partition&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;phase_encode&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">&quot;readout&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">affine</span></code> <code class="docutils literal notranslate"><span class="pre">float64</span></code> <code class="docutils literal notranslate"><span class="pre">(4,</span> <span class="pre">4)</span></code> from voxel indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span>
-<span class="pre">z)</span></code> of the image the header’s reconstructed matrix describes to RAS coordinates
-in millimetres, as <a class="reference internal" href="bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_nifti()</span></code></a> and <a class="reference internal" href="bartorch.io.write_dicom.html#bartorch.io.write_dicom" title="bartorch.io.write_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_dicom()</span></code></a> take it; <code class="docutils literal notranslate"><span class="pre">None</span></code>
-when the readouts carry no orientation. <code class="docutils literal notranslate"><span class="pre">header</span></code> The parsed
-<code class="docutils literal notranslate"><span class="pre">ismrmrd.xsd.ismrmrdHeader</span></code>. <code class="docutils literal notranslate"><span class="pre">readouts</span></code> One row per placed readout, in file
-order: the counters and <code class="docutils literal notranslate"><span class="pre">flags</span></code>, <code class="docutils literal notranslate"><span class="pre">scan_counter</span></code>, <code class="docutils literal notranslate"><span class="pre">acquisition_time_stamp</span></code>,
-<code class="docutils literal notranslate"><span class="pre">physiology_time_stamp</span></code>, <code class="docutils literal notranslate"><span class="pre">sample_time_us</span></code>, <code class="docutils literal notranslate"><span class="pre">center_sample</span></code>, and
-<code class="docutils literal notranslate"><span class="pre">position</span></code>, <code class="docutils literal notranslate"><span class="pre">read_dir</span></code>, <code class="docutils literal notranslate"><span class="pre">phase_dir</span></code>, <code class="docutils literal notranslate"><span class="pre">slice_dir</span></code> and
-<code class="docutils literal notranslate"><span class="pre">patient_table_position</span></code> in the scanner’s patient coordinates, millimetres for
-positions.</p>
+the image’s. <a class="reference internal" href="bartorch.io.MrdRaw.html#bartorch.io.MrdRaw" title="bartorch.io.MrdRaw"><code class="xref py py-class docutils literal notranslate"><span class="pre">MrdRaw</span></code></a> lists the other fields.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">ismrmrd</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">io</span>

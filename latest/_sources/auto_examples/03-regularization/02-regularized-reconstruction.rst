@@ -407,7 +407,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 14.471 seconds)
+   **Total running time of the script:** (0 minutes 17.473 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_02-regularized-reconstruction.py:

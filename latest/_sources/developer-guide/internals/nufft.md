@@ -96,7 +96,7 @@ frees it.  A new trajectory (`nufft_update_traj`) lets the old function go.
 
 `_finufft.planned_at(tolerance)` plans the transforms of the operators built
 inside it at another tolerance, as the calibrating tools and a Toeplitz
-{func}`~bartorch.tools.rigid_encoding` do.  The tolerance is read when an
+{func}`~bartorch.motion.rigid_encoding` do.  The tolerance is read when an
 operator is built; the library's first use sets it to bartorch's defaults,
 which `planned_at` triggers before setting its own.
 
@@ -136,5 +136,5 @@ whose adjoint makes a solve's right-hand side $A^H y$. Conjugate gradients
 amplify the difference: a posed rigid encoding solved through the octet normal
 with its transforms at the default tolerance lands more than an order of
 magnitude further from the accurate solve than the same solve through the
-transforms' own normal. {func}`~bartorch.tools.rigid_encoding` therefore plans
+transforms' own normal. {func}`~bartorch.motion.rigid_encoding` therefore plans
 its transforms at `TOEPLITZ_TOLERANCE` when the octet kernels apply its normal.

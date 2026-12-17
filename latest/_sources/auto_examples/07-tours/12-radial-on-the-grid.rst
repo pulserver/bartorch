@@ -182,8 +182,8 @@ the data is weighted the same way.
 
  .. code-block:: none
 
-    iGROG + CartesianSense: 0.07 s
-    NoncartesianSense:      0.20 s
+    iGROG + CartesianSense: 0.09 s
+    NoncartesianSense:      0.24 s
     iGROG: NRMSE 0.149
     NUFFT: NRMSE 0.124
 
@@ -210,7 +210,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.616 seconds)
+   **Total running time of the script:** (0 minutes 0.762 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_12-radial-on-the-grid.py:

@@ -47,8 +47,8 @@ Prerequisites: lesson 7,
 - Relate each navigator plane to the three degrees of freedom it measures,
   and the rigid pose to the nine measurements of three orthogonal planes.
 - Reconstruct radial navigator planes with
-  :func:`~bartorch.tools.reconstruct_navigator` and measure the pose with
-  :class:`~bartorch.tools.NavigatorMotionTracker`.
+  :func:`~bartorch.motion.reconstruct_navigator` and measure the pose with
+  :class:`~bartorch.motion.NavigatorMotionTracker`.
 - Check a measured pose by comparing the navigator of the moved head with
   the navigator of the head moved by that pose.
 - Set the filter's process and measurement noise against the precision of
@@ -83,7 +83,7 @@ Each navigator is three central planes, axial, coronal and sagittal, each
 acquired along 96 golden-angle radial spokes of 56 samples. The trajectory
 is in grid units of a :math:`56^2` matrix, so the spokes reach half the
 imaging resolution and you reconstruct each plane at 4 mm over the full
-field of view. :func:`~bartorch.tools.reconstruct_navigator` grids a plane
+field of view. :func:`~bartorch.motion.reconstruct_navigator` grids a plane
 by the density-compensated adjoint NUFFT, with weights from
 :func:`bartorch.estimate_density`.
 
@@ -95,7 +95,7 @@ by the density-compensated adjoint NUFFT, with weights from
     import torch
 
     import bartorch
-    import bartorch.tools as bt
+    from bartorch import motion
 
     from scipy.spatial.transform import Rotation
 
@@ -146,7 +146,7 @@ in-plane measurement to the 3D pose.
                     dtype=torch.complex64,
                     generator=generator,
                 )
-            nav = bt.reconstruct_navigator(
+            nav = motion.reconstruct_navigator(
                 samples,
                 trajectory[None],
                 (NAV, NAV),
@@ -180,10 +180,10 @@ which this resolution retains.
 Pose estimation
 ---------------
 
-:class:`~bartorch.tools.NavigatorMotionTracker` takes the first navigator
+:class:`~bartorch.motion.NavigatorMotionTracker` takes the first navigator
 you give it as the reference and returns the pose of every later one
 relative to it. It registers each plane in 2D with
-:class:`~bartorch.tools.RigidRegistration`, and solves for the pose that
+:class:`~bartorch.motion.RigidRegistration`, and solves for the pose that
 fits the three planes in the least-squares sense. You move the head by a
 few degrees and millimetres along every axis and see what the tracker
 measures.
@@ -195,7 +195,7 @@ measures.
     rotvec = np.array([0.02, -0.03, 0.05])  # rad
     translation = np.array([3.0, -2.0, 4.0])  # mm
 
-    tracker = bt.NavigatorMotionTracker(measurement_noise=1e-3)
+    tracker = motion.NavigatorMotionTracker(measurement_noise=1e-3)
     tracker.track(reference, AXES, spacing=SPACING_MM)
     moved = navigator(move(rotvec, translation))
     pose = tracker.track(moved, AXES, spacing=SPACING_MM)
@@ -214,8 +214,8 @@ measures.
  .. code-block:: none
 
                      truth  measured
-    rotation   S/I   1.15°     1.41°
-    rotation   A/P  -1.72°    -1.44°
+    rotation   S/I   1.15°     1.42°
+    rotation   A/P  -1.72°    -1.45°
     rotation   L/R   2.86°     2.51°
     shift      S/I   3.0 mm   3.37 mm
     shift      A/P  -2.0 mm  -2.66 mm
@@ -318,7 +318,7 @@ each measured coordinate. You filter the same scan with three values of
 
 
     def track(process_noise):
-        tracker = bt.NavigatorMotionTracker(
+        tracker = motion.NavigatorMotionTracker(
             process_noise=process_noise,
             measurement_noise=1e-4,
         )
@@ -345,9 +345,9 @@ each measured coordinate. You filter the same scan with three values of
 
  .. code-block:: none
 
-    process_noise 100    rms error: rotation S/I 0.46°, A/P 0.36°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
-    process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
-    process_noise 0.0001 rms error: rotation S/I 0.40°, A/P 0.24°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
+    process_noise 100    rms error: rotation S/I 0.47°, A/P 0.37°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
+    process_noise 0.001  rms error: rotation S/I 0.44°, A/P 0.30°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
+    process_noise 0.0001 rms error: rotation S/I 0.41°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
 
 
 
@@ -374,10 +374,10 @@ What this tour built, stated the way you would ask an agent for it:
    Track rigid head motion from navigators with bartorch. Each navigator
    is three orthogonal central planes (axial, coronal, sagittal), each 96
    golden-angle radial spokes of 56 samples, reconstructed on a 56^2 grid
-   with bt.reconstruct_navigator and bartorch.estimate_density weights.
+   with motion.reconstruct_navigator and bartorch.estimate_density weights.
    Pass the plane orientations as row and column directions in the volume
    (S/I, A/P, L/R) and the pixel spacing in mm to
-   bt.NavigatorMotionTracker; the first navigator is the reference.
+   motion.NavigatorMotionTracker; the first navigator is the reference.
    Report each pose as a rotation vector and a translation in mm, check it
    by re-navigating the head moved by the measured pose, and filter a
    24-navigator scan (one every 0.5 s) with process_noise 1e2, 1e-3 and
@@ -405,7 +405,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.918 seconds)
+   **Total running time of the script:** (0 minutes 5.444 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_06-navigator-motion.py:

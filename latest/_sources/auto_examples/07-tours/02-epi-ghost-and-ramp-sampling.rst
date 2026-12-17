@@ -43,14 +43,14 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 - Relate an ADC delay to a linear phase in hybrid space, and that phase to
   the ghost at half the field of view.
 - Estimate the odd/even phase from a three-line navigator with
-  :func:`~bartorch.tools.estimate_epi_phase`, and apply it to the reversed
-  lines with :func:`~bartorch.tools.correct_lines`.
+  :func:`~bartorch.correct.estimate_epi_phase`, and apply it to the reversed
+  lines with :func:`~bartorch.correct.correct_lines`.
 - Measure the ghost by its ghost-to-signal ratio.
 - Resample a ramp-sampled readout with
-  :func:`~bartorch.tools.epi_ramp_operator`, and check the sampling condition
+  :func:`~bartorch.correct.epi_ramp_operator`, and check the sampling condition
   under which that resampling is exact.
 
-.. GENERATED FROM PYTHON SOURCE LINES 36-60
+.. GENERATED FROM PYTHON SOURCE LINES 36-61
 
 .. code-block:: Python
 
@@ -61,6 +61,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
     import bartorch
     import bartorch.tools as bt
+    from bartorch import correct
 
 
 
@@ -69,7 +70,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 61-80
+.. GENERATED FROM PYTHON SOURCE LINES 62-81
 
 The Nyquist ghost
 -----------------
@@ -91,7 +92,7 @@ of view.
 You simulate it with a delay of a fifth of a dwell time and a constant
 phase of a quarter radian:
 
-.. GENERATED FROM PYTHON SOURCE LINES 80-102
+.. GENERATED FROM PYTHON SOURCE LINES 81-103
 
 .. code-block:: Python
 
@@ -110,15 +111,15 @@ phase of a quarter radian:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 103-108
+.. GENERATED FROM PYTHON SOURCE LINES 104-109
 
 ``acquire(row, polarity)`` plays one line of the hybrid-space k-space with
 the delay and the phase above, and returns it in the order the ADC
 digitised it: a reversed line comes out flipped along the readout. Your EPI
 train is a list of ``(line, reversed)`` pairs, which is the form
-:func:`~bartorch.tools.correct_lines` takes:
+:func:`~bartorch.correct.correct_lines` takes:
 
-.. GENERATED FROM PYTHON SOURCE LINES 108-114
+.. GENERATED FROM PYTHON SOURCE LINES 109-115
 
 .. code-block:: Python
 
@@ -135,7 +136,7 @@ train is a list of ``(line, reversed)`` pairs, which is the form
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 115-125
+.. GENERATED FROM PYTHON SOURCE LINES 116-126
 
 The navigator
 -------------
@@ -143,12 +144,12 @@ The navigator
 Before the train, the scanner plays three lines of alternating polarity with
 no phase-encoding blips. They all sample the same line of k-space, so the
 phase between the reversed line and the mean of its two neighbours is the
-odd/even phase and nothing else. :func:`~bartorch.tools.estimate_epi_phase`
+odd/even phase and nothing else. :func:`~bartorch.correct.estimate_epi_phase`
 fits a polynomial to it, weighted by the signal magnitude and summed over
 the coils. You pass the reversed navigator line already flipped back into
 readout order.
 
-.. GENERATED FROM PYTHON SOURCE LINES 125-137
+.. GENERATED FROM PYTHON SOURCE LINES 126-138
 
 .. code-block:: Python
 
@@ -159,7 +160,7 @@ readout order.
         acquire(centre, 1),
     ]
 
-    fit = bt.estimate_epi_phase(navigator)
+    fit = correct.estimate_epi_phase(navigator)
     constant, slope = float(fit[0]), float(fit[1])
     print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
     print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
@@ -178,7 +179,7 @@ readout order.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 138-150
+.. GENERATED FROM PYTHON SOURCE LINES 139-151
 
 The fitted phase is twice the one you put in, because the navigator
 measures the difference between a forward and a reversed line, and they
@@ -187,18 +188,18 @@ carry it with opposite signs.
 The correction
 --------------
 
-:func:`~bartorch.tools.correct_lines` flips the reversed lines back into
+:func:`~bartorch.correct.correct_lines` flips the reversed lines back into
 readout order and, given the fit, removes the odd/even phase from them. That
 brings them into phase with the forward lines. The phase the forward lines
 keep is common to every line, so it does not change the magnitude image.
 Without a fit it only flips:
 
-.. GENERATED FROM PYTHON SOURCE LINES 150-164
+.. GENERATED FROM PYTHON SOURCE LINES 151-165
 
 .. code-block:: Python
 
-    ghosted_lines = bt.correct_lines(train)
-    corrected_lines = bt.correct_lines(train, fit)
+    ghosted_lines = correct.correct_lines(train)
+    corrected_lines = correct.correct_lines(train, fit)
 
 
     def reconstruct(lines):
@@ -218,12 +219,12 @@ Without a fit it only flips:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-167
+.. GENERATED FROM PYTHON SOURCE LINES 166-168
 
 You measure the ghost by the ghost-to-signal ratio: the mean signal outside
 the object divided by the mean signal inside it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 167-217
+.. GENERATED FROM PYTHON SOURCE LINES 168-218
 
 
 
@@ -257,7 +258,7 @@ the object divided by the mean signal inside it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 218-246
+.. GENERATED FROM PYTHON SOURCE LINES 219-247
 
 The images run from zero to 30 % of the peak, with phase encoding vertical.
 With the lines only flipped, you see the ghost at the top and bottom of the
@@ -280,7 +281,7 @@ ramps than on the plateau. The readout is the Fourier transform of an object
 that spans ``support`` pixels, so samples at any positions determine it, as
 long as no two neighbouring samples are further apart than one over the
 support, the Nyquist spacing of that object.
-:func:`~bartorch.tools.epi_ramp_operator` [#bruder]_ is a matrix: the
+:func:`~bartorch.correct.epi_ramp_operator` [#bruder]_ is a matrix: the
 regularized least-squares inverse of the transform at the sampled positions,
 followed by the transform at the uniform ones.
 
@@ -288,7 +289,7 @@ Your readout gradient is a trapezoid whose ramps each take 30 % of the ADC
 window, sampled with 160 samples, and the object is one-dimensional, 64
 pixels wide. Positions are in cycles per pixel.
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-278
+.. GENERATED FROM PYTHON SOURCE LINES 247-279
 
 .. code-block:: Python
 
@@ -315,7 +316,7 @@ pixels wide. Positions are in cycles per pixel.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 279-286
+.. GENERATED FROM PYTHON SOURCE LINES 280-287
 
 The sampled :math:`k_x` curves on the ramps and is straight on the plateau,
 where it is steeper than the uniform grid you want to end on.
@@ -325,13 +326,13 @@ and ``truth`` the same readout on the uniform grid; how they are simulated
 is hidden. You build the operator once from the trajectory and apply it to
 every line of the train:
 
-.. GENERATED FROM PYTHON SOURCE LINES 286-291
+.. GENERATED FROM PYTHON SOURCE LINES 287-292
 
 .. code-block:: Python
 
     measured, truth = encode(sampled_at), encode(uniform_at)
 
-    operator = bt.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
+    operator = correct.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
     resampled = measured.to(torch.complex64) @ operator.T
 
 
@@ -341,14 +342,14 @@ every line of the train:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 292-296
+.. GENERATED FROM PYTHON SOURCE LINES 293-297
 
 Linear interpolation between neighbouring samples is the comparison. You
 judge both on the image profile, the inverse transform of the uniform
 samples, and you check the sampling condition: the largest step between
 samples, times the support, has to stay below one.
 
-.. GENERATED FROM PYTHON SOURCE LINES 296-342
+.. GENERATED FROM PYTHON SOURCE LINES 297-343
 
 .. code-block:: Python
 
@@ -376,7 +377,7 @@ samples, times the support, has to stay below one.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 343-358
+.. GENERATED FROM PYTHON SOURCE LINES 344-359
 
 The step stays below one, so the resampling is exact up to the precision
 of the operator, which is returned in single precision: its error sits near
@@ -394,7 +395,7 @@ Change the ADC delay, acquire the train and the navigator again, and compare
 the ghost-to-signal ratio with the lines only flipped and with the fit
 applied:
 
-.. GENERATED FROM PYTHON SOURCE LINES 358-374
+.. GENERATED FROM PYTHON SOURCE LINES 359-375
 
 .. code-block:: Python
 
@@ -409,9 +410,9 @@ applied:
             torch.flip(acquire(centre, -1), [-1]),
             acquire(centre, 1),
         ]
-        fit = bt.estimate_epi_phase(navigator)
-        before = ghost_to_signal(reconstruct(bt.correct_lines(lines)))
-        after = ghost_to_signal(reconstruct(bt.correct_lines(lines, fit)))
+        fit = correct.estimate_epi_phase(navigator)
+        before = ghost_to_signal(reconstruct(correct.correct_lines(lines)))
+        after = ghost_to_signal(reconstruct(correct.correct_lines(lines, fit)))
         print(f"delay {delay:.1f}: {100 * before:5.2f} % -> {100 * after:5.2f} %")
 
 
@@ -429,14 +430,14 @@ applied:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-379
+.. GENERATED FROM PYTHON SOURCE LINES 376-380
 
 The ghost grows with the delay, and the correction takes it back to the
 delay-free level every time: the phase you simulate stays first order
 whatever its slope, so the navigator fit describes it exactly. Try adding a
 quadratic term to the phase in ``acquire`` and see what is left.
 
-.. GENERATED FROM PYTHON SOURCE LINES 381-397
+.. GENERATED FROM PYTHON SOURCE LINES 382-398
 
 As a spec
 ---------
@@ -448,14 +449,14 @@ What this tour built, stated the way you would ask an agent for it:
    Given an EPI train as a list of (line, reversed) pairs, each line a
    (coils, readout) tensor in acquisition order, and a three-line
    navigator (forward, reversed flipped into readout order, forward),
-   estimate the first-order odd/even phase with bt.estimate_epi_phase and
-   apply it with bt.correct_lines(train, fit). Report the ghost-to-signal
+   estimate the first-order odd/even phase with correct.estimate_epi_phase and
+   apply it with correct.correct_lines(train, fit). Report the ghost-to-signal
    ratio before and after. For a ramp-sampled readout with known sample
-   positions in cycles per pixel, build bt.epi_ramp_operator(sampled,
+   positions in cycles per pixel, build correct.epi_ramp_operator(sampled,
    uniform, support), apply it to every line, and check that the largest
    sample step times the support is below 1.
 
-.. GENERATED FROM PYTHON SOURCE LINES 399-406
+.. GENERATED FROM PYTHON SOURCE LINES 400-407
 
 References
 ----------
@@ -468,7 +469,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.029 seconds)
+   **Total running time of the script:** (0 minutes 2.468 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_02-epi-ghost-and-ramp-sampling.py:

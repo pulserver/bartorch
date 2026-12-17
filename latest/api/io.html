@@ -281,6 +281,8 @@
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -540,11 +542,17 @@ C-order tensor shape, so <code class="docutils literal notranslate"><span class=
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd</span></code></a></p></td>
 <td><p>Read one encoding space of an ISMRMRD file into k-space placed by its counters, with the mask, trajectory, noise readouts and affine</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.io.read_mrd_stream.html#bartorch.io.read_mrd_stream" title="bartorch.io.read_mrd_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd_stream</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.io.MrdRaw.html#bartorch.io.MrdRaw" title="bartorch.io.MrdRaw"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MrdRaw</span></code></a></p></td>
+<td><p>What <code class="docutils literal notranslate"><span class="pre">read_mrd</span></code> and <code class="docutils literal notranslate"><span class="pre">read_mrd_stream</span></code> return: k-space, its masks, trajectory, noise, axis names, affine, header and readout table</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.io.read_mrd_stream.html#bartorch.io.read_mrd_stream" title="bartorch.io.read_mrd_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd_stream</span></code></a></p></td>
 <td><p>Read one encoding space of an MRD stream – the XML header and the acquisitions a scanner sends – as <code class="docutils literal notranslate"><span class="pre">read_mrd</span></code> reads a file’s</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_dicom</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_dicom</span></code></a></p></td>
 <td><p>Read a DICOM MR series, or several as one, into images sorted by contrast and slice, with their timings and affine</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Images</span></code></a></p></td>
+<td><p>What <code class="docutils literal notranslate"><span class="pre">read_dicom</span></code> and <code class="docutils literal notranslate"><span class="pre">read_nifti</span></code> return: image, affine, timings per contrast and header</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.io.to_dicom.html#bartorch.io.to_dicom" title="bartorch.io.to_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_dicom</span></code></a></p></td>
 <td><p>Convert a real image and its affine to the datasets of one DICOM MR series</p></td>

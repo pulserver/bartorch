@@ -40,9 +40,9 @@ and :doc:`../03-regularization/01-operators-and-solvers`.
 **Learning objectives**
 
 - Build the encoding of a segmented acquisition with per-shot phases with
-  :func:`bartorch.tools.shot_encoding`.
-- Fit smooth shot phases over :func:`bartorch.tools.shot_phase_basis` with
-  :func:`bartorch.tools.estimate_shot_phases`.
+  :func:`bartorch.correct.shot_encoding`.
+- Fit smooth shot phases over :func:`bartorch.correct.shot_phase_basis` with
+  :func:`bartorch.correct.estimate_shot_phases`.
 - Start from one shot's SENSE image and alternate the two to remove the
   shot-to-shot ghosts.
 
@@ -64,7 +64,7 @@ An analytical phantom under eight simulated coils, read in two
 interleaved shots. Each shot's phase is a random second-order polynomial
 over the field of view, up to about a radian.
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-88
+.. GENERATED FROM PYTHON SOURCE LINES 59-89
 
 .. code-block:: Python
 
@@ -72,6 +72,7 @@ over the field of view, up to about a radian.
 
     import bartorch
     import bartorch.tools as bt
+    from bartorch import correct
 
     from bartorch import linop, optim
 
@@ -88,13 +89,13 @@ over the field of view, up to about a radian.
     for shot in range(SHOTS):
         masks[shot, :, shot::SHOTS] = True
 
-    basis = bt.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
+    basis = correct.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
     generator = torch.Generator().manual_seed(4)
     coefficients = 0.4 * torch.randn(SHOTS, basis.shape[0], generator=generator)
     true_phases = torch.einsum("st,tzyx->szyx", coefficients, basis)
 
     encoding = linop.CartesianSense(sensitivities, (SIZE, SIZE))
-    acquired = bt.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
+    acquired = correct.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
     kspace = bt.noise(acquired(image), variance=1e-4, seed=5)  # (coils, y, x)
 
 
@@ -104,7 +105,7 @@ over the field of view, up to about a radian.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 89-98
+.. GENERATED FROM PYTHON SOURCE LINES 90-99
 
 - ``masks`` holds the lines of each shot, ``(shots, z, y)``, here one
   partition.
@@ -116,7 +117,7 @@ Ignoring the phases
 
 Solved as one fully sampled image, the shots disagree:
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-100
+.. GENERATED FROM PYTHON SOURCE LINES 99-101
 
 .. code-block:: Python
 
@@ -129,19 +130,19 @@ Solved as one fully sampled image, the shots disagree:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 101-110
+.. GENERATED FROM PYTHON SOURCE LINES 102-111
 
 Phases and image in turn
 ------------------------
 
 The first shot alone is a twofold undersampled scan with a single phase,
 so SENSE reconstructs it without ghosts; its phase is the first shot's.
-From that image, :func:`bartorch.tools.estimate_shot_phases` fits each
+From that image, :func:`bartorch.correct.estimate_shot_phases` fits each
 shot's phase over the polynomial basis, relative to the first shot, and the
 image is solved again from every shot under
-:func:`bartorch.tools.shot_encoding` with those phases. Three rounds:
+:func:`bartorch.correct.shot_encoding` with those phases. Three rounds:
 
-.. GENERATED FROM PYTHON SOURCE LINES 110-139
+.. GENERATED FROM PYTHON SOURCE LINES 111-140
 
 .. code-block:: Python
 
@@ -150,10 +151,10 @@ image is solved again from every shot under
     corrected = optim.cg(kspace * first, single, lambda_=1e-3, maxiter=30)
     phases = torch.zeros(SHOTS, 1, SIZE, SIZE)
     for _ in range(3):
-        phases = bt.estimate_shot_phases(
+        phases = correct.estimate_shot_phases(
             kspace[:, None], sensitivities[:, None], masks, corrected[None], phases, basis
         )
-        model = bt.shot_encoding(encoding, masks, torch.exp(1j * phases))
+        model = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
         corrected = optim.cg(kspace, model, lambda_=1e-3, maxiter=30)
 
     for name, result in {"phases ignored": ignored, "phases fitted": corrected}.items():
@@ -179,7 +180,7 @@ image is solved again from every shot under
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 140-151
+.. GENERATED FROM PYTHON SOURCE LINES 141-152
 
 The images are shown at half the phantom's peak to bring out the ghosts.
 Ignoring the phases leaves ghosts half the field of view away. With the
@@ -196,7 +197,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.900 seconds)
+   **Total running time of the script:** (0 minutes 1.086 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_14-multi-shot-phase.py:

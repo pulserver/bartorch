@@ -32,7 +32,7 @@ and are not redistributed by bartorch: PyTorch, NumPy, SciPy, BlochSim,
 MRI-NUFFT, SimpleITK, ismrmrd, pydicom, nibabel, and the optional MKL,
 DeepInverse and PyHySCO.  PyHySCO
 is GPL-3.0-only; it is installed only on request (the `pyhysco` extra) and
-imported only when {func}`bartorch.tools.correct_susceptibility` is called.
+imported only when {func}`bartorch.correct.correct_susceptibility` is called.
 The CUDA wheel links the CUDA runtime, cuFFT and cuBLAS dynamically and does
 not contain them.
 

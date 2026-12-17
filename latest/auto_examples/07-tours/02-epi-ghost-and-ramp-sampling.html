@@ -281,6 +281,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -559,11 +561,11 @@ resample a ramp-sampled readout onto a uniform <span class="math notranslate noh
 <li><p>Relate an ADC delay to a linear phase in hybrid space, and that phase to
 the ghost at half the field of view.</p></li>
 <li><p>Estimate the odd/even phase from a three-line navigator with
-<a class="reference internal" href="../../generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>, and apply it to the reversed
-lines with <a class="reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a>.</p></li>
+<a class="reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>, and apply it to the reversed
+lines with <a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a>.</p></li>
 <li><p>Measure the ghost by its ghost-to-signal ratio.</p></li>
 <li><p>Resample a ramp-sampled readout with
-<a class="reference internal" href="../../generated/bartorch.tools.epi_ramp_operator.html#bartorch.tools.epi_ramp_operator" title="bartorch.tools.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a>, and check the sampling condition
+<a class="reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a>, and check the sampling condition
 under which that resampling is exact.</p></li>
 </ul>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="w">
@@ -572,6 +574,7 @@ under which that resampling is exact.</p></li>
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span></pre></div></div>
 <section id="the-nyquist-ghost">
 <h2>The Nyquist ghost<a class="headerlink" href="#the-nyquist-ghost" title="Link to this heading">#</a></h2>
@@ -601,7 +604,7 @@ phase of a quarter radian:</p>
 the delay and the phase above, and returns it in the order the ADC
 digitised it: a reversed line comes out flipped along the readout. Your EPI
 train is a list of <code class="docutils literal notranslate"><span class="pre">(line,</span> <span class="pre">reversed)</span></code> pairs, which is the form
-<a class="reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> takes:</p>
+<a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> takes:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">train</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="w">
 </span><span class="k">for</span> <span class="n">ky</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">SIZE</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">reversed_line</span> <span class="o">=</span> <span class="n">ky</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">1</span><span class="w">
@@ -614,7 +617,7 @@ train is a list of <code class="docutils literal notranslate"><span class="pre">
 <p>Before the train, the scanner plays three lines of alternating polarity with
 no phase-encoding blips. They all sample the same line of k-space, so the
 phase between the reversed line and the mean of its two neighbours is the
-odd/even phase and nothing else. <a class="reference internal" href="../../generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>
+odd/even phase and nothing else. <a class="reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>
 fits a polynomial to it, weighted by the signal magnitude and summed over
 the coils. You pass the reversed navigator line already flipped back into
 readout order.</p>
@@ -625,7 +628,7 @@ readout order.</p>
 </span>    <span class="n">acquire</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span><span class="p">]</span><span class="w">
 </span><span class="w">
-</span><span class="n">fit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><span class="n">bt</span><span class="o">.</span><span class="n">estimate_epi_phase</span></a><span class="p">(</span><span class="n">navigator</span><span class="p">)</span><span class="w">
+</span><span class="n">fit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><span class="n">correct</span><span class="o">.</span><span class="n">estimate_epi_phase</span></a><span class="p">(</span><span class="n">navigator</span><span class="p">)</span><span class="w">
 </span><span class="n">constant</span><span class="p">,</span> <span class="n">slope</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">fit</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="p">)</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">fit</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">fitted     constant </span><span class="si">{</span><span class="n">constant</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">  linear </span><span class="si">{</span><span class="n">slope</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> rad</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">impressed  constant </span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">PHASE_0</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">  linear </span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">SLOPE</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> rad</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
@@ -640,13 +643,13 @@ carry it with opposite signs.</p>
 </section>
 <section id="the-correction">
 <h2>The correction<a class="headerlink" href="#the-correction" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> flips the reversed lines back into
+<p><a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> flips the reversed lines back into
 readout order and, given the fit, removes the odd/even phase from them. That
 brings them into phase with the forward lines. The phase the forward lines
 keep is common to every line, so it does not change the magnitude image.
 Without a fit it only flips:</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">ghosted_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><span class="n">bt</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">)</span><span class="w">
-</span><span class="n">corrected_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><span class="n">bt</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">ghosted_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">)</span><span class="w">
+</span><span class="n">corrected_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="w">
 </span><span class="k">def</span><span class="w"> </span><span class="nf">reconstruct</span><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -690,7 +693,7 @@ ramps than on the plateau. The readout is the Fourier transform of an object
 that spans <code class="docutils literal notranslate"><span class="pre">support</span></code> pixels, so samples at any positions determine it, as
 long as no two neighbouring samples are further apart than one over the
 support, the Nyquist spacing of that object.
-<a class="reference internal" href="../../generated/bartorch.tools.epi_ramp_operator.html#bartorch.tools.epi_ramp_operator" title="bartorch.tools.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a> <a class="footnote-reference brackets" href="#bruder" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> is a matrix: the
+<a class="reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a> <a class="footnote-reference brackets" href="#bruder" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> is a matrix: the
 regularized least-squares inverse of the transform at the sampled positions,
 followed by the transform at the uniform ones.</p>
 <p>Your readout gradient is a trapezoid whose ramps each take 30 % of the ADC
@@ -714,7 +717,7 @@ is hidden. You build the operator once from the trajectory and apply it to
 every line of the train:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">measured</span><span class="p">,</span> <span class="n">truth</span> <span class="o">=</span> <span class="n">encode</span><span class="p">(</span><span class="n">sampled_at</span><span class="p">)</span><span class="p">,</span> <span class="n">encode</span><span class="p">(</span><span class="n">uniform_at</span><span class="p">)</span><span class="w">
 </span><span class="w">
-</span><span class="n">operator</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.epi_ramp_operator.html#bartorch.tools.epi_ramp_operator" title="bartorch.tools.epi_ramp_operator"><span class="n">bt</span><span class="o">.</span><span class="n">epi_ramp_operator</span></a><span class="p">(</span><span class="n">sampled_at</span><span class="p">,</span> <span class="n">uniform_at</span><span class="p">,</span> <span class="n">SUPPORT</span><span class="p">)</span><span class="w">
+</span><span class="n">operator</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><span class="n">correct</span><span class="o">.</span><span class="n">epi_ramp_operator</span></a><span class="p">(</span><span class="n">sampled_at</span><span class="p">,</span> <span class="n">uniform_at</span><span class="p">,</span> <span class="n">SUPPORT</span><span class="p">)</span><span class="w">
 </span><span class="n">resampled</span> <span class="o">=</span> <span class="n">measured</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span> <span class="o">&#64;</span> <span class="n">operator</span><span class="o">.</span><span class="n">T</span><span class="w">
 </span></pre></div></div>
 <p>Linear interpolation between neighbouring samples is the comparison. You
@@ -754,9 +757,9 @@ applied:</p>
 </span>        <span class="n">torch</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="n">acquire</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>        <span class="n">acquire</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>    <span class="p">]</span><span class="w">
-</span>    <span class="n">fit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><span class="n">bt</span><span class="o">.</span><span class="n">estimate_epi_phase</span></a><span class="p">(</span><span class="n">navigator</span><span class="p">)</span><span class="w">
-</span>    <span class="n">before</span> <span class="o">=</span> <span class="n">ghost_to_signal</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><span class="n">bt</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
-</span>    <span class="n">after</span> <span class="o">=</span> <span class="n">ghost_to_signal</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><span class="n">bt</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span>    <span class="n">fit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><span class="n">correct</span><span class="o">.</span><span class="n">estimate_epi_phase</span></a><span class="p">(</span><span class="n">navigator</span><span class="p">)</span><span class="w">
+</span>    <span class="n">before</span> <span class="o">=</span> <span class="n">ghost_to_signal</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">lines</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span>    <span class="n">after</span> <span class="o">=</span> <span class="n">ghost_to_signal</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">delay </span><span class="si">{</span><span class="n">delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">before</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> % -&gt; </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">after</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> %</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>delay 0.1: 11.61 % -&gt;  1.38 %
@@ -775,10 +778,10 @@ quadratic term to the phase in <code class="docutils literal notranslate"><span 
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Given an EPI train as a list of (line, reversed) pairs, each line a
 (coils, readout) tensor in acquisition order, and a three-line
 navigator (forward, reversed flipped into readout order, forward),
-estimate the first-order odd/even phase with bt.estimate_epi_phase and
-apply it with bt.correct_lines(train, fit). Report the ghost-to-signal
+estimate the first-order odd/even phase with correct.estimate_epi_phase and
+apply it with correct.correct_lines(train, fit). Report the ghost-to-signal
 ratio before and after. For a ramp-sampled readout with known sample
-positions in cycles per pixel, build bt.epi_ramp_operator(sampled,
+positions in cycles per pixel, build correct.epi_ramp_operator(sampled,
 uniform, support), apply it to every line, and check that the largest
 sample step times the support is below 1.
 </pre></div>
@@ -795,7 +798,7 @@ sampling. <em>Magn Reson Med</em> 23(2):311-323 (1992).
 <a class="reference external" href="https://doi.org/10.1002/mrm.1910230211">https://doi.org/10.1002/mrm.1910230211</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.029 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.468 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-02-epi-ghost-and-ramp-sampling-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/e1b93ce604617aa68e6131c0ca73ca42/02-epi-ghost-and-ramp-sampling.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-epi-ghost-and-ramp-sampling.ipynb</span></code></a></p>

@@ -281,6 +281,8 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -551,8 +553,11 @@ echoes, 6 subspace coefficients, 10 time, 13 slices, 15 batch. Reversed, the
 readout is the last tensor axis and the coils the fourth from last, so a
 command’s Cartesian coil k-space is <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>. The operators of
 <a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> drop the singleton dimensions a problem does not use:
-k-space is <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>. Every layout is
-listed in <a class="reference internal" href="../developer-guide/internals/data-layout.html"><span class="doc">Array layouts and file conventions</span></a>.</p>
+k-space is <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>. A command keeps
+BART’s singletons, so a two-dimensional calibration from
+<a class="reference internal" href="../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> is <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> and several sets of maps
+<code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>; <a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> accepts both. Every
+layout is listed in <a class="reference internal" href="../developer-guide/internals/data-layout.html"><span class="doc">Array layouts and file conventions</span></a>.</p>
 <section id="trajectory-units">
 <h2>Trajectory units<a class="headerlink" href="#trajectory-units" title="Link to this heading">#</a></h2>
 <p>A trajectory is in grid units, multiples of <span class="math notranslate nohighlight">\(1/\mathrm{FOV}\)</span>, so the Nyquist

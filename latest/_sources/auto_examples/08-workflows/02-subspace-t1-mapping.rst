@@ -75,14 +75,15 @@ and :doc:`../05-model-based/01-quantitative-models`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 131-145
+.. GENERATED FROM PYTHON SOURCE LINES 131-146
 
 The dictionary and its subspace
 -------------------------------
 
 The dictionary is simulated from the sequence that is played, one curve per
 :math:`T_1`.
-:class:`~blochsim.simulators.MPnRAGESimulator` is that sequence, an
+:class:`~blochsim.simulators.MPRAGESimulator` with every shot sampled
+(``sampled="all"``, ``TI`` to the first shot) is that sequence, an
 inversion followed by a spoiled gradient-echo train with every shot read,
 and ``simulate`` evaluates it over an array of parameters at once, giving
 ``(entries, frames)``. Handed to :func:`bartorch.nlop.BlochSignalModel`, the same
@@ -92,7 +93,7 @@ directly; here you only need its forward evaluation.
 The basis is the first ``RANK`` left singular vectors of the dictionary,
 one row per coefficient.
 
-.. GENERATED FROM PYTHON SOURCE LINES 145-198
+.. GENERATED FROM PYTHON SOURCE LINES 146-199
 
 .. code-block:: Python
 
@@ -102,7 +103,7 @@ one row per coefficient.
     import bartorch.tools as bt
 
     from bartorch import linop, optim, priors
-    from blochsim.simulators import MPnRAGESimulator
+    from blochsim.simulators import MPRAGESimulator
 
     COILS = 8
     FRAMES = 400
@@ -113,7 +114,7 @@ one row per coefficient.
 
     t1_values = torch.linspace(100.0, 4500.0, 200)  # ms
 
-    sequence = MPnRAGESimulator(nshots=FRAMES, flip=FLIP, TR=TR)
+    sequence = MPRAGESimulator(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
     dictionary = torch.as_tensor(sequence.simulate(T1=t1_values))
 
     atoms = dictionary.T.to(torch.complex64)  # (frames, entries)
@@ -141,7 +142,7 @@ one row per coefficient.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 199-219
+.. GENERATED FROM PYTHON SOURCE LINES 200-220
 
 On the left are a few entries of the dictionary. The signal starts negative
 after the inversion, passes through zero at a time that grows with
@@ -164,7 +165,7 @@ recovery curves, which is not itself an inversion-recovery curve: that is
 the partial-volume error any voxelwise fit carries. The code that builds
 the series is hidden.
 
-.. GENERATED FROM PYTHON SOURCE LINES 219-293
+.. GENERATED FROM PYTHON SOURCE LINES 220-294
 
 
 
@@ -173,7 +174,7 @@ the series is hidden.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 294-306
+.. GENERATED FROM PYTHON SOURCE LINES 295-307
 
 Acquisition
 -----------
@@ -188,7 +189,7 @@ the noise has a variance of :math:`10^{-5}` per sample; printed below is
 what that means as the signal-to-noise ratio of white matter in a fully
 sampled image of the steady state.
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-332
+.. GENERATED FROM PYTHON SOURCE LINES 307-333
 
 .. code-block:: Python
 
@@ -224,7 +225,7 @@ sampled image of the steady state.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 333-338
+.. GENERATED FROM PYTHON SOURCE LINES 334-339
 
 ``frames`` is the encoding of the four hundred frames, which is how you
 simulated the data. For the reconstruction you build the same encoding
@@ -232,7 +233,7 @@ with ``basis``: its image is the four coefficient maps rather than the four
 hundred frames, and the basis contracts the one into the other on the
 k-space side.
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-347
+.. GENERATED FROM PYTHON SOURCE LINES 339-348
 
 .. code-block:: Python
 
@@ -259,7 +260,7 @@ k-space side.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 348-370
+.. GENERATED FROM PYTHON SOURCE LINES 349-371
 
 ``plan.contraction`` reports the subspace and its rank. The normal operator
 is a point spread function over the basis as well as the trajectory, so an
@@ -284,7 +285,7 @@ carry the differences between recovery curves, are still biased towards
 zero after forty iterations, and the fitted :math:`T_1` with them. With
 0.05 the data determine them within that number of iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 370-377
+.. GENERATED FROM PYTHON SOURCE LINES 371-378
 
 .. code-block:: Python
 
@@ -302,13 +303,13 @@ zero after forty iterations, and the fitted :math:`T_1` with them. With
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 378-381
+.. GENERATED FROM PYTHON SOURCE LINES 379-382
 
 For comparison, you also reconstruct the frames one at a time: the
 density-compensated adjoint of the encoding without the basis, which is
 gridding of each frame from its single spoke.
 
-.. GENERATED FROM PYTHON SOURCE LINES 381-388
+.. GENERATED FROM PYTHON SOURCE LINES 382-389
 
 .. code-block:: Python
 
@@ -333,7 +334,7 @@ gridding of each frame from its single spoke.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 389-398
+.. GENERATED FROM PYTHON SOURCE LINES 390-399
 
 Dictionary matching
 -------------------
@@ -345,7 +346,7 @@ matching the reconstructed curves differ only by the component of the
 dictionary that the basis discards. The frame-by-frame series has no
 subspace, so you match it against the dictionary itself.
 
-.. GENERATED FROM PYTHON SOURCE LINES 398-447
+.. GENERATED FROM PYTHON SOURCE LINES 399-448
 
 .. code-block:: Python
 
@@ -383,7 +384,7 @@ subspace, so you match it against the dictionary itself.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 448-454
+.. GENERATED FROM PYTHON SOURCE LINES 449-455
 
 The table gives the median fitted :math:`T_1` in the interior of each
 tissue class, the voxels one class dominates less a one-voxel rim, so that
@@ -392,7 +393,7 @@ average the relative error over those interiors and over the whole head.
 The figures below show the coefficient maps first, then the series and the
 :math:`T_1` maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 454-464
+.. GENERATED FROM PYTHON SOURCE LINES 455-465
 
 
 
@@ -406,7 +407,7 @@ The figures below show the coefficient maps first, then the series and the
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 465-483
+.. GENERATED FROM PYTHON SOURCE LINES 466-484
 
 Each coefficient map is the weight of one singular vector of the
 dictionary. The first looks like a proton-density-weighted image, because
@@ -427,7 +428,7 @@ longitudinal magnetization is negative in every tissue; each tissue then
 passes through zero at its own null time, shortest for white matter, and
 approaches the steady state of the gradient-echo train.
 
-.. GENERATED FROM PYTHON SOURCE LINES 483-513
+.. GENERATED FROM PYTHON SOURCE LINES 484-514
 
 
 
@@ -453,7 +454,7 @@ approaches the steady state of the gradient-echo train.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 514-526
+.. GENERATED FROM PYTHON SOURCE LINES 515-527
 
 The three frames are shortly after the inversion, when every tissue is
 inverted and bright in magnitude; at the null of white matter, which is
@@ -468,7 +469,7 @@ you normalized the data before the solve, the reconstruction determines the
 series only up to a global complex scale, so it is scaled to the reference
 in the least-squares sense.
 
-.. GENERATED FROM PYTHON SOURCE LINES 526-551
+.. GENERATED FROM PYTHON SOURCE LINES 527-552
 
 
 
@@ -482,7 +483,7 @@ in the least-squares sense.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 552-558
+.. GENERATED FROM PYTHON SOURCE LINES 553-559
 
 The :math:`T_1` map
 -------------------
@@ -491,7 +492,7 @@ The maps are drawn with the lipari colormap [#fuderer]_, in a window that
 spans white and grey matter; cerebrospinal fluid, beyond it, saturates. The
 difference maps are relative to the reference :math:`T_1`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 558-578
+.. GENERATED FROM PYTHON SOURCE LINES 559-579
 
 
 
@@ -517,7 +518,7 @@ difference maps are relative to the reference :math:`T_1`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 579-628
+.. GENERATED FROM PYTHON SOURCE LINES 580-629
 
 Matching the frames reconstructed one at a time still gives you a
 :math:`T_1` map. The aliasing of each frame differs from that of the next,
@@ -560,8 +561,8 @@ What this tour built, stated the way you would ask an agent for it:
    train of 400 shots (TR 4.1 ms, flip 6 degrees), one golden-angle radial
    spoke per shot, 128 x 128, 8 coils, with bartorch. Simulate a
    dictionary over 200 T1 values from 100 to 4500 ms with blochsim's
-   MPnRAGESimulator, and take its first 4 left singular vectors as the
-   basis. Build linop.NoncartesianSense over (4, y, x) with
+   MPRAGESimulator(sampled="all"), and take its first 4 left singular
+   vectors as the basis. Build linop.NoncartesianSense over (4, y, x) with
    traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
    coefficient maps with optim.admm (40 iterations, rho 0.05) and
    priors.TotalVariation over the spatial axes, weight 0.001, on data
@@ -569,7 +570,7 @@ What this tour built, stated the way you would ask an agent for it:
    dictionary projected onto the basis by the normalized inner product,
    and compare with matching frames gridded one at a time.
 
-.. GENERATED FROM PYTHON SOURCE LINES 630-661
+.. GENERATED FROM PYTHON SOURCE LINES 631-662
 
 References
 ----------
@@ -606,7 +607,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 13.096 seconds)
+   **Total running time of the script:** (0 minutes 15.248 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_02-subspace-t1-mapping.py:

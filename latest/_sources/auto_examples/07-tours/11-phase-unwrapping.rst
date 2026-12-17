@@ -37,8 +37,8 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 **Learning objectives**
 
-- Unwrap a phase with :func:`bartorch.tools.laplacian_unwrap` and
-  :func:`bartorch.tools.romeo_unwrap`.
+- Unwrap a phase with :func:`bartorch.correct.laplacian_unwrap` and
+  :func:`bartorch.correct.romeo_unwrap`.
 - Count the voxels each leaves a whole turn off.
 
 .. GENERATED FROM PYTHON SOURCE LINES 27-47
@@ -60,7 +60,7 @@ the object. The simulated phase is defined everywhere; in a measurement the
 background holds noise, which ``weight`` and the mask keep out of the
 result.
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-101
+.. GENERATED FROM PYTHON SOURCE LINES 55-102
 
 .. code-block:: Python
 
@@ -69,6 +69,7 @@ result.
     import torch
 
     import bartorch.tools as bt
+    from bartorch import correct
 
     SIZE = 128
     LONG_ECHO = 20e-3  # s
@@ -80,8 +81,8 @@ result.
     magnitude = bt.phantom(SIZE).abs()
     wrapped = torch.angle(torch.exp(1j * truth))
 
-    laplacian = bt.laplacian_unwrap(wrapped, weight=support.float())
-    romeo = bt.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
+    laplacian = correct.laplacian_unwrap(wrapped, weight=support.float())
+    romeo = correct.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
 
 
     def turns_off(unwrapped):
@@ -114,7 +115,7 @@ result.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 102-116
+.. GENERATED FROM PYTHON SOURCE LINES 103-117
 
 Both unwrappings recover the smooth phase up to a constant number of turns,
 which no spatial method can determine. The Laplacian method is one FFT
@@ -134,7 +135,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.126 seconds)
+   **Total running time of the script:** (0 minutes 0.156 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_11-phase-unwrapping.py:

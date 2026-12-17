@@ -50,7 +50,7 @@ change.
 - Explain the ambiguity of the bilinear model and how the Sobolev weighting
   of the sensitivities resolves it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
-  under :class:`bartorch.nlop.IRGNM`.
+  under :func:`bartorch.nlop.irgnm`.
 - See how the number of Gauss-Newton steps acts as a regularization
   parameter.
 
@@ -245,7 +245,7 @@ The model and the solver
 the model and the solver out explicitly.
 :class:`bartorch.nlop.NonlinearSense` is the forward model above as a
 nonlinear operator with two inputs, the image and the coil coefficients, and
-:class:`bartorch.nlop.IRGNM` is the Gauss-Newton loop over it. Each step
+:func:`bartorch.nlop.irgnm` is the Gauss-Newton loop over it. Each step
 linearizes the model at the current estimate :math:`x_k` and solves
 
 .. math::
@@ -288,15 +288,14 @@ data by :math:`100 / \|y\|` before it starts, which fixes what
 :math:`\alpha` means, and it runs the conjugate gradients of each step to a
 hundred iterations or a relative tolerance of a tenth:
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-354
+.. GENERATED FROM PYTHON SOURCE LINES 338-353
 
 .. code-block:: Python
 
     scale = 100.0 / float(torch.linalg.vector_norm(measured))
     data = model.prepare(measured * scale)
 
-    solver = nlop.IRGNM(iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
-    fitted, coefficients = solver(data, model)
+    fitted, coefficients = nlop.irgnm(data, model, iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
 
     coil_maps = model.coils(coefficients)
     combined = fitted.squeeze() * bartorch.rss(coil_maps[:, 0], axes=(0,))
@@ -316,7 +315,7 @@ hundred iterations or a relative tolerance of a tenth:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 355-377
+.. GENERATED FROM PYTHON SOURCE LINES 354-376
 
 The loop you wrote and the application agree to about a thousandth of the
 image peak, and give the same NRMSE, rather than agreeing to the last bit:
@@ -341,7 +340,7 @@ The number of Gauss-Newton steps was described above as a regularization
 parameter. Run ``nlinv`` for a few more step counts and compute the NRMSE
 of each image; the plot adds the twelve-step result from above:
 
-.. GENERATED FROM PYTHON SOURCE LINES 377-405
+.. GENERATED FROM PYTHON SOURCE LINES 376-404
 
 .. code-block:: Python
 
@@ -373,7 +372,7 @@ of each image; the plot adds the twelve-step result from above:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 406-431
+.. GENERATED FROM PYTHON SOURCE LINES 405-430
 
 The error is lowest at twelve steps and higher on both sides. With four
 steps the regularization weight is still large and the estimate is biased
@@ -396,12 +395,12 @@ What this lesson built, stated the way you would ask an agent for it:
    6 fully sampled central lines, by nonlinear inversion: bt.nlinv with 12
    Gauss-Newton steps, returning the sensitivities. Then write the same
    reconstruction as nlop.NonlinearSense (with the sampling pattern) under
-   nlop.IRGNM(iterations=12, cg_maxiter=100, cg_tol=0.1), on data scaled
+   nlop.irgnm(..., iterations=12, cg_maxiter=100, cg_tol=0.1), on data scaled
    by 100 / ||y||, and check it against bt.nlinv(normalize=False). Compare
    the estimated maps with the true ones after dividing by their root sum
    of squares and removing the phase of channel 0.
 
-.. GENERATED FROM PYTHON SOURCE LINES 433-449
+.. GENERATED FROM PYTHON SOURCE LINES 432-448
 
 References
 ----------
@@ -423,7 +422,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.090 seconds)
+   **Total running time of the script:** (0 minutes 7.053 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py:

@@ -37,7 +37,7 @@ k-space. Two acquisitions with opposite phase-encoding polarity, *blip-up*
 and *blip-down*, are distorted in opposite directions, and the displacement
 field that brings them into register is the correction [#andersson]_. You
 correct such a pair, measured at 3 T and published on OpenNeuro
-[#ds001600]_, with :func:`bartorch.tools.correct_susceptibility`, which runs
+[#ds001600]_, with :func:`bartorch.correct.correct_susceptibility`, which runs
 PyHySCO [#pyhysco]_, and you check the estimated displacement against a
 gradient-echo field map of the same subject.
 
@@ -89,7 +89,7 @@ readout. The download into ``CACHE`` is hidden.
 
     import torch
 
-    import bartorch.tools as bt
+    from bartorch import correct
 
     from bartorch.io import read_nifti
     from nibabel.orientations import aff2axcodes
@@ -257,7 +257,7 @@ simulated 7 T gradient-echo pair at 14 ms echo time recovers 0.82 of the
 field slope at :math:`\kappa = 0.4` against 0.63 at the default of 1. For
 a pair whose T2* is well above its echo time the default stands.
 A scan read at the pair's echo time piles up only that weighted Jacobian
-too, so :func:`~bartorch.tools.apply_susceptibility` takes the same
+too, so :func:`~bartorch.correct.apply_susceptibility` takes the same
 ``jacobian_weight``: in a simulated 7 T 2D EPI stack at 22 ms, the field
 weighted alone makes the unwarped images worse, and weighting both the
 field and the unwarp makes them closer to a gradient echo than neither.
@@ -266,7 +266,7 @@ field and the unwarp makes them closer to a gradient echo than neither.
 
 .. code-block:: Python
 
-    result = bt.correct_susceptibility(
+    result = correct.correct_susceptibility(
         up,
         down,
         voxel_size=voxel_mm,
@@ -452,7 +452,7 @@ What this tour built, stated the way you would ask an agent for it:
    series with bartorch.io.read_nifti and average their volumes; compute
    the bandwidth per pixel along phase encoding as
    1 / (AcquisitionMatrixPE * EffectiveEchoSpacing) from the sidecar.
-   Run bt.correct_susceptibility(up, down, voxel_size=(z, y, x) in mm,
+   Run correct.correct_susceptibility(up, down, voxel_size=(z, y, x) in mm,
    phase_encoding_axis=1) and move the returned displacement (mm, on the
    faces between voxels) to the voxel centres. Report the correlation and
    RMS difference of the two images over the brain before and after, and
@@ -479,7 +479,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.250 seconds)
+   **Total running time of the script:** (0 minutes 3.923 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_07-epi-susceptibility-distortion.py:
