@@ -12,7 +12,7 @@ from typing import Any
 from bartorch._catalogue import COMMANDS, Option
 from bartorch._options import python_name
 
-__all__ = ["Unsupported", "axes", "parse", "regularizer"]
+__all__ = ["Refused", "Unsupported", "axes", "parse", "regularizer"]
 
 
 class Unsupported(Exception):
@@ -22,6 +22,10 @@ class Unsupported(Exception):
     reader cannot turn into a Python value is a reason to run the command
     rather than the app.
     """
+
+
+class Refused(Exception):
+    """An argument neither the app nor the command can serve; the command line fails."""
 
 
 #: How an option's value is read, by the kind the catalogue gives it.  A kind
@@ -165,14 +169,15 @@ _TERMS: dict[str, tuple[str, str]] = {
     "G": ("TotalGeneralizedVariation", "xjw"),
     "C": ("InfimalConvolutionTV", "xjw"),
     "V": ("InfimalConvolutionTGV", "xjw"),
-    "H": ("WaveletNIHT", "xjk"),
-    "N": ("ImageNIHT", "xjk"),
     "I": ("L1", "jw"),
     "R1": ("ImaginaryL1", "jw"),
     "R2": ("ImaginaryL2", "jw"),
     "Q": ("L2", "w"),
     "S": ("NonNegative", ""),
 }
+
+#: The hard-thresholding terms, which select BART's ``niht`` iteration.
+_NIHT = frozenset({"H", "N"})
 
 
 def axes(flags: int, ndim: int) -> tuple[int, ...]:
@@ -192,12 +197,20 @@ def regularizer(text: str, ndim: int):
 
     Raises
     ------
+    Refused
+        ``H`` or ``N``, the hard-thresholding terms.
     Unsupported
         A letter this package does not offer, or a field that will not parse.
     """
     from bartorch.priors import _terms as terms
 
     letter, _, fields = text.partition(":")
+    if letter in _NIHT:
+        raise Refused(
+            f"-R {letter}: normalized iterative hard thresholding (NIHT) is not supported; "
+            "BART's niht applies the normal operator in place (iter/niht.c), which the "
+            "operator it is handed asserts against (iter/lsqr.c)"
+        )
     if letter not in _TERMS:
         raise Unsupported(f"-R {letter} is not a term this package offers")
     name, layout = _TERMS[letter]
@@ -210,8 +223,6 @@ def regularizer(text: str, ndim: int):
     try:
         if layout == "xjw":
             return term(axes(int(made["x"]), ndim), float(made["w"]), axes(int(made["j"]), ndim))
-        if layout == "xjk":
-            return term(axes(int(made["x"]), ndim), int(made["k"]), axes(int(made["j"]), ndim))
         if layout == "jw":
             return term(float(made["w"]), axes(int(made["j"]), ndim))
         if layout == "w":

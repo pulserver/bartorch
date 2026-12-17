@@ -6,8 +6,8 @@ import inspect
 import pytest
 import torch
 
-from bartorch.tools import correct_susceptibility
-from bartorch.tools._correct._susceptibility import _profile_lag, _sampled
+from bartorch.correct import correct_susceptibility
+from bartorch.correct._susceptibility import _profile_lag, _sampled
 
 
 def _disk(centre_row: float) -> torch.Tensor:

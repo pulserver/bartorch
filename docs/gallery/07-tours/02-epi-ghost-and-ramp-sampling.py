@@ -24,11 +24,11 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 - Relate an ADC delay to a linear phase in hybrid space, and that phase to
   the ghost at half the field of view.
 - Estimate the odd/even phase from a three-line navigator with
-  :func:`~bartorch.tools.estimate_epi_phase`, and apply it to the reversed
-  lines with :func:`~bartorch.tools.correct_lines`.
+  :func:`~bartorch.correct.estimate_epi_phase`, and apply it to the reversed
+  lines with :func:`~bartorch.correct.correct_lines`.
 - Measure the ghost by its ghost-to-signal ratio.
 - Resample a ramp-sampled readout with
-  :func:`~bartorch.tools.epi_ramp_operator`, and check the sampling condition
+  :func:`~bartorch.correct.epi_ramp_operator`, and check the sampling condition
   under which that resampling is exact.
 """
 
@@ -56,6 +56,7 @@ import torch
 
 import bartorch
 import bartorch.tools as bt
+from bartorch import correct
 
 # %%
 # The Nyquist ghost
@@ -104,7 +105,7 @@ def acquire(row, polarity):
 # the delay and the phase above, and returns it in the order the ADC
 # digitised it: a reversed line comes out flipped along the readout. Your EPI
 # train is a list of ``(line, reversed)`` pairs, which is the form
-# :func:`~bartorch.tools.correct_lines` takes:
+# :func:`~bartorch.correct.correct_lines` takes:
 train = []
 for ky in range(SIZE):
     reversed_line = ky % 2 == 1
@@ -118,7 +119,7 @@ for ky in range(SIZE):
 # Before the train, the scanner plays three lines of alternating polarity with
 # no phase-encoding blips. They all sample the same line of k-space, so the
 # phase between the reversed line and the mean of its two neighbours is the
-# odd/even phase and nothing else. :func:`~bartorch.tools.estimate_epi_phase`
+# odd/even phase and nothing else. :func:`~bartorch.correct.estimate_epi_phase`
 # fits a polynomial to it, weighted by the signal magnitude and summed over
 # the coils. You pass the reversed navigator line already flipped back into
 # readout order.
@@ -129,7 +130,7 @@ navigator = [
     acquire(centre, 1),
 ]
 
-fit = bt.estimate_epi_phase(navigator)
+fit = correct.estimate_epi_phase(navigator)
 constant, slope = float(fit[0]), float(fit[1])
 print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
 print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
@@ -142,13 +143,13 @@ print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
 # The correction
 # --------------
 #
-# :func:`~bartorch.tools.correct_lines` flips the reversed lines back into
+# :func:`~bartorch.correct.correct_lines` flips the reversed lines back into
 # readout order and, given the fit, removes the odd/even phase from them. That
 # brings them into phase with the forward lines. The phase the forward lines
 # keep is common to every line, so it does not change the magnitude image.
 # Without a fit it only flips:
-ghosted_lines = bt.correct_lines(train)
-corrected_lines = bt.correct_lines(train, fit)
+ghosted_lines = correct.correct_lines(train)
+corrected_lines = correct.correct_lines(train, fit)
 
 
 def reconstruct(lines):
@@ -236,7 +237,7 @@ plt.show()
 # that spans ``support`` pixels, so samples at any positions determine it, as
 # long as no two neighbouring samples are further apart than one over the
 # support, the Nyquist spacing of that object.
-# :func:`~bartorch.tools.epi_ramp_operator` [#bruder]_ is a matrix: the
+# :func:`~bartorch.correct.epi_ramp_operator` [#bruder]_ is a matrix: the
 # regularized least-squares inverse of the transform at the sampled positions,
 # followed by the transform at the uniform ones.
 #
@@ -285,7 +286,7 @@ plt.show()
 # every line of the train:
 measured, truth = encode(sampled_at), encode(uniform_at)
 
-operator = bt.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
+operator = correct.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
 resampled = measured.to(torch.complex64) @ operator.T
 
 # %%
@@ -366,9 +367,9 @@ for delay in (0.1, 0.5, 1.0):
         torch.flip(acquire(centre, -1), [-1]),
         acquire(centre, 1),
     ]
-    fit = bt.estimate_epi_phase(navigator)
-    before = ghost_to_signal(reconstruct(bt.correct_lines(lines)))
-    after = ghost_to_signal(reconstruct(bt.correct_lines(lines, fit)))
+    fit = correct.estimate_epi_phase(navigator)
+    before = ghost_to_signal(reconstruct(correct.correct_lines(lines)))
+    after = ghost_to_signal(reconstruct(correct.correct_lines(lines, fit)))
     print(f"delay {delay:.1f}: {100 * before:5.2f} % -> {100 * after:5.2f} %")
 
 # %%
@@ -388,10 +389,10 @@ for delay in (0.1, 0.5, 1.0):
 #    Given an EPI train as a list of (line, reversed) pairs, each line a
 #    (coils, readout) tensor in acquisition order, and a three-line
 #    navigator (forward, reversed flipped into readout order, forward),
-#    estimate the first-order odd/even phase with bt.estimate_epi_phase and
-#    apply it with bt.correct_lines(train, fit). Report the ghost-to-signal
+#    estimate the first-order odd/even phase with correct.estimate_epi_phase and
+#    apply it with correct.correct_lines(train, fit). Report the ghost-to-signal
 #    ratio before and after. For a ramp-sampled readout with known sample
-#    positions in cycles per pixel, build bt.epi_ramp_operator(sampled,
+#    positions in cycles per pixel, build correct.epi_ramp_operator(sampled,
 #    uniform, support), apply it to every line, and check that the largest
 #    sample step times the support is below 1.
 

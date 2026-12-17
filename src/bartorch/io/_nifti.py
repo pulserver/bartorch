@@ -35,8 +35,8 @@ def read_nifti(path: str | Sequence[str]) -> Images:
     Returns
     -------
     Images
-        Named tuple of ``image`` ``(contrasts, z, y, x)``, ``affine`` to RAS mm,
-        ``timings`` and ``header``.
+        ``image`` ``(contrasts, z, y, x)``, ``affine``, ``timings`` and
+        ``header``.
 
     Raises
     ------

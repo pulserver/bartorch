@@ -80,6 +80,10 @@ def _pics(options: dict[str, list[Any]], inputs: list, outputs: int) -> Call:
 
     if "B" in options and "t" not in options:
         raise Unsupported("pics -B on a grid is a subspace encoding the app does not build")
+    if "t" in options and options["t"][-1].ndim > 3:
+        # BART carries frames and coefficients on its own dimensions (TIME,
+        # COEFF), which a `-R` bitmask names and this reader does not place.
+        raise Unsupported("pics -t with encoding axes is the command's to run")
     for flag, keyword in (
         ("i", "maxiter"),
         ("s", "step"),
@@ -1014,7 +1018,8 @@ def _moba(options: dict[str, list[Any]], inputs: list, outputs: int) -> Call:
         made["smooth"] = smooth
 
     def written(answer) -> list[torch.Tensor]:
-        maps, coils = answer if isinstance(answer, tuple) else (answer, None)
+        maps = dict(answer)
+        coils = maps.pop("sensitivities", None)
         stacked = coefficients(maps).reshape(-1, *_spatial(grid))
         # (coefficients, z, y, x) is BART's (x, y, z, 1, 1, 1, coefficients).
         arrays = [stacked.reshape(-1, 1, 1, 1, *_spatial(grid))]

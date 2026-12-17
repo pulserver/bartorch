@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import torch
 
-from bartorch.tools import RigidRegistration, reconstruct_navigator
+from bartorch.motion import RigidRegistration, reconstruct_navigator
 
 
 def radial(size: int, samples: int = 64, spokes: int = 48) -> np.ndarray:

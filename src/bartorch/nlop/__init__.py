@@ -27,7 +27,7 @@ from bartorch.nlop._basic import (
     UnitPhase,
 )
 from bartorch.nlop._callback import TorchOperator
-from bartorch.nlop._irgnm import IRGNM, IRGNMBlock, irgnm
+from bartorch.nlop._irgnm import IRGNMBlock, irgnm
 from bartorch.nlop._mri import (
     CartesianNlinv,
     CoilSense,
@@ -46,7 +46,6 @@ __all__ = [
     "Divide",
     "Exp",
     "Inverse",
-    "IRGNM",
     "irgnm",
     "IRGNMBlock",
     "Log",

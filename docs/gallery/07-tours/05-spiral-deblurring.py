@@ -29,8 +29,8 @@ Prerequisites: lessons 7 and 8,
 - Relate the blurring of a spiral image to the off-resonance frequency and
   the readout duration.
 - Describe a spiral readout by its time map :math:`t(|k|)` and factorise its
-  off-resonance transfer with :func:`~bartorch.tools.fit_transfer`.
-- Deblur the gridded image with :func:`~bartorch.tools.deblur`, and choose
+  off-resonance transfer with :func:`~bartorch.correct.fit_transfer`.
+- Deblur the gridded image with :func:`~bartorch.correct.deblur`, and choose
   the number of demodulation frequencies.
 - Set up a time-segmented reconstruction with
   :func:`~bartorch.linop.FieldCorrected`, and see where it does better than
@@ -158,7 +158,7 @@ import math
 import torch
 
 import bartorch
-import bartorch.tools as bt
+from bartorch import correct
 
 from bartorch import linop, optim
 
@@ -313,19 +313,19 @@ plt.show()
 # the demodulated images voxel by voxel with the weights :math:`a_m(f(r))`.
 #
 # Since every interleaf is a rotation of the first, the readout time depends
-# on :math:`|k|` alone. :class:`~bartorch.tools.ReadoutTiming` tabulates it
-# from one interleaf. :func:`~bartorch.tools.fit_transfer` then places the
+# on :math:`|k|` alone. :class:`~bartorch.correct.ReadoutTiming` tabulates it
+# from one interleaf. :func:`~bartorch.correct.fit_transfer` then places the
 # demodulation frequencies uniformly over the band of the field map and,
 # unless you give it a number, takes the fewest that approximate the
 # transfer to 1 % RMS, starting from :math:`\lceil 2.5\, f_{max}\, T
 # \rceil`, the number Gadgetron's ``MFIOperator`` uses.
-timing = bt.ReadoutTiming.from_trajectory(
+timing = correct.ReadoutTiming.from_trajectory(
     trajectory[0, :, :2],
     duration=READOUT_S,
 )
 band = float(field_map[head].abs().max())
-transfer = bt.fit_transfer(timing, band=band)
-deblurred = bt.deblur(blurred, field_map, transfer)
+transfer = correct.fit_transfer(timing, band=band)
+deblurred = correct.deblur(blurred, field_map, transfer)
 
 # sphinx_gallery_start_ignore
 print(
@@ -443,15 +443,15 @@ plt.show()
 # ----------------------------------
 #
 # The MFI approximation is poor until the demodulation frequencies are about
-# :math:`1/T` apart. Ask :func:`~bartorch.tools.fit_transfer` for a fixed
+# :math:`1/T` apart. Ask :func:`~bartorch.correct.fit_transfer` for a fixed
 # number of them and watch three things: the RMS error of the transfer, the
 # largest :math:`\sum_m |a_m(f)|` (``amplification``, the factor by which
 # noise and residual error are amplified), and the NRMSE of the corrected
 # image over the brain.
 rows = []
 for terms in (9, 13, 17, 21, 25):
-    trial = bt.fit_transfer(timing, band=band, terms=terms)
-    corrected = bt.deblur(blurred, field_map, trial)
+    trial = correct.fit_transfer(timing, band=band, terms=terms)
+    corrected = correct.deblur(blurred, field_map, trial)
     rows.append((terms, trial, corrected))
 
 # sphinx_gallery_start_ignore
@@ -485,8 +485,8 @@ for terms, trial, corrected in rows:
 #    interleaves of 6000 samples, 24 ms readout, 128 matrix) with a known
 #    field map in Hz, with bartorch. Grid with the density-compensated
 #    adjoint NUFFT (bartorch.estimate_density weights), then deblur by
-#    multifrequency interpolation: bt.ReadoutTiming.from_trajectory on one
-#    interleaf, bt.fit_transfer over the band of the field map, bt.deblur.
+#    multifrequency interpolation: correct.ReadoutTiming.from_trajectory on one
+#    interleaf, correct.fit_transfer over the band of the field map, correct.deblur.
 #    Also reconstruct with linop.FieldCorrected around a single-coil
 #    linop.NoncartesianSense (as many segments as MFI frequencies, masked
 #    to the head) and optim.cg, 20 iterations. Report the brain NRMSE of

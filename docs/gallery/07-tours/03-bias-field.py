@@ -12,7 +12,7 @@ registration and any quantitative comparison across the field of view.
 
 In this tour you shade a T1-weighted head with a head array that has no
 anterior elements, estimate the field with N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`, and compare the corrected image
+:func:`bartorch.correct.bias_field_correct`, and compare the corrected image
 and the estimated field with the object and the true field.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
@@ -80,6 +80,7 @@ import torch
 
 import bartorch
 import bartorch.tools as bt
+from bartorch import correct
 
 # %%
 # The object
@@ -139,7 +140,7 @@ print(f"bias field over the brain: {float(low):.2f} to {float(high):.2f} (2nd to
 # The field is fitted on the image shrunk by ``shrink_factor``. The default
 # of 4 would leave a 32 x 32 grid of this 128 matrix, so you pass 2, which
 # keeps 64 x 64. Ask for the field as well as the corrected image:
-corrected, estimate = bt.bias_field_correct(
+corrected, estimate = correct.bias_field_correct(
     shaded,
     shrink_factor=2,
     return_field=True,
@@ -283,7 +284,7 @@ head = ndimage.binary_fill_holes(shaded > 0.02 * shaded.max())
 # sphinx_gallery_end_ignore
 masks = {"Otsu": None, "head": torch.as_tensor(head), "brain": brain}
 for name, mask in masks.items():
-    trial = bt.bias_field_correct(shaded, mask=mask, shrink_factor=2)
+    trial = correct.bias_field_correct(shaded, mask=mask, shrink_factor=2)
     spread = variation(trial, white)
     print(f"{name:5s} mask: white-matter variation {spread:.3f}")
 
@@ -299,7 +300,7 @@ for name, mask in masks.items():
 # The estimate gets worse as the range of the field grows. Keep only the four
 # posterior elements, and the field falls steeply towards the frontal pole:
 steep, steep_bias = shaded_image([0, 1, 6, 7])
-steep_corrected, steep_estimate = bt.bias_field_correct(
+steep_corrected, steep_estimate = correct.bias_field_correct(
     steep,
     shrink_factor=2,
     return_field=True,
@@ -348,7 +349,7 @@ plt.show()
 # each N4 iteration gets cheaper as their number falls. Vary
 # ``shrink_factor`` and watch the white-matter uniformity:
 for shrink in (1, 2, 4, 8):
-    trial = bt.bias_field_correct(shaded, shrink_factor=shrink)
+    trial = correct.bias_field_correct(shaded, shrink_factor=shrink)
     spread = variation(trial, white)
     print(f"shrink_factor {shrink}: white-matter variation {spread:.3f}")
 
@@ -364,7 +365,7 @@ for shrink in (1, 2, 4, 8):
 # .. code-block:: text
 #
 #    Correct the receive bias field of a 2D root-sum-of-squares magnitude
-#    image with bt.bias_field_correct (N4), shrink_factor 2, returning the
+#    image with correct.bias_field_correct (N4), shrink_factor 2, returning the
 #    field. Compare a mask of None (Otsu), the whole head and the brain.
 #    Report the coefficient of variation over white and grey matter before
 #    and after, the white/grey contrast, and the fraction of brain voxels

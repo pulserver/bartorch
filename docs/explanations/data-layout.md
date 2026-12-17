@@ -27,8 +27,11 @@ echoes, 6 subspace coefficients, 10 time, 13 slices, 15 batch. Reversed, the
 readout is the last tensor axis and the coils the fourth from last, so a
 command's Cartesian coil k-space is `(coils, z, y, x)`. The operators of
 {mod}`bartorch.linop` drop the singleton dimensions a problem does not use:
-k-space is `(*batches, coils, *encoding, shots, samples)`. Every layout is
-listed in {doc}`../developer-guide/internals/data-layout`.
+k-space is `(*batches, coils, *encoding, shots, samples)`. A command keeps
+BART's singletons, so a two-dimensional calibration from
+{func}`~bartorch.tools.ecalib` is `(coils, 1, y, x)` and several sets of maps
+`(sets, coils, 1, y, x)`; {func}`~bartorch.apps.pics` accepts both. Every
+layout is listed in {doc}`../developer-guide/internals/data-layout`.
 
 ## Trajectory units
 

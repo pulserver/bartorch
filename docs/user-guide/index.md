@@ -32,10 +32,10 @@ python -m pip install 'bartorch[mkl,io]'
 | `cu11`, `cu12`, `cu13` | `bartorch-cuda11`, `bartorch-cuda12`, `bartorch-cuda13` (Linux x86-64) | CUDA devices ({ref}`gpu-builds`) |
 | `mkl` | Intel MKL (Linux x86-64) | BLAS, LAPACK and FFT routines, and FINUFFT's FFT |
 | `learning` | Lightning, TorchIO | {class}`~bartorch.learning.Reconstruction`, {class}`~bartorch.learning.RandomGain` |
-| `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.tools.correct_susceptibility` |
+| `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.correct.correct_susceptibility` |
 
 DeepInverse (`pip install deepinv`) is used by {func}`bartorch.interop.to_deepinv`
-and Triton by {func}`~bartorch.tools.deblur` on a CUDA device; neither has an
+and Triton by {func}`~bartorch.correct.deblur` on a CUDA device; neither has an
 extra.
 
 Verify the installation:
@@ -83,8 +83,8 @@ The source distribution compiles on installation ({ref}`source-builds`).
 - Apple MPS devices are not supported.
 - CUDA builds exist for Linux x86-64 only.
 - A call whose tensors sit on different devices raises `ValueError`.
-- BART's `niht` solver cannot run: `WaveletNIHT` and `ImageNIHT` terms raise
-  `NotImplementedError` at solve time.
+- BART's `niht` solver and its hard-thresholding terms (`-R H`, `-R N`) are
+  not offered: BART's own iteration cannot run them.
 
 ## Getting help
 

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
+
 from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
@@ -20,7 +25,7 @@ def traj(
     turns: int | None = None,
     oversampling: bool = False,
     **extra,
-):
+) -> torch.Tensor:
     """k-space trajectory in grid units, Cartesian or radial.
 
     Parameters

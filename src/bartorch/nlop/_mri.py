@@ -141,7 +141,7 @@ class NonlinearSense(NonlinearOperator):
     >>> F = nlop.NonlinearSense((4, 32, 32))
     >>> F.ishapes
     ((1, 1, 32, 32), (4, 1, 32, 32))
-    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> image, coefficients = nlop.irgnm(kspace, F, iterations=6)
     >>> image.shape
     torch.Size([1, 1, 32, 32])
     """
@@ -446,7 +446,7 @@ def CartesianNlinv(  # noqa: N802  (it is a constructor)
     >>> from bartorch import nlop, tools
     >>> kspace = tools.phantom(32, coils=4, kspace=True)
     >>> F = nlop.CartesianNlinv((4, 32, 32))
-    >>> image, coefficients = nlop.IRGNM(iterations=6)(kspace, F)
+    >>> image, coefficients = nlop.irgnm(kspace, F, iterations=6)
     >>> F.coils(coefficients).shape
     torch.Size([4, 1, 32, 32])
     """

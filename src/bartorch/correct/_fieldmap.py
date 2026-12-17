@@ -95,10 +95,10 @@ def field_map_from_phase(
     offset:
 
     >>> import math
-    >>> from bartorch import tools
+    >>> from bartorch import correct, tools
     >>> phase = complex(math.cos(0.2 * math.pi), math.sin(0.2 * math.pi))
     >>> coils = tools.phantom(32, coils=4) * phase
-    >>> tools.field_map_from_phase(coils, echo_time=2e-3).shape
+    >>> correct.field_map_from_phase(coils, echo_time=2e-3).shape
     torch.Size([1, 32, 32])
     """
     if not coil_images.is_complex():

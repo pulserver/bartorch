@@ -17,6 +17,7 @@ import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import _call, linop, nlop, optim
 from bartorch.nlop._base import _chain
+from bartorch.nlop._irgnm import IRGNM
 
 #: `signal` is private -- a curve from a command is a number, not a model a fit
 #: can be built on -- and these tests pin BlochSim's physics against it, which
@@ -203,7 +204,7 @@ def test_gauss_newton_recovers_the_relaxation_time_it_was_given():
     truth = M.initial(T2=45.0)
     data = M(truth)
     start = M.initial(T2=120.0)
-    fitted = nlop.IRGNM(iterations=14, alpha=1.0, redu=2.0, cg_maxiter=50)(
+    fitted = IRGNM(iterations=14, alpha=1.0, redu=2.0, cg_maxiter=50)(
         data, M, x0=start.clone(), xref=start
     )
     torch.testing.assert_close(M.split(fitted)["T2"], torch.full((4, 4), 45.0), rtol=5e-2, atol=2.0)
@@ -230,7 +231,7 @@ def test_a_model_under_an_encoding_is_solved_for_its_parameters():
     truth = M.initial(T2=40.0)
     data = F(truth)
     start = M.initial(T2=120.0)
-    fitted = nlop.IRGNM(iterations=14, alpha=1.0, redu=2.0, cg_maxiter=50)(
+    fitted = IRGNM(iterations=14, alpha=1.0, redu=2.0, cg_maxiter=50)(
         data, F, x0=start.clone(), xref=start
     )
     torch.testing.assert_close(M.split(fitted)["T2"], torch.full((6, 6), 40.0), rtol=1e-1, atol=4.0)
@@ -315,7 +316,7 @@ def _irgnm(M, values, shape, **start):
     """``values`` repeated over ``shape``, fitted through ``M`` by Gauss-Newton."""
     data = values.reshape(len(values), 1, 1).expand(len(values), *shape).contiguous()
     first = M.initial(**start)
-    fitted = nlop.IRGNM(iterations=16, alpha=1.0, redu=2.0, cg_maxiter=60)(
+    fitted = IRGNM(iterations=16, alpha=1.0, redu=2.0, cg_maxiter=60)(
         data, M, x0=first.clone(), xref=first
     )
     return M.split(fitted)
@@ -467,7 +468,7 @@ def test_a_relaxation_fit_reaches_the_gauss_newton_step():
 
     errors = []
     for steps in (2, 6, 14):
-        schedule = nlop.IRGNM(iterations=steps, alpha=1.0, redu=2.0, cg_maxiter=30, cg_tol=0.0)
+        schedule = IRGNM(iterations=steps, alpha=1.0, redu=2.0, cg_maxiter=30, cg_tol=0.0)
         made = schedule(data, M, x0=start, xref=start)
         fitted = M.split(made.reshape(M.ishape))["T2"].mean().item()
         errors.append(abs(fitted - 80.0))
@@ -484,7 +485,7 @@ def test_the_step_over_a_model_under_an_encoding_answers_the_same():
     E = linop.FFT(M.oshape, axes=(-1, -2))
     data = M(M.initial(T2=80.0))
     start = M.initial(T2=40.0).reshape(-1)
-    schedule = nlop.IRGNM(iterations=6, alpha=1.0, redu=2.0, cg_maxiter=30, cg_tol=0.0)
+    schedule = IRGNM(iterations=6, alpha=1.0, redu=2.0, cg_maxiter=30, cg_tol=0.0)
 
     one = schedule(data, M, x0=start, xref=start)
     under = _chain(M, E.to_nonlinear(), output=0, input=0)

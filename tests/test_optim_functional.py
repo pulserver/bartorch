@@ -11,7 +11,6 @@ import torch
 
 from bartorch import linop, optim, priors
 from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
-from bartorch.priors._terms import WaveletNIHT
 
 SHAPE = (1, 8, 8)
 

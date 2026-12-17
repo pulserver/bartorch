@@ -87,7 +87,7 @@ x = bt.optim.cg(kspace, A, maxiter=20)
 | None, or quadratic only ({class}`~bartorch.optim.Tikhonov`, {class}`~bartorch.priors.L2`) | {func}`~bartorch.optim.cg` | one application of $A^HA$ |
 | One term with $G = I$: {class}`~bartorch.priors.Wavelet`, {class}`~bartorch.priors.L1`, {class}`~bartorch.priors.LocallyLowRank` | {func}`~bartorch.optim.fista`[^beck] or {func}`~bartorch.optim.ist` | one $A^HA$ and one proximal operator |
 | A term on $Gx$ (total variation, Fourier $\ell_1$, Laplace), several terms, or TGV | {func}`~bartorch.optim.admm`[^boyd] or {func}`~bartorch.optim.pridu`[^chambolle] | ADMM: a CG solve with $A^HA + \rho\sum_j G_j^HG_j$; PRIDU: $A$, $G_j$ and their adjoints, no inner solve |
-| A forward model nonlinear in the unknowns | {class}`~bartorch.nlop.IRGNM` | a linear solve per Gauss-Newton step |
+| A forward model nonlinear in the unknowns | {func}`~bartorch.nlop.irgnm` | a linear solve per Gauss-Newton step |
 
 FISTA applies the proximal operator to the image after each gradient step on the
 data term, so it cannot take a term $g(Gx)$ whose proximal operator is not one

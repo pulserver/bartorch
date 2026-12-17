@@ -10,7 +10,9 @@ its layout and units; ``pics`` answers the command's bits, and ``mobafit`` and
 models rather than BART's.
 
 An argument the reader does not express is not an error: the whole command line
-goes to BART instead, which is what declared it.  An input file that is not
+goes to BART instead, which is what declared it.  The exception is ``pics -R H``
+and ``-R N``, normalized iterative hard thresholding, which BART cannot run
+either and which is refused.  An input file that is not
 there is the one thing named here rather than by BART, so that it is reported
 the same way whichever route would have served the command.
 """
@@ -25,7 +27,7 @@ from bartorch._catalogue import BART_VERSION, COMMANDS
 from bartorch._dispatch import run_command
 from bartorch._options import HELP_FLAGS, describe, options_by_name
 from bartorch.cli._apps import ADAPTERS
-from bartorch.cli._argv import Unsupported, parse
+from bartorch.cli._argv import Refused, Unsupported, parse
 
 __all__ = ["main"]
 
@@ -75,6 +77,11 @@ def _route(name: str, argv: list[str]) -> tuple[str, dict | None]:
     plan : dict or None
         ``{'call': Call, 'outputs': [path, ...]}``: the app's arguments, with
         the inputs read, and the output files; ``None`` for ``'command'``.
+
+    Raises
+    ------
+    Refused
+        An argument neither route serves.
     """
     adapter = ADAPTERS.get(name)
     if adapter is None:
@@ -188,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     -------
     int
         Exit code: 0 on success, 1 for an unknown command, a missing input
-        file or a failed command.
+        file, a refused argument or a failed command.
 
     Notes
     -----
@@ -230,7 +237,11 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"bartorch: {name}: no such input: {path}\n")
         return 1
 
-    where, plan = _route(name, rest)
+    try:
+        where, plan = _route(name, rest)
+    except Refused as refusal:
+        sys.stderr.write(f"bartorch: {name}: {refusal}\n")
+        return 1
     if where == "app":
         return _run_app(name, plan)
 
