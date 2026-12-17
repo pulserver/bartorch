@@ -316,7 +316,7 @@ def rovir_fov(
     extent: float = 2.0,
     iterations: int = 15,
     return_energy: bool = False,
-) -> tuple[torch.Tensor, tuple[float, ...]]:
+) -> torch.Tensor | tuple[torch.Tensor, tuple[float, ...]]:
     r"""ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.
 
     A grid exactly the size of the field of view, as gridding without
