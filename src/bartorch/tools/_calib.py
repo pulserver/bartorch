@@ -319,23 +319,21 @@ def rovir_fov(
 ) -> torch.Tensor | tuple[torch.Tensor, tuple[float, ...]]:
     r"""ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.
 
-    A grid exactly the size of the field of view, as gridding without
-    oversampling (GROG) gives, folds whatever lies past its edge -- the neck
-    below a head -- back into the image.  Region-optimized virtual coils
-    (ROVir, Kim et al. [1]_) remove it before the reconstruction.  Each
-    channel's samples near the centre of k-space are gridded by the adjoint
-    of :class:`bartorch.linop.NUFFT`, weighted by
-    :func:`bartorch.estimate_density`, onto a ``size`` image covering
-    ``extent`` times the field of view on every axis.  The wanted region is
-    the field of view and the interference region is the rest of that image:
-    geometry only, no mask of the anatomy.  :func:`rovir` solves the
-    generalized eigenproblem of their channel correlations and
-    orthonormalizes its vectors, so that whitened noise stays white.
+    Gridding onto the nominal field of view without oversampling may fold
+    exterior signal into the image. Region-optimized virtual coils (ROVir, Kim
+    et al. [1]_) suppress this interference via coil compression. Central
+    k-space samples from each channel are reconstructed by a density-compensated
+    adjoint NUFFT on a low-resolution grid of size ``size`` and with field of
+    view ``extent`` times the nominal field of view. The interior region is the
+    intended field of view and the exterior is the interference region; neither
+    requires an anatomical mask. :func:`rovir` solves the generalized
+    eigenproblem of their channel correlations and orthonormalizes the selected
+    eigenvectors to preserve prewhitened noise.
 
-    ROVir's directions of highest wanted-to-rejected ratio are often weak
-    ones.  So ``keep`` of them are kept, which drops the few that carry the
-    interference, and the SVD of the image in them keeps the ``coils`` of
-    most energy, as :func:`cc` would.
+    ROVir ranks virtual coils by interior-to-exterior signal ratio, not by total
+    signal energy. The first ``keep`` directions are retained; an SVD then
+    selects the ``coils`` highest-energy components in that subspace, analogous
+    to :func:`cc`.
 
     Parameters
     ----------

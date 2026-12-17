@@ -141,12 +141,11 @@ def slice_grappa_kernel(
 ) -> torch.Tensor:
     """Return split-slice GRAPPA kernels that separate the bands of collapsed multiband k-space.
 
-    Each band is encoded into the collapsed k-space by a weight per line
-    (the blipped-CAIPI phase). The kernels are fitted on one training set
-    per band, that band's calibration alone, collapsed: band ``b``'s kernel
-    reproduces it from its own set and nothing from the others' sets (the
-    split-slice leak block), so it rejects the other bands' signal rather
-    than only fitting the sum.
+    Each band contributes to the collapsed k-space with a line-dependent
+    encoding weight (e.g. the blipped-CAIPI phase). Calibration uses separate
+    training sets for each band. For band ``b``, the split-slice
+    leakage-blocking objective fits the target signal from band ``b`` and
+    penalizes signal from all other bands.
 
     Parameters
     ----------
@@ -276,7 +275,7 @@ def grappa_kernel(
     size: int | tuple[int, ...] = 5,
     lambda_: float = 1e-3,
 ) -> list[tuple[tuple[int, ...], torch.Tensor, torch.Tensor]]:
-    """Return GRAPPA kernels that fill the samples a periodic Cartesian lattice skips.
+    """Calibrate GRAPPA kernels for a periodic Cartesian sampling pattern.
 
     The lattice repeats ``cell`` from the first sample of every grid axis;
     a regular ``R`` along one axis is a cell of ``R`` entries with one

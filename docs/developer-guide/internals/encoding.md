@@ -1,11 +1,6 @@
 # Encoding form and lowering
 
-The rules behind {doc}`../../explanations/encoding`: what the planner lowers,
-what the plan reports, how the normal operator is applied, and how encoding
-and batch axes are told apart.  The code is `src/bartorch/linop/_form.py` (the
-form and the plan), `src/bartorch/linop/_plan.py` (matching and lowering) and
-`src/csrc/ops/sense.c` (the executor); the tests are `tests/test_plan.py`,
-`tests/test_sense.py` and `tests/test_linop_mri.py`.
+This page specifies the planner, encoding executor, normal operator and distinction between encoding and batch axes for the model introduced in {doc}`../../explanations/encoding`. The form and plan are defined in `src/bartorch/linop/_form.py`; matching and lowering are in `src/bartorch/linop/_plan.py`, execution in `src/csrc/ops/sense.c`. Tests are in `tests/test_plan.py`, `tests/test_sense.py` and `tests/test_linop_mri.py`.
 
 ## Sensitivity encoding
 
@@ -41,10 +36,7 @@ samples.
 
 ## Lowering
 
-Composing with `@` and `+` records a description and builds nothing
-(`_Composition`); the shapes are worked out from the operands.  The first
-operation that needs the handle -- an application, `.H`, a solve, or reading
-`.plan` -- offers the whole description to `_plan.describe` and `_plan.lower`.
+Composition with `@` and `+` constructs a deferred `_Composition` description and infers shapes from its operands. On first use of the native handle (application, adjoint, solve or plan inspection), `_plan.describe` and `_plan.lower` analyse the complete description.
 
 - A product of {class}`~bartorch.linop.Diagonal` operators around one encoding
   is a `Chain`; a sum of chains is a `Sum`.
@@ -69,8 +61,7 @@ operation that needs the handle -- an application, `.H`, a solve, or reading
 
 ## Plan fields
 
-`A.plan` is read back from the library after the operator is built, so it
-reports what ran.
+`A.plan` reports the execution plan returned by the library after operator construction.
 
 | Field | Reports |
 | --- | --- |
@@ -78,10 +69,10 @@ reports what ran.
 | `image`, `kspace` | The element-wise factors on each side of the transform |
 | `contraction`, `terms` | `"subspace"`, `"segments"`, `"slices"`, `"chained"` or `None`, and the number of terms |
 | `normal` | `"kernel"`, `"transform"` or `"applications"` |
-| `coil_batch`, `streamed` | Coils per slab (0 is every coil at once, BART's own chain), and what is walked a slab at a time |
+| `coil_batch`, `streamed` | Coils per slab (0 for all coils in a BART operator chain), and the streamed dimension |
 | `executor` | `"slab"` where the executor took the form, `"chain"` where BART's chain of operators runs instead |
 | `fused` | `executor == "slab"` and `contraction != "chained"` |
-| `cartesian` | Trajectory axes found on the image grid and transformed by an FFT, the NUFFT then over the others: `("z",)` for a stack of stars |
+| `cartesian` | Trajectory axes transformed by FFT because they lie on the image grid; the NUFFT handles remaining axes: `("z",)` for a stack of stars |
 | `items` | Items along encoding axes the trajectory varies along and the image varies along too, each with its own transform and normal kernel |
 | `centring` | For an FFT, `"folded"` where the coil loop applies the centring outside the transform (see below), `"transform"` where the centred transform applies it, `"maps"` for BART's modulated convention; `None` for the other transforms |
 
@@ -132,8 +123,7 @@ callbacks apply the centring as they read and write, at no pass of its own.
 | Batch axis | Not indexed by the trajectory; items share it and are encoded independently | Slices with their own sensitivities, averages, repetitions | One transform plan for all items |
 
 Where a basis contracts an encoding axis, the image carries coefficients and
-every sample the trajectory indexes belongs to one point set.  A batch the
-sensitivities vary along is written `(batch, 1, coils, y, x)`, a batch axis in
-front of a sets axis, and is a dimension of the operator rather than a block.
+every sample the trajectory indexes belongs to one point set.  Batch-dependent sensitivities have shape `(batch, 1, coils, y, x)`, a batch axis in
+front of a sets axis, and are included in the operator dimensions rather than processed as separate blocks.
 Under BART's own commands, the NUFFT substitution refuses an image that varies
 along a trajectory axis, with the reason.

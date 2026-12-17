@@ -42,13 +42,12 @@ def bart_version() -> str:
 
 
 def show_config(mode: str = "stdout") -> dict[str, dict[str, str]] | None:
-    """How the library was built, and the library serving each BLAS, LAPACK and FFT routine.
+    """Report the build configuration and active BLAS, LAPACK and FFT backends.
 
-    ``build`` holds the BART version, the compiler, the nested-function mode,
-    the OpenMP, CUDA and FINUFFT configuration and the width of ``long``;
-    ``routines`` holds, per BLAS and LAPACK routine and for ``fft`` (BART's
-    transform) and ``finufft_fft`` (FINUFFT's), the library that serves it,
-    as resolved when the first command ran.
+    ``build`` contains the embedded BART version, compiler, nested-function
+    mode, OpenMP, CUDA and FINUFFT configuration, and the width of ``long``.
+    ``routines`` identifies the backend resolved on first use for each BLAS and
+    LAPACK routine, BART's FFT and FINUFFT's FFT.
 
     Parameters
     ----------
@@ -140,13 +139,12 @@ def set_cuda_streams(n: int) -> None:
 
 
 def empty_cuda_memcache() -> None:
-    """Hand the device memory BART's cache holds back to the driver.
+    """Release cached BART device memory to the CUDA driver.
 
-    The cache keeps what an operator freed for its next application, which
-    makes an iterative solve's allocations cheap; between stages that run
-    elsewhere -- a solve, then a network -- it holds memory nothing uses.
-    Clearing it there frees that memory without slowing the solve.  A no-op
-    without CUDA.
+    BART caches freed device allocations to reduce allocation overhead in
+    iterative solves. Clear the cache between computational stages (for example,
+    before evaluating a PyTorch network) to make unused memory available to
+    other allocators. No effect without CUDA.
 
     Returns
     -------
@@ -165,9 +163,10 @@ def empty_cuda_memcache() -> None:
 def use_cuda_memcache(enable: bool) -> None:
     """Set whether BART keeps freed device memory for its own reuse.
 
-    Off, memory goes back to the driver as soon as BART is done with it, where
-    torch's allocator can take it, at the cost of slower allocation.  A BART
-    command clears the cache when it ends; the setting matters for operators.
+    Disabling the cache returns freed device allocations to the CUDA driver,
+    making memory available to PyTorch at the cost of allocation overhead. BART
+    commands clear the cache when they exit; this setting primarily affects
+    operators.
 
     Parameters
     ----------

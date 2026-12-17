@@ -17,19 +17,19 @@ __all__ = ["Regularizer"]
 
 
 class Regularizer(abc.ABC):
-    r"""Regularization term :math:`g(G x)` whose proximal operator and transform BART builds.
+    r"""Regularization functional :math:`g(Gx)` implemented by BART.
 
     :math:`G` is a linear transform and :math:`g` a functional on its codomain,
     both from BART's ``opt_reg_configure``.  :math:`G` is the identity for a
     term on the image itself and for a term whose transform is inside its
-    proximal operator, such as :class:`~bartorch.priors.Wavelet`; it is a
-    proper operator for a term such as :class:`~bartorch.priors.TotalVariation`,
+    proximal operator, such as :class:`~bartorch.priors.Wavelet`; It is
+    non-identity for terms such as :class:`~bartorch.priors.TotalVariation`,
     whose functional acts on finite differences.  Only the alternating-direction
     and primal-dual iterations apply :math:`G`; see
     :meth:`transform_is_identity`.
 
-    Both are built per image shape and cached, so solving twice with the same
-    term builds nothing the second time.
+    The proximal operator and linear transform are constructed on demand and
+    cached for each image shape.
 
     Attributes
     ----------
@@ -176,8 +176,8 @@ class Regularizer(abc.ABC):
             Image shape the term is configured for, when it differs from
             ``x.shape``, as for total variation; ``x.shape`` when omitted.
         item : int, default=0
-            Batch item an unbatched ``x`` is; a term that draws random shifts
-            keeps a generator per item.
+            Batch index of an unbatched input. Terms using randomized shifts
+            maintain a separate generator per item.
 
         Returns
         -------
@@ -388,10 +388,11 @@ class Regularizer(abc.ABC):
                 raise BartError(f"{self!r} could not be rewound")
 
     def transform_is_identity(self, image_shape: tuple[int, ...]) -> bool:
-        """Whether :math:`G` is the identity, as BART's ``linop_is_identity`` decides.
+        """Test whether :math:`G` is the identity operator.
 
-        Decided on the operator, not from shapes: the Laplace term's transform is
-        a convolution on the image's own shape.  ``iter2_chambolle_pock`` asks this
+        This is a property of the operator, not just its domain and codomain shapes.
+        For example, the Laplace transform maps between identical shapes but is not
+        the identity.  ``iter2_chambolle_pock`` asks this
         of the first term to choose it as the primal proximal step.
 
         Parameters
@@ -459,10 +460,10 @@ class Regularizer(abc.ABC):
     def detach(self) -> Regularizer:
         """Return this term with its proximal step detached from the autograd graph.
 
-        The detached term thresholds exactly as before, and the gradient obtained
-        is the iteration's with this term held fixed: the use is a solve in which a
-        differentiable denoiser occupies one term and a BART term another, and
-        only the denoiser is trained.
+        The detached proximal step retains its numerical result but stops gradient
+        propagation through the step's input. This permits combining a
+        differentiable denoiser with a BART regularizer during training; the
+        resulting gradient is not the derivative through the full solver.
 
         Returns
         -------

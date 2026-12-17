@@ -189,9 +189,9 @@ def gaussian_window(
 ) -> torch.Tensor:
     r"""Gaussian window over a centred k-space grid, its width in samples.
 
-    :math:`W(k) = \exp(-|k|^2 / (2 \sigma^2))`, with :math:`k` the offset
-    from index ``n // 2`` in samples along every axis, so the window is round
-    in samples whatever the grid's aspect.
+    :math:`W(k) = \exp(-|k|^2 / (2 \sigma^2))`, where :math:`k` denotes the
+    offset from index ``n // 2`` in samples. The window is isotropic in sample
+    units, not necessarily in physical spatial frequencies.
 
     Parameters
     ----------
@@ -338,10 +338,10 @@ def lowpass(
 def band_limit(image: torch.Tensor, keep: tuple[int, ...], axes: tuple[int, ...]) -> torch.Tensor:
     """Keep the central ``keep`` k-space samples of ``image`` over ``axes``, on the same grid.
 
-    The image a scan sampling only the central ``keep`` lines would give,
-    zero-filled back to the grid of ``image``: the resolution of a coarser
-    voxel, ``n / keep`` times the voxel along each axis, without resampling.
-    Centred unitary FFT; the zero frequency stays at index ``n // 2``.
+    Retaining only the central k-space samples reduces the nominal spatial
+    resolution by a factor of ``n / keep`` along each selected axis.
+    Zero-filling preserves the original image matrix and voxel spacing. The
+    Fourier transform is centred and unitary.
 
     Parameters
     ----------
@@ -397,10 +397,10 @@ def remove_readout_oversampling(
 ) -> torch.Tensor:
     """Crop the readout's field of view to ``target_size`` samples, in the image domain.
 
-    The readout is transformed to the image domain with the centred unitary
-    transform (:func:`bartorch.fft`), cropped symmetrically about index
-    ``n // 2`` and transformed back: the result is k-space over the same
-    extent, sampled ``n / target_size`` times more coarsely.
+    The readout is inverse-transformed with a centred unitary FFT, cropped about
+    index ``n // 2``, and transformed back. Cropping reduces the field of view
+    by ``target_size / n`` at unchanged voxel spacing; the resulting k-space has
+    correspondingly larger sample spacing.
 
     Parameters
     ----------

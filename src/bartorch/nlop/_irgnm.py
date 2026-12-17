@@ -101,7 +101,7 @@ class IRGNMBlock(nn.Module):
     alpha : float, default=1.0
         Tikhonov weight of the first step.
     alpha_min : float, default=0.0
-        Limit the weight decays towards.
+        Asymptotic lower limit of the Tikhonov weight.
     alpha_min0 : float, default=0.0
         Lower bound on the decayed weight; ``irgnm2`` form only.
     redu : float, default=2.0
@@ -133,10 +133,10 @@ class IRGNMBlock(nn.Module):
     -----
     ``F`` must supply its derivative as a function of the point; an operator
     from :meth:`~bartorch.nlop.NonlinearOperator.from_callbacks` does not, and
-    is refused with ``TypeError``.  A leading batch axis on ``y`` holds
-    independent items, each stepped on its own; a model that holds its items,
-    such as ``CoilSense(..., items=True)``, is applied to all at once, with
-    each item's inner problem solved on its own.
+    is refused with ``TypeError``.  A leading batch axis on ``y`` indexes
+    independent inverse problems. Models with an explicit item axis, such as
+    ``CoilSense(..., items=True)``, evaluate the items together but solve the
+    inner problem independently for each item.
 
     ``alpha`` and ``redu`` are :class:`torch.nn.parameter.Parameter` objects, frozen until
     ``requires_grad_()``.  The ``irgnm`` form is differentiable by the data,

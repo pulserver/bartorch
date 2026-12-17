@@ -20,10 +20,10 @@ def data_scaling(
     compat: bool = False,
     adjoint: torch.Tensor | None = None,
 ) -> float:
-    """Estimate the factor by which BART's reconstructions divide the data.
+    """Estimate the data normalization factor used in BART reconstructions.
 
-    Dividing the data by it makes a regularization weight independent of the
-    data's overall scale.
+    Data normalization makes regularization weights less dependent on overall
+    input intensity.
 
     Parameters
     ----------

@@ -75,13 +75,15 @@ class NonlinearSense(NonlinearOperator):
         S = \mathcal{F}^{-1} \left[ \, c \,
             (1 + a |k|^2)^{-b/2} \, \hat{s} \, \right]
 
-    (BART's ``noir_calc_weights``), so the coils are smooth by construction
-    and a Gauss-Newton step needs no separate penalty on them.  :attr:`coils`
+    (BART's ``noir_calc_weights``), which attenuates high spatial frequencies
+    and permits smoothness regularization through an L2 penalty on the coil
+    coefficients.  :attr:`coils`
     maps fitted coefficients to sensitivities.
 
-    On a grid the output is k-space.  Off the grid, as BART builds the model,
-    the output is the gridded coil images, ``nufft^H`` of k-space;
-    :meth:`prepare` brings a measurement to that form.
+    For Cartesian sampling, the output is k-space. For non-Cartesian sampling,
+    BART parameterizes the model in the adjoint-NUFFT domain; its output is in
+    the image-domain layout of the adjoint NUFFT applied to the measured
+    k-space. Use :meth:`prepare` to convert measurements to that representation.
 
     Parameters
     ----------
@@ -385,7 +387,7 @@ class NonlinearSense(NonlinearOperator):
         )
 
     def prepare(self, kspace: torch.Tensor) -> torch.Tensor:
-        """Bring a measurement to the model's output.
+        """Convert measured k-space to the model output representation.
 
         Off the grid this is ``nufft^H(kspace)``, as ``noir2_recon`` applies it
         before the first Gauss-Newton step; on a grid ``kspace`` is returned

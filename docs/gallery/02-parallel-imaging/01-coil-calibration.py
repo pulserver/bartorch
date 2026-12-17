@@ -3,17 +3,17 @@
 3. Coil sensitivities
 =====================
 
-In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of
-24 central lines and passed them to ``pics`` without examining them. SENSE
-[#sense]_ solves
+Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares
+multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction.
+The SENSE [#sense]_ model is
 
 .. math::
 
    y_c = P F (S_c \\, x)
 
 for the image :math:`x` with the sensitivities :math:`S_c` taken as known.
-Whatever is wrong in :math:`S_c` ends up in the image, as residual aliasing or
-as shading, however good the solver.
+Errors in the estimated sensitivity maps can cause intensity shading and residual aliasing,
+even when the numerical solve converges.
 
 On a scanner the sensitivities come either from a separate low-resolution
 prescan or, as here, from the scan itself: a fully sampled block of lines at
@@ -146,7 +146,7 @@ encodes = torch.arange(SIZE) - SIZE // 2
 
 def acquire(calibration):
     """Every third line, and a fully sampled block at the centre."""
-    acs = encodes.abs() < calibration // 2
+    acs = (encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)
     lines = (encodes % ACCELERATION == 0) | acs
     return kspace * lines.to(torch.complex64).reshape(SIZE, 1)
 
@@ -431,10 +431,8 @@ plt.show()
 # for ESPIRiT, or another ``maxiter`` for ``nlinv`` at eight lines, and see
 # how the errors move.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

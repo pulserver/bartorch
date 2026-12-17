@@ -3,14 +3,11 @@
 2. From k-space to an image
 ===========================
 
-In lesson 1 you saw how BART's arrays look as tensors and how its FFT takes a
-fully sampled k-space to an image. A real scan is rarely fully sampled: you
-skip phase-encoding lines to shorten it, and the image folds onto itself. In
-this lesson you reconstruct such a scan, one step at a time, and after each
-step you look at what it did to the image.
+This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian
+acquisition. You will compress the receive channels, estimate coil sensitivity maps, and
+reconstruct using SENSE with and without explicit regularization.
 
-The pipeline is the one most of the course builds on: compress the channels,
-estimate the coil sensitivities, and solve the SENSE model
+The parallel-imaging model is
 
 .. math::
 
@@ -90,7 +87,9 @@ def simulate(acceleration, calibration=24, seed=11):
     """A variable-density pattern of phase encodes, with a full ACS block."""
     encodes = torch.arange(SIZE) - SIZE // 2
     profile = (1.0 + 2.0 * encodes.abs() / SIZE) ** -3.0
-    centre = (encodes.abs() < calibration // 2).to(torch.float32)
+    centre = ((encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)).to(
+        torch.float32
+    )
     drawn = torch.multinomial(
         profile * (1.0 - centre),
         round(SIZE / acceleration) - calibration,
@@ -143,14 +142,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density * (1 - torch.exp(-TR / T1.clamp(min=1e-3))) * torch.exp(-TE / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-TR / T1)) * torch.exp(-TE / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE),
@@ -167,9 +163,8 @@ head = proton_density > 0.05
 # ---------------------
 #
 # The object is a slice of the BrainWeb brain [#brainweb]_, rendered as a
-# :math:`T_1`-weighted spin-echo image; how it is built does not matter here,
-# so that code is hidden. You acquire it with BART's analytical eight-channel
-# head coil: every channel sees the image through its own sensitivity, and
+# :math:`T_1`-weighted spin-echo image. The acquisition uses BART's
+# analytical eight-channel head coil: every channel sees the image through its own sensitivity, and
 # the scanner records the Fourier transform of each channel image, plus
 # thermal noise.
 import torch
@@ -205,15 +200,15 @@ plt.show()
 # them together carry spatial information that a single coil does not, and
 # that is what lets you skip lines below.
 #
-# Dividing the sensitivities by their root sum of squares makes the best
-# combination of the channel images equal to the image itself, so you can
-# compare every reconstruction below directly with ``image``.
+# Normalizing the sensitivities by their root sum of squares gives unit total
+# receive sensitivity at every voxel. In the fully sampled, noiseless case,
+# the adjoint sensitivity-weighted coil combination then recovers ``image``.
 #
 # Undersampling
 # -------------
 #
-# You keep every readout sample, since they cost no scan time, and acquire one
-# phase-encoding line in three. The lines are drawn at random, more densely
+# The number of readout samples is unchanged. The example reduces the scan's
+# phase encodes to one third of the original number. The lines are drawn at random, more densely
 # near the centre of k-space where most of the signal is, around a fully
 # sampled block of 24 central lines: the autocalibration (ACS) region, from
 # which you will estimate the coil sensitivities. The pattern is a column, so
@@ -226,9 +221,8 @@ measured = kspace[:, None] * pattern  # (coils, z, y, x), as BART expects
 print(f"{int(pattern.real.sum())} of {SIZE} lines acquired")
 
 # %%
-# The simplest thing you can do with these data is to transform each channel
-# back as it is, with zeros in the missing lines, and combine the channels by
-# root sum of squares:
+# The zero-filled reconstruction applies an inverse FFT per channel, then
+# combines the coil-image magnitudes by root sum of squares:
 channel_images = bartorch.ifft(measured[:, 0], axes=(-2, -1), unitary=True)
 zero_filled = bartorch.rss(channel_images, axes=(0,))
 
@@ -242,16 +236,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Readout runs horizontally, phase encoding vertically. The zero-filled image
-# is the aliasing you have to remove: every missing line leaves a faint copy
-# of the head, smeared along the phase-encoding direction.
+# Readout runs horizontally and phase encoding vertically. The zero-filled
+# image exhibits aliasing distributed along the phase-encoding direction by
+# the undersampling pattern.
 #
 # Coil compression
 # ----------------
 #
-# Eight channels carry less than eight images' worth of information, because
-# their sensitivities overlap. :func:`bartorch.tools.cc` finds the
-# combinations of channels that carry most of it [#huangcc]_ and
+# Overlapping receive sensitivities correlate the coil images, allowing
+# compression into a smaller number of virtual channels. :func:`bartorch.tools.cc` finds the
+# dominant linear combinations of the receive channels [#huangcc]_ and
 # :func:`bartorch.tools.ccapply` projects the data onto them. Six virtual
 # channels lose almost nothing, and every later step works on six channels
 # instead of eight.
@@ -266,8 +260,8 @@ print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 # ------------------
 #
 # ESPIRiT [#espirit]_ estimates the sensitivities from the ACS region alone.
-# ``crop`` sets them to zero where ESPIRiT finds no signal, which keeps the
-# background out of the reconstruction. Lesson 3 looks inside this step.
+# ``crop`` masks maps where the ESPIRiT eigenvalue is below the selected
+# threshold. Lesson 3 looks inside this step.
 maps = bt.ecalib(compressed, maps=1, calib_size=CALIBRATION, crop=0.8)
 print(f"maps {tuple(maps.shape)}")
 
@@ -324,10 +318,9 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The folded copies are gone. What is left is noise, strongest in the middle
-# of the head where the coils are least distinct and the inversion amplifies
-# it most (the g-factor), and a speckle of residual aliasing from the random
-# sampling.
+# SENSE reduces aliasing substantially. Noise amplification is most evident
+# where coil sensitivity profiles are less distinct. Residual incoherent
+# aliasing may remain.
 #
 # Compressed sensing
 # ------------------
@@ -419,10 +412,8 @@ plt.show()
 # for it to exploit and more of the image itself is missing. Try another
 # weight, or a smaller ACS block, and see which one breaks first.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

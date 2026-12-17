@@ -156,10 +156,9 @@ class TorchOperator(_Callback):
         Differentiable function of one tensor per input, returning one tensor
         per output.
     ishape : tuple of int or sequence of tuple of int
-        The domain's shape, C order; a sequence of shapes gives that many
+        Input shape, C order, or one shape per input.
     oshape : tuple of int or sequence of tuple of int
-        The codomain's shape, C order; a sequence of shapes gives that many
-        inputs or outputs.
+        Output shape, C order, or one shape per output.
 
     Notes
     -----

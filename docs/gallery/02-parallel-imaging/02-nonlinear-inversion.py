@@ -3,13 +3,11 @@
 4. Joint reconstruction of image and sensitivity maps
 =====================================================
 
-In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear
-inversion kept working, because it fits the sensitivities to every acquired
-sample rather than to the ACS block alone. In this lesson you keep only six
-central lines, too few for any separate calibration, and reconstruct the
-image and the sensitivities together.
+Lesson 3 compared separate calibration methods as the autocalibration region became smaller.
+Here the central region contains only six lines; instead of estimating maps separately, you
+reconstruct the image and coil sensitivities jointly.
 
-In the SENSE model
+The SENSE model is
 
 .. math::
 
@@ -19,8 +17,8 @@ both :math:`S_c` and :math:`x` become unknowns, and the model becomes
 bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 [#nlinv]_ solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) [#bakushinsky]_. The factorization into image and sensitivities is
-not unique, and NLINV restricts it by building smoothness of the
-sensitivities into the model. You first run it as BART's ``nlinv``,
+not unique. NLINV regularizes this ambiguity by imposing smoothness on the
+sensitivities. You first run it as BART's ``nlinv``,
 then write the same reconstruction out as an operator and a solver you can
 change.
 
@@ -29,7 +27,7 @@ change.
 - Reconstruct an image and its sensitivities jointly with
   :func:`bartorch.tools.nlinv` from an ACS region too small for ESPIRiT.
 - Explain the ambiguity of the bilinear model and how the Sobolev weighting
-  of the sensitivities resolves it.
+  of the sensitivities regularizes it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
   under :func:`bartorch.nlop.irgnm`.
 - See how the number of Gauss-Newton steps acts as a regularization
@@ -127,19 +125,11 @@ memberships = torch.nn.functional.interpolate(
 )[0]
 
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-
-# A T1-weighted spin echo, at a repetition time of 600 ms and an echo time of
-# 12 ms.
-signal = (
-    proton_density
-    * (1 - torch.exp(-600.0 / T1.clamp(min=1e-3)))
-    * torch.exp(-12.0 / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-600.0 / T1)) * torch.exp(-12.0 / T2)).sum(0)
 signal = signal / signal.max()
 
 # A smooth quadratic phase, so that nothing depends on the image being real.
@@ -153,7 +143,9 @@ peak = float(image.abs().max())
 def simulate(acceleration, calibration, seed=11):
     """A variable-density random set of phase encodes, with a full centre."""
     encodes = torch.arange(SIZE) - SIZE // 2
-    centre = (encodes.abs() < calibration // 2).to(torch.float32)
+    centre = ((encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)).to(
+        torch.float32
+    )
     drawn = torch.multinomial(
         (1.0 + 2.0 * encodes.abs() / SIZE) ** -3.0 * (1.0 - centre),
         SIZE // acceleration - calibration,
@@ -411,10 +403,8 @@ plt.show()
 # more expensive than early ones, so a large step count costs considerably
 # more time.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

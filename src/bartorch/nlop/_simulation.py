@@ -43,13 +43,14 @@ def _operator(acquisition, unknown, bounds, scale, amplitude, subspace):
 
 
 class SignalModel(_Callback):
-    """Signal model as a nonlinear operator from parameter maps to contrast images.
+    """Nonlinear operator mapping tissue parameter maps to contrast images.
 
-    The value, derivative and adjoint are the model's ``A``, ``A_jvp`` and
-    ``A_vjp``.  The domain is ``(channels, *shape)``: the model's variables
-    (bounded parameters in their transformed form, the amplitude as real and
-    imaginary parts) in the real part of a complex tensor, in the order of
-    :attr:`names`.  The codomain is ``(contrasts, *shape)``.
+    Uses the model's ``A``, ``A_jvp`` and ``A_vjp`` methods for signal
+    evaluation, Jacobian-vector products and adjoint-Jacobian products. The
+    domain has shape ``(channels, *shape)``; real-valued model variables,
+    including transformed bounded parameters and real and imaginary amplitude
+    components, occupy the real part of a complex tensor. Channel order is given
+    by :attr:`names`. The codomain has shape ``(contrasts, *shape)``.
     :meth:`initial` and :meth:`split` convert from and to named maps in
     physical units.
 

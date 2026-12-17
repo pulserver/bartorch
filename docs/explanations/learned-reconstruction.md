@@ -4,16 +4,10 @@
 :class: tldr
 
 - A denoiser replaces the proximal operator, in a plug-and-play solve or an unrolled network.
-- Gradients pass through operators by their adjoints and through linear solves by one further solve.
+- Linear operators use their adjoints for the backward pass; implicit differentiation of a regularized least-squares solve requires a second solve.
 ```
 
-A hand-written penalty captures only what fits in a formula, and its weight has to be tuned per protocol. A network trained on images can take the place of the proximal step instead, and a reconstruction becomes one layer of a trained model.
-
-A reconstruction becomes part of a larger PyTorch computation in three ways: a
-denoiser in place of a regularizer, an unrolled network trained through its
-iterations, or a loss on the image differentiated with respect to the data.
-The encoding, the data-consistency step and the iteration stay BART's; the
-network replaces a proximal operator.
+Learned reconstruction integrates a trained prior with the MRI forward model. A denoiser can replace a conventional regularizer during iterative reconstruction; alternatively, the iterations themselves can be included in a trainable network. bartorch also exposes differentiable operators and solvers for custom PyTorch training objectives.
 
 ```{image} ../_static/figures/learned-memory.svg
 :class: plot
@@ -23,7 +17,7 @@ network replaces a proximal operator.
 Memory autograd holds once the forward pass has returned, for
 {class}`~bartorch.optim.ISTBlock` with a U-Net in its proximal step
 (`scripts/figures/learned.py`). End to end it grows with the iteration count;
-`detach=True` keeps one iteration, `checkpoint=True` keeps the states between
+`detach=True` truncates gradients between iterations and keeps one iteration, `checkpoint=True` keeps the states between
 iterations and recomputes one step during the backward pass, and
 {class}`~bartorch.optim.FixedPoint` keeps one step at the fixed point.
 
@@ -45,16 +39,15 @@ $A (A^H A + \lambda I)^{-1} g$, one further solve. Here $g$ is the gradient of t
 output, $A$ the encoding and $\lambda \ge 0$ the Tikhonov weight. The result is exact for the solution of
 the normal equations, with no gradient to the starting point or to the
 operator's own data. The proximal iterations and ADMM are unrolled and record
-every step. At a fixed point $z^\star = \Phi(z^\star)$ the gradient solves
-$w = J^H w + g$, where $\Phi$ is one iteration, $z^\star$ its fixed point, $J$ the Jacobian of $\Phi$ at $z^\star$ and $w$ the gradient passed back to the network's weights.[^deq]
+every step. For a differentiable, converged fixed point $z^\star = \Phi(z^\star)$, implicit differentiation solves
+$w = J^H w + g$, where $\Phi$ is one iteration, $z^\star$ its fixed point, $J$ the Jacobian of $\Phi$ at $z^\star$ and $w$ the adjoint state used to evaluate the gradient with respect to network weights.[^deq]
 
 ## Network placement
 
-A plug-and-play denoiser is trained once on image pairs and used for as many
-iterations as convergence needs, for any sampling pattern.[^pnp] An unrolled
+A plug-and-play denoiser can be trained separately on image pairs and incorporated into reconstructions with different sampling patterns. The stability and convergence of the resulting iteration depend on the denoiser and algorithm; a generic trained network is not necessarily a proximal operator.[^pnp] An unrolled
 network, such as MoDL,[^modl] is trained through a fixed number of iterations
 on the artefacts of one encoding; the three training stages, each starting
-from the weights the previous one left, bound its memory.[^urman] Without fully sampled references, the acquired samples
+from the weights the previous one left, reduce the memory required for training.[^urman] Without fully sampled references, the acquired samples
 $\Omega$ are split into $\Theta$, reconstructed from, and $\Lambda$, scored on,
 with a new split at every step.[^ssdu]
 
@@ -64,10 +57,7 @@ The spread $s$ of repeated reconstructions, with dropout active, random sample
 subsets or a random patch grid, measures one source of variability and is not
 the error. On held-out images with references, $q$ is the empirical quantile
 of $|x - x_\mathrm{ref}| / s$ at the requested coverage, and $q\,s$ contains the
-error at that rate on average over voxels of new images from the same
-distribution.[^conformal]
-
-Memory grows with unrolled iterations; detaching, checkpointing or a fixed point bound it.
+error at an empirically calibrated rate on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.[^conformal]
 
 :::{note}
 - {doc}`../api/learning`, {doc}`../api/priors` and {doc}`../api/interop`: the networks, the implicit prior and the deepinv adapter.

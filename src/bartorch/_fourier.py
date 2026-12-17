@@ -34,8 +34,8 @@ def fft(
 ) -> torch.Tensor:
     """Fourier transform along ``axes``, centred by default.
 
-    Centred, the zero frequency and the image origin are both at index
-    ``n // 2``.  BART's ``fft``.
+    With centring enabled, both the zero spatial frequency and the image origin
+    are at index ``n // 2``. Corresponds to BART's ``fft`` command.
 
     Parameters
     ----------
@@ -58,12 +58,10 @@ def fft(
 
     Notes
     -----
-    BART's command copies its input into its output and transforms that in
-    place, with a pass for the centring on either side.  This runs the
-    library's own entry instead, which transforms the input straight into the
-    output and puts the centring on in the passes either side of the
-    transform: nothing is copied first, the output is not cleared, and the
-    plan is kept from one call to the next.  The numbers are the command's.
+    Unlike the BART command, this function executes the FFT directly from the
+    input buffer to the output buffer, avoiding an initial copy. Centring is
+    performed before and after the FFT, and the transform plan is reused across
+    calls.
 
     Examples
     --------
@@ -360,21 +358,20 @@ def estimate_density(
 ) -> torch.Tensor:
     r"""Pipe-Menon density compensation weights for a trajectory.
 
-    The fixed point :math:`w \leftarrow w / (C * w)` of Pipe and Menon [1]_
-    is iterated from :math:`w = 1`, with the convolution :math:`C * w`
-    evaluated at the samples by the non-uniform transforms of this package
-    (:class:`bartorch.linop.NUFFT`).  The kernel :math:`C` is the squared
-    Dirichlet kernel of the grid ``shape``, the squared point spread function
-    of its field of view: a non-negative kernel one grid cell wide.  It is
-    applied as a triangle window on a grid of twice ``shape``.  The weights
-    are then scaled so that the density-compensated adjoint of the transform of
-    a uniform image has unit mean modulus.
+    The iteration :math:`w \leftarrow w / (C * w)` of Pipe and Menon [1]_ starts
+    from uniform weights :math:`w = 1`. Here :math:`C` is a non-negative,
+    squared Dirichlet kernel determined by the image grid. The convolution at
+    the sample locations is implemented with a pair of non-uniform Fourier
+    transforms (:class:`bartorch.linop.NUFFT`) and a triangular window on a grid
+    of twice the image size. The final weights are normalized so that the
+    density-compensated adjoint reconstruction of a uniform image has unit mean
+    magnitude.
 
     Parameters
     ----------
     traj : torch.Tensor
-        Trajectory ``(*frames, samples, ndim)`` in grid units of ``shape``, as
-        for :func:`nufft`; each frame gets its own weights.
+        Trajectory ``(*frames, samples, ndim)`` in grid units relative to
+        ``shape``. Density is estimated independently for each leading frame.
     shape : tuple of int
         Image grid, ``(y, x)`` or ``(z, y, x)``, relative to which the density
         is estimated.
@@ -392,10 +389,6 @@ def estimate_density(
     ValueError
         If the trajectory does not match the grid's dimensionality or leaves
         :math:`\pm n/2` along an axis.
-
-    Notes
-    -----
-    ``traj``: Each frame is a trajectory of its own and receives its own weights.
 
     References
     ----------

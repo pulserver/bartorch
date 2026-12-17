@@ -10,12 +10,12 @@ python -m pip install pre-commit 'codespell[toml]' -r docs/requirements.txt
 pre-commit install
 ```
 
-Install PyTorch first. The build compiles the library with clang or GCC 14 or later and CMake 3.25 or later ({doc}`internals/source-builds`). `./scripts/run_tests.sh` builds into `build/local` and runs the suite against `src/` without installing.
+Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.25 or later ({doc}`internals/source-builds`). `./scripts/run_tests.sh` builds into `build/local` and runs the suite against `src/` without installing.
 
 ## Repo structure
 
 **external**
-: BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Nothing is edited here; changes to BART go to the fork ({doc}`internals/bart-fork`).
+: BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Do not edit these dependency checkouts; BART changes belong in the downstream fork ({doc}`internals/bart-fork`).
 
 **src/csrc**
 : The C library: the ABI in `include/bartorch.h`, command execution, operators and the components compiled in place of BART's. No Python or PyTorch API is used.
@@ -30,7 +30,7 @@ Install PyTorch first. The build compiles the library with clang or GCC 14 or la
 : pytest suite. File names follow the module they test.
 
 **scripts**
-: Scripts run by hand: tests, lint, documentation, generators, device checks, benchmarks, artwork.
+: Developer commands for testing, lint, documentation, code generation, device checks, benchmarks and artwork.
 
 **docs**
 : Sphinx sources. `explanations/` holds concepts, `developer-guide/internals/` the implementation detail behind them, `gallery/` the example scripts, `api/` the reference tables.
@@ -82,7 +82,7 @@ Warnings are errors. The first command builds offline without executing the gall
 
 ## Adding new Examples
 
-Examples are `.py` files in `docs/gallery/<section>/` with `# %%` cells; the module docstring is the page title. Every script runs at build time (`./scripts/build_docs.sh --execute`), so data is generated or downloaded from a public host, never committed. A new script is listed in the table of its Course or Tours page.
+Examples are `.py` files in `docs/gallery/<section>/` with `# %%` cells; the module docstring is the page title. An executed documentation build (`./scripts/build_docs.sh --execute`) runs every script, so data are generated or downloaded from a public host, never committed. List each new script in the appropriate Course or Tours table.
 
 ## Pull requests
 
@@ -101,7 +101,7 @@ Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Action
 ## Compatibility
 
 - Python 3.10 or later.
-- PyTorch 2.2 or later on Windows, 2.3 on macOS and 2.7.1 on Linux; the newest stable release is tested.
+- PyTorch 2.2 or later on Windows, 2.3 on macOS and 2.7.1 on Linux; the CI matrix specifies the tested versions.
 
 ```{toctree}
 :hidden:

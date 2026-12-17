@@ -124,13 +124,13 @@ def pics(
 ) -> torch.Tensor:
     """Parallel-imaging compressed-sensing reconstruction, BART's ``pics -S``.
 
-    The steps of the command: the sampling pattern applied to the k-space, on
-    a grid the modulation into BART's uncentred convention, division by the
-    data scaling, the solve with an encoding from :mod:`bartorch.linop` and an
-    iteration from :mod:`bartorch.optim`, and multiplication of the image by
-    the scaling.  Regularization weights are therefore relative to the scaled
-    data, and the image is in the units of ``kspace``.  On a grid the result
-    equals the command's to the bit.
+    Applies the sampling pattern or weights, converts Cartesian measurements to
+    BART's uncentred convention, and normalizes the data. The inverse problem is
+    solved with an encoding from :mod:`bartorch.linop` and a solver from
+    :mod:`bartorch.optim`. Regularization weights refer to normalized data; by
+    default the returned image is rescaled to the input intensity units. The
+    implementation is tested against BART's ``pics`` command for supported
+    configurations.
 
     Parameters
     ----------
@@ -146,8 +146,8 @@ def pics(
     l2 : float, default=None
         Tikhonov weight.
     solver : {'cg', 'ist', 'fista', 'admm', 'pridu'}, default=None
-        Iteration.  ``None`` chooses as the command does: ADMM when
-        ``admm_rho`` is given, otherwise from the terms.
+        Solver selection. ``None`` follows BART's default (ADMM if
+        ``admm_rho`` is specified, otherwise based on the regularizers).
     maxiter : int, default=None
         Iterations; ``None`` is BART's 30.
     step : float, default=None
@@ -162,9 +162,9 @@ def pics(
     pattern : torch.Tensor, default=None
         Sampling pattern. On a grid, ``None`` takes the support of ``kspace``.
     basis : torch.Tensor, default=None
-        Subspace basis ``(coeffs, frames)`` over the trajectory's last
-        encoding axis, which the image then holds as coefficients.  Along a
-        trajectory only.
+        Subspace basis ``(coeffs, frames)`` for non-Cartesian data. The last
+        trajectory encoding axis indexes frames; in the image this axis
+        indexes coefficients instead.
     initial : torch.Tensor, default=None
         Starting image, in the units of the result: of ``kspace``
         with ``rescale``, of the scaled data without.
@@ -187,12 +187,13 @@ def pics(
     Returns
     -------
     torch.Tensor
-        Image of the shape ``image_shape`` gives.
+        Reconstructed image on the sensitivity maps' spatial grid, with leading
+        set and non-Cartesian encoding axes when present.
 
     Raises
     ------
     ValueError
-        If ``solver`` is unknown; if ``basis`` is given on a grid; if ``'cg'``
+        If ``solver`` is unknown or NIHT is requested; if ``basis`` is given on a grid; if ``'cg'``
         gets more than one L2 term, or both ``l2`` and an L2 term; if
         ``eigen_step`` is set with ``'cg'``; if ``'ist'`` or ``'fista'`` gets a
         first term over a transform other than the identity, such as

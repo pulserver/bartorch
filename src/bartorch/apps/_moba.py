@@ -184,13 +184,14 @@ def moba(
 ) -> dict[str, torch.Tensor]:
     """Fit a signal model to k-space: model-based reconstruction of parameter maps.
 
-    The method of BART's ``moba``: the model ``y = P F (S . M(theta))``,
-    fitted to the samples by Gauss-Newton (:func:`bartorch.nlop.irgnm`).
-    Without ``sensitivities`` the coils are a second unknown, shared by the
-    contrasts and represented as in :class:`~bartorch.nlop.NonlinearSense`,
-    under a Sobolev weighting.  The model is BlochSim's
-    (:class:`~bartorch.nlop.SignalModel`), so the result is named maps in
-    physical units rather than the command's coefficients.
+    Model-based reconstruction estimates tissue parameter maps by fitting the
+    signal model ``y = P F (S * M(theta))`` directly to k-space with the
+    iteratively regularized Gauss-Newton method (:func:`bartorch.nlop.irgnm`).
+    When coil sensitivities are not supplied, they are estimated jointly across
+    contrasts with a Sobolev parameterization
+    (:class:`~bartorch.nlop.NonlinearSense`). The signal model
+    (:class:`~bartorch.nlop.SignalModel`) defines the unknowns and converts the
+    estimates to named maps in physical units.
 
     Parameters
     ----------
@@ -210,8 +211,7 @@ def moba(
         one along the coil axis; may differ between contrasts.  ``None`` on a
         grid is one wherever any coil has a sample.
     iterations : int, default=20
-        Gauss-Newton steps.  The command's 8 suffice for its scaled
-        coefficients, not for the bounded parameterization.
+        Maximum number of Gauss-Newton steps.
     cg_maxiter : int, default=50
         Conjugate-gradient iterations per linearized problem.
     inner : callable, default=None
@@ -222,7 +222,7 @@ def moba(
     alpha : float, default=1.0
         Tikhonov weight of the first Gauss-Newton step.
     alpha_min : float, default=0.0
-        Limit the weight decays towards.
+        Asymptotic lower limit of the Tikhonov weight.
     redu : float, default=2.0
         Decay factor of the weight per step.
     sobolev : tuple of float, default=(880.0, 32.0)
@@ -235,8 +235,8 @@ def moba(
         Starting point in the model's domain, with the amplitude divided by
         ``scaling``; built from ``**values`` when ``None``.
     reference : dict of str, default=None
-        Values each step is regularized towards, ``{name: value}`` in physical
-        units; ``None`` uses the start.
+        Regularization reference values ``{name: value}`` in physical units;
+        ``None`` uses the starting values.
     scaling : float, default=None
         Factor the data is divided by for the solve, and the amplitude
         multiplied by after it; ``None`` follows
@@ -251,8 +251,9 @@ def moba(
     Returns
     -------
     dict of str to torch.Tensor
-        Fitted maps in physical units, keyed by unknown; with
-        ``return_sensitivities`` also ``"sensitivities"``, ``(coils, *voxels)``.
+        Fitted maps in physical units, keyed by parameter name. If requested,
+        the dictionary also contains ``"sensitivities"`` with shape
+        ``(coils, *voxels)``.
 
     Raises
     ------
@@ -264,11 +265,11 @@ def moba(
 
     Notes
     -----
-    BART regularizes each step towards zero.  Zero in the bounded
-    parameterization is the middle of each bound with no amplitude, and with
-    the coils starting at zero the data has no derivative by the maps there,
-    so the default centre is the start instead.  Its influence decays with
-    the Tikhonov weight.
+    The regularization reference is initialized from the starting parameter
+    values instead of zero. Zero-valued transformed parameters may correspond to
+    the midpoint of the bounds with zero amplitude; if coil coefficients also
+    start at zero, sensitivity to the parameter maps vanishes. The influence of
+    the reference decreases with the Tikhonov weight.
 
     Estimated coils and the amplitude share a complex factor the data does not
     determine.

@@ -1,6 +1,6 @@
 # Array functions and settings
 
-The `bartorch` namespace holds array functions on tensors, most of them
+The `bartorch` namespace provides tensor operations, most of them
 calling BART's commands, and the process-wide settings of the embedded
 library.  Axis arguments are indices into a C-order shape; results are not
 recorded by autograd.

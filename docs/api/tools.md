@@ -1,17 +1,8 @@
 # BART commands as functions
 
-`bartorch.tools` exposes BART's command-line applications that have no
-operator or pipeline counterpart here, one function per command, run in this
-process.  Array arguments and results are C-order tensors in BART's dimension
-order reversed ({doc}`../explanations/data-layout`), and axis arguments are
-axis indices rather than BART bitmasks;
-the results of a BART command are not recorded by autograd.  Functions marked *wrapped* have a
-hand-written signature; the others are generated from BART's declaration of the
-command and take its options under their long names.  Reconstructions are
-{mod}`bartorch.apps`, or an encoding from {mod}`bartorch.linop` under a solver
-from {mod}`bartorch.optim`; {doc}`../explanations/execution-model` compares the
-two routes.  Corrections are
-{mod}`bartorch.correct` and rigid motion {mod}`bartorch.motion`.
+`bartorch.tools` exposes supported BART commands as in-process functions. Array arguments and results are C-order tensors with reversed BART dimensions ({doc}`../explanations/data-layout`), and axes are specified by indices. Functions marked *wrapped* have hand-written signatures; the others use keyword arguments generated from BART's command declarations. These command calls are not recorded by autograd.
+
+For differentiable reconstruction pipelines and operators, see {mod}`bartorch.apps`, {mod}`bartorch.linop` and {mod}`bartorch.optim`. For corrections outside a reconstruction and rigid-motion estimation, see {mod}`bartorch.correct` and {mod}`bartorch.motion`.
 
 ```{eval-rst}
 .. py:module:: bartorch.tools
@@ -57,7 +48,7 @@ two routes.  Corrections are
 | {obj}`~bartorch.tools.caldir` | Sensitivities directly from the low-resolution k-space centre (wrapped) |
 | {obj}`~bartorch.tools.calmat` | Calibration matrix of the k-space centre |
 | {obj}`~bartorch.tools.ecaltwo` | Second stage of ESPIRiT calibration |
-| {obj}`~bartorch.tools.walsh` | Walsh coil combination, for use with {obj}`~bartorch.tools.ecaltwo` |
+| {obj}`~bartorch.tools.walsh` | Packed coil covariance (upper triangle), for use with {obj}`~bartorch.tools.ecaltwo` |
 | {obj}`~bartorch.tools.spirit_kernel` | SPIRiT kernel fitted on a calibration region |
 | {obj}`~bartorch.tools.spirit_weights` | Image-domain coil mixing of a SPIRiT kernel on a grid |
 | {obj}`~bartorch.tools.grappa_kernel` | GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips |
