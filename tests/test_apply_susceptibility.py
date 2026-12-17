@@ -5,8 +5,9 @@ import math
 import pytest
 import torch
 
-from bartorch.tools import apply_susceptibility, warp
-from bartorch.tools._correct._susceptibility import _sampled
+from bartorch.correct import apply_susceptibility
+from bartorch.correct._susceptibility import _sampled
+from bartorch.tools import warp
 
 
 def _image(rows: int = 32, cols: int = 12) -> torch.Tensor:

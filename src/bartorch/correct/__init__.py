@@ -11,33 +11,33 @@ optional.  Each is imported by the functions that use it.
 
 from __future__ import annotations
 
-from bartorch.tools._correct._bias import bias_field_correct
-from bartorch.tools._correct._epi import (
+from bartorch.correct._bias import bias_field_correct
+from bartorch.correct._epi import (
     correct_lines,
     epi_ramp_operator,
     estimate_epi_echo_phase,
     estimate_epi_phase,
 )
-from bartorch.tools._correct._fieldmap import field_map_from_phase
-from bartorch.tools._correct._gradunwarp import (
+from bartorch.correct._fieldmap import field_map_from_phase
+from bartorch.correct._gradunwarp import (
     CoefficientAccessor,
     GradientCoefficients,
     Gradunwarp,
 )
-from bartorch.tools._correct._reslice import reslice
-from bartorch.tools._correct._shots import (
+from bartorch.correct._reslice import reslice
+from bartorch.correct._shots import (
     estimate_shot_phases,
     shot_encoding,
     shot_phase_basis,
     shot_residual,
 )
-from bartorch.tools._correct._spiral import ReadoutTiming, SpiralTransfer, deblur, fit_transfer
-from bartorch.tools._correct._susceptibility import (
+from bartorch.correct._spiral import ReadoutTiming, SpiralTransfer, deblur, fit_transfer
+from bartorch.correct._susceptibility import (
     SusceptibilityCorrection,
     apply_susceptibility,
     correct_susceptibility,
 )
-from bartorch.tools._correct._unwrap import laplacian_unwrap, romeo_unwrap
+from bartorch.correct._unwrap import laplacian_unwrap, romeo_unwrap
 
 __all__ = [
     "CoefficientAccessor",

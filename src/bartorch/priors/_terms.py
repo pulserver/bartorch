@@ -12,7 +12,6 @@ from bartorch.priors._base import Regularizer
 
 __all__ = [
     "FourierL1",
-    "ImageNIHT",
     "ImaginaryL1",
     "ImaginaryL2",
     "InfimalConvolutionTGV",
@@ -25,7 +24,6 @@ __all__ = [
     "TotalGeneralizedVariation",
     "TotalVariation",
     "Wavelet",
-    "WaveletNIHT",
 ]
 
 #: The wavelet families ``opt_reg_configure`` accepts.
@@ -353,54 +351,6 @@ class NonNegative(Regularizer):
     """
 
     kind = "S"
-
-
-class _Counted(Regularizer):
-    """A term that keeps a percentage of its entries, the largest, instead of thresholding."""
-
-    def __init__(self, axes, count: int, joint_axes=()):
-        self.axes = _axes(axes)
-        self.joint_axes = _axes(joint_axes)
-        self.count = int(count)
-
-
-class WaveletNIHT(_Counted):
-    """Keep the ``count`` per cent largest wavelet coefficients over ``axes`` (BART's ``H``).
-
-    Parameters
-    ----------
-    axes : int or tuple of int
-        Axes to transform, as indices into the image's shape.
-    count : int
-        Percentage of the coefficients kept, 0 to 100.
-    joint_axes : int or tuple of int, default=()
-        Axes along which a coefficient is kept or zeroed together.
-    family : {'haar', 'dau2', 'cdf44'}, default='dau2'
-        Wavelet family.
-    randshift : bool, default=True
-        Cycle-spin the transform by a random shift at each application.
-    """
-
-    kind = "H"
-
-    def __init__(
-        self, axes, count: int, joint_axes=(), *, family: str = "dau2", randshift: bool = True
-    ):
-        super().__init__(axes, count, joint_axes)
-        self.family = _family(family)
-        self.randshift = bool(randshift)
-
-    def _options(self) -> tuple[int, str, int]:
-        return 8, self.family, int(self.randshift)
-
-    def _settings(self) -> dict[str, object]:
-        return {"family": self.family, "randshift": self.randshift}
-
-
-class ImageNIHT(_Counted):
-    """Keep the ``count`` per cent largest image entries (BART's ``N``)."""
-
-    kind = "N"
 
 
 #: BART's `FFT_FLAGS`: the three spatial axes, which are the image's last

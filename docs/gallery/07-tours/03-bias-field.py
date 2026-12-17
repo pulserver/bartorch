@@ -5,7 +5,7 @@ Receive bias field
 
 Estimate the receive bias field of a root-sum-of-squares (RSS) MR image
 using N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`. A simulated head image and
+:func:`bartorch.correct.bias_field_correct`. A simulated head image and
 receive array provide a reference image and known bias field for
 measuring the effects of the mask, downsampling and field strength on
 the correction.
@@ -64,6 +64,8 @@ import torch
 
 import bartorch
 import bartorch.tools as bt
+
+from bartorch import correct
 
 # %%
 # The object
@@ -128,7 +130,7 @@ print(f"bias field over the brain: {float(low):.2f} to {float(high):.2f} (2nd to
 #
 # Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
 # the estimated bias field as well as the corrected image.
-corrected, estimate = bt.bias_field_correct(
+corrected, estimate = correct.bias_field_correct(
     shaded,
     shrink_factor=2,
     return_field=True,
@@ -264,7 +266,7 @@ head = ndimage.binary_fill_holes(shaded > 0.02 * shaded.max())
 # sphinx_gallery_end_ignore
 masks = {"Otsu": None, "head": torch.as_tensor(head), "brain": brain}
 for name, mask in masks.items():
-    trial = bt.bias_field_correct(shaded, mask=mask, shrink_factor=2)
+    trial = correct.bias_field_correct(shaded, mask=mask, shrink_factor=2)
     spread = variation(trial, white)
     print(f"{name:5s} mask: white-matter variation {spread:.3f}")
 
@@ -279,7 +281,7 @@ for name, mask in masks.items():
 # Retain only the four posterior receive elements to increase the spatial
 # range of the receive bias field.
 steep, steep_bias = shaded_image([0, 1, 6, 7])
-steep_corrected, steep_estimate = bt.bias_field_correct(
+steep_corrected, steep_estimate = correct.bias_field_correct(
     steep,
     shrink_factor=2,
     return_field=True,
@@ -325,7 +327,7 @@ plt.show()
 # Coarser fitting reduces computation but also the number of tissue voxels
 # available to determine the field.
 for shrink in (1, 2, 4, 8):
-    trial = bt.bias_field_correct(shaded, shrink_factor=shrink)
+    trial = correct.bias_field_correct(shaded, shrink_factor=shrink)
     spread = variation(trial, white)
     print(f"shrink_factor {shrink}: white-matter variation {spread:.3f}")
 

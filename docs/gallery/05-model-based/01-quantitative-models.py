@@ -36,7 +36,7 @@ different model.
   operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
-  :class:`bartorch.nlop.IRGNM`.
+  :func:`bartorch.nlop.irgnm`.
 - Run the k-space fit in one call with :func:`bartorch.apps.moba`.
 - Compare the errors of both methods at the same undersampling.
 
@@ -318,7 +318,7 @@ plt.show()
 # ----------------------------
 #
 # The model-based route composes the model with the encoding, ``E @ M``, and
-# fits the k-space directly with :class:`bartorch.nlop.IRGNM`, the
+# fits the k-space directly with :func:`bartorch.nlop.irgnm`, the
 # Gauss-Newton solver of lesson 4. The derivative of the composition is the
 # encoding applied to the derivative of the model, which is the derivative a
 # Gauss-Newton step requires.
@@ -336,7 +336,11 @@ start_time = time.perf_counter()
 echo_images = optim.cg(measured, E, maxiter=10)
 scale = optim.data_scaling(echo_images, A=linop.Identity(tuple(echo_images.shape)))
 start = M.initial(T2=80.0)
-solver = nlop.IRGNM(
+fitted = nlop.irgnm(
+    measured * (1.0 / scale),
+    E @ M,
+    x0=start,
+    xref=start,
     iterations=STEPS,
     alpha=1.0,
     alpha_min=0.0,
@@ -345,7 +349,6 @@ solver = nlop.IRGNM(
     inner=optim.cg,
     inner_settings={"maxiter": 50},
 )
-fitted = solver(measured * (1.0 / scale), E @ M, x0=start, xref=start)
 model_based = M.split(fitted)
 model_based["amplitude"] = model_based["amplitude"] * scale
 print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
@@ -362,7 +365,7 @@ print(f"model inside the operator: {time.perf_counter() - start_time:5.1f} s")
 #
 # :func:`bartorch.apps.moba` is the fit above in one call: it builds ``E``
 # from the sensitivities and the sampling pattern, scales the data, runs
-# :class:`bartorch.nlop.IRGNM` and returns the maps in their own units.
+# :func:`bartorch.nlop.irgnm` and returns the maps in their own units.
 one_call = apps.moba(
     measured,
     M,
@@ -465,7 +468,7 @@ print(f"voxelwise fit, fully sampled: relative error {error:.3f}")
 #    linop.Diagonal of the patterns. Model the decay with
 #    nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
 #    at T2 = 80 ms. Compare (a) CG
-#    (40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
+#    (40 iterations) per echo followed by apps.mobafit, (b) nlop.irgnm on
 #    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
 #    with the sensitivities and patterns (20 steps). Report the median and the
 #    relative error of T2 inside the head, and show the maps and |error| maps.

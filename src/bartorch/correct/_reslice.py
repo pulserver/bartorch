@@ -141,7 +141,7 @@ def reslice(
     Examples
     --------
     >>> import numpy as np, torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> geometry = {
     ...     "position": np.zeros(3),
     ...     "read_dir": np.array([1.0, 0, 0]),
@@ -151,7 +151,7 @@ def reslice(
     ...     "matrix_size": np.array([8, 8, 2]),
     ... }
     >>> image = torch.rand(2, 8, 8)
-    >>> torch.allclose(tools.reslice(image, geometry, geometry), image, atol=1e-5)
+    >>> torch.allclose(correct.reslice(image, geometry, geometry), image, atol=1e-5)
     True
     """
     if interpolation not in _INTERPOLATION:

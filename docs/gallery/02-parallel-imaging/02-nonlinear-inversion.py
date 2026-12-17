@@ -29,7 +29,7 @@ change.
 - Explain the ambiguity of the bilinear model and how the Sobolev weighting
   of the sensitivities regularizes it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
-  under :class:`bartorch.nlop.IRGNM`.
+  under :func:`bartorch.nlop.irgnm`.
 - See how the number of Gauss-Newton steps acts as a regularization
   parameter.
 
@@ -304,7 +304,7 @@ plt.show()
 # the model and the solver out explicitly.
 # :class:`bartorch.nlop.NonlinearSense` is the forward model above as a
 # nonlinear operator with two inputs, the image and the coil coefficients, and
-# :class:`bartorch.nlop.IRGNM` is the Gauss-Newton loop over it. Each step
+# :func:`bartorch.nlop.irgnm` is the Gauss-Newton loop over it. Each step
 # linearizes the model at the current estimate :math:`x_k` and solves
 #
 # .. math::
@@ -330,8 +330,7 @@ print(f"inputs {model.ishapes} -> output {model.oshapes}")
 scale = 100.0 / float(torch.linalg.vector_norm(measured))
 data = model.prepare(measured * scale)
 
-solver = nlop.IRGNM(iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
-fitted, coefficients = solver(data, model)
+fitted, coefficients = nlop.irgnm(data, model, iterations=STEPS, cg_maxiter=100, cg_tol=0.1)
 
 coil_maps = model.coils(coefficients)
 combined = fitted.squeeze() * bartorch.rss(coil_maps[:, 0], axes=(0,))
@@ -414,7 +413,7 @@ plt.show()
 #    6 fully sampled central lines, by nonlinear inversion: bt.nlinv with 12
 #    Gauss-Newton steps, returning the sensitivities. Then write the same
 #    reconstruction as nlop.NonlinearSense (with the sampling pattern) under
-#    nlop.IRGNM(iterations=12, cg_maxiter=100, cg_tol=0.1), on data scaled
+#    nlop.irgnm(..., iterations=12, cg_maxiter=100, cg_tol=0.1), on data scaled
 #    by 100 / ||y||, and check it against bt.nlinv(normalize=False). Compare
 #    the estimated maps with the true ones after dividing by their root sum
 #    of squares and removing the phase of channel 0.

@@ -24,7 +24,7 @@ def ecalib(
     intensity_correction: bool = False,
     return_eigenvalues: bool = False,
     **extra,
-):
+) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
     """Coil sensitivities by ESPIRiT.
 
     Parameters
@@ -154,7 +154,7 @@ def nlinv(
     normalize: bool = True,
     return_sensitivities: bool = False,
     **extra,
-):
+) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
     r"""Image and coil sensitivities estimated jointly by nonlinear inversion.
 
     Parameters
@@ -316,7 +316,7 @@ def rovir_fov(
     extent: float = 2.0,
     iterations: int = 15,
     return_energy: bool = False,
-):
+) -> tuple[torch.Tensor, tuple[float, ...]]:
     r"""ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.
 
     Gridding onto the nominal field of view without oversampling may fold

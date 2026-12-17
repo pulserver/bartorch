@@ -38,6 +38,8 @@ import torch
 import bartorch
 import bartorch.tools as bt
 
+from bartorch import correct
+
 # %%
 # The Nyquist ghost
 # ------------------
@@ -78,7 +80,7 @@ def acquire(row, polarity):
 
 # %%
 # Store each line in ADC acquisition order, with a Boolean indicating
-# negative readout polarity. :func:`~bartorch.tools.correct_lines` uses
+# negative readout polarity. :func:`~bartorch.correct.correct_lines` uses
 # this representation when reversing the samples and applying the phase
 # correction.
 train = []
@@ -94,7 +96,7 @@ for ky in range(SIZE):
 # Three consecutive navigator lines have alternating polarity and no
 # phase-encoding blips. Reverse the middle line to align its k-space
 # coordinates with those of the outer two. The signal-weighted polynomial
-# fit in :func:`~bartorch.tools.estimate_epi_phase` estimates the phase of
+# fit in :func:`~bartorch.correct.estimate_epi_phase` estimates the phase of
 # the forward lines relative to the reversed line, combined across coils.
 # This assumes a common navigator signal and no intervening changes in the
 # object.
@@ -105,7 +107,7 @@ navigator = [
     acquire(centre, 1),
 ]
 
-fit = bt.estimate_epi_phase(navigator)
+fit = correct.estimate_epi_phase(navigator)
 constant, slope = float(fit[0]), float(fit[1])
 print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
 print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
@@ -117,12 +119,12 @@ print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
 # The correction
 # --------------
 #
-# :func:`~bartorch.tools.correct_lines` reorders the negative-polarity
+# :func:`~bartorch.correct.correct_lines` reorders the negative-polarity
 # lines and applies the estimated phase difference to them. The phase
 # common to all corrected lines does not affect the magnitude image.
 # Omitting the fit provides a comparison with sample reordering alone.
-ghosted_lines = bt.correct_lines(train)
-corrected_lines = bt.correct_lines(train, fit)
+ghosted_lines = correct.correct_lines(train)
+corrected_lines = correct.correct_lines(train, fit)
 
 
 def reconstruct(lines):
@@ -208,7 +210,7 @@ plt.show()
 # is in cycles per unit length. Uniform time sampling gives more densely
 # spaced k-space coordinates on the gradient ramps than on the plateau.
 #
-# :func:`~bartorch.tools.epi_ramp_operator` [#bruder]_ constructs a
+# :func:`~bartorch.correct.epi_ramp_operator` [#bruder]_ constructs a
 # regularized least-squares inverse of the sampled Fourier encoding, followed
 # by a Fourier transform at the desired target positions. Its support is
 # the image extent in pixels along the readout. The trajectory below uses
@@ -254,7 +256,7 @@ plt.show()
 # data and can therefore be reused across a train with the same trajectory.
 measured, truth = encode(sampled_at), encode(uniform_at)
 
-operator = bt.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
+operator = correct.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
 resampled = measured.to(torch.complex64) @ operator.T
 
 # %%
@@ -331,9 +333,9 @@ for delay in (0.1, 0.5, 1.0):
         torch.flip(acquire(centre, -1), [-1]),
         acquire(centre, 1),
     ]
-    fit = bt.estimate_epi_phase(navigator)
-    before = ghost_to_signal(reconstruct(bt.correct_lines(lines)))
-    after = ghost_to_signal(reconstruct(bt.correct_lines(lines, fit)))
+    fit = correct.estimate_epi_phase(navigator)
+    before = ghost_to_signal(reconstruct(correct.correct_lines(lines)))
+    after = ghost_to_signal(reconstruct(correct.correct_lines(lines, fit)))
     print(f"delay {delay:.1f}: {100 * before:5.2f} % -> {100 * after:5.2f} %")
 
 # %%

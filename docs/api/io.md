@@ -12,8 +12,10 @@ CFL readers and writers use NumPy arrays in BART's dimension order; `array.T` re
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.io.read_mrd` | Read one encoding space of an ISMRMRD file into k-space placed by its counters, with the mask, trajectory, noise readouts and affine |
+| {obj}`~bartorch.io.MrdRaw` | What `read_mrd` and `read_mrd_stream` return: k-space, its masks, trajectory, noise, axis names, affine, header and readout table |
 | {obj}`~bartorch.io.read_mrd_stream` | Read one encoding space of an MRD stream -- the XML header and the acquisitions a scanner sends -- as `read_mrd` reads a file's |
 | {obj}`~bartorch.io.read_dicom` | Read a DICOM MR series, or several as one, into images sorted by contrast and slice, with their timings and affine |
+| {obj}`~bartorch.io.Images` | What `read_dicom` and `read_nifti` return: image, affine, timings per contrast and header |
 | {obj}`~bartorch.io.to_dicom` | Convert a real image and its affine to the datasets of one DICOM MR series |
 | {obj}`~bartorch.io.write_dicom` | Write a real image and its affine as a DICOM MR series |
 | {obj}`~bartorch.io.read_nifti` | Read NIfTI files and their BIDS sidecars into images, timings and affine |

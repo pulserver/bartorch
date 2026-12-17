@@ -109,8 +109,9 @@ SIZE = 128
 # Dictionary and temporal basis
 # -----------------------------
 #
-# :class:`~blochsim.simulators.MPnRAGESimulator` simulates inversion
-# recovery under a train of spoiled gradient echoes. Generate a dictionary
+# :class:`~blochsim.simulators.MPRAGESimulator` simulates inversion
+# recovery under a train of spoiled gradient echoes. Here ``sampled="all"``
+# samples every shot, with ``TI=0`` to the first shot. Generate a dictionary
 # with 200 candidate T1 values in ms. The dictionary is initially
 # ``(entries, frames)``. Transpose it to ``(frames, entries)``
 # and compute its singular value decomposition. Store the leading four
@@ -122,7 +123,7 @@ import bartorch
 import bartorch.tools as bt
 
 from bartorch import linop, optim, priors
-from blochsim.simulators import MPnRAGESimulator
+from blochsim.simulators import MPRAGESimulator
 
 COILS = 8
 FRAMES = 400
@@ -133,7 +134,7 @@ FLIP = 6.0  # degrees
 
 t1_values = torch.linspace(100.0, 4500.0, 200)  # ms
 
-sequence = MPnRAGESimulator(nshots=FRAMES, flip=FLIP, TR=TR)
+sequence = MPRAGESimulator(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
 dictionary = torch.as_tensor(sequence.simulate(T1=t1_values))
 
 atoms = dictionary.T.to(torch.complex64)  # (frames, entries)

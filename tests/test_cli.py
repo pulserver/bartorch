@@ -19,7 +19,6 @@ from bartorch._dispatch import run_command
 from bartorch.cli import _argv, main
 from bartorch.cli import _route as route
 from bartorch.io import readcfl, writecfl
-from bartorch.priors._terms import ImageNIHT
 
 SIZE, COILS, ACCEL = 24, 4, 2
 
@@ -74,6 +73,12 @@ def test_an_argument_the_reader_cannot_express_goes_to_the_command(_dataset):
 
     assert main(["pics", "-c", "-i", "10", "ksp", "maps", "out"]) == 0
     assert readcfl("out").shape == (SIZE, SIZE)
+
+
+@pytest.mark.parametrize("term", ["H:3:0:10", "N:3:0:10"])
+def test_a_hard_thresholding_term_fails_the_command_line_and_says_why(term, _dataset, capsys):
+    assert main(["pics", "-R", term, "ksp", "maps", "out"]) == 1
+    assert "(NIHT) is not supported" in capsys.readouterr().err
 
 
 # --- mobafit ---------------------------------------------------------------
@@ -969,7 +974,12 @@ def test_a_regularizer_string_is_the_term_it_names():
 
     assert isinstance(_argv.regularizer("Q:0.1", ndim=2), priors.L2)
     assert isinstance(_argv.regularizer("S", ndim=2), priors.NonNegative)
-    assert isinstance(_argv.regularizer("N:3:0:12", ndim=2), ImageNIHT)
+
+
+@pytest.mark.parametrize("letter", ["H", "N"])
+def test_a_hard_thresholding_term_is_refused_rather_than_run(letter):
+    with pytest.raises(_argv.Refused, match="NIHT"):
+        _argv.regularizer(f"{letter}:3:0:12", ndim=2)
 
 
 def test_a_bitmask_names_the_axes_the_image_has():

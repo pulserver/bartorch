@@ -17,7 +17,7 @@ Array layout, trajectory units and Fourier-transform conventions define how nume
 
 BART stores arrays in column-major order and assigns semantic roles to its dimensions (`misc/mri.h`): 0 readout, 1 and 2 phase encoding, 3 coils, 4 sets of sensitivity maps, 5 echoes, 6 subspace coefficients, 10 time, 13 slices and 15 batch. A contiguous PyTorch tensor uses the reversed shape in row-major order. For example, conventional Cartesian coil k-space has shape `(coils, z, y, x)`, with readout along the last axis. Reinterpreting contiguous compatible memory requires no transposition or data copy; incompatible dtypes or strides can require conversion.
 
-The high-level operators in {mod}`bartorch.linop` omit unused singleton dimensions and distinguish batch and encoding axes. Non-Cartesian k-space thus has shape `(*batches, coils, *encoding, shots, samples)`; see {doc}`../developer-guide/internals/data-layout` for the individual layouts.
+The high-level operators in {mod}`bartorch.linop` omit unused singleton dimensions and distinguish batch and encoding axes. Non-Cartesian k-space thus has shape `(*batches, coils, *encoding, shots, samples)`; see {doc}`../developer-guide/internals/data-layout` for the individual layouts. BART commands retain the spatial singleton axes: for 2D data, {func}`~bartorch.tools.ecalib` returns `(coils, 1, y, x)` for one set of maps and `(sets, coils, 1, y, x)` for multiple sets. {func}`~bartorch.apps.pics` accepts both and reconstructs one image per set.
 
 ## Trajectory units
 

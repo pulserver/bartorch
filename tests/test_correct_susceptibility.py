@@ -7,7 +7,7 @@ import importlib.util
 import pytest
 import torch
 
-from bartorch.tools import apply_susceptibility, correct_susceptibility
+from bartorch.correct import apply_susceptibility, correct_susceptibility
 
 needs_pyhysco = pytest.mark.skipif(
     importlib.util.find_spec("EPI_MRI") is None,

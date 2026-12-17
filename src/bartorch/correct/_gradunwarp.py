@@ -88,7 +88,7 @@ class CoefficientAccessor(Protocol):
 
     Examples
     --------
-    >>> from bartorch.tools import CoefficientAccessor
+    >>> from bartorch.correct import CoefficientAccessor
     >>> class Stored:
     ...     def read_coefficients(self):
     ...         return "GRADWARPTYPE 1"
@@ -709,7 +709,7 @@ class Gradunwarp:
     A table whose harmonics are all zero leaves the image as it is:
 
     >>> import numpy as np, torch
-    >>> from bartorch.tools import GradientCoefficients, Gradunwarp
+    >>> from bartorch.correct import GradientCoefficients, Gradunwarp
     >>> zero = np.zeros((3, 2, 2))
     >>> table = GradientCoefficients("unnormalized", zero, zero)
     >>> orientation = np.array([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]])

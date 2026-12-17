@@ -66,7 +66,7 @@ class RigidMotionEstimate:
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import RigidMotionEstimate
+    >>> from bartorch.motion import RigidMotionEstimate
     >>> RigidMotionEstimate(parameters=np.zeros(6), center=np.zeros(3)).parameters
     array([0., 0., 0., 0., 0., 0.])
     """
@@ -159,7 +159,7 @@ class RigidRegistration:
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import RigidRegistration
+    >>> from bartorch.motion import RigidRegistration
     >>> fixed = np.zeros((32, 32))
     >>> fixed[10:22, 12:20] = 1.0
     >>> moved = np.roll(fixed, 2, axis=0)
@@ -379,7 +379,7 @@ class RigidMotionEKF:
 
     Examples
     --------
-    >>> from bartorch.tools import RigidMotionEKF, RigidRegistration
+    >>> from bartorch.motion import RigidMotionEKF, RigidRegistration
     >>> RigidMotionEKF(RigidRegistration()).velocity.shape
     (6,)
     """
@@ -598,7 +598,7 @@ class NavigatorMotionTracker:
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import NavigatorMotionTracker
+    >>> from bartorch.motion import NavigatorMotionTracker
     >>> plane = np.zeros((32, 32))
     >>> plane[10:22, 12:20] = 1.0
     >>> tracker = NavigatorMotionTracker()

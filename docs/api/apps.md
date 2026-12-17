@@ -18,4 +18,4 @@
 | {obj}`~bartorch.apps.pocsense` | none | POCSENSE reconstruction using BART's `pocs` iteration |
 | {obj}`~bartorch.apps.SenseUnfolding` | none | Tikhonov-regularised Cartesian SENSE on a periodic sampling lattice, inverted once per aliasing set: the converged `pics -l2` CG solution as one adjoint and a batched matrix product |
 | {obj}`~bartorch.apps.mobafit` | `mobafit` | Per-voxel Levenberg-Marquardt over a BlochSim model; returns named parameter maps in physical units |
-| {obj}`~bartorch.apps.moba` | `moba` | Gauss-Newton optimization with a BlochSim signal model in the encoding, using known or jointly estimated Sobolev-weighted coil sensitivities; returns named parameter maps in physical units |
+| {obj}`~bartorch.apps.moba` | `moba` | Gauss-Newton optimization with a BlochSim signal model in the encoding, using known or jointly estimated Sobolev-weighted coil sensitivities; returns a dictionary of named parameter maps (optionally including estimated sensitivities) |

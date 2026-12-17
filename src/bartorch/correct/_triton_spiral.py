@@ -1,4 +1,4 @@
-"""Triton kernels for :func:`bartorch.tools.deblur` on CUDA.
+"""Triton kernels for :func:`bartorch.correct.deblur` on CUDA.
 
 A term's k-space factor ``exp(rate * |k|^2 / kmax^2)`` factors over the axes, so
 its image-domain action is a circular convolution along each axis in turn.  The

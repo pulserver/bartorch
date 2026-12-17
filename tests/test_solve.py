@@ -17,10 +17,8 @@ import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import _dispatch, linop, optim, priors
-from bartorch.apps._pics import _NIHT
 from bartorch.linop import _basic as basic
 from bartorch.optim._linear import ADMM, CG, FISTA, IST, PRIDU
-from bartorch.priors._terms import ImageNIHT, WaveletNIHT
 
 
 def _rand(*shape):
@@ -432,7 +430,6 @@ def test_a_term_that_adds_unknowns_takes_no_preconditioner():
         (priors.L1(0.02, joint_axes=-3), 3, "I:4:0.02"),
         (priors.L2(0.5), 2, "Q:0.5"),
         (priors.NonNegative(), 2, "S"),
-        (WaveletNIHT(axes=(-1, -2), count=10), 2, "H:3:0:10"),
         (priors.TotalGeneralizedVariation((-1, -2), 0.01), 2, "G:3:0:0.01"),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
@@ -456,29 +453,6 @@ def test_a_string_says_what_to_use_instead():
 
 
 # --- what it refuses --------------------------------------------------------
-
-
-def test_niht_cannot_run_because_bart_asserts_against_its_own_iteration():
-    """`niht` applies the normal operator in place -- `iter_op_call(op, g, g)`
-    at `iter/niht.c:85` and `:212` -- and the operator `lsqr2` hands it asserts
-    `args[0] != args[1]` at `iter/lsqr.c:60`.  `bart pics -R H` fails the same
-    way; the difference is that a tool runs under BART's error catcher and a
-    solve here does not, so the assertion would end the process."""
-    A = _unitary()
-    with pytest.raises(NotImplementedError, match="iter/niht.c"):
-        _NIHT([ImageNIHT((-1, -2), count=8)], maxiter=4)(_rand(8, 8), A)
-
-
-def test_the_tool_reaches_the_same_assertion_and_survives_it():
-    kspace = bt.phantom(16, coils=2, kspace=True)
-    maps = bt.ecalib(kspace, maps=1)
-    with pytest.raises(bartorch.BartError, match="lsqr.c"):
-        ref.pics(kspace, maps, regularizers=WaveletNIHT((-1, -2), count=20), maxiter=5)
-
-
-def test_niht_takes_only_hard_thresholding_terms():
-    with pytest.raises(TypeError, match="NIHT"):
-        _NIHT([priors.Wavelet(axes=(-1, -2), weight=0.01)])
 
 
 def test_something_that_is_not_a_term_is_refused():
@@ -607,7 +581,7 @@ _CONFIGURATIONS = [
     (
         "tv pridu",
         {"regularizers": _tv(), "solver": "pridu"},
-        lambda scale: PRIDU(_tv(), maxiter=20, sigma_tau_ratio=scale),
+        lambda scale: PRIDU(_tv(), maxiter=20, step_ratio=scale * scale),
     ),
     (
         "tv admm",
@@ -632,7 +606,7 @@ _CONFIGURATIONS = [
     (
         "tgv pridu",
         {"regularizers": _tgv(), "solver": "pridu"},
-        lambda scale: PRIDU(_tgv(), maxiter=20, sigma_tau_ratio=scale),
+        lambda scale: PRIDU(_tgv(), maxiter=20, step_ratio=scale * scale),
     ),
     # The path that adds unknowns builds the whole set inside the solve, from
     # the one block size, wavelet family and shift mode `opt_reg_configure`
@@ -838,7 +812,7 @@ def test_pridu_is_given_the_scaling_the_data_was_divided_by(_whole_coil_operator
     kspace, maps, A, y, scale = _pics_problem()
     term = priors.TotalVariation(axes=(-1, -2), weight=0.01)
     assert not torch.equal(
-        PRIDU(term, maxiter=20, sigma_tau_ratio=scale)(y, A),
+        PRIDU(term, maxiter=20, step_ratio=scale * scale)(y, A),
         PRIDU(term, maxiter=20)(y, A),
     )
 

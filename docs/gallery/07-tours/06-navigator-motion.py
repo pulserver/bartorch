@@ -79,13 +79,13 @@ def move(rotvec, translation_mm):
 # sampled along 96 golden-angle radial spokes of 56 samples each. The
 # trajectories are in grid units of the 56 x 56 navigator matrix; the
 # resulting resolution is 4 mm over the same FOV.
-# :func:`~bartorch.tools.reconstruct_navigator` computes a
+# :func:`~bartorch.motion.reconstruct_navigator` computes a
 # density-compensated adjoint NUFFT with Pipe-Menon weights.
 import numpy as np
 import torch
 
 import bartorch
-import bartorch.tools as bt
+from bartorch import motion
 
 from scipy.spatial.transform import Rotation
 
@@ -123,7 +123,7 @@ def navigator(head, noise=0.0, generator=None):
                 dtype=torch.complex64,
                 generator=generator,
             )
-        nav = bt.reconstruct_navigator(
+        nav = motion.reconstruct_navigator(
             samples,
             trajectory[None],
             (NAV, NAV),
@@ -149,9 +149,9 @@ plt.show()
 # Pose estimation
 # ---------------
 #
-# :class:`~bartorch.tools.NavigatorMotionTracker` uses the first navigator
+# :class:`~bartorch.motion.NavigatorMotionTracker` uses the first navigator
 # as reference. Each plane is registered in 2D with
-# :class:`~bartorch.tools.RigidRegistration` to estimate two in-plane
+# :class:`~bartorch.motion.RigidRegistration` to estimate two in-plane
 # translations and rotation about its normal. A least-squares fit combines
 # the estimates from all three planes into a 3D rigid pose. Motion outside
 # the plane changes its anatomy as well as its apparent pose, so these
@@ -159,7 +159,7 @@ plt.show()
 rotvec = np.array([0.02, -0.03, 0.05])  # rad
 translation = np.array([3.0, -2.0, 4.0])  # mm
 
-tracker = bt.NavigatorMotionTracker(measurement_noise=1e-3)
+tracker = motion.NavigatorMotionTracker(measurement_noise=1e-3)
 tracker.track(reference, AXES, spacing=SPACING_MM)
 moved = navigator(move(rotvec, translation))
 pose = tracker.track(moved, AXES, spacing=SPACING_MM)
@@ -245,7 +245,7 @@ for a, d in zip(nod, drift):
 
 
 def track(process_noise):
-    tracker = bt.NavigatorMotionTracker(
+    tracker = motion.NavigatorMotionTracker(
         process_noise=process_noise,
         measurement_noise=1e-4,
     )

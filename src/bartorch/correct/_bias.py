@@ -66,10 +66,10 @@ def bias_field_correct(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct, tools
     >>> image = tools.phantom(32).abs()
     >>> shading = torch.linspace(0.5, 1.5, 32)[None]
-    >>> tools.bias_field_correct(image * shading, iterations=(10,)).shape
+    >>> correct.bias_field_correct(image * shading, iterations=(10,)).shape
     torch.Size([32, 32])
     """
     sitk = _simpleitk()

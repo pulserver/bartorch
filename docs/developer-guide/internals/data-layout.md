@@ -19,6 +19,34 @@ A radial acquisition places the readout samples on BART's dimension 1 and the
 spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.
 
+A command reads the fourth axis from last as coils whatever the tensor holds:
+`(coils, y, x)` without the singleton `z` is read as `coils` slices of a
+one-coil acquisition.
+
+### Calibration outputs
+
+| Call | Result |
+| --- | --- |
+| `tools.ecalib(kspace)`, one set | `(coils, z, y, x)`, `z` as in `kspace` |
+| `tools.ecalib(kspace, maps=n)`, `n > 1` | `(sets, coils, z, y, x)` |
+| `tools.nlinv(kspace, return_sensitivities=True)` | image `(y, x)` or `(z, y, x)`, sets combined; sensitivities `([sets,] coils, z, y, x)` |
+| `tools.walsh(kspace)` | `(coils (coils + 1) / 2, z, y, x)`: the coil covariance's upper triangle, packed, for `tools.ecaltwo`; not sensitivities |
+| `apps.nlinv_maps(kspace)` | the shape of `kspace`; with `traj`, `(coils, *shape)` |
+
+The singleton `z` and the leading `sets` axis are BART's dimensions 2 and 4,
+kept so that the result goes back into a command unchanged.
+
+### Sensitivities in the apps
+
+{func}`bartorch.apps.pics` takes either calibration layout: `(coils, [1,] y, x)`
+or `(coils, z, y, x)` for one set, `(sets, coils, [1,] y, x)` or
+`(sets, coils, z, y, x)` for several. Several sets give one image per set, the
+sets axis first; a singleton `z` is dropped from the image.
+{func}`bartorch.apps.moba` takes k-space `(contrasts, coils, *samples)` and
+sensitivities `(coils, *voxels)` whether the trajectory is shared by the
+contrasts or has a contrast axis of its own; the operator layout, in which a
+contrast axis of the trajectory sits behind the coils, is internal.
+
 Array inputs are converted to contiguous `complex64`. A command copies each input by default because some BART commands modify input buffers. The internal `bartorch._dispatch.set_copy_inputs(False)` disables those protective copies.
 
 ## Axis arguments

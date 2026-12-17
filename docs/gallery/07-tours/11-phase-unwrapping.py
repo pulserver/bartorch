@@ -51,6 +51,8 @@ import torch
 
 import bartorch.tools as bt
 
+from bartorch import correct
+
 SIZE = 128
 LONG_ECHO = 20e-3  # s
 
@@ -61,8 +63,8 @@ truth = 2 * math.pi * strong * LONG_ECHO
 magnitude = bt.phantom(SIZE).abs()
 wrapped = torch.angle(torch.exp(1j * truth))
 
-laplacian = bt.laplacian_unwrap(wrapped, weight=support.float())
-romeo = bt.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
+laplacian = correct.laplacian_unwrap(wrapped, weight=support.float())
+romeo = correct.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
 
 
 def turns_off(unwrapped):

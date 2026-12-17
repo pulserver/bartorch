@@ -191,14 +191,16 @@ io.write_dicom(
 io.write_nifti(output / "t2-map.nii.gz", t2, echoes.affine)
 
 # %%
-# Verify that the exported DICOM can be read and that study,
-# frame of reference and geometry are preserved.
+# Verify that the exported DICOM can be read and that patient, study,
+# frame of reference and geometry are preserved. Report equality without
+# printing identifiers.
 written = io.read_dicom(output / "t2-map")
+patient = written.header.PatientID == echoes.header.PatientID
 study = written.header.StudyInstanceUID == echoes.header.StudyInstanceUID
 frame = written.header.FrameOfReferenceUID == echoes.header.FrameOfReferenceUID
 shift = float((written.affine - echoes.affine).abs().max())
-assert study and frame and shift < 1e-4
-print(f"patient {written.header.PatientID}, same study {study}, same frame of reference {frame}")
+assert patient and study and frame and shift < 1e-4
+print(f"same patient {patient}, same study {study}, same frame of reference {frame}")
 print(f"largest affine difference {shift:.1e} mm")
 
 # sphinx_gallery_start_ignore

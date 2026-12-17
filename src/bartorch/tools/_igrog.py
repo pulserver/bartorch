@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import torch
 
-__all__ = ["igrog"]
+__all__ = ["GriddedSamples", "igrog"]
 
 
 @dataclass
@@ -23,17 +23,53 @@ class _Correlation:
 
 
 @dataclass
-class _Gridded:
+class GriddedSamples:
+    """Non-Cartesian samples moved onto their nearest grid points, from :func:`igrog`.
+
+    Parameters
+    ----------
+    values : torch.Tensor
+        ``complex64`` ``(coils, M)``, one column per sample inside the grid.
+    index : torch.Tensor
+        ``(M,)`` flat index of each column's grid point, image order ``([z,] y, x)``.
+    shot, sample : torch.Tensor
+        ``(M,)`` shot and sample of the trajectory each column was moved from.
+    shape : tuple
+        Grid shape ``([z,] y, x)``.
+    noise : torch.Tensor
+        ``float32`` ``(M,)`` noise variance gain of each column's kernel.
+    also : list of torch.Tensor
+        The ``also`` samples, moved by the same kernels, each ``(channels, M)``;
+        empty without them.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> g = tools.GriddedSamples(
+    ...     torch.ones(2, 3, dtype=torch.complex64), torch.arange(3), torch.zeros(3),
+    ...     torch.arange(3), (4, 4), torch.ones(3), [],
+    ... )
+    >>> g.weights().shape
+    torch.Size([3])
+    """
+
     values: torch.Tensor
     index: torch.Tensor
     shot: torch.Tensor
     sample: torch.Tensor
     shape: tuple
     noise: torch.Tensor
-    also: list = field(default_factory=list)
+    also: list
 
     def weights(self) -> torch.Tensor:
-        """``1 / sqrt(noise)`` at unit mean square: the weights that whiten the gridded samples."""
+        """``1 / sqrt(noise)`` at unit mean square: the weights that whiten the gridded samples.
+
+        Returns
+        -------
+        torch.Tensor
+            ``float32`` ``(M,)``.
+        """
         w = self.noise.clamp(min=1e-12).rsqrt()
         return w / w.square().mean().sqrt()
 
@@ -283,7 +319,7 @@ def igrog(
     device=None,
     double: bool = False,
     also=(),
-):
+) -> GriddedSamples:
     r"""Closed-form GRAPPA interpolation of non-Cartesian samples onto Cartesian
     grid points.
 
@@ -346,9 +382,9 @@ def igrog(
 
     Returns
     -------
-    gridded
-        Named tuple with ``values`` ``(coils, M)``, flat grid ``index``, source
-        ``shot`` and ``sample``, ``noise`` and ``weights()``.
+    GriddedSamples
+        ``values`` ``(coils, M)`` on flat grid ``index``, their source ``shot``
+        and ``sample``, ``noise`` gains and ``weights()``.
 
     Notes
     -----
@@ -380,8 +416,8 @@ def igrog(
     >>> c = torch.arange(-8.0, 8.0)
     >>> calib = sample(torch.stack(torch.meshgrid(c, c, indexing="xy"), -1))
     >>> g = tools.igrog(sample(traj), traj, (32, 32), calib)
-    >>> type(g).__name__
-    '_Gridded'
+    >>> g.values.shape[0], g.shape
+    (4, (32, 32))
     """
     d = traj.shape[-1]
     P = traj.shape[-2]
@@ -438,7 +474,7 @@ def igrog(
         if all(g is not None for g in got):
             for (_, idx), g in zip(groups, got):
                 store(idx, *g)
-            return _Gridded(out, lin, shot, sample, tuple(shape), noise, extra_out)
+            return GriddedSamples(out, lin, shot, sample, tuple(shape), noise, extra_out)
     elif not double:
         sets = [a.to("cpu", torch.complex64).contiguous() for a in [y, *extra]]
         for cc, idx in groups:
@@ -446,7 +482,7 @@ def igrog(
             gains = torch.empty(idx.numel(), dtype=torch.float32)
             _native(cc, lam, tr, sets, shot[idx], sample[idx], src[idx], outs, gains)
             store(idx, outs, gains)
-        return _Gridded(out, lin, shot, sample, tuple(shape), noise, extra_out)
+        return GriddedSamples(out, lin, shot, sample, tuple(shape), noise, extra_out)
     # Torch: double precision, or a card this build has no gridder for.
     step = min(batch, 65536)  # its (B, D C, D C) systems are what bound the batch
     for gi, cc in enumerate(tables):
@@ -469,4 +505,4 @@ def igrog(
                 o[:, ib] = torch.einsum("bcj,bj->cb", W, v.to(card, W.dtype)).to(
                     "cpu", torch.complex64
                 )
-    return _Gridded(out, lin, shot, sample, tuple(shape), noise, extra_out)
+    return GriddedSamples(out, lin, shot, sample, tuple(shape), noise, extra_out)

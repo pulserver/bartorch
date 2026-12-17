@@ -7,8 +7,12 @@ samplers; ``deepinv`` is imported on first use and installed separately.
 from __future__ import annotations
 
 import functools
+from typing import TYPE_CHECKING
 
 import torch
+
+if TYPE_CHECKING:
+    import deepinv
 
 __all__ = ["to_deepinv"]
 
@@ -79,7 +83,7 @@ def _physics_class() -> type:
     return BartPhysics
 
 
-def to_deepinv(op, **kwargs):
+def to_deepinv(op, **kwargs) -> deepinv.physics.LinearPhysics:
     """Wrap a :class:`~bartorch.linop.LinearOperator` as a ``deepinv.physics.LinearPhysics``.
 
     ``A`` and ``A_adjoint`` apply the operator and its adjoint, differentiably;
