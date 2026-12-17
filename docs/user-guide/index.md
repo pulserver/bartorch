@@ -83,8 +83,8 @@ The source distribution compiles on installation ({ref}`source-builds`).
 - Apple MPS devices are not supported.
 - CUDA builds exist for Linux x86-64 only.
 - A call whose tensors sit on different devices raises `ValueError`.
-- BART's `niht` solver cannot run: `WaveletNIHT` and `ImageNIHT` terms raise
-  `NotImplementedError` at solve time.
+- BART's `niht` solver and its hard-thresholding terms (`-R H`, `-R N`) are
+  not offered: BART's own iteration cannot run them.
 
 ## Getting help
 

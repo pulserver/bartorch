@@ -17,10 +17,9 @@ import torch
 import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
-from bartorch import _dispatch, _finufft, apps, linop, nlop, priors
+from bartorch import _dispatch, _finufft, apps, linop, nlop, optim, priors
 from bartorch.optim._linear import CG
 from bartorch.optim._pocs import POCS
-from bartorch.priors._terms import ImageNIHT
 
 
 def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: N803
@@ -171,7 +170,12 @@ def test_the_iteration_is_the_one_the_terms_choose():
     assert _chosen([_tv()]) == "admm"
     assert _chosen([_wavelet(), _tv()]) == "admm"
     assert _chosen([_tv(), _wavelet()]) == "admm"
-    assert _chosen([ImageNIHT((-1, -2), 4)]) == "niht"
+
+
+def test_niht_is_refused_by_name():
+    kspace, maps = _cartesian()
+    with pytest.raises(ValueError, match="hard thresholding.*not supported"):
+        apps.pics(kspace, maps, solver="niht", maxiter=1)
 
 
 def test_an_l2_term_is_the_weight_once(_whole_coil_operator):
@@ -256,6 +260,45 @@ def _radial(size=32, coils=4, spokes=32):
     encoding = linop.NoncartesianSense(sens, (size, size), traj=traj)
     image = torch.as_tensor(bt.phantom(size)).to(torch.complex64)
     return traj, sens[:, None], bt.noise(encoding(image), variance=1e-6, seed=7)
+
+
+def _radial_frames(size=24, coils=4, frames=4, spokes=8):
+    sens = bt.coils(grid=bt.grid(size=(size, size, 1)), first_channels=coils)[:, 0]
+    sens = sens / bartorch.rss(sens, axes=(0,), keepdim=True)
+    traj = bt.traj(readout=size, spokes=frames * spokes, radial=True, golden=True)
+    return sens, traj.reshape(frames, spokes, *traj.shape[-2:])
+
+
+def test_off_the_grid_the_image_carries_the_trajectory_frames():
+    sens, traj = _radial_frames()
+    frames, size = traj.shape[0], sens.shape[-1]
+    encoding = linop.NoncartesianSense(sens, (frames, size, size), traj=traj)
+    image = torch.as_tensor(bt.phantom(size)).to(torch.complex64).expand(frames, size, size)
+    kspace = encoding(image.contiguous())
+    assert apps.pics(kspace, sens[:, None], traj=traj, l2=0.01, maxiter=5).shape == (
+        frames,
+        size,
+        size,
+    )
+
+
+def test_off_the_grid_a_basis_puts_its_coefficients_on_the_frame_axis():
+    """The image of a subspace reconstruction is ``(coeffs, y, x)``, and the
+    app solves the problem the operator built by hand states."""
+    sens, traj = _radial_frames()
+    frames, size, coeffs = traj.shape[0], sens.shape[-1], 2
+    basis = torch.stack([torch.ones(frames), torch.linspace(-1.0, 1.0, frames)]).to(torch.complex64)
+    A = linop.NoncartesianSense(sens, (coeffs, size, size), traj=traj, basis=basis)
+    truth = torch.zeros(coeffs, size, size, dtype=torch.complex64)
+    truth[0] = torch.as_tensor(bt.phantom(size)).to(torch.complex64)
+    kspace = A(truth)
+
+    image = apps.pics(kspace, sens[:, None], traj=traj, basis=basis, l2=0.001, maxiter=10)
+
+    scale = optim.data_scaling(kspace[..., None], A=A) or 1.0
+    expected = optim.cg(kspace * (1.0 / scale), A, 0.001, maxiter=10) * scale
+    assert image.shape == (coeffs, size, size)
+    torch.testing.assert_close(image, expected, rtol=1e-4, atol=1e-5 * float(expected.abs().max()))
 
 
 def test_off_the_grid_the_app_is_the_tool_to_round_off():

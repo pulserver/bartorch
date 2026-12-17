@@ -66,13 +66,18 @@ IST, FISTA and the primal-dual iteration take BART's default step of 0.95,
 not divided by $L$ unless `eigen=True`.  ADMM's `maxiter` is BART's budget of
 inner conjugate-gradient iterations over the whole run, not a count of outer
 steps.  `apps.pics` chooses the iteration as BART's `italgo_choose` does: CG
-without terms or with an $\ell_2$ term only, NIHT for the hard-thresholding
-terms, ADMM when a total-variation-type or imaginary-part term appears, and
-otherwise FISTA for a first term and ADMM once there is a second.  The NIHT
-choice cannot be assembled from operators: BART's `niht` applies the normal
-operator in place (`iter/niht.c`), which the `lsqr2` operator asserts against
-(`iter/lsqr.c`), so every NIHT solve ends in that assertion, and `apps.pics`
-raises `NotImplementedError` for `WaveletNIHT` and `ImageNIHT` terms.
+without terms or with an $\ell_2$ term only, ADMM when a total-variation-type
+or imaginary-part term appears, and otherwise FISTA for a first term and ADMM
+once there is a second.  BART's hard-thresholding terms (`-R H`, `-R N`) and
+their iteration, `niht`, are not offered: `niht` applies the normal operator in
+place (`iter/niht.c`), which the `lsqr2` operator asserts against
+(`iter/lsqr.c`), so every NIHT solve ends in that assertion.  `apps.pics`
+refuses `solver="niht"` and the command line refuses `pics -R H` and `-R N`.
+
+The primal-dual iteration takes `step_ratio` $= \sigma / \tau$.  BART's
+`sigma_tau_ratio` is the square root of that ratio (`grecon/italgo.c`
+multiplies $\sigma$ and divides $\tau$ by it), so `pics`, which sets it to
+the data scaling $s$, passes `step_ratio` $= s^2$.
 
 ## References
 

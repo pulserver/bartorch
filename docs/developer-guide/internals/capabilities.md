@@ -225,9 +225,9 @@ The behaviours of each public interface that a test holds, and what BART and bar
 - **Chooses the iteration from the terms in `apps.pics`, as BART's `pics` chooses it.**
 
   Code: `_chosen` in `apps/_pics.py`. Tests: *the iteration is the one the terms choose*; *the app is the tool to the last bit* (`test_apps.py`).
-- **Refuses hard-thresholding terms in `apps.pics` with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
+- **Refuses NIHT in `apps.pics` and `pics -R H` / `-R N` on the command line, with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
 
-  Code: `_NIHT` in `apps/_pics.py`. Tests: *niht cannot run because bart asserts against its own iteration* (`test_solve.py`); *the iteration is the one the terms choose* (`test_apps.py`).
+  Code: `_NO_NIHT` in `apps/_pics.py`, `Refused` in `cli/_argv.py`. Tests: *niht is refused by name* (`test_apps.py`); *a hard thresholding term fails the command line and says why* (`test_cli.py`).
 - **Refuses a term on a transform in IST and FISTA, which BART would threshold on the image instead.**
 
   Code: `_refuse_transform` in `optim/_blocks.py`. Tests: *the thresholding iterations refuse a term over a transform*; *the proximal iterations take one term* (`test_optim_iterators.py`); *a first term over a transform is not thresholded on the image* (`test_apps.py`).

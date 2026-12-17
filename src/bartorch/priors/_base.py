@@ -43,8 +43,6 @@ class Regularizer(abc.ABC):
     joint_axes : tuple of int
         Axes along which entries are thresholded jointly, as one :math:`\ell_2`
         norm.
-    count : int
-        For an NIHT term, the percentage of entries kept; zero otherwise.
 
     Examples
     --------
@@ -63,7 +61,6 @@ class Regularizer(abc.ABC):
     weight: float = 0.0
     axes: tuple[int, ...] = ()
     joint_axes: tuple[int, ...] = ()
-    count: int = 0
     #: Whether the term extends the optimization variable with auxiliary ones,
     #: which BART counts
     #: across the whole set of terms, so that it cannot be built alone.
@@ -111,7 +108,7 @@ class Regularizer(abc.ABC):
                 xflags,
                 jflags,
                 float(self.weight),
-                int(self.count),
+                0,
                 int(block),
                 family.encode(),
                 shift_mode,
@@ -457,8 +454,6 @@ class Regularizer(abc.ABC):
             return "S"
         if self.kind in ("I", "R1", "R2"):
             return f"{self.kind}:{j}:{self.weight!r}"
-        if self.kind in ("H", "N"):
-            return f"{self.kind}:{x}:{j}:{self.count}"
         return f"{self.kind}:{x}:{j}:{self.weight!r}"
 
     def detach(self) -> Regularizer:
@@ -490,8 +485,6 @@ class Regularizer(abc.ABC):
             parts.insert(0, f"axes={self.axes}")
         if self.joint_axes:
             parts.append(f"joint_axes={self.joint_axes}")
-        if self.count:
-            parts.append(f"count={self.count}")
         return f"{type(self).__name__}({', '.join(parts)})"
 
 

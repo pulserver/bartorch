@@ -238,7 +238,7 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
         Maximum number of iterations.
     step : float, default=0.95
         Product of the dual and primal step sizes, :math:`\sigma \tau`.
-    sigma_tau_ratio : float, default=1.0
+    step_ratio : float, default=1.0
         :math:`\sigma / \tau`.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration.

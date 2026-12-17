@@ -1024,6 +1024,19 @@ class ADMMBlock(nn.Module):
 # --- primal and dual ----------------------------------------------------------------
 
 
+def _step_balance(step_ratio: float) -> float:
+    """``sqrt(sigma / tau)``: the factor BART multiplies sigma by and divides tau by.
+
+    BART names this factor ``sigma_tau_ratio`` (``grecon/italgo.c``), so its
+    value is the square root of the ratio it is named after.  ``sqrt(r * r)``
+    is ``r`` exactly in double precision, so ``step_ratio=r**2`` reproduces
+    BART's ``sigma_tau_ratio=r`` to the bit.
+    """
+    if not float(step_ratio) > 0.0:
+        raise ValueError(f"step_ratio is sigma / tau, a positive number, not {step_ratio!r}")
+    return math.sqrt(float(step_ratio))
+
+
 class PRIDUBlock(nn.Module):
     r"""One iteration of BART's primal-dual algorithm, ``chambolle_pock`` (``italgos.c``).
 
@@ -1038,9 +1051,10 @@ class PRIDUBlock(nn.Module):
         The terms :math:`g_j`, with any transform :math:`G_j`.
     step : float, default=0.95
         Product :math:`\sigma \tau` of the dual and primal step sizes.
-    sigma_tau_ratio : float, default=1.0
-        :math:`\sigma / \tau`, so :math:`\sigma = \sqrt{\text{step}}\,\text{ratio}`
-        and :math:`\tau = \sqrt{\text{step}} / \text{ratio}`.
+    step_ratio : float, default=1.0
+        :math:`\sigma / \tau`, so :math:`\sigma = \sqrt{\text{step} \cdot
+        \text{step\_ratio}}` and :math:`\tau = \sqrt{\text{step} /
+        \text{step\_ratio}}`.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration; the state
         then carries them.
@@ -1100,7 +1114,7 @@ class PRIDUBlock(nn.Module):
         priors,
         *,
         step: float = 0.95,
-        sigma_tau_ratio: float = 1.0,
+        step_ratio: float = 1.0,
         adaptive_step: bool = False,
         eigen: bool = False,
         hogwild: bool = False,
@@ -1112,7 +1126,7 @@ class PRIDUBlock(nn.Module):
         self.terms = _as_terms(priors)
         self.learned = nn.ModuleList([t for t in self.terms if isinstance(t, nn.Module)])
         root = float(np.float32(math.sqrt(step)))
-        self.ratio = float(np.float32(sigma_tau_ratio))
+        self.ratio = float(np.float32(_step_balance(step_ratio)))
         self.sigma = _setting(np.float32(root * self.ratio))
         self.tau = _setting(np.float32(root / self.ratio))
         self.adaptive_step = bool(adaptive_step)

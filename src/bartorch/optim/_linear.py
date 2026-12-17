@@ -27,6 +27,7 @@ from bartorch.optim._blocks import (
     _preconditioner,
     _refuse_preconditioner,
     _refuse_transform,
+    _step_balance,
 )
 from bartorch.priors._base import Regularizer, _as_terms
 from bartorch.priors._terms import L2
@@ -393,7 +394,7 @@ def _solve(
             _marshal.uint64s([f for f, _ in flags]) if terms else None,
             _marshal.uint64s([j for _, j in flags]) if terms else None,
             _marshal.floats([term.weight for term in terms]) if terms else None,
-            _marshal.ints([term.count for term in terms]) if terms else None,
+            _marshal.ints([0] * len(terms)) if terms else None,
             _marshal.pointers(handles) if handles else None,
             len(terms),
             float(cclambda),
@@ -509,7 +510,7 @@ def _penalties(terms, image_shape: tuple[int, ...]):
             _marshal.uint64s([f for f, _ in flags]),
             _marshal.uint64s([j for _, j in flags]),
             _marshal.floats([term.weight for term in terms]),
-            _marshal.ints([term.count for term in terms]),
+            _marshal.ints([0] * len(terms)),
             block,
             family.encode(),
             shift_mode,
@@ -1356,10 +1357,11 @@ class PRIDU(_Solver):
         Maximum number of iterations.
     step : float, default=0.95
         Product of the dual and primal step sizes, :math:`\sigma \tau`.
-    sigma_tau_ratio : float, default=1.0
-        :math:`\sigma / \tau`, so :math:`\sigma = \sqrt{\text{step}}\,\text{ratio}`
-        and :math:`\tau = \sqrt{\text{step}} / \text{ratio}`.  BART's
-        reconstructions set it to the :func:`data_scaling` factor.
+    step_ratio : float, default=1.0
+        :math:`\sigma / \tau`, so :math:`\sigma = \sqrt{\text{step} \cdot
+        \text{step\_ratio}}` and :math:`\tau = \sqrt{\text{step} /
+        \text{step\_ratio}}`.  BART's reconstructions set it to the square
+        of the :func:`data_scaling` factor.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration.
     eigen : bool, default=False
@@ -1400,7 +1402,7 @@ class PRIDU(_Solver):
         *,
         maxiter: int = 30,
         step: float = 0.95,
-        sigma_tau_ratio: float = 1.0,
+        step_ratio: float = 1.0,
         adaptive_step: bool = False,
         eigen: bool = False,
         hogwild: bool = False,
@@ -1409,7 +1411,8 @@ class PRIDU(_Solver):
     ):
         super().__init__(regularizers, maxiter, cclambda, precond)
         self.step = float(step)
-        self.sigma_tau_ratio = float(sigma_tau_ratio)
+        _step_balance(step_ratio)
+        self.step_ratio = float(step_ratio)
         self.adaptive_step = bool(adaptive_step)
         self.eigen = bool(eigen)
         self.hogwild = bool(hogwild)
@@ -1417,7 +1420,8 @@ class PRIDU(_Solver):
     def _settings(self) -> dict:
         return {
             "step": self.step,
-            "sigma_tau_ratio": self.sigma_tau_ratio,
+            # BART's `sigma_tau_ratio`, which is the square root of sigma / tau.
+            "sigma_tau_ratio": _step_balance(self.step_ratio),
             "adaptive_step": self.adaptive_step,
             "eigen": self.eigen,
             "hogwild": self.hogwild,
@@ -1427,7 +1431,7 @@ class PRIDU(_Solver):
         return PRIDUBlock(
             self.regularizers,
             step=self.step,
-            sigma_tau_ratio=self.sigma_tau_ratio,
+            step_ratio=self.step_ratio,
             adaptive_step=self.adaptive_step,
             eigen=self.eigen,
             hogwild=self.hogwild,

@@ -131,7 +131,7 @@ nitpick_ignore_regex = [
         r"(shape [io]shapes?|solver|State|IRGNMBlock\.State|them|an iterable|pi|file object"
         r"|gridded|Images|MrdRaw|Plan|Module)",
     ),
-    ("py:class", r"bartorch\.(_operator\.Operator|linop\._form\.Plan|priors\.(Image|Wavelet)NIHT)"),
+    ("py:class", r"bartorch\.(_operator\.Operator|linop\._form\.Plan)"),
     ("py:attr", r"[io]shapes?"),
     # Types of optional dependencies and sister packages whose inventories are not loaded.
     ("py:(class|meth)", r"(pydicom|ismrmrd|torchio|lightning|deepinv|blochsim)\..*"),
