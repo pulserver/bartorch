@@ -1,14 +1,12 @@
 Tours: dynamic and quantitative workflows
 -----------------------------------------
 
-The Course's encodings applied to a time series and to quantitative mapping.
+These examples reconstruct time-resolved MRI and estimate quantitative
+relaxation maps from simulated acquisitions.
 
-- Reconstruct a dynamic contrast-enhanced series from one continuous
-  golden-angle radial scan, with total variation along time.
-- Map :math:`T_1` from one continuous inversion-recovery scan, by
-  reconstructing the coefficients of a subspace of the signal curves.
-- Fit a :math:`T_2` decay to magnitude images read from DICOM, as the scanner
-  exports them, and write the map back.
+- Golden-angle radial reconstruction with temporal total variation.
+- Subspace reconstruction and dictionary matching for :math:`T_1` mapping.
+- Image-domain :math:`T_2` fitting from DICOM magnitude images.
 
-:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give the
-background.
+:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give
+the background.

@@ -3,17 +3,12 @@
 7. Basics of non-Cartesian imaging
 ==================================
 
-In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its
-inverse were all the Fourier transforms you needed. In this lesson you leave
-the grid. You sample the same brain slice along radial and spiral
-trajectories, reconstruct it by gridding, and see what each step of that
-reconstruction does to the image.
+Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space
+grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier
+transform. In this lesson you compare radial and spiral trajectories, approximate inversion by
+density-compensated adjoint reconstruction, and evaluate the point spread function.
 
-The mental model: a radial or spiral readout starts at the centre of k-space
-and traces a curve through it, so its samples do not lie on a grid and the FFT
-cannot compute them. The non-uniform FFT (NUFFT) takes its place. Every
-non-Cartesian transform in bartorch is computed by FINUFFT [#finufft]_, which
-evaluates
+FINUFFT [#finufft]_ approximates the discrete non-uniform Fourier transform
 
 .. math::
 
@@ -116,14 +111,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density * (1 - torch.exp(-TR / T1.clamp(min=1e-3))) * torch.exp(-TE / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-TR / T1)) * torch.exp(-TE / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE),
@@ -142,19 +134,18 @@ peak = float(image.abs().max())
 # grid, acquired with a single receive coil of uniform sensitivity, so that
 # the trajectory is the only encoding.
 #
-# A trajectory in bartorch is a tensor of shape ``(*encoding, shots,
-# samples, 3)`` holding the k-space position of every sample in grid units:
-# one unit is one k-space cell of the image, so a readout of ``SIZE`` samples
-# runs from :math:`-n/2` to :math:`n/2` for an image of :math:`n` voxels. The
+# A trajectory in bartorch has shape ``(*encoding, shots, samples, 3)``
+# in grid units, i.e. multiples of the inverse field of view along each
+# spatial axis. A full spoke reaches approximately :math:`\pm n/2` on an
+# image grid of :math:`n` voxels. The
 # last axis is :math:`(k_x, k_y, k_z)`; :math:`k_z` is zero throughout here,
 # and that is what makes the transform two-dimensional.
 #
 # You can space the spokes of a radial scan in two ways. Uniformly, at
 # :math:`\pi` over their number, they tile k-space evenly once all of them are
-# acquired. At the golden angle, every next spoke falls into the largest gap
-# left by the previous ones, so *any* run of consecutive spokes tiles k-space
-# nearly evenly [#winkelmann]_. That is what lets you cut a golden-angle scan
-# into frames after you have acquired it, as the Tour
+# acquired. Golden-angle increments distribute successive spokes
+# approximately uniformly over angle for a wide range of contiguous subset
+# lengths [#winkelmann]_. This enables retrospective binning, as the Tour
 # :doc:`../08-workflows/01-dynamic-golden-angle` does.
 import time
 
@@ -217,10 +208,9 @@ error = (explicit - samples[0]).abs().max() / explicit.abs().max()
 print(f"largest relative difference from the sum: {float(error):.1e}")
 
 # %%
-# The difference sits within the tolerance the transform was planned with: a
-# thousandth by default, on a grid a quarter larger than the image. That is
-# meant for reconstruction, where the transform's error stays small beside the
-# noise and the undersampling; :class:`bartorch.linop.NUFFT` takes
+# The printed discrepancy measures agreement with the explicit Fourier sum
+# for this spoke. The default transform tolerance is about 1e-3, with
+# oversampling 1.25; :class:`bartorch.linop.NUFFT` takes
 # ``oversampling`` and ``width`` when you need more accuracy.
 #
 # Density compensation
@@ -230,7 +220,7 @@ print(f"largest relative difference from the sum: {float(error):.1e}")
 # k-space, so the sample density is highest there and decreases outwards: the
 # sampling density of a radial scan falls as :math:`1/\lvert k \rvert`. The
 # adjoint sums the samples unweighted, so it overweights the low frequencies.
-# To undo that you weight each sample by the inverse of the sampling density
+# Approximate compensation weights each sample by the inverse local sampling density
 # [#pipe]_, which for radial sampling is the ramp :math:`\lvert k \rvert`. The
 # clamp keeps a small weight on the samples at the centre, which would
 # otherwise not count at all.
@@ -288,7 +278,7 @@ for name, density in (("ramp", ramp(golden)), ("Pipe-Menon", estimated)):
 
 # %%
 # For a radial trajectory the two weightings give similar errors, and both
-# include the corners the disc does not cover. The estimate is needed where
+# retain error from the unsampled corners outside the disc. The estimate is needed where
 # no closed form is available, as for a spiral.
 #
 # Spiral trajectory
@@ -297,8 +287,11 @@ for name, density in (("ramp", ramp(golden)), ("Pipe-Menon", estimated)):
 # :func:`bartorch.tools.traj` does not generate spirals, so you write one
 # yourself: sixteen Archimedean interleaves reaching :math:`\pm n/2`, each
 # with :math:`n/32` turns so that neighbouring turns of the whole set are one
-# grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.
-INTERLEAVES, READOUT = 16, 1024
+# grid unit apart radially (the Nyquist spacing). Use 2048 samples per
+# interleaf so the outermost adjacent samples also remain within one grid
+# unit. These are geometric sample coordinates for a reconstruction example,
+# not a hardware-constrained spiral gradient design.
+INTERLEAVES, READOUT = 16, 2048
 
 progress = torch.linspace(0.0, 1.0, READOUT)
 radius = SIZE / 2 * progress
@@ -309,6 +302,9 @@ for arm in range(INTERLEAVES):
     kx, ky = radius * torch.cos(angle), radius * torch.sin(angle)
     arms.append(torch.stack([kx, ky, torch.zeros(READOUT)], dim=-1))
 spiral = torch.stack(arms)  # (interleaves, samples, 3)
+max_spacing = torch.linalg.vector_norm(spiral.diff(dim=1), dim=-1).max()
+assert float(max_spacing) <= 1.0
+print(f"Maximum within-interleaf sample spacing: {float(max_spacing):.3f} grid units")
 
 spiral_samples = bartorch.nufft(image, spiral)
 flat = spiral[..., :2].reshape(-1, 2)
@@ -386,8 +382,9 @@ print(f"A^H A as two transforms  {1e3 * transforms:6.1f} ms")
 print(f"relative difference      {float(difference):.1e}")
 
 # %%
-# The two agree to a small multiple of the transform's tolerance, and the
-# convolution is the faster of the two.
+# The printed relative difference compares the Toeplitz normal and the
+# explicit forward-adjoint pair. Their timings include this example's
+# dimensions and trajectory and depend on backend and hardware.
 #
 # The point spread function
 # -------------------------
@@ -468,10 +465,8 @@ plt.show()
 # covers. Try the same with uniform spokes (drop ``golden=True``), or with
 # fewer spiral interleaves.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #
@@ -481,7 +476,7 @@ plt.show()
 #    float64. Reconstruct by gridding with bartorch.nufft_adjoint, without
 #    weights, with the ramp |k| (clamped at 0.25) and with
 #    bartorch.estimate_density, and report each NRMSE. Repeat for a
-#    16-interleaf Archimedean spiral of 1024 samples. Time linop.NUFFT's
+#    16-interleaf Archimedean spiral of 2048 samples per interleaf. Time linop.NUFFT's
 #    A.gram() against A.H(A(x)), and compare bt.psf for 201 and 25 spokes.
 
 # %%

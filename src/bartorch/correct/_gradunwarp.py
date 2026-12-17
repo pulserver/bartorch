@@ -650,7 +650,8 @@ def _coefficients_from_header(header: Any) -> str | None:
 
 
 class Gradunwarp:
-    r"""Gradient nonlinearity correction of images from a coil's coefficient table.
+    r"""Image-domain gradient nonlinearity correction from spherical-harmonic
+    coefficients.
 
     The coil's spherical-harmonic field is evaluated at the scanner position
     :math:`r` of every voxel of the target grid, giving the position
@@ -678,9 +679,9 @@ class Gradunwarp:
     center_mm : sequence of float, default=(0.0, 0.0, 0.0)
         Scanner position of the image centre.
     target_shape : sequence of int, default=None
-        Matrix of the grid corrected onto; ``shape`` if ``None``.  The target
-        grid shares ``orientation`` and ``center_mm``, and correction and
-        reslicing are one interpolation.
+        Output grid shape; defaults to ``shape``. Its orientation and centre
+        match the input grid; distortion correction and resampling use a single
+        interpolation.
     target_fov_mm : sequence of float, default=None
         Field of view of the target grid; ``fov_mm`` if ``None``.
     jacobian : bool, default=True

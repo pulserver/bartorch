@@ -1,35 +1,16 @@
-"""
+r"""
 ===================================
 EPI Nyquist ghost and ramp sampling
 ===================================
 
-An EPI readout acquires k-space as a train of lines with alternating readout
-gradient polarity, and before those lines make a Cartesian k-space you
-correct two things. A timing error between the readout gradient and the ADC,
-and eddy currents, shift the echoes of the reversed lines against the forward
-ones; the odd/even phase this leaves gives you a Nyquist ghost, a copy of the
-object shifted by half the field of view along the phase-encoding direction.
-And if you sample on the ramps of the readout gradient, to shorten the echo
-spacing, your samples are uniform in time but not in :math:`k_x`.
-
-In this tour you simulate an eight-channel EPI acquisition of a Shepp-Logan
-phantom with a known ADC delay and constant phase error, estimate the
-odd/even phase from a three-line navigator, and remove the ghost. Then you
-resample a ramp-sampled readout onto a uniform :math:`k_x` grid.
+Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost
+caused by phase differences between lines acquired with opposite readout
+polarity, and the nonuniform readout sampling produced by sampling along
+the gradient ramps. The first example estimates a phase correction from
+a simulated three-line navigator; the second constructs a resampling
+operator for a known readout trajectory.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
-
-**Learning objectives**
-
-- Relate an ADC delay to a linear phase in hybrid space, and that phase to
-  the ghost at half the field of view.
-- Estimate the odd/even phase from a three-line navigator with
-  :func:`~bartorch.correct.estimate_epi_phase`, and apply it to the reversed
-  lines with :func:`~bartorch.correct.correct_lines`.
-- Measure the ghost by its ghost-to-signal ratio.
-- Resample a ramp-sampled readout with
-  :func:`~bartorch.correct.epi_ramp_operator`, and check the sampling condition
-  under which that resampling is exact.
 """
 
 # %%
@@ -56,32 +37,29 @@ import torch
 
 import bartorch
 import bartorch.tools as bt
+
 from bartorch import correct
 
 # %%
 # The Nyquist ghost
-# -----------------
+# ------------------
 #
-# Here is the mental model. Say the ADC starts :math:`\delta` dwell times late
-# relative to the readout gradient. Every echo then moves by the same time:
-# towards positive :math:`k_x` on a forward line and towards negative
-# :math:`k_x` on a reversed one. In hybrid space, after the inverse Fourier
-# transform along the readout, a shift of :math:`\delta` dwell times is a
-# linear phase :math:`\pi \delta u` over the readout coordinate
-# :math:`u \in [-1, 1]`. A constant phase :math:`\phi_0`, from eddy currents
-# or a :math:`B_0` offset during the readout, adds to it with the same
-# alternating sign. So forward lines carry :math:`+(\pi \delta u + \phi_0)`
-# and reversed lines :math:`-(\pi \delta u + \phi_0)`. That difference between
-# odd and even lines modulates k-space at the Nyquist frequency of the
-# phase-encoding direction, and the image picks up a ghost at half the field
-# of view.
+# Under the forward Fourier convention :math:`e^{-2\pi i k_x x}`,
+# a positive offset of :math:`\delta` sample intervals in :math:`k_x`
+# produces a negative linear phase in hybrid space (image-space coordinates
+# along the readout and k-space coordinates along phase encoding), with
+# opposite signs for opposite readout polarities. A polarity-dependent
+# constant phase can also arise from system imperfections.
 #
-# You simulate it with a delay of a fifth of a dwell time and a constant
-# phase of a quarter radian:
+# The simulation uses a phase :math:`p(-\pi\delta x + \phi_0)` for polarity
+# :math:`p=\pm1`, with the normalized readout coordinate :math:`x` and
+# the finite-grid slope defined below. Alternation between even and odd
+# phase-encoding lines adds a ghost displaced by half the phase-encoding FOV.
+# The delay is 0.2 dwell intervals and the constant phase is 0.25 rad.
 SIZE = 128
 DELAY = 0.2  # dwell times
 PHASE_0 = 0.25  # rad
-SLOPE = math.pi * DELAY * (SIZE - 1) / SIZE  # rad over u in [-1, 1]
+SLOPE = -math.pi * DELAY * (SIZE - 1) / SIZE  # rad over u in [-1, 1]
 
 kspace = bt.phantom(SIZE, kspace=True, coils=8)[:, 0]  # (coils, ky, kx)
 
@@ -101,11 +79,10 @@ def acquire(row, polarity):
 # sphinx_gallery_end_ignore
 
 # %%
-# ``acquire(row, polarity)`` plays one line of the hybrid-space k-space with
-# the delay and the phase above, and returns it in the order the ADC
-# digitised it: a reversed line comes out flipped along the readout. Your EPI
-# train is a list of ``(line, reversed)`` pairs, which is the form
-# :func:`~bartorch.correct.correct_lines` takes:
+# Store each line in ADC acquisition order, with a Boolean indicating
+# negative readout polarity. :func:`~bartorch.correct.correct_lines` uses
+# this representation when reversing the samples and applying the phase
+# correction.
 train = []
 for ky in range(SIZE):
     reversed_line = ky % 2 == 1
@@ -116,13 +93,13 @@ for ky in range(SIZE):
 # The navigator
 # -------------
 #
-# Before the train, the scanner plays three lines of alternating polarity with
-# no phase-encoding blips. They all sample the same line of k-space, so the
-# phase between the reversed line and the mean of its two neighbours is the
-# odd/even phase and nothing else. :func:`~bartorch.correct.estimate_epi_phase`
-# fits a polynomial to it, weighted by the signal magnitude and summed over
-# the coils. You pass the reversed navigator line already flipped back into
-# readout order.
+# Three consecutive navigator lines have alternating polarity and no
+# phase-encoding blips. Reverse the middle line to align its k-space
+# coordinates with those of the outer two. The signal-weighted polynomial
+# fit in :func:`~bartorch.correct.estimate_epi_phase` estimates the phase of
+# the forward lines relative to the reversed line, combined across coils.
+# This assumes a common navigator signal and no intervening changes in the
+# object.
 centre = hybrid[:, SIZE // 2]
 navigator = [
     acquire(centre, 1),
@@ -136,18 +113,16 @@ print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
 print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
 
 # %%
-# The fitted phase is twice the one you put in, because the navigator
-# measures the difference between a forward and a reversed line, and they
-# carry it with opposite signs.
+# The fitted phase difference is twice the simulated phase of a forward
+# line, since each polarity carries an opposite phase.
 #
 # The correction
 # --------------
 #
-# :func:`~bartorch.correct.correct_lines` flips the reversed lines back into
-# readout order and, given the fit, removes the odd/even phase from them. That
-# brings them into phase with the forward lines. The phase the forward lines
-# keep is common to every line, so it does not change the magnitude image.
-# Without a fit it only flips:
+# :func:`~bartorch.correct.correct_lines` reorders the negative-polarity
+# lines and applies the estimated phase difference to them. The phase
+# common to all corrected lines does not affect the magnitude image.
+# Omitting the fit provides a comparison with sample reordering alone.
 ghosted_lines = correct.correct_lines(train)
 corrected_lines = correct.correct_lines(train, fit)
 
@@ -163,8 +138,8 @@ ghosted = reconstruct(ghosted_lines)
 corrected = reconstruct(corrected_lines)
 
 # %%
-# You measure the ghost by the ghost-to-signal ratio: the mean signal outside
-# the object divided by the mean signal inside it.
+# Measure residual ghosting as the ratio of mean signal outside the object
+# to mean signal inside it, using masks from the unaffected reference.
 
 # sphinx_gallery_start_ignore
 inside = ideal > 0.05 * ideal.max()
@@ -216,34 +191,31 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The images run from zero to 30 % of the peak, with phase encoding vertical.
-# With the lines only flipped, you see the ghost at the top and bottom of the
-# field of view, overlapping the object where it wraps. On the left, the
-# navigator phase falls on a straight line, and the first-order fit goes
-# through it. With that fit applied, the ghost-to-signal ratio is back to that
-# of the delay-free image, whose signal outside the object is the truncation
-# ringing of the phantom; in the central column the corrected profile lies on
-# the delay-free one. It comes back exactly because the phase error you
-# simulated is exactly first order. On measured data, higher orders of the
-# phase, and phase errors that differ between lines of the same polarity,
-# leave a residual ghost.
+# The magnitude images emphasize the ghost half a FOV away in the
+# phase-encoding direction. The navigator determines the simulated
+# first-order phase exactly; the remaining background signal includes
+# truncation ringing. Real acquisitions can contain higher-order or
+# line-dependent errors that a single first-order fit cannot remove.
 #
 # Ramp sampling
 # -------------
 #
-# If you sample on the ramps of the trapezoidal readout gradient, the samples
-# land at :math:`k_x(t) = \gamma \int_0^t G_x(\tau)\, d\tau`: denser on the
-# ramps than on the plateau. The readout is the Fourier transform of an object
-# that spans ``support`` pixels, so samples at any positions determine it, as
-# long as no two neighbouring samples are further apart than one over the
-# support, the Nyquist spacing of that object.
-# :func:`~bartorch.correct.epi_ramp_operator` [#bruder]_ is a matrix: the
-# regularized least-squares inverse of the transform at the sampled positions,
-# followed by the transform at the uniform ones.
+# A trapezoidal readout gradient produces the trajectory
 #
-# Your readout gradient is a trapezoid whose ramps each take 30 % of the ADC
-# window, sampled with 160 samples, and the object is one-dimensional, 64
-# pixels wide. Positions are in cycles per pixel.
+# .. math::
+#
+#    k_x(t) = k_x(0) + \bar\gamma \int_0^t G_x(\tau)\,d\tau,
+#
+# where :math:`\bar\gamma` is the gyromagnetic ratio in Hz/T; :math:`k_x`
+# is in cycles per unit length. Uniform time sampling gives more densely
+# spaced k-space coordinates on the gradient ramps than on the plateau.
+#
+# :func:`~bartorch.correct.epi_ramp_operator` [#bruder]_ constructs a
+# regularized least-squares inverse of the sampled Fourier encoding, followed
+# by a Fourier transform at the desired target positions. Its support is
+# the image extent in pixels along the readout. The trajectory below uses
+# cycles per pixel, with 160 samples and a 64-pixel support. The ramp
+# duration is 30 % of the ADC window on each side.
 SUPPORT, SAMPLES = 64, 160
 RAMP = 0.3
 
@@ -277,23 +249,21 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The sampled :math:`k_x` curves on the ramps and is straight on the plateau,
-# where it is steeper than the uniform grid you want to end on.
-#
-# ``measured`` is the readout of a 64-pixel profile at the sampled positions
-# and ``truth`` the same readout on the uniform grid; how they are simulated
-# is hidden. You build the operator once from the trajectory and apply it to
-# every line of the train:
+# The sampled trajectory is nonlinear on the ramps and linear on the
+# plateau. The simulated measurements and reference are the discrete Fourier
+# transform of the same 64-pixel profile evaluated at the sampled and
+# uniform coordinates. The resampling matrix is independent of the line
+# data and can therefore be reused across a train with the same trajectory.
 measured, truth = encode(sampled_at), encode(uniform_at)
 
 operator = correct.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
 resampled = measured.to(torch.complex64) @ operator.T
 
 # %%
-# Linear interpolation between neighbouring samples is the comparison. You
-# judge both on the image profile, the inverse transform of the uniform
-# samples, and you check the sampling condition: the largest step between
-# samples, times the support, has to stay below one.
+# Compare with linear interpolation in k-space. In cycles per pixel,
+# the maximum adjacent sample spacing multiplied by the object support is
+# a useful check against the nominal Nyquist interval; also check that the
+# sampled Fourier system has adequate rank and conditioning.
 step = float(torch.diff(sampled_at).max()) * SUPPORT
 print(f"largest step x support: {step:.2f}")
 
@@ -341,23 +311,19 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The step stays below one, so the resampling is exact up to the precision
-# of the operator, which is returned in single precision: its error sits near
-# :math:`10^{-6}` of the peak and below. Linear interpolation errs most on
-# the plateau, where the samples are furthest apart, and in the image its
-# error spreads over the whole field of view, inside and outside the object,
-# at up to a few per cent of the peak. On a measured trajectory the printed
-# ratio is the thing to check: where a step exceeds one over the support, the
-# readout is aliased and no resampling recovers it.
+# In this noise-free, oversampled simulation, the Fourier-model resampling
+# has substantially smaller error than linear interpolation. This accuracy
+# depends on the support model, sample positions, conditioning and
+# regularization. A gap larger than the nominal Nyquist interval is a
+# warning of potential aliasing or poor conditioning rather than a universal
+# criterion for nonuniform finite-dimensional inversion.
 #
-# Exercise: readout delay
-# -----------------------
+# Readout delay
+# -------------
 #
-# Change the ADC delay, acquire the train and the navigator again, and compare
-# the ghost-to-signal ratio with the lines only flipped and with the fit
-# applied:
+# Vary the simulated delay and repeat the navigator-based correction.
 for delay in (0.1, 0.5, 1.0):
-    SLOPE = math.pi * delay * (SIZE - 1) / SIZE
+    SLOPE = -math.pi * delay * (SIZE - 1) / SIZE
     lines = []
     for ky in range(SIZE):
         polarity = -1 if ky % 2 else 1
@@ -373,28 +339,9 @@ for delay in (0.1, 0.5, 1.0):
     print(f"delay {delay:.1f}: {100 * before:5.2f} % -> {100 * after:5.2f} %")
 
 # %%
-# The ghost grows with the delay, and the correction takes it back to the
-# delay-free level every time: the phase you simulate stays first order
-# whatever its slope, so the navigator fit describes it exactly. Try adding a
-# quadratic term to the phase in ``acquire`` and see what is left.
-
-# %%
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Given an EPI train as a list of (line, reversed) pairs, each line a
-#    (coils, readout) tensor in acquisition order, and a three-line
-#    navigator (forward, reversed flipped into readout order, forward),
-#    estimate the first-order odd/even phase with correct.estimate_epi_phase and
-#    apply it with correct.correct_lines(train, fit). Report the ghost-to-signal
-#    ratio before and after. For a ramp-sampled readout with known sample
-#    positions in cycles per pixel, build correct.epi_ramp_operator(sampled,
-#    uniform, support), apply it to every line, and check that the largest
-#    sample step times the support is below 1.
+# For this simulation the first-order model remains appropriate as the
+# delay changes. Add a quadratic phase term to the simulated readouts
+# to evaluate the residual when the phase model has insufficient order.
 
 # %%
 #

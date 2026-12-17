@@ -3,18 +3,13 @@ r"""
 11. Training an unrolled network
 ================================
 
-In lesson 10 the proximal step of ADMM was a denoiser pretrained on
-photographs, never trained on MR images or on the residual aliasing of an
-undersampled scan. In this lesson you train the denoiser through the
-iteration: a fixed number of ADMM steps is unrolled into one network, which
-is fitted end to end against fully sampled images.
+Lesson 10 used a pretrained denoiser in an iterative reconstruction. Here you train the
+denoiser end to end by unrolling a fixed number of ADMM iterations and minimizing
+reconstruction error against fully sampled images.
 
-This is MoDL [#modl]_. The encoding model, the SENSE operator :math:`A` with
-its coil sensitivities, Fourier transform and sampling pattern, stays fixed,
-and the network is trained only for the part of the image that the data
-leave undetermined. As
-published, MoDL alternates a learned denoiser :math:`D_w` and a
-data-consistency step (half-quadratic splitting):
+This is a MoDL-style reconstruction [#modl]_ with a fixed SENSE encoding model :math:`A`. The
+published MoDL algorithm alternates a learned denoiser :math:`D_w` with a data-consistency step
+(half-quadratic splitting):
 
 .. math::
 
@@ -31,10 +26,10 @@ splitting with a dual variable :math:`u` carried along,
    z^{k+1} &= D_w(x^{k+1} + u^{k}) \\
    u^{k+1} &= u^{k} + x^{k+1} - z^{k+1},
 
-so MoDL is ADMM with :math:`u` held at zero. The dual variable accumulates
-the mismatch between the data-consistent and the denoised image, so that a
-fixed point satisfies the data constraint rather than a penalized version of
-it.
+The half-quadratic splitting of MoDL corresponds to omitting the dual update. In ADMM, the dual
+variable accumulates the mismatch between the image and auxiliary variable. At a converged
+fixed point these two variables agree; the data term is still a least-squares fidelity term,
+not a hard equality constraint.
 
 :class:`bartorch.optim.ADMMBlock` is one step of BART's ``admm.c``,
 conjugate-gradient x-update included, and :class:`bartorch.learning.Unrolled`
@@ -161,14 +156,9 @@ def _slice_image(index):
     )[0]
 
     weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-    share = weights.sum(0).clamp(min=1e-6)
-    T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-    T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
-    density = weights.sum(0) / weights.sum(0).max().clamp(min=1e-6)
-
-    recovery = 1 - torch.exp(-TR / T1.clamp(min=1e-3))
-    signal = density * recovery * torch.exp(-TE / T2.clamp(min=1e-3))
-    signal = torch.where(T1 > 0, signal, torch.zeros(()))
+    T1 = torch.as_tensor(tissue_t1)[:, None, None]
+    T2 = torch.as_tensor(tissue_t2)[:, None, None]
+    signal = (weights * (1 - torch.exp(-TR / T1)) * torch.exp(-TE / T2)).sum(0)
     return ((signal / signal.max().clamp(min=1e-6)) * phase).to(torch.complex64)
 
 
@@ -183,12 +173,11 @@ images = [_slice_image(FIRST + STEP * k) for k in range(SLICES)]
 # slices of one BrainWeb subject [#brainweb]_, rendered as
 # :math:`T_1`-weighted spin-echo images with a smooth phase, as in lesson 2;
 # the code is hidden. You split them by position, not at random: the first 24
-# train and the last 8 validate, so that no validation slice has a
-# near-duplicate neighbour in the training set.
+# train and the last 8 validate. This reduces overlap relative to a random
+# slice-wise split, but neither adjacent slices nor subjects are independent.
 #
-# One subject, 24 slices and one sampling pattern are a phantom, not a
-# training set. The trained weights are not expected to generalise; the
-# lesson is about the construction.
+# The small simulated training set demonstrates the implementation; it does
+# not establish generalization to independent subjects or acquisitions.
 import lightning
 import torch
 import torchio
@@ -242,7 +231,8 @@ print(f"{int(lines.sum())} of {SIZE} phase encodes")
 print(f"A: {A.ishape} -> {A.oshape}")
 
 # %%
-# The k-space of a slice is :math:`A x` plus complex Gaussian noise. ``A`` is
+# The k-space of a slice is :math:`A x` plus complex Gaussian noise on acquired
+# samples only. ``A`` is
 # built for one image, so you apply it to a batch item by item. The blocks in
 # :mod:`bartorch.optim` do the same inside, which is why the network below
 # accepts a batch even though the operator does not. ``measure`` also returns
@@ -255,7 +245,7 @@ def measure(images, generator=None):
     x = torch.stack(list(images)).to(DEVICE)
     y = torch.stack([A(item) for item in x])
     noise = torch.randn(y.shape, dtype=torch.complex64, generator=generator).to(DEVICE)
-    y = y + NOISE * noise
+    y = y + NOISE * noise * pattern
     return x, y, torch.stack([A.H(item) for item in y])
 
 
@@ -333,7 +323,7 @@ valid_loader = DataLoader(
 # The network
 # -----------
 #
-# Three objects:
+# The model combines a denoiser, a proximal interface and an unrolled solver:
 #
 # * ``deepinv``'s ``DnCNN`` [#dncnn]_, a residual convolutional denoiser of
 #   the family MoDL's own five-layer network belongs to. It is a plain
@@ -491,9 +481,9 @@ plt.show()
 # 0.026, which weights the network's output less against the data in each
 # x-update than at the start.
 #
-# Do not read the table as a comparison of methods. Fifteen epochs over 24
-# slices of one subject, against a wavelet penalty with a hand-picked weight,
-# says nothing about either on measured data. For that you would need many
+# This comparison is illustrative rather than a validated comparison of
+# reconstruction methods. The training sample is small and the wavelet
+# penalty weight is fixed without independent tuning. For that you would need many
 # subjects, validation on subjects left out of training, and a fixed
 # reconstruction time.
 #
@@ -586,14 +576,12 @@ plt.show()
 # PSNR rises up to the five iterations the block was trained for and falls
 # beyond them: at 8 and 12 iterations it is below the wavelet penalty again.
 # Training fitted the block to the iterates of a five-step stack and
-# constrained nothing after the fifth, so the unrolled network is not a
-# convergent iteration. If the iteration count has to be free at inference,
-# :class:`~bartorch.optim.FixedPoint` is the formulation that trains for it.
+# explicitly targets neither iterates beyond the fifth step nor convergence.
+# :class:`~bartorch.optim.FixedPoint` instead supports a fixed-point training
+# formulation for convergent iterations.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

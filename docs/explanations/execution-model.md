@@ -3,18 +3,11 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- Tensors cross into BART by pointer; the parallelism is inside each call.
+- Compatible tensors are passed by pointer; computations within a call are parallelized.
 - Operators and solvers run on the device of their tensors.
 ```
 
-Every step of a reconstruction calls BART. Where a call runs, and how its tensors cross into BART, decides whether it can sit inside a training loop or on a GPU.
-
-BART is called as any PyTorch function is: tensors in, on the CPU or on a
-CUDA device, and tensors out. The level follows the task. A standard
-reconstruction is one call to an app. An encoding BART has
-no command for, a solver inside an outer loop, or a gradient through the
-reconstruction needs the operators and solvers. Calibration, trajectories and
-simulation are tools.
+bartorch embeds BART in the Python process rather than invoking its command-line executable. Data enter and leave through PyTorch tensors; there is no intermediate CFL file for a Python call. The interface depends on the task: tools expose BART commands, apps implement reconstruction pipelines, and operators and solvers allow custom encodings and differentiable computation.
 
 ```{image} ../_static/architecture.svg
 :class: only-light
@@ -30,16 +23,13 @@ simulation are tools.
 
 ## Tensor transfer
 
-A tensor crosses as its data pointer and its shape reversed into a BART
-dimension vector ({doc}`data-layout`). Arrays BART allocates come from
-PyTorch, on the device of the call. One Python thread calls into BART at a
-time; the parallelism is inside the call, on OpenMP threads.
+A compatible tensor is passed as a data pointer and a BART dimension vector in reversed order ({doc}`data-layout`). Conversion is required for incompatible dtype or memory layout. BART obtains output buffers through PyTorch's allocator on the device used by the call. Calls into the embedded BART library are serialized; CPU parallelism within a call uses OpenMP.
 
 ## GPU execution
 
 Operators and solvers work on device memory directly, with cuFFT, cuBLAS and
 cuFINUFFT. A few commands allocate host temporaries and mix them with their
-inputs; those are given host copies, and their results come back on the card.
+inputs; those run on host copies and return their results to the CUDA device.
 
 (openmp-runtime)=
 
@@ -48,8 +38,6 @@ inputs; those are given host copies, and their results come back on the card.
 BART and FINUFFT link the OpenMP runtime PyTorch ships, and the wheels carry
 none of their own, because LLVM's runtime ends the process when a second copy
 starts. On Linux this needs PyTorch 2.7.1 or later.
-
-The same call can still differ in speed and in its last digits between machines.
 
 :::{note}
 - {doc}`../api/functions`: threads, input copies and the CUDA settings.

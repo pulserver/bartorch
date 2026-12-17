@@ -7,9 +7,7 @@
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/bartorch-logo.svg" alt="bartorch" width="440">
 </picture></p>
 
-**bartorch is a Python library for running** [**BART**](https://mrirecon.github.io/bart/) **reconstructions on** [**PyTorch**](https://pytorch.org/) **tensors, on the CPU and on CUDA devices.**
-
-BART runs inside the Python process, and its operators are differentiable.
+**bartorch** embeds the [Berkeley Advanced Reconstruction Toolbox (BART)](https://mrirecon.github.io/bart/) in Python for MRI reconstruction on [PyTorch](https://pytorch.org/) tensors. It provides CPU and CUDA implementations of conventional and advanced reconstruction, with differentiable operators and solvers for learned reconstruction.
 
 - **Documentation:** <https://pulserver.github.io/bartorch/stable/>
 - **Source code:** <img src="https://raw.githubusercontent.com/primer/octicons/main/icons/mark-github-16.svg" alt="GitHub" height="16"> [pulserver/bartorch](https://github.com/pulserver/bartorch)
@@ -18,28 +16,20 @@ BART runs inside the Python process, and its operators are differentiable.
 
 ## Main features
 
-- **Every BART command as a function.** Tools take and return PyTorch tensors, on
-  the CPU or on a CUDA device, with options named in words.
-- **BART's reconstructions.** `pics`, `moba`, `mobafit` and `pocsense` as
-  functions of k-space, bit-identical to the command on a Cartesian grid.
-- **Composable encoding operators.** SENSE, NUFFT, wave and field-corrected
-  encodings combine with `@` and `+` and are solved by BART's iterations.
-- **Differentiable.** An operator applied to a tensor that requires a gradient
-  is recorded by autograd, so a network trains through a reconstruction.
-- **Fast non-uniform FFT.** [FINUFFT](https://finufft.readthedocs.io/) on the host and cuFINUFFT on a card.
-- **In process.** No `.cfl` files, no `bart` executable, no subprocess.
+- **BART command wrappers and reconstruction pipelines.** Run commands on PyTorch tensors without intermediate files, and use reconstruction pipelines including `pics`, `moba`, `mobafit` and `pocsense`.
+- **Composable MRI encoding.** Construct Cartesian and non-Cartesian SENSE, wave encoding, and off-resonance-corrected models using linear and nonlinear operators.
+- **Differentiable reconstruction.** Integrate MRI operators and numerical solvers with PyTorch autograd.
+- **Non-uniform FFT.** Use [FINUFFT](https://finufft.readthedocs.io/) on CPUs and cuFINUFFT on CUDA devices.
+- **Native execution.** BART runs in the Python process without an external `bart` executable or subprocess.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture-dark.svg">
   <img src="https://raw.githubusercontent.com/pulserver/bartorch/main/docs/_static/architecture.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760">
 </picture></p>
 
-## How it works
+## Architecture
 
-1. A PyTorch tensor goes into a BART tool, app or operator, on the host or on a card.
-2. BART runs in the same process; an error in BART raises `bartorch.BartError`.
-3. FINUFFT, cuFINUFFT and the system's BLAS, LAPACK and FFT libraries serve the transforms.
-4. The result is a tensor, and autograd records it through operators and solvers.
+bartorch passes compatible tensor buffers to BART's C interface; BART uses FINUFFT, cuFINUFFT and compiled BLAS, LAPACK and FFT backends. Errors from BART are reported as Python exceptions (`bartorch.BartError`). Differentiable operators and solvers expose the backward computations to PyTorch autograd; direct BART command wrappers are not differentiable.
 
 ## Installation
 
@@ -48,8 +38,7 @@ pip install bartorch
 pip install "bartorch[cu12]"  # CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
 ```
 
-Python 3.10 or later and PyTorch 2.2 or later; wheels for Linux x86-64 and
-Windows x86-64, a source distribution elsewhere.
+Python 3.10 or later. The minimum PyTorch version is 2.7.1 on Linux, 2.3 on macOS and 2.2 on Windows. Wheels are available for Linux and Windows x86-64; other supported platforms build from the source distribution. CUDA wheels are available for Linux x86-64.
 
 ## Usage
 
@@ -58,10 +47,13 @@ import bartorch.tools as bt
 from bartorch import apps, priors
 
 kspace = bt.phantom(128, coils=8, kspace=True)  # (coils, z, y, x)
-maps = bt.ecalib(bt.cc(kspace, channels=4), maps=1)
+compressed = bt.cc(kspace, channels=4)
+maps = bt.ecalib(compressed, maps=1)
 
-image = apps.pics(kspace, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
+image = apps.pics(compressed, maps, regularizers=priors.Wavelet((-1, -2), 0.005))
 ```
+
+The example simulates coil k-space, compresses eight channels into four virtual channels, estimates their coil sensitivities with ESPIRiT and reconstructs an image with wavelet regularization. The same compressed data must be used for calibration and reconstruction.
 
 ## Documentation
 

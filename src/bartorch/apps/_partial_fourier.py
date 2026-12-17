@@ -12,13 +12,12 @@ __all__ = ["partial_fourier", "partial_fourier_phase", "partial_fourier_range"]
 
 
 def partial_fourier_range(sampled: torch.Tensor | np.ndarray, axis: int) -> tuple[int, int] | None:
-    """First and last line acquired along a partial-Fourier ``axis``; ``None`` where it is not one.
+    """Inclusive acquired range of a partial-Fourier axis, or ``None`` otherwise.
 
-    An axis is partial Fourier when the lines missing at one end of
-    ``sampled`` outnumber the widest gap between sampled lines, which
-    undersampling alone leaves. Line 0 of an even axis has no conjugate on
-    the grid: a scan that reverses its phase encode leaves it out without
-    being partial Fourier, so that one line does not count as missing.
+    Detects partial Fourier when the number of unacquired lines at an edge of
+    the sampling mask exceeds the largest internal gap between acquired lines.
+    The unpaired Nyquist sample (index zero of an even, centred grid) is
+    excluded from that count.
 
     Parameters
     ----------
@@ -66,11 +65,13 @@ def _partial_fourier(sampled: np.ndarray, axis: int) -> tuple[float, bool]:
 
 
 def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.Tensor:
-    """Homodyne phase of ``image``: its k-space where a sample and its conjugate were both acquired.
+    """Complex phase estimate from the conjugate-symmetric acquired region of
+    k-space.
 
-    Along each partial-Fourier axis (:func:`partial_fourier_range`) the
-    k-space of ``image`` is kept where both a sample and its conjugate lie in
-    the acquired range: the phase a homodyne reconstruction removes.
+    The phase estimate is obtained by retaining only k-space locations whose
+    conjugate counterpart is also in the acquired range along each
+    partial-Fourier axis (:func:`partial_fourier_range`). This is the phase
+    model used by homodyne reconstruction.
 
     Parameters
     ----------
@@ -136,9 +137,8 @@ def partial_fourier(
 ) -> torch.Tensor:
     """Complete an image reconstructed from partial-Fourier k-space.
 
-    An axis is partial Fourier when the lines missing at one end of ``sampled``
-    outnumber the widest gap between sampled lines, which undersampling alone
-    leaves (:func:`partial_fourier_range`).  Other axes are untouched.
+    Partial-Fourier axes are detected from the sampling mask by
+    :func:`partial_fourier_range`. Only these axes are completed.
 
     ``"homodyne"`` runs ``bart homodyne -I -C`` along each such axis with the
     acquired fraction of its lines, on the flipped image when the acquired
@@ -146,8 +146,9 @@ def partial_fourier(
     from the central lines and removed.  ``"pocs"`` alternates the projection
     onto images of ``phase`` (the real part along it) with the projection onto
     images that keep ``image``'s k-space within the acquired range, starting
-    from ``image`` (Haacke et al., J Magn Reson 1991); the result keeps that
-    range, so the phase constraint fills only the lines the scan left out.
+    from ``image`` (Haacke et al., J Magn Reson 1991); the projection preserves
+    the acquired range and estimates the missing lines from the phase
+    constraint.
 
     Parameters
     ----------

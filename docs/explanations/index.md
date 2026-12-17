@@ -1,20 +1,20 @@
 # Explanations
 
-bartorch reconstructs an image as the minimizer of an objective: a data term built from the encoding operator, which predicts the acquired samples from an image, plus penalties that encode what is known about the image. The operators, penalties and solvers are BART's, called on PyTorch tensors on the CPU or a CUDA device. Nonlinear models add coil maps or relaxation times as unknowns, and a trained network can replace a penalty.
+MRI reconstruction is an inverse problem: estimate the image or tissue parameters that explain the acquired k-space data. Most reconstructions combine a physical encoding model with regularization informed by prior knowledge. bartorch exposes BART's encoding operators, regularizers and numerical solvers on PyTorch tensors, allowing conventional, model-based and learned reconstruction within the same framework.
 
-| Page | Question it answers |
+| Page | Contents |
 | --- | --- |
-| {doc}`data-layout` | How are k-space, trajectories and images held as tensors? |
-| {doc}`encoding` | Why does a zero-filled undersampled image fold, and which model predicts the samples from an image? |
-| {doc}`non-cartesian` | What changes in that model when k-space is sampled off the grid? |
-| {doc}`regularizers` | The model does not determine an undersampled image: what else is known about it? |
-| {doc}`operator-algebra` | How are the encoding and the transforms of the penalties combined into one objective? |
-| {doc}`solvers` | Which algorithm minimizes that objective? |
-| {doc}`step-size` | How are the step size and the weight of each penalty set? |
-| {doc}`execution-model` | Where does each call run, on the CPU or a CUDA device? |
-| {doc}`performance` | What sets the speed and the accuracy of that call? |
-| {doc}`nonlinear` | What if the coil maps or the relaxation times are unknown too? |
-| {doc}`learned-reconstruction` | Can a trained network replace the hand-written penalty? |
+| {doc}`data-layout` | Tensor dimensions, trajectory units and Fourier conventions |
+| {doc}`encoding` | The MRI signal equation, SENSE and undersampling |
+| {doc}`non-cartesian` | NUFFT, density compensation and Toeplitz normal operators |
+| {doc}`regularizers` | Regularization functionals and proximal operators |
+| {doc}`operator-algebra` | Composition, adjoints and structured encoding operators |
+| {doc}`solvers` | Least squares and proximal optimization methods |
+| {doc}`step-size` | Gradient step sizes and normalization of the data term |
+| {doc}`execution-model` | CPU and CUDA execution, memory and runtime |
+| {doc}`performance` | Numerical precision, backends and accuracy |
+| {doc}`nonlinear` | Joint coil estimation and quantitative parameter mapping |
+| {doc}`learned-reconstruction` | Learned priors, differentiable solvers and uncertainty |
 
 ```{toctree}
 :hidden:

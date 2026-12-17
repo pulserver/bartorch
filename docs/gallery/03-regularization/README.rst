@@ -1,9 +1,4 @@
 Regularization
 --------------
 
-Past the acceleration your coils can support, SENSE amplifies noise and leaves
-aliasing behind. A regularizer adds what you know about the image. In lesson 5
-you build a penalized reconstruction yourself, as an encoding operator, a
-penalty and a solver, and obtain what ``pics`` returns. In lesson 6 you compare
-Tikhonov, wavelet and total-variation penalties on one scan and choose their
-weight.
+Regularization stabilizes poorly conditioned parallel-imaging reconstruction by incorporating prior information about the image. Lesson 5 builds a reconstruction from an encoding, a regularizer and a solver; lesson 6 compares Tikhonov, wavelet and total-variation penalties and evaluates the effect of their weights.

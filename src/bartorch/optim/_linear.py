@@ -248,12 +248,12 @@ def maxeigen(
 def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
     r"""Estimate the mean of the diagonal of :math:`A^H A` from random probes (Hutchinson).
 
-    For a probe :math:`v` of independent standard complex normal entries,
-    :math:`\operatorname{Re} v^H A^H A v / \lVert v \rVert^2` estimates the
-    trace of the normal operator over its size.  A penalty stated relative to
-    this value, :math:`\rho = \lambda d`, keeps its meaning however the data,
-    the density weights or a subspace basis scale the encoding, which a
-    plug-and-play penalty annealed as :math:`\lambda d / \sigma_k^2` needs.
+    For a random probe :math:`v` with independent standard complex normal
+    entries, the Rayleigh quotient :math:`\operatorname{Re}(v^H A^H A v) /
+    \lVert v \rVert^2` estimates the mean diagonal value :math:`d` of the normal
+    operator. This provides a reference scale for regularization parameters, for
+    example :math:`\rho=\lambda d` or an annealed plug-and-play penalty
+    :math:`\lambda d/\sigma_k^2`.
 
     Parameters
     ----------
@@ -261,9 +261,8 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
         Encoding operator; its :meth:`~bartorch.linop.LinearOperator.normal` is
         applied once per probe.
     probes : int, default=1
-        Probes averaged.  The relative spread of one probe is about
-        :math:`1/\sqrt{n}` for an operator of :math:`n` unknowns with a flat
-        diagonal, so a volume needs one.
+        Number of probes to average. Additional probes reduce sampling
+        variability, which depends on the spectrum of the normal operator.
     seed : int, default=0
         Seed of the generator the probes are drawn from.
     device : torch.device or str, default=None

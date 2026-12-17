@@ -151,12 +151,12 @@ class _Attend(torch.autograd.Function):
 def neighborhood_attention3d(q, k, v, window: int = 5, bias=None) -> torch.Tensor:
     """Scaled dot-product attention of each voxel over the ``window^3`` voxels around it.
 
-    The window is shifted inwards at an edge rather than cut, so each voxel
-    sees the same number of neighbours.  On a card with the library's CUDA
-    kernels, and for 8, 16, 32 or 64 channels per head, the passes and their
-    gradients run there, with sums in float32 and memory linear in the
-    volume; anywhere else a plain-torch version serves, which gathers every
-    neighbour and needs ``window^3`` times the memory of ``k``.
+    At image boundaries the window shifts inward so every voxel has the same
+    number of neighbours. When CUDA kernels are available with 8, 16, 32 or 64
+    channels per head, the forward and backward computations use float32
+    accumulation and memory linear in the volume. The PyTorch fallback
+    materializes each neighbourhood and requires additional memory proportional
+    to ``window^3``.
 
     Parameters
     ----------

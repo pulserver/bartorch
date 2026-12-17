@@ -14,8 +14,7 @@ pip builds the source distribution where no wheel exists, or when
 | OpenMP | Linux: the compiler's runtime, for example `libomp-dev` with clang on Debian and Ubuntu; without it the library is built single-threaded (`openmp=FALSE` in {func}`bartorch.show_config`).  macOS: `omp.h` from Homebrew's `libomp`, or a directory named by `BARTORCH_OMP_INCLUDE_DIR`.  Windows: MSYS2's `llvm-openmp`.  On macOS and Windows only the header is used: the library links against PyTorch's runtime |
 | CUDA toolkit (optional) | `nvcc`, 12.1 or later for compute capability 9.0 |
 
-The compiler is selected with `CC` and `CXX`, and CMake options are passed
-with `-C cmake.define.NAME=VALUE`:
+Select the compiler with `CC` and `CXX`, and pass CMake options using `-C cmake.define.NAME=VALUE`:
 
 ```bash
 CC=clang CXX=clang++ python -m pip install bartorch --no-binary bartorch
@@ -35,11 +34,10 @@ python -m pip install bartorch --no-binary bartorch \
 
 ## FINUFFT backends
 
-FINUFFT computes every non-uniform FFT, and its CPU transform computes its FFT
-with DUCC0.  On x86-64 Linux and Windows the library carries that transform
+FINUFFT implements non-uniform Fourier transforms; its default CPU FFT backend is DUCC0.  On x86-64 Linux and Windows the library carries that transform
 compiled for any x86-64 processor and, in modules beside it, for the
 x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512) levels;
-the newest level the processor supports is used.  The environment variable
+the highest instruction-set level supported by the processor is selected.  The environment variable
 `BARTORCH_FINUFFT_SIMD` selects another level, `x86-64` for the baseline;
 `finufft_simd` in {func}`bartorch.show_config` lists the levels built.
 
@@ -63,9 +61,7 @@ further requirements:
 
 ## Local builds
 
-`./scripts/run_tests.sh` builds the library into `build/local` (only what
-changed), regenerates the generated files, and runs the suite against `src/`
-without installing; arguments after its options go to pytest.
+`./scripts/run_tests.sh` builds the native library incrementally in `build/local`, regenerates derived files and executes pytest against `src/` without installing the package. Additional arguments are forwarded to pytest.
 
 ```bash
 ./scripts/run_tests.sh

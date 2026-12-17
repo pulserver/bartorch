@@ -3,10 +3,11 @@ r"""
 10. Plug-and-play reconstruction
 ================================
 
-In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an
-explicit penalty, a wavelet or total-variation term with a weight. In this
-lesson the prior is a pretrained denoising network, used in place of the
-penalty inside the same ADMM and FISTA iterations.
+Instead of specifying an explicit penalty such as total variation, plug-and-play reconstruction
+uses a trained image denoiser within an iterative algorithm. In this lesson you compare a
+pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.
+
+ADMM and FISTA iterations.
 
 ADMM and FISTA use the penalty :math:`g` only through its proximal operator,
 
@@ -16,7 +17,8 @@ ADMM and FISTA use the penalty :math:`g` only through its proximal operator,
    + \gamma\, g(x).
 
 This is the maximum a posteriori estimate of an image observed as
-:math:`v` in white Gaussian noise, under the prior :math:`\exp(-g)`: the
+:math:`v` in white Gaussian noise, under a prior proportional to :math:`\exp(-\gamma g)` (for
+unit noise variance): the
 proximal operator is a denoiser. Plug-and-play (PnP) regularization
 [#venkatakrishnan]_ [#ahmad]_ replaces it by an image denoiser
 :math:`D_\sigma`, without an explicit :math:`g`. Each iteration alternates a
@@ -116,7 +118,9 @@ def report(results):
 def simulate(acceleration, calibration, seed=11):
     """A variable-density pattern of phase encodes, with a full ACS block."""
     encodes = torch.arange(SIZE) - SIZE // 2
-    centre = (encodes.abs() < calibration // 2).to(torch.float32)
+    centre = ((encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)).to(
+        torch.float32
+    )
     drawn = torch.multinomial(
         (1.0 + 2.0 * encodes.abs() / SIZE) ** -3.0 * (1.0 - centre),
         SIZE // acceleration - calibration,
@@ -168,16 +172,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density
-    * (1 - torch.exp(-600.0 / T1.clamp(min=1e-3)))
-    * torch.exp(-12.0 / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-600.0 / T1)) * torch.exp(-12.0 / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE), torch.linspace(-1.0, 1.0, SIZE), indexing="ij"
@@ -277,7 +276,7 @@ plt.show()
 # in units of the image's peak.
 #
 # Nothing is trained here, so you evaluate the network without gradients.
-# You run the same prior under ADMM and under FISTA.
+# The same denoiser is compared in ADMM and FISTA.
 from deepinv.models import DRUNet
 
 ITERATIONS = 30
@@ -333,8 +332,8 @@ plt.show()
 report(reconstructions)
 
 # %%
-# SSIM ranks the over-smoothed FISTA image above the ADMM one. One figure of
-# merit does not replace looking at the images.
+# Compare SSIM and NRMSE alongside the images: a metric alone does not
+# distinguish noise reduction from loss of structural detail.
 #
 # Exercise: denoiser noise level
 # ------------------------------
@@ -376,10 +375,8 @@ plt.show()
 # undersampled scan leaves, which is not white Gaussian noise. In lesson 11
 # you train a network for exactly that, inside the iteration.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #
