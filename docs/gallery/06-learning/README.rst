@@ -1,11 +1,4 @@
 Learned regularization
 ----------------------
 
-A learned reconstruction keeps the encoding operator and the data consistency
-of an iterative reconstruction, and puts a network where the regularizer was.
-In lesson 10 you take a pretrained denoiser and use it inside BART's ADMM and
-FISTA, with no training at all: plug-and-play. In lesson 11 you train a network
-through BART's ADMM, end to end (MoDL). The learning
-workflows among the :doc:`/examples/tours` go further.
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+Learned reconstruction combines a physical encoding model and data consistency with a trainable prior. Lesson 10 uses a pretrained denoiser in ADMM and FISTA. Lesson 11 trains an unrolled ADMM network end to end. More advanced examples are included in the :doc:`/examples/tours`; :doc:`/explanations/learned-reconstruction` explains the computational framework.

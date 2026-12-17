@@ -1,19 +1,14 @@
 # Examples
 
-Every example is executed when the documentation is built, so each figure and
-number comes from the code on its page, and each page opens in Colab.
+The published gallery contains the results of executable examples. Each example is also available as a Colab notebook.
 
 ## Course
 
-{doc}`course`: eleven lessons, read in order, from a k-space tensor to a
-learned reconstruction, through coil calibration, regularization, non-Cartesian
-encoding and model-based mapping.
+{doc}`course`: eleven sequential lessons covering Cartesian reconstruction, coil calibration, regularization, non-Cartesian reconstruction, quantitative mapping and learned reconstruction.
 
 ## Tours
 
-{doc}`tours`: standalone examples beyond the Course (scanner-data corrections,
-dynamic and quantitative workflows, training learned reconstructions), each
-naming the lessons it assumes.
+{doc}`tours`: standalone applications to scanner-data corrections, dynamic and quantitative imaging, and learned reconstruction. Each lists its prerequisites.
 
 ## Requirements
 

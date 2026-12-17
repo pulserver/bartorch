@@ -1,17 +1,8 @@
 # BART commands as functions
 
-`bartorch.tools` exposes BART's command-line applications that have no
-operator or pipeline counterpart here, one function per command, run in this
-process.  Array arguments and results are C-order tensors in BART's dimension
-order reversed ({doc}`../explanations/data-layout`), and axis arguments are
-axis indices rather than BART bitmasks;
-the results of a BART command are not recorded by autograd.  Functions marked *wrapped* have a
-hand-written signature; the others are generated from BART's declaration of the
-command and take its options under their long names.  Reconstructions are
-{mod}`bartorch.apps`, or an encoding from {mod}`bartorch.linop` under a solver
-from {mod}`bartorch.optim`; {doc}`../explanations/execution-model` compares the
-two routes.  The last three sections, corrections and rigid motion, hold
-functions and classes with no BART command behind them.
+`bartorch.tools` exposes supported BART commands as in-process functions. Array arguments and results are C-order tensors with reversed BART dimensions ({doc}`../explanations/data-layout`), and axes are specified by indices. Functions marked *wrapped* have hand-written signatures; the others use keyword arguments generated from BART's command declarations. These command calls are not recorded by autograd.
+
+For differentiable reconstruction pipelines and operators, see {mod}`bartorch.apps`, {mod}`bartorch.linop` and {mod}`bartorch.optim`. Corrections and motion estimation in the final sections also include implementations with no corresponding BART command.
 
 ```{eval-rst}
 .. py:module:: bartorch.tools

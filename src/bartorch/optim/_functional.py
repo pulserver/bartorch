@@ -125,14 +125,14 @@ def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
 
 
 def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
-    r"""Solve a regularized least-squares problem by alternating direction multipliers.
+    r"""Solve a regularized least-squares problem by the alternating direction
+    method of multipliers.
 
-    Minimizes :math:`\tfrac12 \| A x - y \|^2 + \sum_j g_j(G_j x - b_j)` by
-    splitting each term, so it takes any number of regularizers and, unlike
-    :func:`ist` and :func:`fista`, terms whose linear transform :math:`G_j` is
-    not the identity -- total variation among them -- and terms with auxiliary
-    variables.  Each iteration solves its quadratic subproblem by conjugate
-    gradients.
+    Minimizes :math:`\tfrac12 \| A x - y \|^2 + \sum_j g_j(G_j x - b_j)` using
+    an auxiliary splitting variable per regularizer. The method supports
+    multiple regularizers, non-identity transforms (e.g. total variation) and
+    additional auxiliary variables. Each iteration solves a quadratic subproblem
+    by conjugate gradients.
 
     Parameters
     ----------
@@ -239,7 +239,8 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     step : float, default=0.95
         Product of the dual and primal step sizes, :math:`\sigma \tau`.
     sigma_tau_ratio : float, default=1.0
-        :math:`\sigma / \tau`.
+        Square root of the ratio :math:`\sigma / \tau`, as in
+        :class:`~bartorch.optim.PRIDUBlock`.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration.
     eigen : bool, default=False

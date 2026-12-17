@@ -40,7 +40,7 @@ _LEVELS = {
 
 
 class BartError(RuntimeError):
-    """A BART command or operator failed; the message is BART's.
+    """Error reported by a BART command or operator.
 
     Examples
     --------
@@ -151,7 +151,7 @@ def set_debug_level(level: int) -> None:
 
 
 def get_debug_level() -> int:
-    """BART's verbosity, as :func:`set_debug_level` takes it.
+    """Return the current BART logging level (see :func:`set_debug_level`).
 
     Returns
     -------

@@ -89,7 +89,7 @@ def to_deepinv(op, **kwargs):
     Parameters
     ----------
     op : LinearOperator
-        Operator, kept alive as long as the physics.
+        Linear encoding operator. The returned object retains a reference to it.
     **kwargs
         ``maxiter`` (30), ``lambda_`` (0.0) and ``tol`` (1e-6), the defaults of
         ``A_dagger``, each overridable per call; anything else is passed to

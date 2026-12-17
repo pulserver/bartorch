@@ -861,12 +861,12 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
 
         y[c, t] = P[t] \odot \sum_a \Phi[a, t] \, F(S[c] \odot x[a])
 
-    The pattern and the basis are applied inside the coil-slab loop of
+    Sampling and subspace expansion are performed within the coil-slab loop of
     :class:`~bartorch.linop.NoncartesianSense`, whose remaining keyword
-    arguments are accepted.  With either, where every spatial axis is of even
-    length, the loop runs BART's plain FFT, with the centring folded into the image and
-    the pattern (``plan.centring == "folded"``); the operator is the centred
-    one either way.
+    arguments are also accepted. For even spatial dimensions the sampling
+    pattern or basis can be combined with uncentred FFTs and image- and
+    sample-domain centring factors (``plan.centring == "folded"``), without
+    changing the centred operator.
 
     Parameters
     ----------
@@ -902,8 +902,8 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
         Use BART's uncentred sample convention (an ``fftmod`` on the sample
         axes) instead of the centred one :func:`bartorch.fft` produces.
     device : torch.device or str, default=None
-        Device the operator is built and computes on; ``None`` takes the
-        sensitivities'.
+        Device for construction and computation; defaults to the device of the
+        sensitivities.
     ndim : int, default=None
         Number of spatial axes (2 or 3) where the sensitivities and the image
         do not determine it.
@@ -926,19 +926,26 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
 
     Notes
     -----
-    The Toeplitz normal is
+    For a single sensitivity-map set and a grid sampling mask, the normal
+    operator may be expressed using the k-space kernel
 
     .. math::
 
-        (A^H A x)[a'] = \sum_a \Big( \sum_t |P[t]|^2 \,
-            \overline{\Phi[a', t]} \, \Phi[a, t] \Big) x[a]
+        K_{a',a}(k) = \sum_t |P_t(k)|^2\,
+            \overline{\Phi[a', t]}\,\Phi[a,t].
 
-    with the kernel in parentheses applied in k-space, between transforms
-    along only the axes the pattern varies on.
-    The sum over frames is computed once at build time, so iterations never
-    form the frames, and a pattern constant along the readout is never
-    transformed along it.  The modulated convention differs by a unit-modulus
-    phase on the samples and leaves the normal unchanged.
+    The corresponding normal operator is
+
+    .. math::
+
+        (A^H A x)_{a'} = \sum_c \overline{S_c}\odot F^H
+            \left[\sum_a K_{a',a}\odot F(S_c\odot x_a)\right].
+
+    The sum over frames is precomputed, so each application of the normal
+    operator avoids explicitly forming the frames. Transforms along axes on
+    which the sampling pattern is constant cancel. The modulated sample
+    convention differs only by a unit-modulus phase, leaving the normal
+    unchanged.
 
     ``positions``: The samples are then ``(*batches, [batch,] coils, [frames,]
     shots, x)``. With ``d`` one more, indexing ``(y, x)`` or ``(z, y, x)``, each
@@ -1036,8 +1043,8 @@ def WaveSense(  # noqa: N802  (it is a constructor)
 
     The point spread function is given as ``psf``, or generated from a sine
     wave along y and, in 3D, a cosine wave along z, as BART's ``wavepsf``.
-    With a temporal basis this is Wave-Shuffling.  Everything after the
-    sensitivities runs in the coil-slab loop.
+    With a temporal basis this is Wave-Shuffling.  Operations after sensitivity
+    weighting are evaluated one coil slab at a time.
 
     Parameters
     ----------

@@ -3,21 +3,15 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- The encoding $A = PFS$ predicts the acquired samples of the slice from an image; the coil sensitivities $S$ are what separates the folds.
+- The encoding $A = PFS$ predicts k-space from an image; spatially varying coil sensitivities $S$ separate aliased voxels.
 - One form, $y = \sum_a O\,T(I\,x)$, covers SENSE, subspace, time-segmented and wave encodings.
 ```
 
-An MR scanner does not record an image. Each receive coil records samples of
-the Fourier transform of the transverse magnetization, weighted by that coil's
-sensitivity, at the k-space positions the gradients select. Reconstruction
-turns these samples back into an image. When every k-space line up to the
-Nyquist limit is acquired, an inverse FFT per coil and a root-sum-of-squares
-combination do this. Faster scans acquire fewer samples, and the image then has
-to be estimated from incomplete, noisy data: an inverse problem.
+MRI measures the Fourier transform of the transverse magnetization, modulated by the sensitivity of each receive coil. The sampled Fourier coefficients constitute k-space. For a fully sampled Cartesian acquisition, an inverse FFT per coil followed by an appropriate coil combination yields an image. With incomplete or noisy data, reconstruction instead estimates an image from the available measurements.
 
-The encoding operator $A$ is the linear map from the image to the acquired samples. It is the first object of every reconstruction in bartorch: the other pieces, penalties, solvers and networks, act on it or on its output.
+The encoding operator $A$ maps an image to its predicted measurements. Its mathematical form determines both the reconstructed image and the computational cost of iterative reconstruction.
 
-## A non-ideal acquisition
+## Example: undersampled Cartesian acquisition
 
 Consider one axial slice of the numerical phantom, received by 8
 coils on a $256\times 256$ matrix. Every fourth phase-encoding line is acquired,
@@ -47,19 +41,15 @@ kspace = pattern * (full + noise)
 The simplest estimate treats the missing lines as zeros:
 
 ```python
-coil_images = bt.ifft(kspace, axes=(-2, -1))
+coil_images = bt.ifft(kspace, axes=(-2, -1), unitary=True)
 image = bt.rss(coil_images, axes=0)                          # (1, 256, 256)
 ```
 
-- {func}`bartorch.ifft` is the centred inverse FFT over the two spatial axes.
-- {func}`bartorch.rss` combines the coils as the root sum of squares.
+The unitary inverse FFT gives an aliased image per coil; {func}`bartorch.rss` combines their magnitudes by root sum of squares.
 
 Omitting three lines in four divides the field of view along the
 phase-encoding direction by four. The phantom folds onto itself four times,
-and the calibration block adds a blurred, unaliased copy on top. No filtering
-of this image removes the folds, because each pixel now holds the sum of four
-voxels a quarter of the field of view apart. Separating them needs a model of
-how the coils saw each of the four.
+and the calibration block adds a blurred, unaliased copy on top. The regularly undersampled component contains superposed contributions from voxels separated by a quarter of the field of view. The different spatial sensitivities of the coils supply additional information for separating them.
 
 ## Signal equation
 
@@ -74,7 +64,7 @@ Where:
 - $y_c(k)$ is the sample of coil $c$ at k-space position $k$ ($k$ in cycles per metre).
 - $x(r)$ is the complex image at position $r$.
 - $S_c(r)$ is the dimensionless complex sensitivity of coil $c$.
-- $\varepsilon_c(k)$ is complex Gaussian noise.
+- $\varepsilon_c(k)$ is additive noise, commonly modelled as complex Gaussian thermal noise.
 
 On a Cartesian grid the integral becomes an FFT $F$, and an acquisition that omits phase-encoding lines applies a sampling pattern $P$ that keeps the acquired samples:
 
@@ -86,7 +76,7 @@ Here $S$ multiplies the image by each coil's map, $F$ transforms every coil imag
 
 ### Worked example
 
-Two coils and $R=2$ in one dimension, with four voxels $x = (x_1,x_2,x_3,x_4)$. Keeping every second line folds $x_1$ onto $x_3$ and $x_2$ onto $x_4$. For the aliased pair $(x_1, x_3)$ the two coils record
+Two coils and $R=2$ in one dimension, with four voxels $x = (x_1,x_2,x_3,x_4)$. Keeping every second line folds $x_1$ onto $x_3$ and $x_2$ onto $x_4$. For the aliased pair $(x_1, x_3)$, denote by $y_1,y_2$ the aliased coil-image values after removing the common Fourier normalization factor:
 
 $$
 \begin{pmatrix} y_1 \\ y_2 \end{pmatrix} =
@@ -94,7 +84,7 @@ $$
 \begin{pmatrix} x_1 \\ x_3 \end{pmatrix}.
 $$
 
-The $2\times 2$ matrix is invertible when the two coils see the two voxels differently, and the noise amplification of its inverse is the g-factor.
+The $2\times 2$ sensitivity matrix is invertible if its columns are linearly independent. Nearly collinear columns cause noise amplification. The SENSE geometry factor (g-factor) describes the additional noise amplification relative to the intrinsic $\sqrt{R}$ signal-to-noise penalty of undersampling.
 
 ```{image} ../_static/encoding.svg
 :class: only-light
@@ -126,8 +116,7 @@ Where:
 
 With $I = S$, $T = F$,
 $O = P$ and one term this is SENSE, $A = PFS$.[^pruessmann] Each application
-is one call into the library, and the coil images are never held for all coils
-at once.
+is one call into the library, and the fused executor can process coil images in groups to limit intermediate storage.
 
 ## The encoding of the slice
 
@@ -136,7 +125,7 @@ The coil maps of the slice come from its 24 calibration lines:
 ```python
 maps = bt.tools.ecalib(kspace, maps=1)                       # (8, 1, 256, 256)
 A = bt.linop.CartesianSense(maps, (1, 256, 256), pattern)
-y = A(image)                                                   # predicted k-space
+y = A(image.to(torch.complex64))                          # initial prediction from RSS
 ```
 
 - {func}`~bartorch.tools.ecalib` estimates one set of sensitivities by ESPIRiT from the fully sampled centre.
@@ -151,8 +140,6 @@ trajectory the transform's own normal is a convolution with a point spread
 function ({doc}`non-cartesian`). `plan.normal` names which applies:
 `"kernel"`, `"transform"`, or `"applications"`, the forward followed by the
 adjoint.
-
-The FFT in $A$ assumes samples on the grid. A radial or spiral readout needs another transform.
 
 :::{note}
 - {doc}`../api/linop`: every operator and combinator.

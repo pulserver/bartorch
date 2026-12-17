@@ -1039,8 +1039,9 @@ class PRIDUBlock(nn.Module):
     step : float, default=0.95
         Product :math:`\sigma \tau` of the dual and primal step sizes.
     sigma_tau_ratio : float, default=1.0
-        :math:`\sigma / \tau`, so :math:`\sigma = \sqrt{\text{step}}\,\text{ratio}`
-        and :math:`\tau = \sqrt{\text{step}} / \text{ratio}`.
+        Square root of the dual-to-primal step-size ratio. If the argument is
+        :math:`r`, then :math:`\sigma=\sqrt{\text{step}}r` and
+        :math:`\tau=\sqrt{\text{step}}/r`.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration; the state
         then carries them.

@@ -126,13 +126,13 @@ def pics(
 ) -> torch.Tensor:
     """Parallel-imaging compressed-sensing reconstruction, BART's ``pics -S``.
 
-    The steps of the command: the sampling pattern applied to the k-space, on
-    a grid the modulation into BART's uncentred convention, division by the
-    data scaling, the solve with an encoding from :mod:`bartorch.linop` and an
-    iteration from :mod:`bartorch.optim`, and multiplication of the image by
-    the scaling.  Regularization weights are therefore relative to the scaled
-    data, and the image is in the units of ``kspace``.  On a grid the result
-    equals the command's to the bit.
+    Applies the sampling pattern or weights, converts Cartesian measurements to
+    BART's uncentred convention, and normalizes the data. The inverse problem is
+    solved with an encoding from :mod:`bartorch.linop` and a solver from
+    :mod:`bartorch.optim`. Regularization weights refer to normalized data; by
+    default the returned image is rescaled to the input intensity units. The
+    implementation is tested against BART's ``pics`` command for supported
+    configurations.
 
     Parameters
     ----------
@@ -147,8 +147,9 @@ def pics(
     l2 : float, default=None
         Tikhonov weight.
     solver : {'cg', 'ist', 'fista', 'admm', 'pridu', 'niht'}, default=None
-        Iteration.  ``None`` chooses as the command does: ADMM when
-        ``admm_rho`` is given, otherwise from the terms.
+        Solver selection. ``None`` follows BART's default (ADMM if
+        ``admm_rho`` is specified, otherwise based on the regularizers).
+        ``'niht'`` is not implemented.
     maxiter : int, default=None
         Iterations; ``None`` is BART's 30.
     step : float, default=None
@@ -163,7 +164,9 @@ def pics(
     pattern : torch.Tensor, default=None
         Sampling pattern. On a grid, ``None`` takes the support of ``kspace``.
     basis : torch.Tensor, default=None
-        Subspace basis, along a trajectory only.
+        Temporal subspace basis, for non-Cartesian data only. This wrapper
+        does not infer a coefficient axis; use an explicit
+        :class:`~bartorch.linop.NoncartesianSense` instead.
     initial : torch.Tensor, default=None
         Starting image, in the units of the result: of ``kspace``
         with ``rescale``, of the scaled data without.
@@ -186,7 +189,7 @@ def pics(
     Returns
     -------
     torch.Tensor
-        Image of the shape ``image_shape`` gives.
+        Reconstructed image on the spatial grid defined by the sensitivity maps.
 
     Raises
     ------
@@ -198,14 +201,21 @@ def pics(
         :class:`~bartorch.priors.FourierL1`, which the command would threshold
         on the image itself (``'admm'`` and ``'pridu'`` take it).
 
+    NotImplementedError
+        If ``solver='niht'``.
+
     Notes
     -----
     Without ``solver``, the algorithm follows BART's ``pics``: no term or an
-    L2 term alone gives conjugate gradients;
-    :class:`~bartorch.priors.WaveletNIHT` and :class:`~bartorch.priors.ImageNIHT`
-    give normalized iterative hard thresholding; total variation, the terms
-    with a transform, and any second term give ADMM; any other first term
-    gives FISTA.
+    L2 term alone gives conjugate gradients; total variation, terms with a
+    transform, and any second term select ADMM; other first terms select
+    FISTA. Normalized iterative hard thresholding (NIHT) is unavailable.
+
+    For temporal subspace reconstruction, construct an explicit
+    :class:`~bartorch.linop.NoncartesianSense` with an image shape containing
+    the coefficient axis and use a solver from :mod:`bartorch.optim`. The
+    ``pics`` wrapper currently derives its image shape from the sensitivity
+    maps and does not infer the coefficient axis from the basis.
 
     ``pattern``: Along a trajectory it weights the data term, ``||W (A x - y)||^2``,
     and is typically the square root of :func:`~bartorch.estimate_density`.

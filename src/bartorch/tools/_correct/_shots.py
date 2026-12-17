@@ -198,12 +198,13 @@ def estimate_shot_phases(
     r"""Phase each shot of a segmented acquisition adds to ``image``, relative to the first shot's.
 
     Shot :math:`s` reads ``kspace`` on the lines ``masks[s]`` of ``image``
-    times :math:`e^{i\phi_s}`, through the SENSE encoding of ``maps``. Each
-    :math:`\phi_s` is moved, from ``phases``, by its closed-form constant and
-    then by ``steps`` Levenberg-damped Gauss-Newton steps over the smooth
-    ``basis`` (:func:`shot_phase_basis`): the residual's Jacobian along term
-    :math:`k` is the encoding of :math:`i B_k e^{i\phi_s} x`. The phases are
-    then taken relative to the first shot's.
+    times :math:`e^{i\phi_s}`, through the SENSE encoding of ``maps``.
+    Starting from ``phases``, each :math:`\phi_s` is updated by a
+    closed-form constant phase adjustment followed by ``steps``
+    Levenberg-damped Gauss-Newton iterations in the smooth ``basis``
+    (:func:`shot_phase_basis`). The Jacobian for basis function :math:`B_k`
+    is the encoding of :math:`i B_k e^{i\phi_s} x`. The final phase maps
+    are expressed relative to the first shot.
 
     Parameters
     ----------

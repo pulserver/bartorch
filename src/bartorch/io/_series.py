@@ -62,7 +62,7 @@ _COVERAGE = 0.8
 
 @dataclass(frozen=True)
 class Acquisition:
-    """What an analysis of an image series needs to know about how it was acquired.
+    """Acquisition parameters and geometry of an MR image series.
 
     Parameters
     ----------
@@ -82,7 +82,7 @@ class Acquisition:
     vendor : str or None
         The manufacturer the files name.
     body_part : str or None
-        The body part examined the files name, upper case.
+        Body part recorded in the source files, in uppercase.
     phase_range : tuple of float or None
         The span of stored phase values taken to be one turn, mapped to
         ``[-pi, pi)``; ``None`` when the series has no phase.
@@ -161,12 +161,12 @@ def read_series(
     one turn.  Given ``phase_range``, that span is used.  Otherwise it is the
     narrowest of radians, degrees, milliradians, ``[0, 4096)`` and
     ``[-4096, 4096)`` that holds every value, else the span of the stored
-    integer type after its rescale, else the values' own span.  Wrapped phase fills its
-    span, so a warning is issued when the values fill less than 80% of the span
-    used, or fall outside a given one: a reconstruction of one's own may scale
-    phase in a way no rule can guess.  A warning is also issued when the phase
-    takes fewer than 256 distinct values: phase rounded on export (to whole
-    radians, say) carries no field.
+    integer type after its rescale, else the values' own span.  A warning is
+    issued when the observed range spans less than 80% of the inferred range, or
+    lies outside the specified range. A further warning is issued for fewer than
+    256 distinct phase values, which may indicate excessive quantization. These
+    heuristics cannot identify an arbitrary scaling convention; specify
+    ``phase_range`` explicitly when known.
 
     Parameters
     ----------

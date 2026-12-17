@@ -111,10 +111,11 @@ def rigid_encoding(
     Shot :math:`s` reads, on its lines, the object turned by :math:`R_s`
     about the centre of the grid and then shifted by :math:`d_s`:
     :math:`y_s(k) = e^{-2\pi i\, k \cdot d_s}\, \mathcal{F}[S x](R_s^{T} k)`,
-    with :math:`k` the wavenumber of the sample in the scanner frame. The
-    coil sensitivities turn and shift with the object, which holds for the
-    small turns of a head between shots; :class:`ShotSense` keeps them
-    fixed. The samples a turn moves off the grid are read by
+    with :math:`k` the wavenumber of the sample in the scanner frame. The model
+    assumes that coil sensitivities move rigidly with the object. This is an
+    approximation for scanner-fixed receive arrays; :class:`ShotSense` instead
+    models stationary coil sensitivities. Samples rotated off the Cartesian grid
+    are evaluated by
     :class:`~bartorch.linop.NoncartesianSense`; at rest the
     operator is :func:`~bartorch.linop.CartesianSense` over the placed lines,
     to the accuracy of the non-uniform transform.
@@ -293,19 +294,16 @@ class ShotSense:
     rest is the encoding of ``maps`` as given. ``maps[0]`` moves the phase of
     the first coil.
 
-    What does not change from volume to volume is made here, once: the
-    sensitivities on the device and, for each shot, the rows of :math:`k_y`
-    it reads, the transform onto them and the partitions each row reads.
-    :meth:`posed` adds a volume's poses, the shears and their phase ramps, and
-    shares the rest. A shot's transform along :math:`y` is onto its own rows
+    Volume-independent components are precomputed, including the sensitivity
+    maps and each shot's partial phase-encoding transform and sampled
+    partitions. :meth:`posed` uses these components and adds the rigid
+    transformations and phase ramps for the current volume.
+    A shot's transform along :math:`y` is onto its own rows
     only, a product with a ``(rows, y)`` matrix; the readout is never
     transformed in the normal, and :math:`z` is transformed in full, the
-    shot's partitions differing from row to row. On a card the coil images
-    are made, transformed and summed in the library's passes, without being
-    written out; on a 36 x 440 x 440 slab of twelve coils in three shots of 28
-    rows on an A40 the posed normal takes a third of the time of
-    :func:`rigid_encoding`'s, and at rest less than
-    :func:`~bartorch.linop.CartesianSense`'s.
+    shot's partitions differing from row to row. On a supported CUDA device,
+    coil weighting, transforms and summation are fused without materializing the
+    full coil-image array.
 
     Parameters
     ----------
@@ -756,9 +754,10 @@ def estimate_rigid_motion(
     :func:`rigid_encoding` about the current poses and image and solves for
     the image and the pose steps together, by ``iterations`` conjugate
     gradients on :math:`\| A x + J \delta - y \|^2 + \lambda \| (x, \delta) \|^2`
-    with :math:`J` scaled to unit columns, from the current image. Solved
-    jointly, the image cannot absorb the inconsistency a pose leaves in the
-    data, as it does when the two are fitted in turn. :math:`J` is in closed
+    with :math:`J` scaled to unit columns, from the current image. Joint
+    estimation accounts for coupling between the pose and image updates. The
+    inverse problem can nevertheless be ill-conditioned and pose estimates
+    depend on the sampling pattern and initialization. :math:`J` is in closed
     form: a turn :math:`\delta` composed after :math:`R_s` moves the rotated
     wavenumber :math:`k'` by :math:`-\delta \times k'`, so a sample's
     derivative along it is :math:`2\pi i\, k' \times \mathcal{F}[S x\, r]`,
@@ -781,16 +780,11 @@ def estimate_rigid_motion(
     together on data consistency, as motion-compensated SENSE of segmented
     3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).
 
-    At high acceleration the joint system is ill-conditioned and the
-    conjugate gradients of a step are truncated well short of its solution,
-    so each step recovers a fraction of the remaining pose and the recovered
-    fraction grows with the total number of iterations rather than with the
-    number of steps; a fixed small number of steps stops short, and a
-    ``tolerance`` with ``steps`` as an upper bound runs until the poses
-    settle. Two steps rather than one, unlike :func:`estimate_shot_poses`:
-    from an image solved at the starting poses the first step is small
-    however far the poses are from the solution, and truncated steps
-    alternate between short and long.
+    At high acceleration, the joint system may require many conjugate-gradient
+    iterations per Gauss-Newton step for adequate convergence. A small fixed
+    iteration budget may underestimate pose changes. The stopping tolerance uses
+    the displacement from two consecutive pose updates to reduce sensitivity to
+    alternating small and large updates.
 
     Parameters
     ----------
@@ -988,11 +982,11 @@ def estimate_shot_poses(
     ``template`` in that shot's pose times a complex gain of the shot, by
     ``steps`` Gauss-Newton steps on the six pose parameters and the gain of
     each shot, with the closed-form Jacobian of :func:`estimate_rigid_motion`,
-    from gains solved in closed form at the starting poses. The image is held, so the
-    poses are determined by the data of each shot alone, as SAMER fits them
-    against a scout (Polak et al., Magn Reson Med 2022); a joint fit of an
-    undersampled image and its poses is not, since the image absorbs what a
-    pose leaves in the data. The poses are relative to the template's, every
+    from gains solved in closed form at the starting poses. The image is held
+    fixed and each shot's pose and gain are estimated against its own measured
+    data, as in scout-based motion estimation (SAMER, Polak et al., Magn Reson
+    Med 2022). This avoids the coupling between image and pose estimation in the
+    joint inverse problem. The poses are relative to the template's, every
     shot included, so images solved in them share the template's pose. The
     template is an image of the same contrast at the resolution of the fit: a
     fully sampled reference volume, or the previous corrected volume of a
@@ -1006,9 +1000,9 @@ def estimate_shot_poses(
     With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
     head turning inside sensitivities that stay where they are, as in a
     receive array fixed to the scanner, and the Jacobian is that of the
-    turned image read through them. A head moved in fixed coils, fitted with
-    the coils moving, reads a fraction of its turn and shift wherever the
-    sensitivities vary across the head.
+    turned image read through them. Assuming that scanner-fixed coil
+    sensitivities move with the object can bias the estimated motion where coil
+    profiles vary spatially.
 
     Parameters
     ----------

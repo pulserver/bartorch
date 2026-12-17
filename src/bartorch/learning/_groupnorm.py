@@ -68,14 +68,12 @@ def group_norm_silu(
 ) -> torch.Tensor:
     """``silu((group_norm(x) * weight + bias) * (1 + scale) + shift)``: a diffusion UNet's block.
 
-    On a card with this library's CUDA pass, and when no gradient is asked
-    for, the statistics take one read of ``x`` and the rest one more read and
-    one write, in ``x``'s own element type (float32, float16 or bfloat16) with
-    float32 statistics -- where eager torch reads and writes the activations
-    four or five times, with casts around the norm.  Anywhere else plain torch
-    computes the same, also with float32 statistics. ``x`` may be contiguous or
-    channels last (``torch.channels_last_3d``, which cuDNN's convolutions
-    prefer), and the output keeps its layout.
+    A fused CUDA inference kernel computes float32 statistics, then
+    normalization, affine modulation and SiLU in one further pass over the
+    activations. It supports float32, float16 and bfloat16 inputs. Other
+    configurations, including those requiring gradients, use PyTorch with
+    float32 statistics. Contiguous and ``torch.channels_last_3d`` layouts are
+    preserved.
 
     Parameters
     ----------

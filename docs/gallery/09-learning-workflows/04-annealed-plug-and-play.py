@@ -3,38 +3,23 @@ r"""
 Annealed plug-and-play
 ======================
 
-In lesson 10 you plugged a denoiser someone else had trained, on
-photographs, into ADMM at one noise level you chose. In this tour you train
-the denoiser yourself, on MR images alone and without any encoding, and use
-it as the regularizer of an ADMM reconstruction whose denoising strength
-decreases over the iterations. You then apply the same network, unchanged, at an
-acceleration where CG-SENSE breaks down.
+Train a noise-conditioned image denoiser and use it in
+plug-and-play ADMM reconstruction [#pnp]_. Compare fixed
+denoising strengths with a schedule that decreases the strength
+over iterations, and apply the same denoiser to a different
+undersampling pattern without retraining.
 
-A plug-and-play reconstruction [#pnp]_ replaces the proximal step of an
-iterative algorithm by a denoiser. Because the denoiser is trained on images,
-not on k-space, one network serves every protocol whose images resemble its
-training images: a change of acceleration, sampling pattern or coil array
-needs no retraining. The proximal step of a regularizer :math:`\lambda\phi`
-with ADMM penalty :math:`\rho` is a Gaussian denoiser of noise variance
-:math:`\sigma^2 = \lambda/\rho`. The first iterates carry the strong
-incoherent aliasing of the undersampling and the last are nearly consistent
-with the data, so a noise level that decreases from one to the other [#dpir]_
-removes the aliasing first and preserves fine anatomy at the end. The penalty
-follows as :math:`\rho_k = \lambda/\sigma_k^2`, which keeps the balance
-between data consistency and denoising that :math:`\lambda` sets.
+A proximal step for a regularizer :math:`\lambda\phi(x)` has
+a Gaussian maximum-a-posteriori interpretation with noise variance
+:math:`\sigma^2=\lambda/\rho` if :math:`\phi` is a negative
+log-prior. This motivates the schedule
+:math:`\rho_k=\lambda/\sigma_k^2` [#dpir]_. An arbitrary learned
+denoiser need not be the proximal map of any regularizer; the
+resulting plug-and-play iteration does not in general minimize
+that explicit objective.
 
-Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`, and
-lesson 11, :doc:`../06-learning/02-modl-with-admm`.
-
-**Learning objectives**
-
-- Train a denoiser conditioned on the noise level, ``noise=True`` in
-  :class:`bartorch.learning.UNet`, with
-  :class:`bartorch.learning.Reconstruction`.
-- Give :class:`bartorch.priors.ImplicitPrior` a schedule of noise levels and
-  :class:`bartorch.optim.ADMMBlock` the matching schedule of penalties.
-- Compare an annealed schedule with a fixed noise level, iteration by
-  iteration, and apply the same denoiser at a higher acceleration.
+Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`,
+and lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 """
 
 # %%
@@ -46,6 +31,7 @@ from pathlib import Path
 
 import brainweb_dl
 import matplotlib.pyplot as plt
+import nibabel as nib
 import numpy as np
 import torch
 from brainweb_dl import get_mri
@@ -134,18 +120,52 @@ def compare(truth, results, crop, scale=None):
 # T1-weighted spin-echo images with a smooth phase, as in lesson 11.
 logging.getLogger("lightning.pytorch").setLevel(logging.ERROR)
 SIZE = 96
-TISSUES = (1, 2, 3, 4, 5, 6, 8)
 MARGIN = 0.25
 TR, TE = 600.0, 12.0  # ms
 
-table = Path(brainweb_dl.__file__).parent / "data" / "brainweb1_tissues.csv"
-entries = list(csv.DictReader(table.open()))
-tissue = {
-    name: torch.as_tensor(
-        np.array([float(row[f"{name} (ms)"]) for row in entries], dtype=np.float32)[list(TISSUES)]
-    )
-    for name in ("T1", "T2", "PD")
-}
+
+def phantom_tissues(subject):
+    """Selected fuzzy tissue memberships and illustrative relaxation/PD values."""
+    tables = Path(brainweb_dl.__file__).parent / "data"
+    version = 1 if subject == 0 else 20
+    with (tables / f"brainweb{version}_tissues.csv").open() as stream:
+        entries = list(csv.DictReader(stream))
+
+    # BrainWeb v1 and v2 have different tissue labels. Select each dataset's
+    # non-background, non-skull entries and read the appropriate channel indices.
+    selected = [row for row in entries if row["ID"] not in ("bck", "skl")]
+    labels = [int(row["Label"]) for row in selected]
+    # The v2 tables do not include PD. Assign illustrative relative densities:
+    # common brain tissues use the v1 values; other retained tissues use unity.
+    pd_v2 = {"gry": 0.86, "wht": 0.77}
+    tissue = {
+        "T1": np.array([float(row["T1 (ms)"]) for row in selected], dtype=np.float32),
+        "T2": np.array([float(row["T2 (ms)"]) for row in selected], dtype=np.float32),
+        "PD": np.array(
+            [
+                float(row["PD (ms)"]) if version == 1 else pd_v2.get(row["ID"], 1.0)
+                for row in selected
+            ],
+            dtype=np.float32,
+        ),
+    }
+    if version == 1:
+        volume = get_mri(sub_id=subject, contrast="fuzzy")[..., labels]
+    else:
+        # The 20-subject dataset is at 0.5 mm. Load channels independently
+        # on a 1 mm grid rather than materializing its full-resolution 4D array.
+        path = brainweb_dl.get_brainweb20(subject, segmentation="fuzzy")
+        proxy = nib.load(str(path)).dataobj
+        volume = (
+            np.stack(
+                [np.asarray(proxy[::2, ::2, ::2, label], dtype=np.float32) for label in labels],
+                axis=-1,
+            )
+            / 4095.0
+        )
+    return volume, tissue
+
+
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE), torch.linspace(-1.0, 1.0, SIZE), indexing="ij"
 )
@@ -154,11 +174,12 @@ phase = torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))
 
 def brain_slices(subject, count):
     """``count`` axial slices of a BrainWeb subject as complex spin-echo images."""
-    volume = get_mri(sub_id=subject, contrast="fuzzy")
+    volume, tissue = phantom_tissues(subject)
+    tissue_signal = tissue["PD"] * (1 - np.exp(-TR / tissue["T1"])) * np.exp(-TE / tissue["T2"])
     first, last = int(0.33 * volume.shape[0]), int(0.62 * volume.shape[0])
     made = []
     for index in np.linspace(first, last, count).astype(int):
-        fractions = np.flipud(volume[index])[..., list(TISSUES)].copy()
+        fractions = np.flipud(volume[index]).copy()
         occupied = np.nonzero(fractions.sum(-1) > 0.5)
         middle = [int((axis.min() + axis.max()) / 2) for axis in occupied]
         half = int(round((1 + MARGIN) * max(axis.max() - axis.min() for axis in occupied) / 2))
@@ -172,14 +193,7 @@ def brain_slices(subject, count):
         memberships = torch.nn.functional.interpolate(
             torch.as_tensor(box).permute(2, 0, 1)[None], size=(SIZE, SIZE), mode="area"
         )[0]
-        weights = memberships * tissue["PD"][:, None, None]
-        share = weights.sum(0).clamp(min=1e-6)
-        T1 = (weights * tissue["T1"][:, None, None]).sum(0) / share
-        T2 = (weights * tissue["T2"][:, None, None]).sum(0) / share
-        density = weights.sum(0) / weights.sum(0).max().clamp(min=1e-6)
-        signal = density * (1 - torch.exp(-TR / T1.clamp(min=1e-3)))
-        signal = signal * torch.exp(-TE / T2.clamp(min=1e-3))
-        signal = torch.where(T1 > 0, signal, torch.zeros(()))
+        signal = (memberships * torch.as_tensor(tissue_signal)[:, None, None]).sum(0)
         made.append(((signal / signal.max().clamp(min=1e-6)) * phase).to(torch.complex64))
     return made
 
@@ -187,13 +201,16 @@ def brain_slices(subject, count):
 # sphinx_gallery_end_ignore
 
 # %%
-# Data
-# ----
+# Simulated data
+# --------------
 #
-# You use the slices, coils and fourfold undersampling of
-# :doc:`02-staged-training`: BrainWeb [#brainweb]_ subject 0 to train the
-# denoiser on, subject 4 to reconstruct. The acquisition is wrapped in a
-# function, because you will change the acceleration at the end.
+# Train on BrainWeb [#brainweb]_ subject 0 and evaluate reconstructions
+# of subject 4 using eight simulated coils. Use the Cartesian
+# acquisition generator to vary acceleration in the later comparison.
+# Each subject uses its own dataset's tissue-label map and T1/T2 values.
+# Relative proton densities for BrainWeb v2 are illustrative assignments,
+# since its tissue table does not supply PD. The signal is the
+# membership-weighted sum of the tissue-specific spin-echo signals.
 import lightning
 import torch
 
@@ -227,32 +244,33 @@ def acquisition(acceleration, seed):
     lines[SIZE // 2 - 4 : SIZE // 2 + 4] = True
     pattern = lines.to(torch.complex64)[:, None].expand(SIZE, SIZE)
     pattern = pattern.contiguous()
-    return linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern)
+    return linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern), pattern
 
 
-def measure(A, generator):
+def measure(A, pattern, generator):
     made = []
     for x in valid_images:
         shape, kind = A.oshape, torch.complex64
         noise = torch.randn(shape, dtype=kind, generator=generator)
-        made.append(A(x) + NOISE * noise)
+        made.append(A(x) + NOISE * noise * pattern)
     return made
 
 
-A = acquisition(4, seed=1)
-kspace = measure(A, torch.Generator().manual_seed(3))
+A, pattern = acquisition(4, seed=1)
+kspace = measure(A, pattern, torch.Generator().manual_seed(3))
 
 # %%
 # Noise-conditioned denoiser
 # --------------------------
 #
-# With ``noise=True`` the U-Net takes the noise level as an input and
-# modulates its features with it, so one network covers a range of SNRs. You
-# train it on pairs of a slice and the same slice with complex white Gaussian
-# noise, at a standard deviation drawn log-uniformly between 0.5 and 20 per
-# cent of the image's peak for each pair
-# (:class:`~bartorch.learning.ComplexNet` scales each image to unit peak). No
-# coil sensitivities, sampling pattern or k-space enter the training.
+# With ``noise=True``, the U-Net conditions feature modulation
+# on the noise level. Train on complex image pairs corrupted by
+# complex white Gaussian noise, with a standard deviation drawn
+# log-uniformly between 0.005 and 0.2 in the normalization of the
+# example images. :class:`~bartorch.learning.ComplexNet` normalizes
+# the input peak magnitude around the network. The conditioning
+# parameter is interpreted relative to this scaling. No encoding
+# operator is needed to generate the training pairs.
 LOW, HIGH = 0.005, 0.2
 
 network = learning.UNet(2, spatial=2, widths=(16, 32, 64), noise=True)
@@ -283,8 +301,8 @@ trainer.fit(
 )
 
 # %%
-# You score every image by the mean PSNR of its magnitude over the eight
-# slices of subject 4. First the denoiser on its own, at three noise levels:
+# Evaluate standalone denoising at three noise levels using mean
+# magnitude PSNR over the eight validation slices.
 psnr = PSNRMetric(max_val=1.0)
 truth = torch.stack(valid_images).abs()[:, None]
 
@@ -303,23 +321,18 @@ with torch.no_grad():
         print(f"sigma {sigma}: {before:5.2f} dB noisy, {after:5.2f} denoised")
 
 # %%
-# The gain grows with the noise level: about 2 dB at 0.01, about 8 dB at 0.1.
-# One set of weights covers the whole range, which is what lets the noise
-# level change from one iteration to the next below.
-#
 # Annealing schedules
 # -------------------
 #
-# :class:`~bartorch.priors.ImplicitPrior` takes a sequence of noise levels,
-# one per iteration, and :class:`~bartorch.optim.ADMMBlock` a sequence of
-# penalties; the last value of each is repeated past its end. The annealed
-# schedule decreases the noise level geometrically from 0.1 to 0.01 of the
-# peak over twelve iterations, and the penalty follows as
-# :math:`\rho_k = \lambda/\sigma_k^2`. When the penalty changes, the block
-# rescales ADMM's scaled dual variable by the ratio of the old penalty to the
-# new, so the unscaled one carries over. The two fixed schedules hold the
-# noise level at 0.03 and at 0.01, with the penalty given by the same
-# :math:`\lambda`.
+# :class:`~bartorch.priors.ImplicitPrior` and
+# :class:`~bartorch.optim.ADMMBlock` accept schedules of denoiser
+# noise levels and ADMM penalty parameters respectively. Their
+# last values are reused if iterations exceed the schedule length.
+# Decrease :math:`\sigma_k` geometrically from 0.1 to 0.01 over
+# twelve iterations and set :math:`\rho_k=\lambda/\sigma_k^2`.
+# The ADMM block rescales the dual variable on each penalty change
+# to preserve the unscaled multiplier. Compare with fixed noise
+# levels of 0.03 and 0.01 at the same :math:`\lambda`.
 LAMBDA = 1e-4
 
 schedules = {
@@ -337,8 +350,8 @@ def plug_and_play(sigma, lam=LAMBDA):
 
 
 # %%
-# :meth:`~bartorch.learning.Unrolled.steps` yields every iterate, so you can
-# follow each schedule iteration by iteration:
+# Use :meth:`~bartorch.learning.Unrolled.steps` to calculate
+# image quality for each iterate.
 curves, results = {}, {}
 with torch.no_grad():
     for name, sigma in schedules.items():
@@ -364,17 +377,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The fixed level of 0.03 converges within about four iterations, to an image
-# limited by the smoothing the denoiser applies at that level. The fixed level
-# of 0.01 preserves more detail, but its large penalty makes each ADMM step
-# move little from the previous one: it starts far below CG-SENSE and is still
-# rising after twelve iterations. The annealed schedule is ahead from the
-# first iteration, and ends slightly ahead of the better fixed level, without
-# a level having been tuned for this acquisition.
-#
-# In the error maps of one slice, the CG-SENSE error is spread over the whole
-# field of view; the plug-and-play error is confined to the head and largest
-# at the cortex.
+# Large denoising levels can suppress aliasing and noise at the
+# expense of smoothing; smaller levels can preserve detail but
+# with the selected penalty may require more iterations.
+# Compare the PSNR curves and error maps over the finite iteration
+# budget. These curves quantify reference-image fidelity, not
+# proof of convergence.
 
 # sphinx_gallery_start_ignore
 compare(
@@ -389,13 +397,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Transfer to another acquisition
-# -------------------------------
+# Transfer to a different acquisition
+# -----------------------------------
 #
-# You trained the denoiser without an encoding, so it applies unchanged to
-# :math:`R = 6`, a sampling pattern it has never been used with:
-A6 = acquisition(6, seed=2)
-kspace6 = measure(A6, torch.Generator().manual_seed(4))
+# Repeat reconstruction at nominal acceleration 6 with the
+# same image-trained denoiser and annealing schedule. Acquisition
+# independence of the training loss makes this technically possible,
+# but reconstruction quality depends on the new encoding and
+# how its iterates relate to the training distribution.
+A6, pattern6 = acquisition(6, seed=2)
+kspace6 = measure(A6, pattern6, torch.Generator().manual_seed(4))
 annealed_pnp = plug_and_play(schedules["annealed, 0.1 to 0.01"])
 with torch.no_grad():
     annealed = torch.stack([annealed_pnp(y, A6) for y in kspace6])
@@ -413,19 +424,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# At this acceleration eight coils no longer unfold the aliasing well:
-# CG-SENSE loses about 2 dB with respect to :math:`R = 4`, and its error map
-# shows the folded outline of the head on top of the g-factor noise. The
-# plug-and-play reconstruction loses a fraction of a decibel and keeps the
-# anatomy.
+# At higher acceleration the encoding is less well determined.
+# Compare residual artifacts and PSNR of CG-SENSE and plug-and-play
+# for this sampling realization.
 #
-# Exercise: the weight :math:`\lambda`
-# ------------------------------------
+# Effect of the penalty schedule
+# ------------------------------
 #
-# :math:`\lambda` sets the weight of the denoising step relative to data
-# consistency at every noise level. Rerun the annealed schedule at
-# :math:`R = 4` with a tenth and ten times the weight above; the denoiser stays
-# as it is:
+# Vary :math:`\lambda` by a factor of ten in each direction while
+# holding the denoiser and noise schedule fixed; this scales the
+# penalties in all data-consistency updates.
 for lam in (LAMBDA / 10, LAMBDA, LAMBDA * 10):
     pnp = plug_and_play(schedules["annealed, 0.1 to 0.01"], lam=lam)
     with torch.no_grad():
@@ -433,28 +441,12 @@ for lam in (LAMBDA / 10, LAMBDA, LAMBDA * 10):
     print(f"lambda {lam:.0e}: PSNR {score(made):5.2f} dB")
 
 # %%
-# Both a tenth and ten times the weight score more than 1 dB below
-# :math:`\lambda = 10^{-4}`. A smaller :math:`\lambda` lowers every penalty
-# :math:`\rho_k`, so the denoiser's output enters the data-consistency step
-# with less weight; a larger one weights it more, and the reconstruction moves
-# away from the measured data.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Train a noise-conditioned denoiser, ComplexNet(UNet(2, spatial=2,
-#    widths=(16, 32, 64), noise=True)), on clean complex brain slices with
-#    complex Gaussian noise of a log-uniform level in [0.005, 0.2], 30 epochs
-#    of learning.Reconstruction(..., "denoiser", lr=2e-3). Use it as the
-#    proximal step of 12 ADMM iterations (optim.ADMMBlock, 5 CG steps) for 2D
-#    Cartesian SENSE at R = 4: priors.ImplicitPrior with sigma decreasing
-#    geometrically from 0.1 to 0.01 and rho_k = 1e-4 / sigma_k^2. Compare it
-#    with fixed sigma 0.03 and 0.01 and with CG-SENSE by PSNR per iteration,
-#    and rerun it unchanged at R = 6.
+# Smaller :math:`\lambda` lowers every :math:`\rho_k` and hence
+# the influence of the auxiliary-variable estimate on the
+# data-consistency step. Larger values increase that influence.
+# The measured PSNR depends on the resulting trajectory of the
+# plug-and-play iteration and cannot be inferred solely from
+# the denoising strengths.
 
 # %%
 #

@@ -50,16 +50,14 @@ def _lattice(pattern: torch.Tensor, periods: tuple[int, ...]) -> torch.Tensor:
 class SenseUnfolding:
     """Tikhonov-regularised Cartesian SENSE, solved exactly on a periodic sampling lattice.
 
-    On a pattern periodic with period ``p`` along each axis of an ``N``-point
-    grid, the normal operator of :func:`bartorch.linop.CartesianSense` couples
-    only voxels that lie ``N / p`` apart: the aliasing set of a voxel.  The
-    solve of ``(A^H A + lambda_ I) x = A^H y`` then separates into one small
-    system per aliasing set, of the set's size, whose inverses are formed once
-    from the sensitivities and the pattern.  Each application is one adjoint
-    of the encoding and a batched matrix product: the converged solution of
-    the conjugate-gradient solve of the same system.  A pattern without a
-    period shorter than its axis makes that axis one aliasing set, and the
-    systems grow with the product of the periods.
+    For a sampling pattern with period ``p`` on an axis of length ``N``, the
+    SENSE normal operator couples voxels separated by ``N / p`` samples. The
+    Tikhonov-regularized system ``(A^H A + lambda_ I) x = A^H y`` therefore
+    decouples into one small linear system per aliasing set. Each inverse is
+    computed once from the sensitivity maps and sampling pattern; subsequent
+    reconstructions require one adjoint evaluation and batched matrix
+    multiplication. A non-periodic axis forms a single aliasing set along that
+    axis, increasing system size.
 
     Parameters
     ----------

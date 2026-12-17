@@ -245,12 +245,11 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     with :math:`S` the coil sensitivities, :math:`\mathrm{NUFFT}` the type-2
     non-uniform Fourier transform along ``traj`` (as :class:`~bartorch.linop.NUFFT`) and
     :math:`W` the k-space weighting ``weights``, conjugated on the adjoint.
-    With a subspace basis the image holds coefficients, which the basis maps
-    to frames on the k-space side of the transform.  Coils are processed
-    ``coil_batch`` at a time, so memory, including the doubled grid of the
-    Toeplitz normal, scales with ``coil_batch`` rather than the coil count.
-    Without ``traj`` the transform is the centred unitary FFT, which is
-    :func:`~bartorch.linop.CartesianSense`'s form.
+    With a subspace basis, image coefficients are expanded into frames after the
+    Fourier transform. Coils are processed in groups of ``coil_batch`` to reduce
+    working memory, including the memory for the doubled grid used by the
+    Toeplitz normal. The Cartesian counterpart is
+    :func:`~bartorch.linop.CartesianSense`, using a centred unitary FFT.
 
     Parameters
     ----------
@@ -285,8 +284,8 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
         Temporal subspace basis ``(coeffs, frames)`` over the last encoding
         axis.
     device : torch.device or str, default=None
-        Device the operator is built and computes on; ``None`` takes the
-        trajectory's, or the sensitivities' on a grid.
+        Device for construction and computation; defaults to the trajectory
+        device, or the sensitivity-map device for Cartesian encoding.
     coil_batch : int, default=1
         Coils per slab; 0 applies all at once. Changes memory and speed, not the
         result.
@@ -313,10 +312,10 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     items, each with its own transform and normal kernel under one coil loop;
     ``plan.items`` reports them.
 
-    With the operator on a card, image, samples and sensitivities may stay on
-    the host: the image crosses once each way per application, the samples
-    and sensitivities a slab at a time, and between applications the card
-    holds only the operator.
+    When the operator runs on a CUDA device, the image, samples and
+    sensitivities may reside in host memory. The image is transferred per
+    application; samples and sensitivities are transferred one coil slab at a
+    time.
 
     ``sensitivities``: The image carries ``sets``, summed as ``y[c] = sum_m S[m, c]
     x[m]``; both image and samples carry ``batch``, which is written with its sets

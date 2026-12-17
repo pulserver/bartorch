@@ -641,8 +641,8 @@ def roi_stat(
     input : torch.Tensor
         Values the statistic is taken of.
     stat : {"count", "sum", "mean", "std", "energy", "variance"}, default='mean'
-        Weight sum, weighted sum, their ratio, sum of squared deviations from
-        the mean, that over the count, or its root.
+        Weight sum (count), weighted sum, weighted mean, standard deviation,
+        energy (sum of squared deviations) or variance.
     bessel : bool, default=False
         Divide by count minus one; ``std`` and ``variance`` only.
 

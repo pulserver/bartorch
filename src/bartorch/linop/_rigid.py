@@ -249,21 +249,20 @@ def RigidTransform(  # noqa: N802  (it is a constructor)
     rotation=None,
     shift=None,
 ) -> LinearOperator:
-    r"""The image turned about the centre of its grid and then shifted, by Fourier shears.
+    r"""Rigid image transformation using Fourier shears.
 
     .. math::
 
         (T x)(r) = x\big(R^{T} (r - d)\big)
 
-    with :math:`r` the position of a voxel, :math:`(i - n/\!/2)` voxels from
-    the centre along each axis, in the length unit of ``voxel_size``. The turn
-    is five beam shears (``split_rotation``), each a phase ramp between a
-    transform along its axis and its inverse, with the shift in the constant
-    term of the last shear along each axis: band-limited and circular, what
-    leaves one face of the grid enters by the opposite one. Each shear is
-    unitary, so :math:`T^H T = I` to the precision of the transforms, and the
-    adjoint is the inverse transform. Anisotropic voxels scale each shear's
-    slopes by the ratios of the voxel sizes.
+    Here :math:`r` is the voxel position relative to the grid centre in the
+    length units of ``voxel_size``. The rotation is decomposed into five beam
+    shears (``split_rotation``), implemented by Fourier-domain phase ramps, and
+    the translation is incorporated into the last shear along each axis. The
+    result is band-limited with periodic boundary conditions. Each shear is
+    unitary, so :math:`T^H T = I` up to numerical precision and the adjoint is
+    the inverse transform. The shear coefficients account for anisotropic voxel
+    sizes.
 
     Parameters
     ----------

@@ -1,14 +1,14 @@
 Tours: learning workflows
 -------------------------
 
-What comes after lessons 10 and 11, when you train and use a learned
-regularizer on real problems.
+These examples extend the learning lessons to network training, inference
+and evaluation of reconstruction variability.
 
-- Networks for complex multi-contrast volumes, applied patch by patch.
-- Training an unrolled network in stages, within the memory of one iteration.
-- Self-supervised training from undersampled data alone.
-- Plug-and-play with a noise level that anneals over the iterations.
-- Voxel-wise uncertainty, calibrated.
+- Patchwise inference for complex multi-contrast volumes.
+- Staged training of unrolled reconstruction networks.
+- Self-supervised learning from undersampled k-space.
+- Plug-and-play reconstruction with scheduled denoising strength.
+- Empirical calibration and evaluation of reconstruction intervals.
 
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+:doc:`/explanations/learned-reconstruction` describes the integration
+of learned models into reconstruction.

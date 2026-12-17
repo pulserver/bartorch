@@ -54,12 +54,11 @@ def read_mrd(
 ) -> MrdRaw:
     """Read the readouts of one encoding space of an ISMRMRD HDF5 file.
 
-    Each imaging and calibration readout is placed where its
-    ``kspace_encode_step_1``, ``kspace_encode_step_2`` and loop counters say it
-    belongs; a readout shorter than the others is right-aligned, where a partial
-    echo's samples belong.  Noise readouts are returned apart; navigator,
-    phase-correction, dummy-scan, feedback and surface-coil readouts are not
-    read.
+    Imaging and calibration readouts are indexed by ``kspace_encode_step_1``,
+    ``kspace_encode_step_2`` and the loop counters. Shorter readouts (e.g.
+    partial echoes) are right-aligned on the common sample axis. Noise readouts
+    are returned separately; navigator, phase-correction, dummy-scan, feedback
+    and surface-coil acquisitions are excluded.
 
     Parameters
     ----------
@@ -93,28 +92,34 @@ def read_mrd(
     ``trajectory_units``: ``None`` returns the trajectory as stored: ISMRMRD does
     not fix its units.
 
-    The returned k-space is zero where nothing was acquired. For a non-Cartesian space
-    the phase encodes are the shots and the readout the samples of each, which is
-    how :class:`~bartorch.linop.NoncartesianSense` takes them; the shots and
-    partitions number what the header's encoding limits state, or where it states
-    none, what the readouts' counters reach, and never the encoded matrix, which is
-    the image's. ``mask``, ``reference`` ``bool``, the shape of ``kspace`` without
-    its coil axis: every placed sample, and the samples of parallel-imaging
-    calibration readouts. ``trajectory`` ``float32``, the shape of ``mask`` with
-    ``(kx, ky, kz)`` last, or ``None`` when no readout carries one. Components a
-    readout does not carry are zero. ``noise`` ``complex64``, ``(coils, samples)``,
-    the noise readouts side by side, or ``None``. ``axes`` The name of each axis of
-    ``kspace``: the counter names, ``"coil"``, ``"partition"``, ``"phase_encode"``,
-    ``"readout"``. ``affine`` ``float64`` ``(4, 4)`` from voxel indices ``(x, y,
-    z)`` of the image the header's reconstructed matrix describes to RAS coordinates
-    in millimetres, as :func:`write_nifti` and :func:`write_dicom` take it; ``None``
-    when the readouts carry no orientation. ``header`` The parsed
-    ``ismrmrd.xsd.ismrmrdHeader``. ``readouts`` One row per placed readout, in file
-    order: the counters and ``flags``, ``scan_counter``, ``acquisition_time_stamp``,
-    ``physiology_time_stamp``, ``sample_time_us``, ``center_sample``, and
-    ``position``, ``read_dir``, ``phase_dir``, ``slice_dir`` and
-    ``patient_table_position`` in the scanner's patient coordinates, millimetres for
-    positions.
+    For non-Cartesian acquisitions the phase-encode axis indexes shots and the
+    readout axis indexes samples within a shot, as required by
+    :class:`~bartorch.linop.NoncartesianSense`. The shot and partition counts
+    are taken from the header's encoding limits, or inferred from the
+    acquisition counters when those limits are absent.
+
+    The returned named tuple also contains:
+
+    * ``mask`` and ``reference``: Boolean arrays with the shape of ``kspace``
+      excluding its coil axis. They mark acquired samples and parallel-imaging
+      calibration samples, respectively.
+    * ``trajectory``: Float32 array of shape ``(*mask.shape, 3)`` in component
+      order ``(kx, ky, kz)``, or ``None`` if no trajectory is supplied.
+      Unspecified components are zero.
+    * ``noise``: Complex64 array ``(coils, samples)`` of concatenated noise
+      readouts, or ``None``.
+    * ``axes``: Axis names, including loop counter names, ``"coil"``,
+      ``"partition"``, ``"phase_encode"`` and ``"readout"``.
+    * ``affine``: Float64 ``(4, 4)`` matrix mapping reconstructed voxel indices
+      in ``(x, y, z)`` order to RAS coordinates in millimetres, or ``None``
+      if acquisition orientation is unavailable.
+    * ``header``: Parsed ``ismrmrd.xsd.ismrmrdHeader``.
+    * ``readouts``: Metadata per placed acquisition, in input order. Includes
+      loop counters, ``flags``, ``scan_counter``, ``acquisition_time_stamp``,
+      ``physiology_time_stamp``, ``sample_time_us``, ``center_sample``, and
+      ``position``, ``read_dir``, ``phase_dir``, ``slice_dir``, and
+      ``patient_table_position`` in scanner patient coordinates (millimetres
+      for positions).
 
     Examples
     --------
@@ -161,12 +166,11 @@ def read_mrd_stream(
     encoding: int = 0,
     trajectory_units: str | None = None,
 ) -> MrdRaw:
-    """Read the readouts of one encoding space of an MRD stream, as :func:`read_mrd` reads a file's.
+    """Read acquisitions from one encoding space of an MRD stream.
 
-    A stream is what a scanner sends a reconstruction: the XML header, then
-    one acquisition per readout, each with its samples, its trajectory and
-    its counters.  The readouts are placed, and the noise readouts set apart,
-    exactly as :func:`read_mrd` does for the same readouts in a file.
+    The stream consists of an XML header followed by acquisitions, each
+    containing the samples, trajectory and counters of a readout. Assembly and
+    noise handling are identical to :func:`read_mrd`.
 
     Parameters
     ----------

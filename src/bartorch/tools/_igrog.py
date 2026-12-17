@@ -284,7 +284,8 @@ def igrog(
     double: bool = False,
     also=(),
 ):
-    r"""Non-Cartesian samples moved to their nearest grid point by closed-form GRAPPA (iGROG).
+    r"""Closed-form GRAPPA interpolation of non-Cartesian samples onto Cartesian
+    grid points.
 
     Each sample on the grid's extent is moved to its nearest Cartesian point by
     a kernel over ``sources`` samples of its readout and every coil.  iGROG
@@ -299,9 +300,10 @@ def igrog(
 
     with :math:`R_{ss}` and :math:`R_{ts}` the correlation :math:`Q` between
     the sources and from them to the target, :math:`m_c` the calibration's
-    coil images and :math:`\bar r` the mean signal power.  :math:`Q` is
-    tabulated once on a fine grid of displacements and interpolated, so there
-    is no fit and no seed.  The gridded samples can then be encoded by
+    coil images and :math:`\bar r` the mean signal power.  The correlation table
+    is precomputed on a fine displacement grid and interpolated; the kernels are
+    obtained without neural-network training or random initialization.
+    The gridded samples can then be encoded by
     :func:`bartorch.linop.CartesianSense` with ``positions=``, whose normal is
     FFTs on the image grid: no NUFFT and no oversampled grid.
 

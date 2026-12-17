@@ -1,29 +1,16 @@
-"""
+r"""
 =========================================
 Wave encoding
 =========================================
 
-In this tour you reconstruct an accelerated scan whose readout carries a
-sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and
-compare it with the same lines read out without the wave.
-
-The wave gradient moves each readout sample along the phase-encoding axis by
-a different amount, so a voxel's signal is spread along the readout in
-proportion to its position along y. Voxels that alias onto each other in a
-SENSE reconstruction are then spread differently, and the coil sensitivities
-separate them with less noise amplification. The encoding is the Cartesian
-one with a point spread function applied in the hybrid space between the
-readout transform and the phase-encoding transform.
+Compare Cartesian SENSE with its wave-encoded counterpart for
+fourfold undersampling. Oscillating phase-encoding gradients introduce
+a position-dependent point spread function along the readout, helping
+the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines
+this principle with three-dimensional controlled aliasing [#bilgic]_.
 
 Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
-
-**Learning objectives**
-
-- Build a wave-encoded SENSE operator with :class:`bartorch.linop.WaveSense`
-  from the gradient limits and the readout.
-- Reconstruct it with :func:`bartorch.optim.cg`, as for Cartesian SENSE.
-- Compare the noise of the two at the same acceleration.
 """
 
 # %%
@@ -48,14 +35,15 @@ def panels(columns, rows=1, width=WIDTH):
 # sphinx_gallery_end_ignore
 
 # %%
-# Two encodings of the same lines
-# -------------------------------
+# Wave-encoded and Cartesian acquisitions
+# ---------------------------------------
 #
-# An analytical phantom under eight simulated coils, every fourth
-# phase-encoding line. The wave is the largest sine of three cycles over a
-# 4 ms readout that a 2 G/cm, 180 T/m/s gradient allows, on 1.5 mm voxels.
-# Its readout is sampled three times over the image width, since the wave
-# spreads each voxel along it.
+# Use the same eight simulated coils and every fourth phase-encoding line.
+# The synthetic wave model uses three oscillations over a 4 ms readout,
+# voxel size 1.5 mm, a gradient amplitude bound of 2 G/cm and a slew-rate
+# bound of 180 T/m/s. Extend the wave readout matrix threefold to
+# accommodate the spatial spread of the signal. This constructs an
+# encoding model rather than a complete scanner gradient sequence.
 import torch
 
 import bartorch
@@ -92,18 +80,17 @@ print(f"Cartesian {cartesian.ishape} -> {cartesian.oshape}")
 print(f"wave      {wave.ishape} -> {wave.oshape}")
 
 # %%
-# - The wave samples are ``(coils, y, readout)``: the readout is longer than
-#   the image's ``x``.
-# - Both operators are centred and unitary, so the same noise variance on
-#   their samples is the same noise per sample.
-#
 # Reconstruction
 # --------------
 #
-# The two are solved the same way, with a small Tikhonov weight.
+# The wave data have shape ``(coils, y, readout)``, with readout
+# extent larger than the image matrix. Use the same complex noise variance
+# per acquired sample and CG-SENSE with a small Tikhonov penalty. The
+# sample counts differ, so this is not a scanner comparison matched for
+# ADC bandwidth or acquisition time.
 results = {}
 for name, A in {"Cartesian": cartesian, "wave": wave}.items():
-    measured = bt.noise(A(image), variance=1e-4, seed=3)
+    measured = bt.noise(A(image), variance=1e-4, seed=3) * lines
     results[name] = optim.cg(measured, A, lambda_=1e-3, maxiter=60)
     print(f"{name:>9}: NRMSE {bt.nrmse(image.abs(), results[name].abs(), scaled=True):.3f}")
 
@@ -121,11 +108,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# At fourfold acceleration along one axis the Cartesian reconstruction
-# amplifies the noise where the coils cannot tell the aliased voxels apart;
-# the wave spreads those voxels along the readout and the coils separate them
-# better. In 3D, a second wave along z with a CAIPI shift between partitions
-# does the same across both phase-encoding axes.
+# The wave encoding alters the conditioning of the accelerated
+# problem. Compare the scaled NRMSE and images for these particular coils
+# and gradient settings; a single noise realization does not establish
+# a general g-factor or SNR improvement. Three-dimensional Wave-CAIPI
+# uses oscillations along both phase-encoding axes and a controlled
+# aliasing pattern between partitions.
 #
 # References
 # ----------

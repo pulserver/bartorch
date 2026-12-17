@@ -1,7 +1,6 @@
 # API reference
 
-Parameters, defaults, shapes, units, conventions and restrictions of every
-public object.
+Public API parameters, defaults, array layouts, physical units, conventions and restrictions.
 
 | Page | Module | Contents |
 | --- | --- | --- |
@@ -19,9 +18,8 @@ public object.
 
 ## BART correspondence
 
-bartorch accepts BART's command lines unchanged: `bartorch <command> ...` takes
-the arguments `bart <command> ...` takes ({doc}`cli`).  In Python, arrays are
-C-order tensors whose shape is BART's dimension vector reversed, coils first,
+The `bartorch` command uses BART command-line syntax ({doc}`cli`).  In Python, arrays are
+C-order tensors with BART dimensions in reverse order. For conventional Cartesian coil k-space,
 `(coils, z, y, x)` ({doc}`../explanations/data-layout`), and axes are indices,
 never bitmasks.
 

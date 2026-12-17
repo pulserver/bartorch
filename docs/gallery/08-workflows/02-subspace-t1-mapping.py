@@ -1,51 +1,29 @@
-"""
+r"""
 ===============================
 Subspace-constrained T1 mapping
 ===============================
 
-In this tour you estimate a :math:`T_1` map from a single continuous
-inversion-recovery acquisition in which each of four hundred time points is
-encoded by one radial spoke, so each frame on its own is undersampled about
-two-hundredfold. The recovery curves of all plausible :math:`T_1` values span
-a subspace of low dimension; reconstructing the few coefficients of that
-subspace instead of the individual frames reduces the number of unknowns by
-two orders of magnitude.
-
-The sequence is an inversion pulse followed by a train of spoiled gradient
-echoes with a small flip angle, each echo read out along one golden-angle
-spoke, as in MPnRAGE and radial Look-Locker methods. After the inversion the
-longitudinal magnetization recovers towards a steady state at an apparent
-rate that depends on :math:`T_1`, the flip angle and the repetition time, so
-every voxel follows one of a family of recovery curves. You simulate that
-family as a dictionary, and its dominant singular vectors :math:`\\Phi` are
-the basis of the subspace [#tamir]_. The time series is then
-:math:`x_t = \\sum_a \\Phi_{at} \\alpha_a`, and the basis enters the encoding
-on the k-space side, between the transform of each frame and its samples:
+Estimate T1 from a simulated rapid inversion-recovery experiment
+with one radial spoke per gradient echo. The spoiled gradient-echo
+train produces a family of recovery curves that can be approximated
+by a low-rank temporal basis [#tamir]_. Reconstruct the coefficient
+maps rather than four hundred separate frames:
 
 .. math::
 
-   y[c, t] = \\sum_a \\Phi_{at} \\, \\mathrm{NUFFT}_t \\!\\left( S_c \\, \\alpha_a \\right).
+   x_t(r) \approx \sum_a \Phi_{at}\,\alpha_a(r),\qquad
+   y_{c,t}=\sum_a\Phi_{at}\mathrm{NUFFT}_t(S_c\alpha_a),
 
-You reconstruct the coefficient maps :math:`\\alpha_a` under a
-total-variation penalty, synthesize any frame of the series from them, and
-estimate :math:`T_1` by matching each voxel's coefficients against the
-dictionary. Where lesson 9 fits a nonlinear model directly to k-space, here
-the model is linear and only constrains the series; the dynamic series of
-:doc:`01-dynamic-golden-angle` is constrained by a penalty instead.
+where :math:`\Phi` is the temporal basis, :math:`\alpha_a` its
+coefficient maps, :math:`S_c` the sensitivity of coil :math:`c`,
+and :math:`\mathrm{NUFFT}_t` the Fourier encoding along the
+spoke acquired at time index :math:`t`.
+
+Estimate voxel-wise T1 by dictionary matching in the
+reconstructed subspace and compare with frame-by-frame matching.
 
 Prerequisites: lessons 8 and 9, :doc:`../04-non-cartesian/02-radial-sense`
 and :doc:`../05-model-based/01-quantitative-models`.
-
-**Learning objectives**
-
-- Simulate a dictionary of inversion-recovery curves and extract a
-  low-dimensional subspace from it by the singular value decomposition.
-- Include a subspace basis in a non-Cartesian encoding.
-- Reconstruct coefficient maps under a total-variation penalty, and
-  synthesize images at any inversion time from them.
-- Estimate :math:`T_1` by dictionary matching in the subspace, compare it
-  with matching frames reconstructed one at a time, and recognise the
-  partial-volume bias of a voxelwise fit.
 """
 
 # %%
@@ -128,20 +106,16 @@ SIZE = 128
 # sphinx_gallery_end_ignore
 
 # %%
-# The dictionary and its subspace
-# -------------------------------
+# Dictionary and temporal basis
+# -----------------------------
 #
-# The dictionary is simulated from the sequence that is played, one curve per
-# :math:`T_1`.
-# :class:`~blochsim.simulators.MPnRAGESimulator` is that sequence, an
-# inversion followed by a spoiled gradient-echo train with every shot read,
-# and ``simulate`` evaluates it over an array of parameters at once, giving
-# ``(entries, frames)``. Handed to :func:`bartorch.nlop.BlochSignalModel`, the same
-# object is a model operator, which is how lesson 9 solves for the maps
-# directly; here you only need its forward evaluation.
-#
-# The basis is the first ``RANK`` left singular vectors of the dictionary,
-# one row per coefficient.
+# :class:`~blochsim.simulators.MPnRAGESimulator` simulates inversion
+# recovery under a train of spoiled gradient echoes. Generate a dictionary
+# with 200 candidate T1 values in ms. The dictionary is initially
+# ``(entries, frames)``. Transpose it to ``(frames, entries)``
+# and compute its singular value decomposition. Store the leading four
+# left singular vectors, transposed into the convention
+# ``(coefficients, frames)`` required by the encoding.
 import torch
 
 import bartorch
@@ -196,26 +170,20 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# On the left are a few entries of the dictionary. The signal starts negative
-# after the inversion, passes through zero at a time that grows with
-# :math:`T_1`, and approaches the steady state of the gradient-echo train.
-# The curves are smooth and similar, so a few singular vectors represent all
-# of them: on the right, the fourth singular value is below 2 % of the
-# first and the twelfth below :math:`10^{-6}` of it. The dashed line marks
-# the rank you use, four. The rank is a modelling decision. Too few
-# coefficients bias the recovered curves towards the span of the basis; too
-# many add unknowns that the undersampled data have to determine.
+# The recovery curves differ primarily in null time, recovery rate and
+# steady-state amplitude. The singular spectrum quantifies how much of
+# the dictionary is represented by the leading singular vectors; increasing
+# the rank reduces approximation error but introduces additional unknowns
+# into the reconstruction.
 #
-# The object
-# ----------
+# Multi-tissue phantom
+# --------------------
 #
-# The object is the BrainWeb slice [#brainweb]_ of the course lessons. Each
-# tissue class gets the :math:`T_1` of the BrainWeb table and its own curve
-# from the same signal model, and the series is the membership-weighted sum
-# of them. A voxel holding two tissues therefore follows a sum of two
-# recovery curves, which is not itself an inversion-recovery curve: that is
-# the partial-volume error any voxelwise fit carries. The code that builds
-# the series is hidden.
+# Construct the BrainWeb slice [#brainweb]_ from tissue-specific
+# signals weighted by tissue fractions and proton density. A mixed voxel
+# has a sum of recovery curves, which is not generally represented by one
+# dictionary entry. This produces model mismatch even for a perfect
+# reconstructed time series.
 
 # sphinx_gallery_start_ignore
 # The phantom, the relaxation maps behind it and the coil sensitivities, built
@@ -294,15 +262,15 @@ for index in range(len(TISSUES)):
 # Acquisition
 # -----------
 #
-# You play one golden-angle spoke per repetition time, four hundred of them
-# in 1.64 s after the inversion. Each frame is sampled by a single spoke,
-# about :math:`1/200` of what a fully sampled frame needs; together, the
-# spokes of the train cover k-space densely. The trajectory indexes frames as
-# well as samples, so you reshape it to ``(frames, 1, readout, 3)``. The
-# coils are BART's eight-channel head coil, normalized as in lesson 2, and
-# the noise has a variance of :math:`10^{-5}` per sample; printed below is
-# what that means as the signal-to-noise ratio of white matter in a fully
-# sampled image of the steady state.
+# One golden-angle spoke is sampled per TR (4.1 ms) for 400 repetitions,
+# or 1.64 s of the gradient-echo train. Individual frames have only one
+# of approximately 201 spokes required by a conventional radial Nyquist
+# criterion. Reshape the trajectory to
+# ``(frames, 1, readout, 3)`` in grid units. The eight coil sensitivity
+# maps are RSS-normalized and the complex sample variance is :math:`10^{-5}`.
+# The fully sampled steady-state SNR printed below is an illustrative
+# reference for this noise scale, not a measured SNR of the accelerated
+# frames.
 trajectory = bt.traj(
     readout=SIZE,
     spokes=FRAMES,
@@ -330,11 +298,10 @@ print(f"white-matter SNR of a fully sampled steady-state image: {steady / 1e-5**
 # sphinx_gallery_end_ignore
 
 # %%
-# ``frames`` is the encoding of the four hundred frames, which is how you
-# simulated the data. For the reconstruction you build the same encoding
-# with ``basis``: its image is the four coefficient maps rather than the four
-# hundred frames, and the basis contracts the one into the other on the
-# k-space side.
+# For data simulation, ``frames`` encodes the complete signal series.
+# For reconstruction, ``basis`` reduces the image shape to the four
+# coefficient maps; the basis combines their encoded contributions for
+# each acquired spoke.
 A = linop.NoncartesianSense(
     sensitivities,
     (RANK, SIZE, SIZE),
@@ -345,28 +312,23 @@ print(f"{A.ishape} -> {A.oshape}")
 print(A.plan)
 
 # %%
-# ``plan.contraction`` reports the subspace and its rank. The normal operator
-# is a point spread function over the basis as well as the trajectory, so an
-# iteration never transforms the four hundred frames.
+# Spatial regularization
+# ----------------------
 #
-# Reconstruction
-# --------------
+# Inspect the encoding plan, including the subspace rank. The normal
+# operator may use the subspace-contracted PSF rather than explicitly
+# synthesizing every frame on each iteration.
 #
-# You penalize the total variation [#rof]_ of each coefficient map over the
-# two spatial axes. A tissue follows one recovery curve throughout, so its
-# coefficients are piecewise constant; the noise, which the data determine
-# least well in the coefficients of the weaker singular vectors, is not. A
-# locally low-rank penalty [#llr]_ over blocks of voxels is the other common
-# choice. A block that straddles two tissues is rank two, though, and
-# shrinking its second singular value mixes their curves and biases the
-# fitted :math:`T_1` towards the neighbouring tissue.
+# Apply spatial total variation [#rof]_ to the coefficient maps,
+# which are approximately piecewise constant within uniform tissues.
+# Locally low-rank regularization is another option [#llr]_;
+# its low-rank constraint and shrinkage strength can bias curves within
+# blocks containing multiple tissue types.
 #
-# The ADMM penalty parameter ``rho`` weights the auxiliary variable, which
-# starts at zero, against the data in each update of the coefficients. At the
-# default of 0.5, the coefficients of the weaker singular vectors, which
-# carry the differences between recovery curves, are still biased towards
-# zero after forty iterations, and the fitted :math:`T_1` with them. With
-# 0.05 the data determine them within that number of iterations.
+# Use 40 ADMM iterations with ``rho=0.05``. The ADMM penalty
+# affects convergence speed; it is not the regularization functional's
+# weight. The lower penalty in this experiment improves convergence
+# of the weaker subspace components within the chosen iteration budget.
 data = measured / optim.data_scaling(measured[..., None], A=A)
 term = priors.TotalVariation(axes=(-1, -2), weight=0.001)
 coefficients = optim.admm(data, A, term, maxiter=40, rho=0.05)
@@ -375,9 +337,8 @@ coefficients = optim.admm(data, A, term, maxiter=40, rho=0.05)
 recovered = torch.einsum("af,ayx->fyx", basis, coefficients)
 
 # %%
-# For comparison, you also reconstruct the frames one at a time: the
-# density-compensated adjoint of the encoding without the basis, which is
-# gridding of each frame from its single spoke.
+# For comparison, reconstruct each frame independently by a radial
+# density-compensated adjoint NUFFT, with just one spoke per frame.
 density = torch.linalg.norm(trajectory.real[..., :2], dim=-1).clamp(min=0.25)
 gridded = frames.H(measured * density.to(torch.complex64))
 
@@ -389,12 +350,11 @@ for name, estimate in (("frame by frame", gridded), ("subspace", recovered)):
 # Dictionary matching
 # -------------------
 #
-# You match the recovered coefficients against the dictionary projected onto
-# the same subspace, by the normalized inner product: dictionary matching in
-# four dimensions rather than four hundred. Matching in the subspace and
-# matching the reconstructed curves differ only by the component of the
-# dictionary that the basis discards. The frame-by-frame series has no
-# subspace, so you match it against the dictionary itself.
+# Project the dictionary onto the same orthonormal basis and compare
+# the recovered coefficient vector in each voxel with the normalized
+# dictionary vectors. The largest magnitude inner product determines
+# the estimated T1, independent of global complex amplitude. Match the
+# frame-by-frame series in the original dictionary dimension.
 
 
 def match(voxels, atoms):
@@ -406,7 +366,7 @@ def match(voxels, atoms):
     return t1_values[best].reshape(SIZE, SIZE)
 
 
-t1_map = match(coefficients, basis @ atoms)
+t1_map = match(coefficients, basis.conj() @ atoms)
 t1_gridded = match(gridded, atoms)
 
 # sphinx_gallery_start_ignore
@@ -445,12 +405,11 @@ for name, estimate in (("frame by frame", t1_gridded), ("subspace", t1_map)):
 # sphinx_gallery_end_ignore
 
 # %%
-# The table gives the median fitted :math:`T_1` in the interior of each
-# tissue class, the voxels one class dominates less a one-voxel rim, so that
-# the numbers are not those of partial volume; the two lines below it
-# average the relative error over those interiors and over the whole head.
-# The figures below show the coefficient maps first, then the series and the
-# :math:`T_1` maps.
+# Report median T1 within eroded masks of the dominant tissue
+# classes, and relative error in the class interiors and the whole
+# head. This separates predominant-tissue estimates from a region
+# containing more partial-volume voxels, though it does not eliminate
+# all partial-volume mixing.
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(2, 2, width=0.75 * WIDTH)
@@ -462,24 +421,21 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Each coefficient map is the weight of one singular vector of the
-# dictionary. The first looks like a proton-density-weighted image, because
-# the first singular vector is close to the mean recovery curve. The later
-# ones encode the differences between the curves of short and long
-# :math:`T_1`, and are not images of any tissue contrast. The basis is
-# orthonormal, so the noise is spread over the four maps alike while the
-# signal falls with the singular value: the fourth map has the lowest
-# signal-to-noise ratio of the four.
+# The coefficient maps represent the contributions of successive
+# singular vectors. The leading mode contains most signal energy;
+# the weaker modes encode differences across recovery curves. An
+# orthonormal basis preserves the noise variance of independent
+# white temporal data under projection, but the accelerated
+# reconstruction has a different noise covariance set by the
+# encoding and regularization.
 #
-# Synthetic inversion-time images
-# -------------------------------
+# Synthetic inversion-recovery images
+# -----------------------------------
 #
-# The coefficient maps determine the whole series: multiplying by the basis
-# gives you the image at every one of the four hundred time points, each of
-# which was measured with a single spoke. Early after the inversion the
-# longitudinal magnetization is negative in every tissue; each tissue then
-# passes through zero at its own null time, shortest for white matter, and
-# approaches the steady state of the gradient-echo train.
+# The coefficient maps and temporal basis synthesize the signal at
+# all 400 modeled time points. Tissues null at different inversion
+# times and approach their respective spoiled gradient-echo steady
+# states.
 
 
 # sphinx_gallery_start_ignore
@@ -511,18 +467,11 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The three frames are shortly after the inversion, when every tissue is
-# inverted and bright in magnitude; at the null of white matter, which is
-# dark; and at the end of the train, in the steady state. The subspace
-# reconstruction reproduces these contrast changes, each frame from its
-# single spoke. The same frame reconstructed on its own is the streak pattern
-# of one spoke, with no anatomy left in it.
-#
-# The curve of a single voxel shows the same with its sign. The complex
-# signal is rotated so that its steady state is positive and real. Because
-# you normalized the data before the solve, the reconstruction determines the
-# series only up to a global complex scale, so it is scaled to the reference
-# in the least-squares sense.
+# Compare magnitude images at selected inversion times, including
+# the white-matter null. The sign of the voxel signal is shown in
+# the curves after rotating its late-train signal to a positive real
+# value. Since the reconstruction uses normalized data, scale the
+# results to the reference for comparison.
 
 # sphinx_gallery_start_ignore
 figure, axis = plt.subplots(figsize=(0.8 * WIDTH, 3.8))
@@ -549,12 +498,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The :math:`T_1` map
-# -------------------
+# T1 map
+# ------
 #
-# The maps are drawn with the lipari colormap [#fuderer]_, in a window that
-# spans white and grey matter; cerebrospinal fluid, beyond it, saturates. The
-# difference maps are relative to the reference :math:`T_1`.
+# Display the fitted maps using a T1-specific colormap [#fuderer]_.
+# The display range emphasizes grey and white matter; values above it,
+# such as cerebrospinal fluid, saturate.
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3)
@@ -576,55 +525,31 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Matching the frames reconstructed one at a time still gives you a
-# :math:`T_1` map. The aliasing of each frame differs from that of the next,
-# so along the recovery curve it is incoherent, and the match to the
-# dictionary rejects much of it, which is the principle of MR fingerprinting
-# [#mrf]_. What it does not reject stays as a voxel-to-voxel scatter over the
-# whole head, which you see in the white matter of the difference map and in
-# its standard deviation in the table. The subspace reconstruction fits the
-# coefficient maps to all spokes at once under the total-variation penalty,
-# and inside each tissue its error is a fraction of that of the
-# frame-by-frame match.
+# The frame-by-frame estimates still benefit from temporal
+# incoherence of the radial aliasing, a property also exploited in
+# MR fingerprinting [#mrf]_. The subspace-constrained reconstruction
+# exploits all spokes jointly, reducing the scatter visible in
+# predominant-tissue regions.
 #
-# Cerebrospinal fluid is the tissue the frame-by-frame match underestimates
-# most. Its :math:`T_1` is poorly determined by this acquisition: the
-# recovery you observe during a gradient-echo train is governed by the
-# apparent relaxation time :math:`T_1^* = (1/T_1 - \ln\cos\alpha / T_R)^{-1}`
-# [#deichmann]_, which for a flip angle :math:`\alpha` of 6 degrees and a
-# :math:`T_R` of 4.1 ms is below 750 ms for any :math:`T_1`. The curves of
-# long :math:`T_1` therefore differ little from one another, and noise moves
-# the match along the dictionary; a smaller flip angle or a longer train
-# makes the acquisition more sensitive to long :math:`T_1`.
+# For long T1, signal differences between neighboring dictionary
+# entries become smaller. Under ideal spoiling the apparent relaxation
+# time during the train is
 #
-# What both difference maps share is the rim of every tissue. A voxel holding
-# two tissues follows the sum of two recovery curves, which is not itself a
-# recovery curve, and the dictionary entry that matches it best has a
-# :math:`T_1` between the two. This partial-volume bias belongs to any
-# voxelwise fit, not to the subspace, and it is why the whole-head error is
-# larger than the interior one for both. The scalp fat is a layer one to two
-# voxels thick, with no interior at this resolution, and is fitted between
-# its own :math:`T_1` and that of its neighbours.
+# .. math::
 #
-# As a spec
-# ---------
+#    T_1^* = \left(T_1^{-1}-\frac{\log\cos\alpha}{T_R}\right)^{-1},
 #
-# What this tour built, stated the way you would ask an agent for it:
+# where :math:`\alpha` is flip angle and :math:`T_R` is TR
+# [#deichmann]_. At 6° and 4.1 ms this rate imposes an upper limit
+# of approximately 750 ms on the apparent relaxation time even for
+# arbitrarily long T1. Long T1 can therefore be poorly conditioned for
+# this acquisition. A lower flip angle or a longer train may improve
+# sensitivity to long T1, with other trade-offs.
 #
-# .. code-block:: text
-#
-#    Estimate a T1 map from one inversion-recovery spoiled gradient-echo
-#    train of 400 shots (TR 4.1 ms, flip 6 degrees), one golden-angle radial
-#    spoke per shot, 128 x 128, 8 coils, with bartorch. Simulate a
-#    dictionary over 200 T1 values from 100 to 4500 ms with blochsim's
-#    MPnRAGESimulator, and take its first 4 left singular vectors as the
-#    basis. Build linop.NoncartesianSense over (4, y, x) with
-#    traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
-#    coefficient maps with optim.admm (40 iterations, rho 0.05) and
-#    priors.TotalVariation over the spatial axes, weight 0.001, on data
-#    divided by optim.data_scaling. Match each voxel's coefficients to the
-#    dictionary projected onto the basis by the normalized inner product,
-#    and compare with matching frames gridded one at a time.
+# The reference T1 is a proton-density-weighted average of tissue
+# values; it is not the exact single-exponential fit to a mixed-voxel
+# signal. Differences at tissue boundaries thus include model mismatch.
+# Both reconstruction methods are subject to this limitation.
 
 # %%
 #

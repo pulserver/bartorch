@@ -1,31 +1,18 @@
-"""
+r"""
 =========================================
 Radial samples on the Cartesian grid
 =========================================
 
-In this tour you move radial samples onto the Cartesian grid with iGROG and
-reconstruct them with a Cartesian SENSE operator, then compare with the
-NUFFT-based SENSE reconstruction of lesson 8.
-
-GRAPPA operator gridding (GROG) [#seiberlich]_ shifts each non-Cartesian
-sample to its nearest grid point with a GRAPPA kernel over the neighbouring
-samples of its readout and all coils. iGROG [#igrog]_ computes that kernel in
-closed form from the coil correlations of a Cartesian calibration region, so
-there is no fit per shift. Once the samples are on the grid, the encoding is
-Cartesian: its normal operator is FFTs on the image grid, with no
-oversampled grid and no NUFFT.
+Compare radial SENSE reconstruction using a NUFFT with a Cartesian
+SENSE reconstruction after implicit GRAPPA operator gridding (iGROG).
+GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform
+samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes
+interpolation coefficients from the source sample displacements and
+a Cartesian calibration region. After gridding, Cartesian operators
+can evaluate the normal operator directly on the image grid.
 
 Prerequisites: lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../04-non-cartesian/02-radial-sense`.
-
-**Learning objectives**
-
-- Grid radial samples with :func:`bartorch.tools.igrog` from a Cartesian
-  calibration region.
-- Encode the gridded samples with :func:`bartorch.linop.CartesianSense` and
-  ``positions=``, with the noise weights iGROG returns.
-- Compare the result with :class:`bartorch.linop.NoncartesianSense` on the
-  same samples.
 """
 
 # %%
@@ -53,9 +40,9 @@ def panels(columns, rows=1, width=WIDTH):
 # Acquisition
 # -----------
 #
-# An analytical phantom under eight simulated coils, sampled on 96 golden-angle
-# spokes, and a 24 x 24 Cartesian calibration region of the same object, as a
-# separate low-resolution scan provides it.
+# Simulate 96 golden-angle radial spokes of a phantom observed by eight
+# coils. Generate a separate Cartesian calibration region (24 x 24) of
+# the same object and coil sensitivities.
 import time
 
 import torch
@@ -83,14 +70,17 @@ cartesian = bartorch.fft(sensitivities * image, axes=(-1, -2), unitary=True)
 calibration = cartesian[:, centre, centre]
 
 # %%
-# Gridding
-# --------
+# iGROG
+# -----
 #
-# :func:`bartorch.tools.igrog` takes the samples ``(coils, *shots, samples)``,
-# the trajectory ``(*shots, samples, 2)`` in grid units and the calibration
-# ``(coils, y, x)``. It returns the moved samples ``values`` ``(coils, M)``,
-# the flat grid index each landed on, and ``weights()``, which whiten the
-# noise the kernels change from sample to sample.
+# :func:`bartorch.tools.igrog` takes radial samples of shape
+# ``(coils, *shots, samples)``, trajectory coordinates in grid units
+# in ``(kx, ky)`` order, and Cartesian calibration data of shape
+# ``(coils, y, x)``. Its result contains individual shifted samples
+# and their flat Cartesian grid indices. Convert the latter to row-column
+# indices for the Cartesian encoding. The returned weights compensate
+# estimated changes in noise variance between interpolated samples;
+# they are not a full covariance whitening across coils and samples.
 coordinates = trajectory.real[..., :2].contiguous()
 gridded = bt.igrog(measured, coordinates, (SIZE, SIZE), calibration)
 positions = torch.stack([gridded.index // SIZE, gridded.index % SIZE], -1)  # (M, (y, x))
@@ -98,17 +88,13 @@ weights = gridded.weights()
 print(f"{measured.shape[1] * measured.shape[2]} samples, {gridded.index.numel()} on the grid")
 
 # %%
-# - A sample past the grid's extent, at the corners of the spokes, is not
-#   moved; ``index`` counts only those that were.
-# - Several samples near the centre land on the same grid point; each is kept
-#   as a sample of its own.
+# Cartesian reconstruction
+# ------------------------
 #
-# Reconstruction
-# --------------
-#
-# With ``positions`` of two indices, each position is one sample on the grid
-# and the samples are ``(coils, M)``. ``weights`` multiply the samples, so
-# the data is weighted the same way.
+# Samples whose nearest grid point is outside the grid are excluded; multiple
+# samples shifted to the same point remain distinct observations. Encode
+# the shifted data with :func:`bartorch.linop.CartesianSense` using
+# ``positions=`` and apply the same weights to the measured values.
 A = linop.CartesianSense(sensitivities, (SIZE, SIZE), positions=positions, weights=weights)
 
 start = time.perf_counter()
@@ -138,11 +124,13 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The two reconstructions agree to within the gridding error, which is small
-# where the calibration region describes the coils well. The gridded encoding
-# is applied by FFTs on the image grid: its cost does not depend on the
-# number of samples once its normal kernel is built, which matters for long
-# readouts and many spokes.
+# Compare reconstruction time and scaled magnitude NRMSE for both
+# methods. These timings cover the iterative solves, not iGROG calibration
+# and interpolation. The Cartesian normal operator avoids the
+# oversampled NUFFT grid; its application after precomputation is
+# independent of the number of gridded observations. The interpolation
+# changes the data model, so exact agreement with a NUFFT reconstruction
+# is not guaranteed.
 #
 # References
 # ----------

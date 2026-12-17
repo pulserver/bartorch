@@ -567,15 +567,14 @@ class RigidMotionEKF:
 class NavigatorMotionTracker:
     """Six-degree-of-freedom rigid pose from a navigator's 2D planes, filtered over time.
 
-    Each plane is registered in 2D against the same plane of the first
-    navigator.  A plane measures the rotation about its normal and the
-    translation along its two in-plane axes; these are linear in the rotation
-    vector and translation of the 3D pose, which are solved for by least
-    squares over the planes and passed to a :class:`RigidMotionEKF`.  The
-    planes' normals must span the three rotations and their in-plane axes the
-    three translations; three orthogonal planes are the usual set.  The
-    in-plane model holds while the out-of-plane motion is small enough that
-    each plane still intersects the anatomy of its reference.
+    Each plane is registered in two dimensions to the corresponding plane of the
+    first navigator. Under a small-motion approximation, the rotation about the
+    plane normal and the two in-plane translation components are linear
+    measurements of the 3D pose. These measurements are combined by least
+    squares and filtered by a :class:`RigidMotionEKF`. The normals and in-plane
+    axes must span all rotational and translational degrees of freedom,
+    respectively (e.g. three orthogonal planes). The approximation degrades with
+    out-of-plane motion.
 
     Parameters
     ----------

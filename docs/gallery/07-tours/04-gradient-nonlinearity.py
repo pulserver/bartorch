@@ -1,36 +1,15 @@
-"""
+r"""
 =====================
 Gradient nonlinearity
 =====================
 
-Spatial encoding assumes that every gradient field changes linearly with
-position. A real gradient coil departs from that more and more with the
-distance from isocentre, so each spin is encoded at a position displaced from
-its true one. The image is warped, by a few millimetres at the edge of a
-head-sized field of view and by centimetres at the edge of a body-sized one,
-and the voxel volume changes with the warp. The displacement is a property of
-the coil: the manufacturer states it as the coefficients of a
-spherical-harmonic expansion of each gradient field [#janke]_. To correct it
-you evaluate that expansion at every voxel and resample the image at the
-positions where the voxels were actually encoded.
-
-In this tour you warp a grid phantom in a coronal slice over a 450 mm field
-of view with a coil described by third-order harmonics, and correct it with
-:class:`bartorch.tools.Gradunwarp`. The coil is a generic one, defined in the
-code; no manufacturer's table is used.
+Correct the geometric warping and intensity modulation produced by
+nonlinear gradient fields. The example uses a synthetic spherical-harmonic
+description of a gradient coil [#janke]_ and a coronal grid phantom
+acquired over a 450 mm FOV; no proprietary gradient coefficients are
+required.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
-
-**Learning objectives**
-
-- Describe a gradient coil's nonlinearity by its spherical-harmonic
-  coefficients with :class:`~bartorch.tools.GradientCoefficients`.
-- Relate the displacement to the distance from isocentre and to the gradient
-  axis.
-- Correct the geometry and the intensity of an image with
-  :class:`~bartorch.tools.Gradunwarp`, and tell the two apart.
-- Place an image in scanner coordinates by its orientation and field of
-  view.
 """
 
 # %%
@@ -67,24 +46,21 @@ import torch
 import bartorch.tools as bt
 
 # %%
-# The coil
-# --------
+# Gradient coefficients
+# ---------------------
 #
-# :class:`~bartorch.tools.GradientCoefficients` holds the cosine and sine
-# coefficients :math:`\alpha_{nm}` and :math:`\beta_{nm}` of each gradient
-# field's departure from linearity, in the Siemens convention: harmonics
-# normalized over a reference radius :math:`R_0`, and positions in scanner
-# coordinates, with :math:`z` along the bore. An all-zero table is a perfectly
-# linear coil.
+# :class:`~bartorch.tools.GradientCoefficients` represents each gradient
+# field's deviation from linearity with cosine and sine spherical-harmonic
+# coefficients :math:`\alpha_{nm}` and :math:`\beta_{nm}`, normalized over
+# the reference radius :math:`R_0` in the Siemens convention. Positions
+# are in scanner coordinates; an all-zero correction table corresponds
+# to a linear gradient system.
 #
-# Each gradient field is odd along its own axis, so its lowest-order
-# nonlinear terms are of third order: :math:`\alpha_{31}` for the :math:`x`
-# gradient, :math:`\beta_{31}` for the :math:`y` gradient and
-# :math:`\alpha_{30}` for the :math:`z` gradient, whose harmonic is
-# proportional to :math:`z\,(2z^2 - 3x^2 - 3y^2)`. The signs and sizes of the
-# terms decide where the image is compressed and where it is stretched. On a
-# short whole-body coil the :math:`z` gradient is usually the least linear,
-# so you give it the largest term:
+# This simulation uses third-order terms :math:`\alpha_{31}` for x,
+# :math:`\beta_{31}` for y and :math:`\alpha_{30}` for z. The z harmonic
+# is proportional to :math:`z(2z^2-3x^2-3y^2)`. Their signs and amplitudes
+# are chosen to illustrate spatial compression and expansion, with a
+# larger correction along z.
 ORDER = 3
 alpha = np.zeros((3, ORDER + 1, ORDER + 1))
 beta = np.zeros_like(alpha)
@@ -96,16 +72,14 @@ coil = bt.GradientCoefficients(
 )
 
 # %%
-# The slice
-# ---------
+# Image geometry
+# --------------
 #
-# The correction needs to know where each voxel sits in the scanner. Your
-# slice is coronal through isocentre, 256 x 256 over a 450 mm field of view
-# (1.8 mm voxels): rows run from superior to inferior along :math:`-z`, and
-# columns from right to left along :math:`x`. The orientation matrix says, for
-# each array axis, along which scanner direction it increases: its columns
-# are the row axis and the column axis, its rows are :math:`x`, :math:`y` and
-# :math:`z`.
+# The coronal slice passes through isocentre and contains 256 x 256 voxels
+# over a 450 mm FOV (approximately 1.8 mm spacing). Rows increase along
+# the negative scanner z direction and columns along positive scanner x.
+# The columns of the orientation matrix give the scanner-coordinate
+# directions of the array axes.
 SIZE, FOV_MM = 256, 450.0
 VOXEL_MM = FOV_MM / SIZE
 coronal = np.array([[0.0, 1.0], [0.0, 0.0], [-1.0, 0.0]])
@@ -117,10 +91,10 @@ unwarp = bt.Gradunwarp(
 )
 
 # %%
-# :class:`~bartorch.tools.Gradunwarp` evaluates the expansion at every voxel
-# of the corrected grid. Its ``source_grid`` is the index into the acquired
-# image at which each voxel was encoded, so the displacement is the
-# difference from the voxel's own index:
+# :class:`~bartorch.tools.Gradunwarp` evaluates the gradient field on
+# the corrected voxel grid. Its ``source_grid`` gives the corresponding
+# interpolation coordinates in the distorted acquisition. Subtract the
+# regular voxel indices to obtain the displacement.
 grid = np.meshgrid(np.arange(SIZE), np.arange(SIZE), indexing="ij")
 index = np.stack(grid, axis=-1)
 displacement_mm = (unwarp.source_grid - index) * VOXEL_MM
@@ -135,22 +109,20 @@ for r in (100, 150, 200):
 # sphinx_gallery_end_ignore
 
 # %%
-# The displacement grows with the cube of the distance from isocentre: under
-# a millimetre at 100 mm, several at 200 mm, and about twice as large along
-# :math:`z` as along :math:`x`, as the coefficients say it should be.
+# The cubic distance dependence follows from the chosen third-order
+# harmonics. The table shows the corresponding displacements along the x
+# and z axes.
 #
-# The acquisition
-# ---------------
+# Simulated acquisition
+# ---------------------
 #
-# The object is a grid phantom: a disc 420 mm across carrying lines 30 mm
-# apart, written in closed form so that you can evaluate it at any position.
-# The acquired image at index :math:`p` holds the object at the position
-# :math:`r` encoded there, the solution of :math:`r + d(r) = p`, found by
-# fixed-point iteration. Its intensity is divided by the Jacobian
-# determinant of the mapping, because a voxel whose volume the nonlinearity
-# enlarges collects the signal of a larger region. That code simulates the
-# artefact rather than correcting it, so it is hidden; ``acquired`` is the
-# warped image and ``truth`` the object on the true grid.
+# The continuous grid phantom has a diameter of 420 mm, with grid lines
+# 30 mm apart. Let :math:`r` denote a physical position and
+# :math:`d(r)` its encoding displacement. The acquired coordinate is
+# :math:`p=r+d(r)`; fixed-point iteration finds the corresponding
+# physical position given :math:`p`. Intensity is divided by the
+# Jacobian determinant of the mapping to account for the difference in
+# physical voxel volume.
 
 # sphinx_gallery_start_ignore
 
@@ -223,22 +195,18 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The centre of the field of view is untouched, and the displacement rises
-# towards the edge, fastest at the top and bottom, along :math:`z`. There the
-# Jacobian determinant is below one: the image is compressed towards
-# isocentre, each voxel collects the signal of a larger region, and the
-# periphery comes out brighter. Along :math:`x` the image is stretched and
-# darker. Off the axes the :math:`z` displacement follows its harmonic and
-# changes sign where :math:`2z^2 = 3x^2`, which is the cross you see in the
-# Jacobian determinant.
+# Near isocentre the third-order displacement is small. The selected
+# z-gradient term compresses regions towards isocentre along z, whereas
+# the selected x-gradient term expands regions along x. The Jacobian
+# determinant describes local changes in voxel volume.
 #
-# The correction
-# --------------
+# Geometric and intensity correction
+# ----------------------------------
 #
-# Calling the :class:`~bartorch.tools.Gradunwarp` on an image resamples it at
-# the source grid by cubic B-spline interpolation and multiplies it by the
-# Jacobian determinant, which restores the intensity. With ``jacobian=False``
-# it corrects the geometry only, which lets you see the two parts separately:
+# :class:`~bartorch.tools.Gradunwarp` interpolates the distorted image
+# on its source grid using cubic B-splines and applies the Jacobian
+# determinant. The ``jacobian=False`` variant isolates geometric
+# correction.
 image = torch.as_tensor(acquired, dtype=torch.float32)
 corrected = unwarp(image).numpy()
 
@@ -315,33 +283,22 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# In the acquired image the grid lines bend away from the grid of the object
-# (orange) towards the edge; after correction they lie on it. In the enlarged
-# corner the geometry-only correction already puts the lines back in place,
-# but leaves the intensity error of the Jacobian: its difference from the
-# object is positive (red) at the top and bottom and negative (blue) at the
-# sides. The full correction
-# removes both, and the NRMSE against the object drops from the acquired
-# image's to a few per cent. What is left is the error of interpolating the
-# acquired image, largest on the thin lines where compression has
-# undersampled them. The profiles show the same thing on the two axes: the
-# acquired lines move inwards and brighten along :math:`z`, move outwards
-# along :math:`x`, and the corrected lines sit on the object's.
+# The grid lines align with the phantom after geometric correction; the
+# intensity residual reflects local changes in voxel volume until the
+# Jacobian correction is also applied. Remaining error includes
+# interpolation and loss of spatial resolution in compressed regions.
 #
-# For a real coil, :meth:`~bartorch.tools.GradientCoefficients.from_file`
-# reads the manufacturer's table, and
-# :meth:`~bartorch.tools.Gradunwarp.from_mrd` and
-# :meth:`~bartorch.tools.Gradunwarp.from_affine` take the geometry of the
-# image from an MRD header or an affine. Scanners apply a two-dimensional
-# correction in the plane of the slice by default; the through-plane
-# displacement moves signal between slices, and correcting it needs the whole
-# volume.
+# For scanner data, :meth:`~bartorch.tools.GradientCoefficients.from_file`
+# reads the coefficient table, and :meth:`~bartorch.tools.Gradunwarp.from_mrd`
+# or :meth:`~bartorch.tools.Gradunwarp.from_affine` obtains image geometry.
+# An in-plane correction does not account for through-plane displacement;
+# volume correction requires appropriate volumetric data.
 #
-# Exercise: coil nonlinearity
-# ---------------------------
+# Coefficient dependence
+# ----------------------
 #
-# The displacement is linear in the coefficients. Scale the :math:`z`
-# gradient's term and see how far a voxel 200 mm above isocentre moves:
+# Vary the z-gradient coefficient and evaluate displacement at a position
+# 200 mm superior to isocentre.
 for term in (-0.03, -0.06, -0.12):
     stronger = alpha.copy()
     stronger[2, 3, 0] = term
@@ -361,24 +318,8 @@ for term in (-0.03, -0.06, -0.12):
     print(f"alpha_30 = {term:+.2f}: {along_z:4.1f} mm at z = 200 mm")
 
 # %%
-# Doubling the coefficient doubles the displacement. Try a positive
-# sign as well, and look at which way the grid lines move.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Correct the gradient-nonlinearity distortion of a 2D coronal slice
-#    (256 x 256, 450 mm field of view, rows superior to inferior along -z,
-#    columns along +x) with bt.Gradunwarp. Describe the coil with
-#    bt.GradientCoefficients (normalized basis, R0 250 mm, third-order
-#    alpha_31 for x, beta_31 for y, alpha_30 for z). Apply the full
-#    correction and a geometry-only one (jacobian=False), report the NRMSE of
-#    each against the object, and the displacement in mm at 100, 150 and
-#    200 mm from isocentre along z and x.
+# For a fixed spatial position the displacement is linear in the harmonic
+# coefficient. Changing its sign reverses the corresponding displacement.
 
 # %%
 #

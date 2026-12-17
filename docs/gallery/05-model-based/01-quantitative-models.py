@@ -3,20 +3,16 @@
 9. Nonlinear inversion for T2 mapping
 =====================================
 
-In lesson 8 you reconstructed one image from undersampled radial data, and in
-lesson 4 you solved a model that is nonlinear in its unknowns, image times
-coil sensitivities, by Gauss-Newton. In this lesson you apply both to
-quantitative imaging. You estimate a :math:`T_2` map from an undersampled
-multi-echo spin-echo scan twice: first by reconstructing an image per echo
-and fitting the decay voxel by voxel, then by fitting the signal model
-directly to the k-space data, and you compare the accuracy of the two at the
-same undersampling.
+This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding
+of earlier lessons. You estimate a :math:`T_2` map from simulated multi-echo spin-echo data by
+two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly
+to k-space.
 
-In a multi-echo spin-echo (CPMG) scan the signal of each voxel decays from
-echo to echo as :math:`M_0 \\exp(-\\mathrm{TE}/T_2)`. With each echo
-undersampled, each echo image is a separate ill-posed reconstruction with its
-own aliasing and noise, and a voxelwise fit cannot distinguish those from
-decay.
+For ideal spin echoes, neglecting stimulated echoes, imperfect refocusing and other
+sequence-dependent effects, the signal is :math:`M_0 \\exp(-\\mathrm{TE}/T_2)`. Independent
+undersampling of each contrast can introduce different artefacts and noise, biasing a
+subsequent voxelwise fit.
+
 Model-based reconstruction [#sumpf]_ [#wang]_ puts the signal model inside
 the forward operator,
 
@@ -27,9 +23,9 @@ the forward operator,
 where :math:`P_e` is the sampling pattern of echo :math:`e`, :math:`F` the
 Fourier transform, :math:`S_c` the sensitivity of coil :math:`c`, :math:`M`
 the signal model and :math:`\\theta` the parameter maps. You then solve for
-:math:`\\theta` from the k-space of all echoes at once. The unknowns are three
-real maps rather than eight complex images, and every echo constrains all of
-them. The operator is nonlinear in :math:`\\theta`, so you solve it with the
+:math:`\\theta` from the k-space of all echoes at once. The unknowns are fewer parameter maps
+than the eight independent complex echo images, and all echoes constrain the same parameter
+maps. The operator is nonlinear in :math:`\\theta`, so you solve it with the
 iteratively regularized Gauss-Newton method (IRGNM) of lesson 4, over a
 different model.
 
@@ -42,8 +38,7 @@ different model.
   and directly to k-space by composing it with the encoding and solving with
   :class:`bartorch.nlop.IRGNM`.
 - Run the k-space fit in one call with :func:`bartorch.apps.moba`.
-- Explain, from the echo images and the error maps, why the model-based fit
-  is more accurate at the same undersampling.
+- Compare the errors of both methods at the same undersampling.
 
 Previous: :doc:`../04-non-cartesian/02-radial-sense`. Next:
 :doc:`../06-learning/01-plug-and-play`, where you replace a penalty you wrote
@@ -168,8 +163,10 @@ sensitivities = sensitivities / bartorch.rss(sensitivities, axes=(0,), keepdim=T
 #
 # The object is the BrainWeb slice of lesson 2 on a 64 matrix, described by
 # two maps: a proton-density amplitude and a :math:`T_2` per voxel, each
-# combined from the tissue classes in the voxel by membership. Eight spin
-# echoes are acquired 12.5 ms apart. The echo images follow the
+# defined from the tissue memberships. This defines a synthetic
+# single-component target per voxel rather than simulating multicomponent
+# relaxation in mixed-tissue voxels. Eight echoes are acquired 12.5 ms apart.
+# The echo images follow the
 # mono-exponential decay, written out explicitly here rather than taken from
 # the model that is fitted below.
 import time
@@ -456,10 +453,8 @@ print(f"voxelwise fit, fully sampled: relative error {error:.3f}")
 # echoes, for example ``images[:4]`` with a model built on the first four
 # echo times, and compare the errors.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

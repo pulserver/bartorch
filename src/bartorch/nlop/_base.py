@@ -340,10 +340,9 @@ class NonlinearOperator(Operator):
         Parameters
         ----------
         oshape : tuple of int or sequence of tuple of int
-            The codomain's shape, C order.  A sequence of shapes gives that many
+            Output shape, C order, or one shape per output.
         ishape : tuple of int or sequence of tuple of int
-            The domain's shape, C order.  A sequence of shapes gives that many
-            outputs or inputs.
+            Input shape, C order, or one shape per input.
         forward : callable
             ``forward(*xs)``, one tensor per input, returning one tensor per
             output.  Each call sets the point at which ``derivative`` and
@@ -486,11 +485,11 @@ class NonlinearOperator(Operator):
     # --- the algebra -------------------------------------------------------
 
     def link(self, output: int = 0, input: int = 0) -> NonlinearOperator:  # noqa: A002
-        """Tie an output back into an input; both arguments go away.
+        """Connect an output to an input of the same composed operator.
 
-        BART's ``nlop_link``.  What is left is ``f(..., g(...), ...)`` with the
-        intermediate hidden.  The output has to be computed before the input is
-        read: in a :meth:`combine`, the output belongs to the second operator.
+        Uses BART's ``nlop_link``. The connected output and input are removed from
+        the external interface. The producer must be evaluated before the consumer;
+        for a :meth:`combine` the output therefore belongs to the second operator.
 
         Parameters
         ----------
@@ -507,11 +506,11 @@ class NonlinearOperator(Operator):
         return _Link(self, output, input)
 
     def reshape_input(self, input: int, shape: Shape) -> NonlinearOperator:  # noqa: A002
-        """This operator with one input's shape written differently.
+        """Return an operator with a reshaped input.
 
-        BART's ``nlop_reshape_in``.  The number of entries is unchanged; what
-        changes is how BART reads them, which lets two arguments of the same
-        size but different rank meet in :meth:`chain` or :meth:`link`.
+        BART's ``nlop_reshape_in``.  The number of elements and their memory order
+        are unchanged, allowing arguments of equal size but different rank to be
+        connected with :meth:`chain` or :meth:`link`.
 
         Parameters
         ----------
@@ -527,7 +526,7 @@ class NonlinearOperator(Operator):
         return _Reshape(self, input, shape, output=False)
 
     def reshape_output(self, output: int, shape: Shape) -> NonlinearOperator:
-        """This operator with one output's shape written differently.
+        """Return an operator with a reshaped output.
 
         BART's ``nlop_reshape_out``; see :meth:`reshape_input`.
 
@@ -639,7 +638,7 @@ class NonlinearOperator(Operator):
         return _Flattened(self, inputs_only)
 
     def combine(self, other: NonlinearOperator) -> NonlinearOperator:
-        """Place ``self`` and ``other`` side by side, sharing no argument.
+        """Combine two operators into one with disjoint inputs and outputs.
 
         BART's ``nlop_combine``.  BART applies ``other`` first, so an output
         of ``other`` can be linked into an input of ``self``.

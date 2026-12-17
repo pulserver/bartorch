@@ -12,16 +12,13 @@ __all__ = ["calibrate", "moments"]
 def moments(reconstruct, samples: int = 8) -> tuple[torch.Tensor, torch.Tensor]:
     """Mean and variance of a randomized reconstruction, voxel by voxel.
 
-    ``reconstruct`` is called ``samples`` times without gradient, and each
-    result is folded into running moments (Welford's update), so memory holds
-    the mean, the sum of squares and one result whatever ``samples`` is.  The
-    spread measures whatever randomness the reconstruction draws: the patch
-    grid of a :class:`~bartorch.learning.Patchwise` network with
-    ``shift=True``, dropout left active in a network, or the acquired samples
-    a reconstruction from a :func:`~bartorch.learning.split` of them keeps.
-    Each is a distinct and partial measure of the error, and none is a
-    posterior; :func:`calibrate` relates the spread to the error actually
-    made on references.
+    Evaluates ``reconstruct`` repeatedly without autograd, accumulating the
+    sample mean and variance online with Welford's algorithm. Memory use is
+    independent of the number of repetitions. The variance quantifies
+    variability under the chosen randomization (for example, patch-grid shifts,
+    dropout, or sampling-mask partitions); it is not a posterior variance or an
+    estimate of all sources of reconstruction error. See :func:`calibrate` for
+    empirical calibration against reference reconstructions.
 
     Parameters
     ----------
@@ -59,16 +56,17 @@ def moments(reconstruct, samples: int = 8) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def calibrate(error: torch.Tensor, spread: torch.Tensor, coverage: float = 0.9) -> float:
-    """The factor making ``|error| <= factor * spread`` hold with the given coverage.
+    """Calibrate a scale factor for voxel-wise reconstruction error intervals.
 
-    Split conformal calibration: over held-out reconstructions whose
-    reference is known, the score ``|error| / spread`` is taken voxel by
-    voxel, and the factor is its ``ceil((n + 1) coverage) / n`` empirical
-    quantile.  On a new reconstruction from the same distribution,
-    ``factor * spread`` is then an interval that contains the error at the
-    stated rate, whether or not the spread was the error's standard
-    deviation.  The guarantee is marginal, over voxels and subjects drawn
-    alike, not voxel by voxel.
+    Computes the conformal-style order statistic of the calibration scores
+    ``|error| / spread``: the score of rank ``ceil((n + 1) * coverage)`` from
+    smallest to largest. An interval radius is obtained by multiplying the
+    spread by this factor. A finite-sample marginal coverage guarantee requires
+    exchangeability of the calibration and test scores. Pooling spatially
+    correlated voxels or multiple images from the same subject does not
+    generally satisfy that assumption, so empirical coverage must be assessed on
+    independent held-out data. The procedure does not provide voxel-wise
+    conditional coverage.
 
     Parameters
     ----------
@@ -79,13 +77,13 @@ def calibrate(error: torch.Tensor, spread: torch.Tensor, coverage: float = 0.9) 
         The same voxels' standard deviation, the square root of the variance
         :func:`moments` returns.
     coverage : float, default=0.9
-        Fraction of voxels the interval is to contain.
+        Target marginal coverage of the error intervals.
 
     Returns
     -------
     float
-        The factor; infinite when the calibration set is too small for the
-        coverage asked.
+        Calibration factor; infinity if the requested rank exceeds the number of
+        calibration scores.
 
     References
     ----------

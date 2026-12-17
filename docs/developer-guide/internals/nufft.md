@@ -1,13 +1,6 @@
 # NUFFT substitution
 
-The details behind {doc}`../../explanations/non-cartesian`: the defaults and
-how each is set, the estimates built from the adjoint, the storage of the
-point spread function, and which backend computes what.  The code is
-`src/csrc/substitute/finufft.c` (FINUFFT and cuFINUFFT plans),
-`src/csrc/substitute/nufft_finufft.c` (BART's NUFFT operator built from a pair
-of plans), `src/csrc/substitute/psf.c` (the point spread function) and
-`src/bartorch/_finufft.py`; the tests are `tests/test_finufft.py` and
-`tests/test_density.py`.
+This page documents the numerical settings and implementation of the transforms introduced in {doc}`../../explanations/non-cartesian`. FINUFFT and cuFINUFFT plans are implemented in `src/csrc/substitute/finufft.c`, the replacement BART NUFFT in `nufft_finufft.c`, the normal kernel in `psf.c`, and the Python settings in `src/bartorch/_finufft.py`. See `tests/test_finufft.py` and `tests/test_density.py`.
 
 ## Tolerance and oversampling
 
@@ -23,10 +16,7 @@ n_s = \left\lceil \frac{\ln(t_f / \varepsilon)}{\pi \sqrt{1 - 1/\sigma}} + 1 \ri
 \qquad t_f = 0.18 \cdot 1.4^{\,d-1},
 $$
 
-for a type-1 or type-2 transform in $d$ dimensions, so a width is carried across
-by inverting that relation, no tighter than single precision reaches.  A
-tolerance below what single precision reaches at a size is planned at the
-tolerance that can be reached.  cuFINUFFT accepts $\sigma = 2$ and
+for a type-1 or type-2 transform in $d$ dimensions, so bartorch maps a kernel width to tolerance by inverting this relation, subject to a precision floor for the transform size.  cuFINUFFT accepts $\sigma = 2$ and
 $\sigma = 1.25$; any other oversampling plans on the host and fails on a card.
 
 ## Adjoint, density compensation and reconstruction
@@ -35,13 +25,13 @@ $\sigma = 1.25$; any other oversampling plans on the host and fails on a card.
 | --- | --- | --- |
 | Adjoint | $\mathrm{NUFFT}^H y$ | Each sample is added onto the grid; for radial sampling the image is weighted in k-space by the sampling density, approximately $1/\lvert k \rvert$, and blurred |
 | Density-compensated adjoint (gridding reconstruction) | $\mathrm{NUFFT}^H D y$, $d_j \approx 1/\rho(k_j)$ | Approximately equalizes the sampling density; unsampled k-space stays missing, and undersampling appears as streaks |
-| Reconstruction | Solution of the least-squares or regularized problem with $A$ | Consistent with the samples; needs no density compensation, which may weight the data term instead |
+| Reconstruction | Solution of the least-squares or regularized problem with $A$ | Minimizes data discrepancy, optionally regularized; density compensation is not required by the forward model and may instead motivate data weights or initialization |
 
 {func}`~bartorch.estimate_density` iterates $w \leftarrow w / (C * w)$ from
 $w = 1$, with $C$ the squared Dirichlet kernel of the grid applied through the
 non-uniform transforms.  Weights given to an operator are applied on the
 forward pass and conjugated on the adjoint, so $w_j = \sqrt{d_j}$ gives
-$W^H W = D$.  Weights whose shape does not broadcast onto the samples of one
+$W^H W = D$. Weighted least squares then also requires the same $W$ on the measured data.  Weights whose shape does not broadcast onto the samples of one
 block are refused.
 
 ## Point spread function storage
@@ -131,9 +121,7 @@ the normal is within a few $10^{-7}$ of the double-precision one, the rounding
 of its single-precision convolution. Other functions are convolved one set of
 frequencies at a time, or two at a time by the pair kernels on a cubic grid.
 
-A normal more accurate than the transforms is not the normal of the operator
-whose adjoint makes a solve's right-hand side $A^H y$. Conjugate gradients
-amplify the difference: a posed rigid encoding solved through the octet normal
+A computed normal that uses a different effective transform accuracy may be inconsistent with the forward-adjoint pair used to evaluate a solve's right-hand side $A^H y$. Ill-conditioning can amplify the resulting discrepancy during conjugate gradients: a posed rigid encoding solved through the octet normal
 with its transforms at the default tolerance lands more than an order of
 magnitude further from the accurate solve than the same solve through the
 transforms' own normal. {func}`~bartorch.tools.rigid_encoding` therefore plans

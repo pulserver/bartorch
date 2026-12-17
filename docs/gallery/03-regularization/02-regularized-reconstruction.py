@@ -3,17 +3,11 @@
 6. Choosing a regularizer
 =========================
 
-In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a
-weight of 0.004, both fixed without justification. In this lesson you
-choose them. You reconstruct one noisy, undersampled SENSE
-acquisition with three different penalties, sweep the weight of each, and
-compare under- and over-regularized images. Then you
-combine two penalties in one reconstruction.
+Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the
+same undersampled, noisy data and varies their weights before combining two terms.
 
-The mental model: at high acceleration or low SNR, the SENSE problem is
-ill-conditioned: the data do not determine the image uniquely, and a plain
-least-squares fit amplifies the noise by the g-factor. You therefore add prior
-knowledge about the image as a penalty,
+With insufficient sampling or poorly conditioned coil encoding, inversion can amplify noise or
+leave ambiguities. A regularized objective incorporates prior information about the image:
 
 .. math::
 
@@ -21,9 +15,10 @@ knowledge about the image as a penalty,
 
 where :math:`A` is the SENSE encoding, :math:`g` a convex function,
 :math:`G` a linear transform and :math:`\\lambda` the regularization weight.
-Tikhonov regularization favours a small image; a wavelet :math:`\\ell_1`
+Tikhonov regularization penalizes the image's squared norm; a wavelet :math:`\\ell_1`
 penalty favours an image that is sparse in a wavelet basis, as in compressed
-sensing; total variation (TV) favours one that is piecewise constant. The
+sensing; total variation (TV) penalizes spatial finite differences, favouring piecewise-smooth
+or piecewise-constant images. The
 weight sets the balance between data consistency and the penalty.
 :doc:`/explanations/regularizers` introduces the penalties and
 :doc:`/explanations/solvers` the algorithms.
@@ -93,7 +88,9 @@ def scaled(estimate, reference):
 def simulate(acceleration, calibration=24, seed=11):
     """A variable-density pattern of phase encodes, with a full ACS block."""
     encodes = torch.arange(SIZE) - SIZE // 2
-    centre = (encodes.abs() < calibration // 2).to(torch.float32)
+    centre = ((encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)).to(
+        torch.float32
+    )
     drawn = torch.multinomial(
         (1.0 + 2.0 * encodes.abs() / SIZE) ** -3.0 * (1.0 - centre),
         SIZE // acceleration - calibration,
@@ -151,14 +148,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density * (1 - torch.exp(-TR / T1.clamp(min=1e-3))) * torch.exp(-TE / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-TR / T1)) * torch.exp(-TE / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE),
@@ -390,10 +384,8 @@ for level, sweep in levels.items():
 # weight there may be smaller still; extend the sweep downwards to find it. A
 # weight chosen for one SNR is therefore not the best for another.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

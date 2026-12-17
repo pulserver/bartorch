@@ -1,18 +1,18 @@
 # Capabilities
 
-The behaviours of each public interface that a test holds, and what BART and bartorch each do. The concepts are in {doc}`../../explanations/index`.
+Tested public API capabilities and the division of implementation responsibilities. The underlying concepts are introduced in {doc}`../../explanations/index`.
 
 ## Execution model
 
 :::{container} capabilities
 
-- **Runs every BART command as a function of tensors, in this process.**
+- **Exposes supported BART commands as in-process tensor functions.**
 
   Code: {mod}`bartorch.tools`. Tests: *every command is curated, derived or private* (`test_tools.py`); *fft matches numpy on two axes* (`test_core.py`).
 - **Turns an error or a failed assertion inside BART into {class}`~bartorch.BartError`, with BART's message, and leaves the library ready for the next call.**
 
   Code: `bartorch_command` in `src/csrc/abi/api.c`. Tests: *a failing tool raises with BART's message*; *a failed assertion inside BART reaches the caller*; *a failed command leaves the next one free to run* (`test_core.py`).
-- **Hands BART an operator's tensors without copying them, and copies a command's inputs because some commands write into theirs.**
+- **Passes compatible operator tensors directly and copies command inputs by default to protect against in-place modifications.**
 
   Code: `_dispatch.py`. Tests: *inputs are left untouched by a tool that writes into them*; *scratch inputs skip the copy* (`test_core.py`).
 - **Runs an app with the same result as BART's command: bit for bit on a Cartesian grid, to round-off along a trajectory.**
@@ -49,7 +49,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
 
 :::{container} capabilities
 
-- **Hands BART a tensor as its data pointer and its reversed shape, so a command works in the tensor's own memory.**
+- **Passes compatible contiguous tensors by pointer and reversed dimension vector.**
 
   Code: `_dispatch.py`, `_buffer.py`. Tests: *scratch inputs skip the copy*; *phantom shape follows c order* (`test_core.py`).
 - **Takes tensor axis indices, negative ones included, wherever BART takes a bitmask or a dimension number.**
@@ -82,8 +82,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
   NUFFT conventions of its commands.
 - **bartorch**: the reversal at the boundary, axis indices, the compact operator
   layout, and the file readers.
-- **Other libraries**: `ismrmrd`, `pydicom` and `nibabel` parse the files (the
-  `io` extra); a trajectory from `mri-nufft` or `sigpy` is rescaled by the caller.
+- **Other libraries**: `ismrmrd`, `pydicom` and `nibabel` parse the files; a trajectory from `mri-nufft` or `sigpy` is rescaled by the caller.
 
 ## Encoding operators
 
@@ -136,7 +135,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
 - **Computes the forward and adjoint NUFFT with FINUFFT on the CPU and cuFINUFFT on a CUDA device, to the transform's tolerance.**
 
   Code: {class}`~bartorch.linop.NUFFT`, `src/csrc/substitute/finufft.c`. Tests: *matches an explicit dft on a radial trajectory*; *adjoint identity holds*; *a trajectory on a card is transformed by cufinufft* (`test_finufft.py`).
-- **Answers every NUFFT BART's commands build, and builds BART's gridder zero times.**
+- **Replaces the NUFFT used by BART commands with the embedded FINUFFT implementation.**
 
   Code: `src/csrc/substitute/nufft_finufft.c`. Tests: *nothing builds barts own nufft*; *barts nufft tool matches an explicit dft with finufft underneath*; *pics reconstructs the same image either way* (`test_finufft.py`).
 - **Refuses a transform FINUFFT cannot serve, with the reason, instead of falling back to BART's gridder.**
