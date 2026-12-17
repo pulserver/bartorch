@@ -132,6 +132,45 @@ def test_the_app_is_the_tool_to_the_last_bit(
     assert torch.equal(ours, tool), f"maximum difference {float((ours - tool).abs().max()):.3e}"
 
 
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"l2": 0.01},
+        {"regularizers": _wavelet(), "solver": "fista"},
+        {"regularizers": _tv(0.005), "solver": "admm"},
+    ],
+    ids=["tikhonov", "wavelet fista", "tv admm"],
+)
+def test_two_sets_of_maps_give_the_tools_two_images_to_the_last_bit(
+    arguments, _whole_coil_operator
+):
+    """``ecalib`` with two sets returns ``(sets, coils, z, y, x)``; the image
+    carries the sets in front, ``(sets, y, x)``, as the command's does."""
+    kspace, _ = _cartesian()
+    maps = bt.ecalib(bt.phantom(SIZE, coils=COILS, kspace=True), maps=2)
+    ours = apps.pics(kspace, maps, maxiter=20, **arguments)
+    tool = ref.pics(kspace, maps, maxiter=20, rescale=True, **arguments)
+    assert ours.shape == (2, SIZE, SIZE)
+    assert torch.equal(ours, tool.reshape(ours.shape))
+
+
+def test_off_the_grid_two_sets_of_maps_give_the_tools_two_images():
+    traj, _, _ = _radial()
+    kspace = bt.phantom(32, coils=4, kspace=True)
+    maps = bt.ecalib(kspace, maps=2)
+    encoding = linop.NoncartesianSense(maps.squeeze(2), (2, 32, 32), traj=traj)
+    image = torch.zeros(2, 32, 32, dtype=torch.complex64)
+    image[0] = torch.as_tensor(bt.phantom(32)).to(torch.complex64)
+    measured = encoding(image)
+
+    ours = apps.pics(measured, maps, traj=traj, l2=0.01, maxiter=10)
+    tool = ref.pics(measured[..., None], maps, traj=traj, l2=0.01, maxiter=10, rescale=True)
+    assert ours.shape == (2, 32, 32)
+    torch.testing.assert_close(
+        ours, tool.reshape(ours.shape), rtol=0, atol=1e-5 * float(ours.abs().max())
+    )
+
+
 def test_the_image_scales_with_the_kspace_and_the_normalized_image_does_not(
     _whole_coil_operator,
 ):
@@ -739,6 +778,70 @@ def test_moba_fits_the_decay_along_a_trajectory_of_its_own_per_echo():
     kspace = encoding(images).transpose(0, 1)
 
     model = _multi_echo(MOBA_ECHO_TIMES, (size, size))
+    fitted = apps.moba(kspace, model, coils, traj=traj, **MOBA_SETTINGS, T2=80.0)
+
+    error = _relative(fitted["T2"], t2, support)
+    assert float(error.median()) < 0.02
+    assert float(error.max()) < 0.1
+
+
+@pytest.mark.parametrize("coils", [2, 3])
+@pytest.mark.parametrize("per_contrast", [False, True], ids=["shared", "per-contrast"])
+def test_moba_lays_the_data_out_as_its_encoding_whatever_the_coil_and_contrast_counts(
+    coils, per_contrast
+):
+    """Each contrast encoded on its own is the data the app's encoding must
+    predict, with a trajectory shared by the contrasts or one per contrast, also
+    when there are as many coils as contrasts and the two layouts have the same
+    shape."""
+    from types import SimpleNamespace
+
+    from bartorch.apps._moba import _given
+
+    size, contrasts = 8, 2
+    maps = torch.stack([(c + 1) * torch.ones(size, size) for c in range(coils)])
+    maps = maps.to(torch.complex64)
+    traj = torch.zeros(contrasts, 2, 4, 2)
+    traj[0, :, :, 0] = torch.linspace(-2, 2, 4)
+    traj[1, :, :, 1] = torch.linspace(-2, 2, 4)
+    if not per_contrast:
+        traj = traj[0]
+    images = torch.stack([(2 * c + 1) * torch.ones(size, size) for c in range(contrasts)])
+    images = images.to(torch.complex64)
+    kspace = torch.stack(
+        [
+            linop.NoncartesianSense(maps, (size, size), traj=traj[c] if per_contrast else traj)(
+                images[c]
+            )
+            for c in range(contrasts)
+        ]
+    )
+
+    model = SimpleNamespace(voxels=(size, size), contrasts=contrasts)
+    A, data = _given(kspace, maps, model, traj, None)
+    predicted = A(images)
+
+    assert float((predicted - data).norm() / predicted.norm()) < 1e-6
+    expected = kspace.transpose(0, 1) if per_contrast else kspace
+    assert torch.equal(data, expected.contiguous())
+
+
+def test_moba_fits_the_decay_along_a_trajectory_per_echo_with_as_many_coils_as_echoes():
+    """Four coils and four echoes, each echo on spokes of its own: the fit
+    still finds the T2 the echoes were made from."""
+    size, spokes, echoes = 12, 12, MOBA_COILS
+    images, coils, t2, support, _ = _moba_phantom(size)
+    images = images[:echoes]
+    traj = bt.traj(readout=2 * size, spokes=spokes * echoes, radial=True, golden=True)
+    traj = traj.reshape(echoes, spokes, *traj.shape[-2:])
+    kspace = torch.stack(
+        [
+            linop.NoncartesianSense(coils, (size, size), traj=traj[e])(images[e])
+            for e in range(echoes)
+        ]
+    )
+
+    model = _multi_echo(MOBA_ECHO_TIMES[:echoes], (size, size))
     fitted = apps.moba(kspace, model, coils, traj=traj, **MOBA_SETTINGS, T2=80.0)
 
     error = _relative(fitted["T2"], t2, support)

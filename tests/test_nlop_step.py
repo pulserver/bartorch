@@ -12,6 +12,7 @@ import torch
 
 from bartorch import linop, nlop
 from bartorch.nlop._basic import Multiply
+from bartorch.nlop._irgnm import IRGNM
 from bartorch.nlop._step import Linearized
 
 #: A bilinear model small enough to write its Jacobian out as a matrix.
@@ -182,7 +183,7 @@ def test_a_stack_of_blocks_with_one_alpha_is_the_schedule_to_the_bit(generator):
     F = _model()
     looped = stepped(nlop.IRGNMBlock(cg_maxiter=30), F, y, xn, x0, 3)
     stacked = _stack([nlop.IRGNMBlock(cg_maxiter=30) for _ in range(3)], F, y, xn, x0)
-    schedule = nlop.IRGNM(iterations=3, cg_maxiter=30)(y, F, x0=xn, xref=x0)
+    schedule = IRGNM(iterations=3, cg_maxiter=30)(y, F, x0=xn, xref=x0)
     assert torch.equal(looped, stacked)
     image, coils = schedule
     assert torch.equal(looped, torch.cat([image.reshape(-1), coils.reshape(-1)]))

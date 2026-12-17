@@ -245,7 +245,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
   Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
 - **Solves a nonlinear model by IRGNM, with any of these solvers inside each Gauss-Newton step.**
 
-  Code: {class}`~bartorch.nlop.IRGNM`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
+  Code: {func}`~bartorch.nlop.irgnm`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
 
 :::
 
@@ -267,10 +267,10 @@ The behaviours of each public interface that a test holds, and what BART and bar
   Code: {mod}`bartorch.nlop`. Tests: *a derivative agrees with a finite difference*; *a Jacobian is a linear operator with the adjoint identity*; *a linear operator still composes with a nonlinear one* (`test_nlop_algebra.py`).
 - **Runs iteratively regularized Gauss-Newton with the same arithmetic as BART's own loop, to the last bit.**
 
-  Code: {class}`~bartorch.nlop.IRGNM`, {class}`~bartorch.nlop.IRGNMBlock`. Tests: *the loop without an inner solver is the first form to the last bit*; *the Python loop with conjugate gradients is the library to the last bit* (`test_nlop_irgnm.py`).
+  Code: {func}`~bartorch.nlop.irgnm`, {class}`~bartorch.nlop.IRGNMBlock`. Tests: *the loop without an inner solver is the first form to the last bit*; *the Python loop with conjugate gradients is the library to the last bit* (`test_nlop_irgnm.py`).
 - **Solves each linearized problem with any solver of {mod}`bartorch.optim`, whose regularization terms then penalize the step.**
 
-  Code: `IRGNM(inner=...)`. Tests: *an unregularized inner solver reaches the same answer*; *a threshold pulls the answer away from the unregularized one* (`test_nlop_irgnm.py`).
+  Code: `irgnm(..., inner=...)`. Tests: *an unregularized inner solver reaches the same answer*; *a threshold pulls the answer away from the unregularized one* (`test_nlop_irgnm.py`).
 - **Estimates image and coil sensitivities jointly, as `nlinv` does, with the coils under a Sobolev weighting.**
 
   Code: {class}`~bartorch.nlop.NonlinearSense`, {func}`~bartorch.tools.nlinv`. Tests: *a Cartesian fit is the nlinv tool to the last bit*; *the coil weighting damps high spatial frequencies* (`test_nlop_mri.py`).

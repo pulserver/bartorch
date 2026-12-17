@@ -60,6 +60,22 @@ def _chosen(terms: list[Regularizer]) -> str:
     return algorithm
 
 
+def _bank(sensitivities: torch.Tensor) -> tuple[torch.Tensor, tuple[int, ...]]:
+    """The sensitivities as the encoding takes them, and the image's sets axis.
+
+    ``(coils, [1,] z, y, x)`` is one set, the axis of one dropped.
+    ``(sets, coils, z, y, x)``, as :func:`~bartorch.tools.ecalib` returns more
+    than one set, keeps the sets in front and drops a ``z`` of one, as the
+    single-set layout does.
+    """
+    if sensitivities.ndim == 5 and sensitivities.shape[1] != 1:
+        sets = int(sensitivities.shape[0])
+        maps = sensitivities.squeeze(2) if sensitivities.shape[2] == 1 else sensitivities
+        return maps, (sets,)
+    maps = sensitivities.squeeze(1) if sensitivities.ndim > 3 else sensitivities
+    return maps, ()
+
+
 def image_shape(
     kspace: torch.Tensor,
     sensitivities: torch.Tensor,
@@ -68,21 +84,22 @@ def image_shape(
 ) -> tuple[int, ...]:
     """Image shape :func:`pics` reconstructs for these arguments.
 
-    On a grid, the shape of ``kspace`` without the coil axis (and without a
-    sets axis of one).  Along a trajectory, the trajectory's encoding axes
+    On a grid, the shape of ``kspace`` without the coil axis (and without an
+    axis of one after it).  Along a trajectory, the trajectory's encoding axes
     followed by the shape of ``sensitivities`` without the coil axis; with a
     ``basis`` of ``(coeffs, frames)``, the last encoding axis holds the
-    ``coeffs`` coefficients in place of the frames.
+    ``coeffs`` coefficients in place of the frames.  Sensitivities with more
+    than one set put a sets axis in front.
     """
+    maps, sets = _bank(sensitivities)
     if traj is not None:
-        maps = sensitivities.squeeze(1) if sensitivities.ndim > 3 else sensitivities
         encoding = tuple(int(n) for n in traj.shape[:-3])
         if basis is not None and encoding:
             encoding = (*encoding[:-1], int(basis.shape[0]))
-        return (*encoding, *maps.shape[1:])
+        return (*sets, *encoding, *maps.shape[len(sets) + 1 :])
     if kspace.ndim > 3 and kspace.shape[1] == 1:
-        return tuple(kspace.shape[2:])
-    return tuple(kspace.shape[1:])
+        return (*sets, *kspace.shape[2:])
+    return (*sets, *kspace.shape[1:])
 
 
 def pics(
@@ -121,8 +138,9 @@ def pics(
         k-space, C order: ``(coils, z, y, x)`` on a grid,
         ``(coils, *encoding, shots, samples)`` along a trajectory.
     sensitivities : torch.Tensor
-        Coil sensitivities ``(coils, [1,] z, y, x)``, as
-        :func:`~bartorch.tools.ecalib` returns them.
+        Coil sensitivities ``(coils, [1,] z, y, x)``, or ``(sets, coils, z,
+        y, x)`` for more than one set, as :func:`~bartorch.tools.ecalib`
+        returns them.  With sets the image carries a leading sets axis.
     regularizers : Regularizer or iterable of Regularizer, default=None
         Terms from :mod:`bartorch.priors`; their axes index the image.
     l2 : float, default=None
@@ -225,7 +243,7 @@ def pics(
         l2 = tikhonov[0].weight
         terms = [term for term in terms if term.kind != "Q"]
 
-    maps = sensitivities.squeeze(1) if sensitivities.ndim > 3 else sensitivities
+    maps, _ = _bank(sensitivities)
 
     shape = image_shape(kspace, sensitivities, traj, basis)
 

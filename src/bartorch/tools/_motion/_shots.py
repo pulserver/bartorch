@@ -12,7 +12,6 @@ __all__ = [
     "estimate_rigid_motion",
     "estimate_shot_poses",
     "rigid_encoding",
-    "shot_sense",
 ]
 
 #: Tolerance the transforms of an encoding whose normal the octet kernels apply
@@ -535,56 +534,6 @@ class ShotSense:
         return self._back(image, weight, source)
 
 
-def shot_sense(
-    maps: torch.Tensor,
-    masks: torch.Tensor,
-    voxel_size,
-    *,
-    device=None,
-    moving_phase: torch.Tensor | None = None,
-) -> ShotSense:
-    r"""The at-rest part of the SENSE encoding of a segmented 3D acquisition, to pose per volume.
-
-    ``shot_sense(maps, masks, voxel_size).posed(rotations, shifts)`` is the
-    encoding of :class:`ShotSense`, the sensitivities fixed and the image
-    moved into each shot's pose by Fourier shears. Built once per scan, it is
-    posed once per volume, each pose sharing the sensitivities on the device
-    and the shots' transforms.
-
-    Parameters
-    ----------
-    maps : torch.Tensor
-        ``(coils, z, y, x)`` coil sensitivities.
-    masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed.
-    voxel_size : tuple of float
-        ``(z, y, x)`` voxel size, in the length unit of the shifts.
-    device : torch.device or str, default=None
-        Where the encoding is kept and runs; ``None`` takes the maps'.
-    moving_phase : torch.Tensor, default=None
-        ``(z, y, x)`` complex image whose phase moves with the object rather
-        than with the coils (:class:`ShotSense`).
-
-    Returns
-    -------
-    ShotSense
-
-    Examples
-    --------
-    >>> import torch
-    >>> from bartorch import tools
-    >>> voxel = (2e-3, 2e-3, 2e-3)
-    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
-    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
-    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
-    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> E = tools.shot_sense(maps, masks, voxel).posed()
-    >>> E.ishape, E.oshape
-    ((4, 8, 8), (2, 4, 8, 8))
-    """
-    return ShotSense(maps, masks, voxel_size, device=device, moving_phase=moving_phase)
-
-
 def _central(kspace, maps, masks, image, voxel_size, fraction):
     """Restrict the acquisition to the central ``fraction`` of k-space, coarser grid, same FOV."""
     from bartorch._fourier import fft
@@ -824,7 +773,7 @@ def estimate_rigid_motion(
         rather than moving with the head (:func:`rigid_encoding`).
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase moves with the head rather
-        than with the coils, as :func:`shot_sense` takes it; only with
+        than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``. The starting and returned images exclude it.
     device : torch.device or str, default=None
         Where the transforms run.
@@ -899,7 +848,7 @@ def estimate_rigid_motion(
     size, unknowns = math.prod(grid), 6 * (count - 1)
     phase = None
     if fixed_coils:
-        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        base = ShotSense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
         if base.phase is not None:
             phase = base.phase.reshape(grid).to(on, torch.complex64)
             image = image * phase
@@ -1038,7 +987,7 @@ def estimate_shot_poses(
         rather than moving with the head (:func:`rigid_encoding`).
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase moves with the head rather
-        than with the coils, as :func:`shot_sense` takes it; only with
+        than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``.
     device : torch.device or str, default=None
         Where the transforms run.
@@ -1109,7 +1058,7 @@ def estimate_shot_poses(
     lab = wavenumbers.to(on, torch.float32)
 
     if fixed_coils:
-        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        base = ShotSense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
         if base.phase is not None:
             image = image * base.phase
             base.phase = None

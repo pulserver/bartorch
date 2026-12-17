@@ -12,6 +12,7 @@ import torch
 
 from bartorch import linop, nlop, optim
 from bartorch.nlop._base import _chain, _combine
+from bartorch.nlop._irgnm import IRGNM
 
 
 def _rand(*shape):
@@ -646,7 +647,7 @@ def test_a_composed_model_is_solved_by_gauss_newton():
 
     F = _chain(nlop.Multiply((16,), (16,)).partial(0, -t), nlop.Exp((16,)))
     assert F.ishapes == ((16,),)
-    fitted = nlop.IRGNM(iterations=12)(data, F, x0=torch.full((16,), 0.1, dtype=torch.complex64))
+    fitted = IRGNM(iterations=12)(data, F, x0=torch.full((16,), 0.1, dtype=torch.complex64))
     torch.testing.assert_close(fitted.real, truth.real, rtol=1e-2, atol=1e-2)
 
 

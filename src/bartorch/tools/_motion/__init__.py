@@ -17,7 +17,6 @@ from bartorch.tools._motion._shots import (
     estimate_rigid_motion,
     estimate_shot_poses,
     rigid_encoding,
-    shot_sense,
 )
 
 __all__ = [
@@ -30,5 +29,4 @@ __all__ = [
     "estimate_shot_poses",
     "reconstruct_navigator",
     "rigid_encoding",
-    "shot_sense",
 ]

@@ -27,6 +27,7 @@ import bartorch
 import bartorch.tools as bt
 from bartorch import linop, nlop, optim
 from bartorch.linop import _basic as basic
+from bartorch.nlop._irgnm import IRGNM
 from bartorch.optim._linear import CG
 
 
@@ -68,7 +69,7 @@ def _start(F) -> torch.Tensor:
 def _fit(F, kspace, steps: int) -> torch.Tensor:
     """The image, fitted the way ``noir2_recon`` fits it."""
     flat = F._flatten(inputs_only=True)
-    solution = nlop.IRGNM(
+    solution = IRGNM(
         iterations=steps, alpha=1.0, redu=2.0, alpha_min=0.0, cg_maxiter=100, cg_tol=0.1
     )(F.prepare(kspace), flat, x0=_start(F))
     return flat.split(solution)[0]
@@ -305,7 +306,7 @@ def test_a_noncartesian_fit_converges_to_the_image_it_was_made_from():
     for steps in (4, 8, 12):
         F = nlop.NoncartesianNlinv(traj, (coils, n, n))
         flat = F._flatten(inputs_only=True)
-        solution = nlop.IRGNM(iterations=steps, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
+        solution = IRGNM(iterations=steps, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
             F.prepare(kspace), flat, x0=_start(F)
         )
         image, coefficients = flat.split(solution)
@@ -329,7 +330,7 @@ def test_a_cartesian_fit_recovers_the_image_it_was_made_from():
     kspace = _cartesian_data(coils, n)
     F = nlop.CartesianNlinv((coils, n, n))
     flat = F._flatten(inputs_only=True)
-    solution = nlop.IRGNM(iterations=10, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
+    solution = IRGNM(iterations=10, alpha=1.0, redu=2.0, cg_maxiter=100, cg_tol=0.1)(
         F.prepare(kspace), flat, x0=_start(F)
     )
     fitted, coefficients = flat.split(solution)
@@ -374,7 +375,7 @@ def test_the_recipe_reaches_gauss_newton_like_any_other_model():
     # Started at the answer and regularised towards it, the steps have nowhere
     # to go: what this holds is that the model, its derivative and its adjoint
     # all reach the solver and agree with one another.
-    solution = nlop.IRGNM(iterations=6, alpha=0.01)(data, flat, x0=truth.clone(), xref=truth)
+    solution = IRGNM(iterations=6, alpha=0.01)(data, flat, x0=truth.clone(), xref=truth)
     torch.testing.assert_close(flat(solution), data, rtol=1e-3, atol=1e-4)
     assert (solution - truth).norm() < 1e-3 * truth.norm()
 

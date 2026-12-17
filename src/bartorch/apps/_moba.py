@@ -7,6 +7,7 @@ from typing import Any
 import torch
 
 from bartorch import linop, nlop, optim
+from bartorch.nlop._irgnm import IRGNM
 
 __all__ = ["moba"]
 
@@ -136,10 +137,12 @@ def _given(kspace, sensitivities, model, traj, pattern):
 
     # A trajectory shared by the contrasts makes them a batch, which the
     # encoding puts in front of the coils; one with a contrast axis of its own
-    # makes them a sample axis, which it puts behind them.
+    # makes them an encoding axis, which it puts behind them.  The trajectory
+    # decides, not the shapes: they agree whenever coils equal contrasts.
+    swapped = traj is not None and len(encoding.encoding) > 0
     samples = tuple(kspace.shape[2:])
-    swapped = tuple(encoding.oshape) != (contrasts, coils, *samples)
-    if swapped and tuple(encoding.oshape) != (coils, contrasts, *samples):
+    expected = (coils, contrasts, *samples) if swapped else (contrasts, coils, *samples)
+    if tuple(encoding.oshape) != expected:
         raise ValueError(
             f"kspace is (contrasts, coils, *samples) = {tuple(kspace.shape)}, which the "
             f"encoding's samples {tuple(encoding.oshape)} are not"
@@ -183,7 +186,7 @@ def moba(
     """Fit a signal model to k-space: model-based reconstruction of parameter maps.
 
     The method of BART's ``moba``: the model ``y = P F (S . M(theta))``,
-    fitted to the samples by Gauss-Newton (:class:`bartorch.nlop.IRGNM`).
+    fitted to the samples by Gauss-Newton (:func:`bartorch.nlop.irgnm`).
     Without ``sensitivities`` the coils are a second unknown, shared by the
     contrasts and represented as in :class:`~bartorch.nlop.NonlinearSense`,
     under a Sobolev weighting.  The model is BlochSim's
@@ -324,7 +327,7 @@ def moba(
 
         x0 = lifted(packed(values) if start is None else start)
         xref = x0 if reference is None else lifted(packed(_inside(model, reference)))
-        solver = nlop.IRGNM(
+        solver = IRGNM(
             iterations=iterations,
             alpha=alpha,
             alpha_min=alpha_min,
