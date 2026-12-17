@@ -539,15 +539,14 @@
 <dt class="sig sig-object py" id="bartorch.motion.NavigatorMotionTracker">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.motion.</span></span><span class="sig-name descname"><span class="pre">NavigatorMotionTracker</span></span><a class="headerlink" href="#bartorch.motion.NavigatorMotionTracker" title="Link to this definition">#</a></dt>
 <dd><p>Six-degree-of-freedom rigid pose from a navigator’s 2D planes, filtered over time.</p>
-<p>Each plane is registered in 2D against the same plane of the first
-navigator.  A plane measures the rotation about its normal and the
-translation along its two in-plane axes; these are linear in the rotation
-vector and translation of the 3D pose, which are solved for by least
-squares over the planes and passed to a <a class="reference internal" href="bartorch.motion.RigidMotionEKF.html#bartorch.motion.RigidMotionEKF" title="bartorch.motion.RigidMotionEKF"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a>.  The
-planes’ normals must span the three rotations and their in-plane axes the
-three translations; three orthogonal planes are the usual set.  The
-in-plane model holds while the out-of-plane motion is small enough that
-each plane still intersects the anatomy of its reference.</p>
+<p>Each plane is registered in two dimensions to the corresponding plane of the
+first navigator. Under a small-motion approximation, the rotation about the
+plane normal and the two in-plane translation components are linear
+measurements of the 3D pose. These measurements are combined by least
+squares and filtered by a <a class="reference internal" href="bartorch.motion.RigidMotionEKF.html#bartorch.motion.RigidMotionEKF" title="bartorch.motion.RigidMotionEKF"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a>. The normals and in-plane
+axes must span all rotational and translational degrees of freedom,
+respectively (e.g. three orthogonal planes). The approximation degrades with
+out-of-plane motion.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -645,7 +644,7 @@ origin of the <code class="docutils literal notranslate"><span class="pre">axes<
 
 <section id="examples-using-navigatormotiontracker">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code><a class="headerlink" href="#examples-using-navigatormotiontracker" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Estimate the rigid head pose from three low-resolution radial navigator planes acquired orthogonally to one another. A simulated motion trajectory provides ground truth for comparing pose estimates before and after Kalman filtering."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html"><span class="doc">Rigid head motion from navigators</span></a></p>
   <div class="sphx-glr-thumbnail-title">Rigid head motion from navigators</div>
 </div></div></section>

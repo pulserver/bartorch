@@ -534,11 +534,11 @@
 <code class="docutils literal notranslate"><span class="pre">template</span></code> in that shot’s pose times a complex gain of the shot, by
 <code class="docutils literal notranslate"><span class="pre">steps</span></code> Gauss-Newton steps on the six pose parameters and the gain of
 each shot, with the closed-form Jacobian of <a class="reference internal" href="bartorch.motion.estimate_rigid_motion.html#bartorch.motion.estimate_rigid_motion" title="bartorch.motion.estimate_rigid_motion"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_rigid_motion()</span></code></a>,
-from gains solved in closed form at the starting poses. The image is held, so the
-poses are determined by the data of each shot alone, as SAMER fits them
-against a scout (Polak et al., Magn Reson Med 2022); a joint fit of an
-undersampled image and its poses is not, since the image absorbs what a
-pose leaves in the data. The poses are relative to the template’s, every
+from gains solved in closed form at the starting poses. The image is held
+fixed and each shot’s pose and gain are estimated against its own measured
+data, as in scout-based motion estimation (SAMER, Polak et al., Magn Reson
+Med 2022). This avoids the coupling between image and pose estimation in the
+joint inverse problem. The poses are relative to the template’s, every
 shot included, so images solved in them share the template’s pose. The
 template is an image of the same contrast at the resolution of the fit: a
 fully sampled reference volume, or the previous corrected volume of a
@@ -551,9 +551,9 @@ more than <code class="docutils literal notranslate"><span class="pre">tolerance
 <p>With <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>, the shots are read under <a class="reference internal" href="bartorch.motion.ShotSense.html#bartorch.motion.ShotSense" title="bartorch.motion.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>, the
 head turning inside sensitivities that stay where they are, as in a
 receive array fixed to the scanner, and the Jacobian is that of the
-turned image read through them. A head moved in fixed coils, fitted with
-the coils moving, reads a fraction of its turn and shift wherever the
-sensitivities vary across the head.</p>
+turned image read through them. Assuming that scanner-fixed coil
+sensitivities move with the object can bias the estimated motion where coil
+profiles vary spatially.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

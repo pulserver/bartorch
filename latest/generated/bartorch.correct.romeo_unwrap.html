@@ -538,9 +538,10 @@ between neighbouring voxels is weighted by ROMEO’s phase coherence,
 phase linearity and, with <code class="docutils literal notranslate"><span class="pre">magnitude</span></code>, magnitude coherence; the phase is
 unwrapped along the maximum spanning forest of those weights, from the
 voxel of highest summed weight in each connected component. The forest
-is found by Boruvka’s algorithm, in parallel on the input’s device; where
-edge weights tie, in noise, a voxel can land <span class="math notranslate nohighlight">\(2\pi\)</span> away from what
-serial region growing gives. Memory is about 33 bytes per voxel.</p>
+is found by Boruvka’s algorithm, in parallel on the input’s device; Ties
+between edge weights can lead to different forest paths from a serial
+implementation, particularly in noisy images; the resulting phase may differ
+by integer multiples of <span class="math notranslate nohighlight">\(2\pi\)</span>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -574,7 +575,7 @@ from the first seed.</p></li>
 
 <section id="examples-using-romeo-unwrap">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">romeo_unwrap</span></code><a class="headerlink" href="#examples-using-romeo-unwrap" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity."><img alt="" src="../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_ on a simulated field distribution. With echo time \mathrm{TE}, the off-resonance phase under the adopted convention is \phi=2\pi f\mathrm{TE}, where f is the frequency in Hz and TE is in seconds. The measured phase is known modulo 2\pi, so spatial or additional temporal information is needed to estimate the unwrapped phase."><img alt="" src="../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html"><span class="doc">Phase unwrapping</span></a></p>
   <div class="sphx-glr-thumbnail-title">Phase unwrapping</div>
 </div></div></section>

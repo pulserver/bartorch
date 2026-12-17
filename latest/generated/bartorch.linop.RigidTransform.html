@@ -531,18 +531,17 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.linop.RigidTransform">
 <span class="sig-prename descclassname"><span class="pre">bartorch.linop.</span></span><span class="sig-name descname"><span class="pre">RigidTransform</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.linop.RigidTransform" title="Link to this definition">#</a></dt>
-<dd><p>The image turned about the centre of its grid and then shifted, by Fourier shears.</p>
+<dd><p>Rigid image transformation using Fourier shears.</p>
 <div class="math notranslate nohighlight">
 \[(T x)(r) = x\big(R^{T} (r - d)\big)\]</div>
-<p>with <span class="math notranslate nohighlight">\(r\)</span> the position of a voxel, <span class="math notranslate nohighlight">\((i - n/\!/2)\)</span> voxels from
-the centre along each axis, in the length unit of <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>. The turn
-is five beam shears (<code class="docutils literal notranslate"><span class="pre">split_rotation</span></code>), each a phase ramp between a
-transform along its axis and its inverse, with the shift in the constant
-term of the last shear along each axis: band-limited and circular, what
-leaves one face of the grid enters by the opposite one. Each shear is
-unitary, so <span class="math notranslate nohighlight">\(T^H T = I\)</span> to the precision of the transforms, and the
-adjoint is the inverse transform. Anisotropic voxels scale each shear’s
-slopes by the ratios of the voxel sizes.</p>
+<p>Here <span class="math notranslate nohighlight">\(r\)</span> is the voxel position relative to the grid centre in the
+length units of <code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>. The rotation is decomposed into five beam
+shears (<code class="docutils literal notranslate"><span class="pre">split_rotation</span></code>), implemented by Fourier-domain phase ramps, and
+the translation is incorporated into the last shear along each axis. The
+result is band-limited with periodic boundary conditions. Each shear is
+unitary, so <span class="math notranslate nohighlight">\(T^H T = I\)</span> up to numerical precision and the adjoint is
+the inverse transform. The shear coefficients account for anisotropic voxel
+sizes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

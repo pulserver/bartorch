@@ -22,20 +22,16 @@
 9. Nonlinear inversion for T2 mapping
 =====================================
 
-In lesson 8 you reconstructed one image from undersampled radial data, and in
-lesson 4 you solved a model that is nonlinear in its unknowns, image times
-coil sensitivities, by Gauss-Newton. In this lesson you apply both to
-quantitative imaging. You estimate a :math:`T_2` map from an undersampled
-multi-echo spin-echo scan twice: first by reconstructing an image per echo
-and fitting the decay voxel by voxel, then by fitting the signal model
-directly to the k-space data, and you compare the accuracy of the two at the
-same undersampling.
+This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding
+of earlier lessons. You estimate a :math:`T_2` map from simulated multi-echo spin-echo data by
+two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly
+to k-space.
 
-In a multi-echo spin-echo (CPMG) scan the signal of each voxel decays from
-echo to echo as :math:`M_0 \exp(-\mathrm{TE}/T_2)`. With each echo
-undersampled, each echo image is a separate ill-posed reconstruction with its
-own aliasing and noise, and a voxelwise fit cannot distinguish those from
-decay.
+For ideal spin echoes, neglecting stimulated echoes, imperfect refocusing and other
+sequence-dependent effects, the signal is :math:`M_0 \exp(-\mathrm{TE}/T_2)`. Independent
+undersampling of each contrast can introduce different artefacts and noise, biasing a
+subsequent voxelwise fit.
+
 Model-based reconstruction [#sumpf]_ [#wang]_ puts the signal model inside
 the forward operator,
 
@@ -46,9 +42,9 @@ the forward operator,
 where :math:`P_e` is the sampling pattern of echo :math:`e`, :math:`F` the
 Fourier transform, :math:`S_c` the sensitivity of coil :math:`c`, :math:`M`
 the signal model and :math:`\theta` the parameter maps. You then solve for
-:math:`\theta` from the k-space of all echoes at once. The unknowns are three
-real maps rather than eight complex images, and every echo constrains all of
-them. The operator is nonlinear in :math:`\theta`, so you solve it with the
+:math:`\theta` from the k-space of all echoes at once. The unknowns are fewer parameter maps
+than the eight independent complex echo images, and all echoes constrain the same parameter
+maps. The operator is nonlinear in :math:`\theta`, so you solve it with the
 iteratively regularized Gauss-Newton method (IRGNM) of lesson 4, over a
 different model.
 
@@ -61,8 +57,7 @@ different model.
   and directly to k-space by composing it with the encoding and solving with
   :func:`bartorch.nlop.irgnm`.
 - Run the k-space fit in one call with :func:`bartorch.apps.moba`.
-- Explain, from the echo images and the error maps, why the model-based fit
-  is more accurate at the same undersampling.
+- Compare the errors of both methods at the same undersampling.
 
 Previous: :doc:`../04-non-cartesian/02-radial-sense`. Next:
 :doc:`../06-learning/01-plug-and-play`, where you replace a penalty you wrote
@@ -71,7 +66,7 @@ down with a learned denoiser. The Tours
 :doc:`../08-workflows/03-maps-from-scanner-images` apply a linear subspace
 model and the same signal model to DICOM images.
 
-.. GENERATED FROM PYTHON SOURCE LINES 57-165
+.. GENERATED FROM PYTHON SOURCE LINES 52-160
 
 
 
@@ -80,19 +75,21 @@ model and the same signal model to DICOM images.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 166-175
+.. GENERATED FROM PYTHON SOURCE LINES 161-172
 
 Multi-echo phantom
 ------------------
 
 The object is the BrainWeb slice of lesson 2 on a 64 matrix, described by
 two maps: a proton-density amplitude and a :math:`T_2` per voxel, each
-combined from the tissue classes in the voxel by membership. Eight spin
-echoes are acquired 12.5 ms apart. The echo images follow the
+defined from the tissue memberships. This defines a synthetic
+single-component target per voxel rather than simulating multicomponent
+relaxation in mixed-tissue voxels. Eight echoes are acquired 12.5 ms apart.
+The echo images follow the
 mono-exponential decay, written out explicitly here rather than taken from
 the model that is fitted below.
 
-.. GENERATED FROM PYTHON SOURCE LINES 175-200
+.. GENERATED FROM PYTHON SOURCE LINES 172-197
 
 .. code-block:: Python
 
@@ -132,7 +129,7 @@ the model that is fitted below.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 201-216
+.. GENERATED FROM PYTHON SOURCE LINES 198-213
 
 These are the maps to be estimated. In the BrainWeb table white matter
 has a :math:`T_2` of 70 ms and grey matter 83 ms; the cerebrospinal fluid in
@@ -150,7 +147,7 @@ share the coils and the transform and differ only in the pattern. So the
 encoding :math:`E` is the Cartesian SENSE operator of lesson 5 followed by
 a diagonal that applies each echo's pattern to its samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 216-258
+.. GENERATED FROM PYTHON SOURCE LINES 213-255
 
 .. code-block:: Python
 
@@ -189,7 +186,7 @@ a diagonal that applies each echo's pattern to its samples.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 259-274
+.. GENERATED FROM PYTHON SOURCE LINES 256-271
 
 Each row is one echo, each white column an acquired phase encode. The
 central block is common to all echoes; outside it, each echo has its own
@@ -207,7 +204,7 @@ point from values in physical units with
 :meth:`~bartorch.nlop.SignalModel.initial`, and convert a fit back to
 milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-284
+.. GENERATED FROM PYTHON SOURCE LINES 271-281
 
 .. code-block:: Python
 
@@ -234,7 +231,7 @@ milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 285-292
+.. GENERATED FROM PYTHON SOURCE LINES 282-289
 
 Two-step fit
 ------------
@@ -244,7 +241,7 @@ gradients on the SENSE normal equations, then fit the model to the echo
 images voxel by voxel with :func:`bartorch.apps.mobafit`, Levenberg-Marquardt
 over the model alone.
 
-.. GENERATED FROM PYTHON SOURCE LINES 292-313
+.. GENERATED FROM PYTHON SOURCE LINES 289-310
 
 .. code-block:: Python
 
@@ -269,12 +266,12 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.7 s
+    reconstruct, then fit:   0.5 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-338
+.. GENERATED FROM PYTHON SOURCE LINES 311-335
 
 These images are the input of the voxelwise fit. Each reconstructed echo
 carries residual aliasing and noise, different in every echo because every
@@ -301,7 +298,7 @@ Three choices make the fit well posed, and they are the ones
   (``xref``) with a weight that starts at one and halves every step;
 - each linearized problem gets 50 CG iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-359
+.. GENERATED FROM PYTHON SOURCE LINES 335-356
 
 .. code-block:: Python
 
@@ -334,12 +331,12 @@ Three choices make the fit well posed, and they are the ones
 
  .. code-block:: none
 
-    model inside the operator:  15.8 s
+    model inside the operator:  10.2 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 360-372
+.. GENERATED FROM PYTHON SOURCE LINES 357-369
 
 Both routes are Gauss-Newton loops of the same number of steps. They differ
 in the forward operator that maps the unknowns to the data: the model alone,
@@ -354,7 +351,7 @@ Model-based reconstruction app
 from the sensitivities and the sampling pattern, scales the data, runs
 :func:`bartorch.nlop.irgnm` and returns the maps in their own units.
 
-.. GENERATED FROM PYTHON SOURCE LINES 372-382
+.. GENERATED FROM PYTHON SOURCE LINES 369-379
 
 .. code-block:: Python
 
@@ -381,7 +378,7 @@ from the sensitivities and the sampling pattern, scales the data, runs
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 383-388
+.. GENERATED FROM PYTHON SOURCE LINES 380-385
 
 Map comparison
 --------------
@@ -389,7 +386,7 @@ Map comparison
 Read the three :math:`T_2` maps back and compare them with the phantom,
 inside the head:
 
-.. GENERATED FROM PYTHON SOURCE LINES 388-417
+.. GENERATED FROM PYTHON SOURCE LINES 385-414
 
 .. code-block:: Python
 
@@ -438,7 +435,7 @@ inside the head:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 418-447
+.. GENERATED FROM PYTHON SOURCE LINES 415-444
 
 The two-step map is dominated by the errors of the echo images: a voxelwise
 fit cannot distinguish residual aliasing from decay, and where a late echo
@@ -470,7 +467,7 @@ Is the error of the two-step route caused by the voxelwise fit or by the
 echo images it is given? Run the same fit on the fully sampled, noise-free
 echo images of the phantom:
 
-.. GENERATED FROM PYTHON SOURCE LINES 447-453
+.. GENERATED FROM PYTHON SOURCE LINES 444-450
 
 .. code-block:: Python
 
@@ -493,7 +490,7 @@ echo images of the phantom:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 454-480
+.. GENERATED FROM PYTHON SOURCE LINES 451-475
 
 On the fully sampled echoes the voxelwise fit reaches a relative error far
 below the two-step result on the undersampled data, of the same order as the
@@ -503,10 +500,8 @@ undersampled echo images with more Gauss-Newton steps, or with fewer
 echoes, for example ``images[:4]`` with a model built on the first four
 echo times, and compare the errors.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -522,7 +517,7 @@ What this lesson built, stated the way you would ask an agent for it:
    with the sensitivities and patterns (20 steps). Report the median and the
    relative error of T2 inside the head, and show the maps and |error| maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 482-497
+.. GENERATED FROM PYTHON SOURCE LINES 477-492
 
 References
 ----------
@@ -543,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 33.501 seconds)
+   **Total running time of the script:** (0 minutes 21.885 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

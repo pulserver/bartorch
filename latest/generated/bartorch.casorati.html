@@ -549,8 +549,7 @@ blocks numbered in C order of their start.</p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>In the returned matrix, column <code class="docutils literal notranslate"><span class="pre">s</span></code> is block <code class="docutils literal notranslate"><span class="pre">s</span></code> flattened in C order, and blocks
-are numbered in C order of their start index.</p>
+<p>Each block is flattened in C order.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">bartorch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mf">6.0</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>

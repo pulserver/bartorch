@@ -529,11 +529,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.correct.reslice">
 <span class="sig-prename descclassname"><span class="pre">bartorch.correct.</span></span><span class="sig-name descname"><span class="pre">reslice</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.correct.reslice" title="Link to this definition">#</a></dt>
-<dd><p>Resample an image onto the grid of another prescription from header geometry.</p>
-<p>No registration is performed: the transform between the grids is the one
-the two geometries define in patient coordinates.  The leading axes of
-<code class="docutils literal notranslate"><span class="pre">image</span></code> and the real and imaginary parts are resampled in one pass, as
-components of one vector image.</p>
+<dd><p>Resample an image onto another prescription’s grid using the supplied
+geometry.</p>
+<p>The coordinate transform is derived from the two prescriptions in patient
+coordinates; no image registration is performed. Leading axes and real and
+imaginary components are resampled together as a vector image.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

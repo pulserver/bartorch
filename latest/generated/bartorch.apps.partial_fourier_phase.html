@@ -530,10 +530,12 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.apps.partial_fourier_phase">
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">partial_fourier_phase</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.partial_fourier_phase" title="Link to this definition">#</a></dt>
-<dd><p>Homodyne phase of <code class="docutils literal notranslate"><span class="pre">image</span></code>: its k-space where a sample and its conjugate were both acquired.</p>
-<p>Along each partial-Fourier axis (<a class="reference internal" href="bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_range()</span></code></a>) the
-k-space of <code class="docutils literal notranslate"><span class="pre">image</span></code> is kept where both a sample and its conjugate lie in
-the acquired range: the phase a homodyne reconstruction removes.</p>
+<dd><p>Complex phase estimate from the conjugate-symmetric acquired region of
+k-space.</p>
+<p>The phase estimate is obtained by retaining only k-space locations whose
+conjugate counterpart is also in the acquired range along each
+partial-Fourier axis (<a class="reference internal" href="bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_range()</span></code></a>). This is the phase
+model used by homodyne reconstruction.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -567,7 +569,7 @@ the acquired range: the phase a homodyne reconstruction removes.</p>
 
 <section id="examples-using-partial-fourier-phase">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">partial_fourier_phase</span></code><a class="headerlink" href="#examples-using-partial-fourier-phase" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS)."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Reconstruct partial-Fourier data using homodyne detection [#noll]_ and projection onto convex sets (POCS) [#haacke]_. A real image has conjugate-symmetric k-space; for a complex MR image, a low-resolution phase estimate from the symmetric central lines provides an additional constraint. This example compares both methods with zero filling and with POCS using the known simulated phase."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html"><span class="doc">Partial Fourier: homodyne and POCS</span></a></p>
   <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
 </div></div></section>

@@ -565,18 +565,18 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="capabilities">
 <h1>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h1>
-<p>The behaviours of each public interface that a test holds, and what BART and bartorch each do. The concepts are in <a class="reference internal" href="../../explanations/index.html"><span class="doc">Explanations</span></a>.</p>
+<p>Tested public API capabilities and the division of implementation responsibilities. The underlying concepts are introduced in <a class="reference internal" href="../../explanations/index.html"><span class="doc">Explanations</span></a>.</p>
 <section id="execution-model">
 <h2>Execution model<a class="headerlink" href="#execution-model" title="Link to this heading">#</a></h2>
 <div class="capabilities docutils container">
 <ul>
-<li><p><strong>Runs every BART command as a function of tensors, in this process.</strong></p>
+<li><p><strong>Exposes supported BART commands as in-process tensor functions.</strong></p>
 <p>Code: <a class="reference internal" href="../../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a>. Tests: <em>every command is curated, derived or private</em> (<code class="docutils literal notranslate"><span class="pre">test_tools.py</span></code>); <em>fft matches numpy on two axes</em> (<code class="docutils literal notranslate"><span class="pre">test_core.py</span></code>).</p>
 </li>
 <li><p><strong>Turns an error or a failed assertion inside BART into <a class="reference internal" href="../../generated/bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><code class="xref py py-class docutils literal notranslate"><span class="pre">BartError</span></code></a>, with BART’s message, and leaves the library ready for the next call.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">bartorch_command</span></code> in <code class="docutils literal notranslate"><span class="pre">src/csrc/abi/api.c</span></code>. Tests: <em>a failing tool raises with BART’s message</em>; <em>a failed assertion inside BART reaches the caller</em>; <em>a failed command leaves the next one free to run</em> (<code class="docutils literal notranslate"><span class="pre">test_core.py</span></code>).</p>
 </li>
-<li><p><strong>Hands BART an operator’s tensors without copying them, and copies a command’s inputs because some commands write into theirs.</strong></p>
+<li><p><strong>Passes compatible operator tensors directly and copies command inputs by default to protect against in-place modifications.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>. Tests: <em>inputs are left untouched by a tool that writes into them</em>; <em>scratch inputs skip the copy</em> (<code class="docutils literal notranslate"><span class="pre">test_core.py</span></code>).</p>
 </li>
 <li><p><strong>Runs an app with the same result as BART’s command: bit for bit on a Cartesian grid, to round-off along a trajectory.</strong></p>
@@ -615,7 +615,7 @@ LAPACK from MKL, PyTorch’s library or SciPy.</p></li>
 <h2>Data layout<a class="headerlink" href="#data-layout" title="Link to this heading">#</a></h2>
 <div class="capabilities docutils container">
 <ul>
-<li><p><strong>Hands BART a tensor as its data pointer and its reversed shape, so a command works in the tensor’s own memory.</strong></p>
+<li><p><strong>Passes compatible contiguous tensors by pointer and reversed dimension vector.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_buffer.py</span></code>. Tests: <em>scratch inputs skip the copy</em>; <em>phantom shape follows c order</em> (<code class="docutils literal notranslate"><span class="pre">test_core.py</span></code>).</p>
 </li>
 <li><p><strong>Takes tensor axis indices, negative ones included, wherever BART takes a bitmask or a dimension number.</strong></p>
@@ -648,8 +648,7 @@ LAPACK from MKL, PyTorch’s library or SciPy.</p></li>
 NUFFT conventions of its commands.</p></li>
 <li><p><strong>bartorch</strong>: the reversal at the boundary, axis indices, the compact operator
 layout, and the file readers.</p></li>
-<li><p><strong>Other libraries</strong>: <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code>, <code class="docutils literal notranslate"><span class="pre">pydicom</span></code> and <code class="docutils literal notranslate"><span class="pre">nibabel</span></code> parse the files (the
-<code class="docutils literal notranslate"><span class="pre">io</span></code> extra); a trajectory from <code class="docutils literal notranslate"><span class="pre">mri-nufft</span></code> or <code class="docutils literal notranslate"><span class="pre">sigpy</span></code> is rescaled by the caller.</p></li>
+<li><p><strong>Other libraries</strong>: <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code>, <code class="docutils literal notranslate"><span class="pre">pydicom</span></code> and <code class="docutils literal notranslate"><span class="pre">nibabel</span></code> parse the files; a trajectory from <code class="docutils literal notranslate"><span class="pre">mri-nufft</span></code> or <code class="docutils literal notranslate"><span class="pre">sigpy</span></code> is rescaled by the caller.</p></li>
 </ul>
 </section>
 </section>
@@ -706,7 +705,7 @@ mri-nufft for the time-segmentation coefficients
 <li><p><strong>Computes the forward and adjoint NUFFT with FINUFFT on the CPU and cuFINUFFT on a CUDA device, to the transform’s tolerance.</strong></p>
 <p>Code: <a class="reference internal" href="../../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a>, <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code>. Tests: <em>matches an explicit dft on a radial trajectory</em>; <em>adjoint identity holds</em>; <em>a trajectory on a card is transformed by cufinufft</em> (<code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code>).</p>
 </li>
-<li><p><strong>Answers every NUFFT BART’s commands build, and builds BART’s gridder zero times.</strong></p>
+<li><p><strong>Replaces the NUFFT used by BART commands with the embedded FINUFFT implementation.</strong></p>
 <p>Code: <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/nufft_finufft.c</span></code>. Tests: <em>nothing builds barts own nufft</em>; <em>barts nufft tool matches an explicit dft with finufft underneath</em>; <em>pics reconstructs the same image either way</em> (<code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code>).</p>
 </li>
 <li><p><strong>Refuses a transform FINUFFT cannot serve, with the reason, instead of falling back to BART’s gridder.</strong></p>

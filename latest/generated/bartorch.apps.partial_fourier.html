@@ -531,17 +531,17 @@
 <dt class="sig sig-object py" id="bartorch.apps.partial_fourier">
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">partial_fourier</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.partial_fourier" title="Link to this definition">#</a></dt>
 <dd><p>Complete an image reconstructed from partial-Fourier k-space.</p>
-<p>An axis is partial Fourier when the lines missing at one end of <code class="docutils literal notranslate"><span class="pre">sampled</span></code>
-outnumber the widest gap between sampled lines, which undersampling alone
-leaves (<a class="reference internal" href="bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_range()</span></code></a>).  Other axes are untouched.</p>
+<p>Partial-Fourier axes are detected from the sampling mask by
+<a class="reference internal" href="bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_range()</span></code></a>. Only these axes are completed.</p>
 <p><code class="docutils literal notranslate"><span class="pre">&quot;homodyne&quot;</span></code> runs <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">homodyne</span> <span class="pre">-I</span> <span class="pre">-C</span></code> along each such axis with the
 acquired fraction of its lines, on the flipped image when the acquired
 side is the high indices; the result is real-valued, its phase estimated
 from the central lines and removed.  <code class="docutils literal notranslate"><span class="pre">&quot;pocs&quot;</span></code> alternates the projection
 onto images of <code class="docutils literal notranslate"><span class="pre">phase</span></code> (the real part along it) with the projection onto
 images that keep <code class="docutils literal notranslate"><span class="pre">image</span></code>’s k-space within the acquired range, starting
-from <code class="docutils literal notranslate"><span class="pre">image</span></code> (Haacke et al., J Magn Reson 1991); the result keeps that
-range, so the phase constraint fills only the lines the scan left out.</p>
+from <code class="docutils literal notranslate"><span class="pre">image</span></code> (Haacke et al., J Magn Reson 1991); the projection preserves
+the acquired range and estimates the missing lines from the phase
+constraint.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -588,10 +588,10 @@ is at index <code class="docutils literal notranslate"><span class="pre">n</span
 
 <section id="examples-using-partial-fourier">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">partial_fourier</span></code><a class="headerlink" href="#examples-using-partial-fourier" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of 24 central lines and passed them to pics without examining them. SENSE [#sense]_ solves"><img alt="" src="../_images/sphx_glr_01-coil-calibration_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction. The SENSE [#sense]_ model is"><img alt="" src="../_images/sphx_glr_01-coil-calibration_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Coil sensitivities</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS)."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Reconstruct partial-Fourier data using homodyne detection [#noll]_ and projection onto convex sets (POCS) [#haacke]_. A real image has conjugate-symmetric k-space; for a complex MR image, a low-resolution phase estimate from the symmetric central lines provides an additional constraint. This example compares both methods with zero filling and with POCS using the known simulated phase."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html"><span class="doc">Partial Fourier: homodyne and POCS</span></a></p>
   <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
 </div></div></section>

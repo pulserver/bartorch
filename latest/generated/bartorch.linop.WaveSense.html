@@ -537,8 +537,8 @@
 </div>
 <p>The point spread function is given as <code class="docutils literal notranslate"><span class="pre">psf</span></code>, or generated from a sine
 wave along y and, in 3D, a cosine wave along z, as BART’s <code class="docutils literal notranslate"><span class="pre">wavepsf</span></code>.
-With a temporal basis this is Wave-Shuffling.  Everything after the
-sensitivities runs in the coil-slab loop.</p>
+With a temporal basis this is Wave-Shuffling.  Operations after sensitivity
+weighting are evaluated one coil slab at a time.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -604,7 +604,7 @@ applications.</p>
 
 <section id="examples-using-wavesense">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">WaveSense</span></code><a class="headerlink" href="#examples-using-wavesense" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave."><img alt="" src="../_images/sphx_glr_13-wave-encoding_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare Cartesian SENSE with its wave-encoded counterpart for fourfold undersampling. Oscillating phase-encoding gradients introduce a position-dependent point spread function along the readout, helping the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines this principle with three-dimensional controlled aliasing [#bilgic]_."><img alt="" src="../_images/sphx_glr_13-wave-encoding_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html"><span class="doc">Wave encoding</span></a></p>
   <div class="sphx-glr-thumbnail-title">Wave encoding</div>
 </div></div></section>

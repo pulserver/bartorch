@@ -52,8 +52,6 @@
     <script src="../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/bartorch.correct.estimate_epi_echo_phase';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
@@ -532,17 +530,15 @@
 <dt class="sig sig-object py" id="bartorch.correct.estimate_epi_echo_phase">
 <span class="sig-prename descclassname"><span class="pre">bartorch.correct.</span></span><span class="sig-name descname"><span class="pre">estimate_epi_echo_phase</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.correct.estimate_epi_echo_phase" title="Link to this definition">#</a></dt>
 <dd><p>Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train.</p>
-<p>The reference is the imaging train played with every phase-encode
-gradient at zero, so echo <span class="math notranslate nohighlight">\(k\)</span> sees the read gradient, eddy currents
-and timing of echo <span class="math notranslate nohighlight">\(k\)</span> of every imaging train.  For each reversed
-echo, the forward echoes either side of it stand in for the line it would
-have been read forward, their mean cancelling the off-resonance phase that
-grows linearly along the train, and the phase of the reversed echo
-against them is fitted as <a class="reference internal" href="bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a> fits a navigator’s.
-A reversed echo with a forward echo on one side only (the first or last
-of the train) takes the fit of the nearest reversed echo that has both,
-or, in a train too short to have one, the one-sided fit.  Forward echoes
-define the grid and take no correction.</p>
+<p>The reference train uses the imaging readout gradient and echo timing, with
+the phase-encoding blips disabled. The phase difference between each
+reversed echo and the average of its neighbouring forward echoes is
+estimated as in <a class="reference internal" href="bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>. Averaging the neighbouring
+echoes approximates the forward-polarity signal at the reversed echo’s time
+when phase changes are small and locally linear in time. At either end of
+the train, a reversed echo uses the nearest two-sided estimate, or a
+one-sided estimate if no reversed echo has two neighbours. Forward echoes
+are not corrected.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

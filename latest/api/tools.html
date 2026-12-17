@@ -532,18 +532,8 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="bart-commands-as-functions">
 <h1>BART commands as functions<a class="headerlink" href="#bart-commands-as-functions" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">bartorch.tools</span></code> exposes BART’s command-line applications that have no
-operator or pipeline counterpart here, one function per command, run in this
-process.  Array arguments and results are C-order tensors in BART’s dimension
-order reversed (<a class="reference internal" href="../explanations/data-layout.html"><span class="doc">Data layout</span></a>), and axis arguments are
-axis indices rather than BART bitmasks;
-the results of a BART command are not recorded by autograd.  Functions marked <em>wrapped</em> have a
-hand-written signature; the others are generated from BART’s declaration of the
-command and take its options under their long names.  Reconstructions are
-<a class="reference internal" href="apps.html#module-bartorch.apps" title="bartorch.apps"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.apps</span></code></a>, or an encoding from <a class="reference internal" href="linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> under a solver
-from <a class="reference internal" href="optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>; <a class="reference internal" href="../explanations/execution-model.html"><span class="doc">Execution model</span></a> compares the
-two routes.  Corrections are
-<a class="reference internal" href="correct.html#module-bartorch.correct" title="bartorch.correct"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.correct</span></code></a> and rigid motion <a class="reference internal" href="motion.html#module-bartorch.motion" title="bartorch.motion"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.motion</span></code></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bartorch.tools</span></code> exposes supported BART commands as in-process functions. Array arguments and results are C-order tensors with reversed BART dimensions (<a class="reference internal" href="../explanations/data-layout.html"><span class="doc">Data layout</span></a>), and axes are specified by indices. Functions marked <em>wrapped</em> have hand-written signatures; the others use keyword arguments generated from BART’s command declarations. These command calls are not recorded by autograd.</p>
+<p>For differentiable reconstruction pipelines and operators, see <a class="reference internal" href="apps.html#module-bartorch.apps" title="bartorch.apps"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.apps</span></code></a>, <a class="reference internal" href="linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> and <a class="reference internal" href="optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>. For corrections outside a reconstruction and rigid-motion estimation, see <a class="reference internal" href="correct.html#module-bartorch.correct" title="bartorch.correct"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.correct</span></code></a> and <a class="reference internal" href="motion.html#module-bartorch.motion" title="bartorch.motion"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.motion</span></code></a>.</p>
 <section id="simulation">
 <span id="module-bartorch.tools"></span><h2>Simulation<a class="headerlink" href="#simulation" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -655,7 +645,7 @@ two routes.  Corrections are
 <td><p>Second stage of ESPIRiT calibration</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.tools.walsh.html#bartorch.tools.walsh" title="bartorch.tools.walsh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walsh</span></code></a></p></td>
-<td><p>Walsh coil combination, for use with <a class="reference internal" href="../generated/bartorch.tools.ecaltwo.html#bartorch.tools.ecaltwo" title="bartorch.tools.ecaltwo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecaltwo</span></code></a></p></td>
+<td><p>Packed coil covariance (upper triangle), for use with <a class="reference internal" href="../generated/bartorch.tools.ecaltwo.html#bartorch.tools.ecaltwo" title="bartorch.tools.ecaltwo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecaltwo</span></code></a></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.tools.spirit_kernel.html#bartorch.tools.spirit_kernel" title="bartorch.tools.spirit_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_kernel</span></code></a></p></td>
 <td><p>SPIRiT kernel fitted on a calibration region</p></td>

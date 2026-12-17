@@ -529,7 +529,8 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.unwrap">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">unwrap</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.unwrap" title="Link to this definition">#</a></dt>
-<dd><p>Unwrap the real part along <code class="docutils literal notranslate"><span class="pre">axis</span></code>: remove the jumps a period of <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">bound</span></code> puts in it.</p>
+<dd><p>Unwrap a periodic signal along <code class="docutils literal notranslate"><span class="pre">axis</span></code> with period <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">bound</span></code>. Only the
+real part is unwrapped.</p>
 <p>A jump <code class="docutils literal notranslate"><span class="pre">d</span></code> between neighbours with <code class="docutils literal notranslate"><span class="pre">|d|</span> <span class="pre">&gt;</span> <span class="pre">bound</span></code> is corrected by
 <code class="docutils literal notranslate"><span class="pre">-sign(d)</span> <span class="pre">*</span> <span class="pre">ceil(|d|</span> <span class="pre">/</span> <span class="pre">bound)</span> <span class="pre">*</span> <span class="pre">bound</span></code>, which is <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">bound</span></code> for any
 jump a wrapped signal can have (<code class="docutils literal notranslate"><span class="pre">|d|</span> <span class="pre">&lt;</span> <span class="pre">2</span> <span class="pre">*</span> <span class="pre">bound</span></code>) and matches

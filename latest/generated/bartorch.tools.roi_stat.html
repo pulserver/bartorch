@@ -537,8 +537,8 @@
 <code class="docutils literal notranslate"><span class="pre">input</span></code>.  An axis where only one of the two exceeds one (several
 images, or several regions) is kept in the result.</p></li>
 <li><p><strong>input</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Values the statistic is taken of.</p></li>
-<li><p><strong>stat</strong> (<code class="docutils literal notranslate"><span class="pre">{&quot;count&quot;,</span> <span class="pre">&quot;sum&quot;,</span> <span class="pre">&quot;mean&quot;,</span> <span class="pre">&quot;std&quot;,</span> <span class="pre">&quot;energy&quot;,</span> <span class="pre">&quot;variance&quot;}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'mean'</span></code>) – Weight sum, weighted sum, their ratio, sum of squared deviations from
-the mean, that over the count, or its root.</p></li>
+<li><p><strong>stat</strong> (<code class="docutils literal notranslate"><span class="pre">{&quot;count&quot;,</span> <span class="pre">&quot;sum&quot;,</span> <span class="pre">&quot;mean&quot;,</span> <span class="pre">&quot;std&quot;,</span> <span class="pre">&quot;energy&quot;,</span> <span class="pre">&quot;variance&quot;}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'mean'</span></code>) – Weight sum (count), weighted sum, weighted mean, standard deviation,
+energy (sum of squared deviations) or variance.</p></li>
 <li><p><strong>bessel</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Divide by count minus one; <code class="docutils literal notranslate"><span class="pre">std</span></code> and <code class="docutils literal notranslate"><span class="pre">variance</span></code> only.</p></li>
 </ul>
 </dd>

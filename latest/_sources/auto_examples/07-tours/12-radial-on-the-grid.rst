@@ -22,31 +22,18 @@
 Radial samples on the Cartesian grid
 =========================================
 
-In this tour you move radial samples onto the Cartesian grid with iGROG and
-reconstruct them with a Cartesian SENSE operator, then compare with the
-NUFFT-based SENSE reconstruction of lesson 8.
-
-GRAPPA operator gridding (GROG) [#seiberlich]_ shifts each non-Cartesian
-sample to its nearest grid point with a GRAPPA kernel over the neighbouring
-samples of its readout and all coils. iGROG [#igrog]_ computes that kernel in
-closed form from the coil correlations of a Cartesian calibration region, so
-there is no fit per shift. Once the samples are on the grid, the encoding is
-Cartesian: its normal operator is FFTs on the image grid, with no
-oversampled grid and no NUFFT.
+Compare radial SENSE reconstruction using a NUFFT with a Cartesian
+SENSE reconstruction after implicit GRAPPA operator gridding (iGROG).
+GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform
+samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes
+interpolation coefficients from the source sample displacements and
+a Cartesian calibration region. After gridding, Cartesian operators
+can evaluate the normal operator directly on the image grid.
 
 Prerequisites: lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../04-non-cartesian/02-radial-sense`.
 
-**Learning objectives**
-
-- Grid radial samples with :func:`bartorch.tools.igrog` from a Cartesian
-  calibration region.
-- Encode the gridded samples with :func:`bartorch.linop.CartesianSense` and
-  ``positions=``, with the noise weights iGROG returns.
-- Compare the result with :class:`bartorch.linop.NoncartesianSense` on the
-  same samples.
-
-.. GENERATED FROM PYTHON SOURCE LINES 32-52
+.. GENERATED FROM PYTHON SOURCE LINES 19-39
 
 
 
@@ -55,16 +42,16 @@ and :doc:`../04-non-cartesian/02-radial-sense`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 53-59
+.. GENERATED FROM PYTHON SOURCE LINES 40-46
 
 Acquisition
 -----------
 
-An analytical phantom under eight simulated coils, sampled on 96 golden-angle
-spokes, and a 24 x 24 Cartesian calibration region of the same object, as a
-separate low-resolution scan provides it.
+Simulate 96 golden-angle radial spokes of a phantom observed by eight
+coils. Generate a separate Cartesian calibration region (24 x 24) of
+the same object and coil sensitivities.
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-85
+.. GENERATED FROM PYTHON SOURCE LINES 46-72
 
 .. code-block:: Python
 
@@ -101,18 +88,21 @@ separate low-resolution scan provides it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-94
+.. GENERATED FROM PYTHON SOURCE LINES 73-84
 
-Gridding
---------
+iGROG
+-----
 
-:func:`bartorch.tools.igrog` takes the samples ``(coils, *shots, samples)``,
-the trajectory ``(*shots, samples, 2)`` in grid units and the calibration
-``(coils, y, x)``. It returns the moved samples ``values`` ``(coils, M)``,
-the flat grid index each landed on, and ``weights()``, which whiten the
-noise the kernels change from sample to sample.
+:func:`bartorch.tools.igrog` takes radial samples of shape
+``(coils, *shots, samples)``, trajectory coordinates in grid units
+in ``(kx, ky)`` order, and Cartesian calibration data of shape
+``(coils, y, x)``. Its result contains individual shifted samples
+and their flat Cartesian grid indices. Convert the latter to row-column
+indices for the Cartesian encoding. The returned weights compensate
+estimated changes in noise variance between interpolated samples;
+they are not a full covariance whitening across coils and samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 94-100
+.. GENERATED FROM PYTHON SOURCE LINES 84-90
 
 .. code-block:: Python
 
@@ -135,21 +125,17 @@ noise the kernels change from sample to sample.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 101-112
+.. GENERATED FROM PYTHON SOURCE LINES 91-98
 
-- A sample past the grid's extent, at the corners of the spokes, is not
-  moved; ``index`` counts only those that were.
-- Several samples near the centre land on the same grid point; each is kept
-  as a sample of its own.
+Cartesian reconstruction
+------------------------
 
-Reconstruction
---------------
+Samples whose nearest grid point is outside the grid are excluded; multiple
+samples shifted to the same point remain distinct observations. Encode
+the shifted data with :func:`bartorch.linop.CartesianSense` using
+``positions=`` and apply the same weights to the measured values.
 
-With ``positions`` of two indices, each position is one sample on the grid
-and the samples are ``(coils, M)``. ``weights`` multiply the samples, so
-the data is weighted the same way.
-
-.. GENERATED FROM PYTHON SOURCE LINES 112-140
+.. GENERATED FROM PYTHON SOURCE LINES 98-126
 
 .. code-block:: Python
 
@@ -182,21 +168,23 @@ the data is weighted the same way.
 
  .. code-block:: none
 
-    iGROG + CartesianSense: 0.09 s
-    NoncartesianSense:      0.24 s
+    iGROG + CartesianSense: 0.08 s
+    NoncartesianSense:      0.13 s
     iGROG: NRMSE 0.149
-    NUFFT: NRMSE 0.124
+    NUFFT: NRMSE 0.125
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 141-155
+.. GENERATED FROM PYTHON SOURCE LINES 127-143
 
-The two reconstructions agree to within the gridding error, which is small
-where the calibration region describes the coils well. The gridded encoding
-is applied by FFTs on the image grid: its cost does not depend on the
-number of samples once its normal kernel is built, which matters for long
-readouts and many spokes.
+Compare reconstruction time and scaled magnitude NRMSE for both
+methods. These timings cover the iterative solves, not iGROG calibration
+and interpolation. The Cartesian normal operator avoids the
+oversampled NUFFT grid; its application after precomputation is
+independent of the number of gridded observations. The interpolation
+changes the data model, so exact agreement with a NUFFT reconstruction
+is not guaranteed.
 
 References
 ----------
@@ -210,7 +198,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.762 seconds)
+   **Total running time of the script:** (0 minutes 0.525 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_12-radial-on-the-grid.py:

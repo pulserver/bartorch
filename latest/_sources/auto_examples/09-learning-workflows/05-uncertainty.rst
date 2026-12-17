@@ -22,36 +22,24 @@
 Uncertainty estimation
 ======================
 
-A learned reconstruction returns an image without saying where it may be
-wrong. Where the undersampling leaves the image underdetermined, the network
-fills in what its training data suggest, and a hallucinated structure looks
-like real anatomy. In this tour you attach a voxel-wise error bar to the
-unrolled reconstruction of :doc:`02-staged-training`, calibrate it so that it
-contains the true error in a stated fraction of voxels, and look at where in
-the head the reconstruction is least certain.
+Estimate the variability of an unrolled reconstruction under Monte
+Carlo dropout [#gal]_ and random subsampling of its measured k-space.
+Calibrate these two variability measures against known reference
+images using an empirical conformal-style score quantile
+[#angelopoulos]_ and evaluate coverage on separate slices.
 
-The method has two parts. First, you randomize the reconstruction and
-repeat it: leave dropout active in the network (Monte Carlo dropout
-[#gal]_), reconstruct from random subsets of the acquired phase encodes, or
-shift a patch grid. The spread of the repeats measures one source of
-variability, and none of them is the error itself. Second, split conformal
-calibration [#angelopoulos]_ relates the spread to the error on held-out
-slices with fully sampled references: it finds the factor by which you must
-multiply the spread for the interval to contain the error at a chosen rate,
-a guarantee that holds whatever the spread measures.
+The spread of randomized predictions is not the reconstruction error,
+nor necessarily a calibrated posterior uncertainty. Split conformal
+prediction can provide marginal coverage under exchangeability of the
+calibration and test scores. Pooling correlated MRI voxels, including
+slices from the same subject as in this illustrative simulation, does
+not establish that assumption. The reported coverage is empirical on
+these slices, not a population or voxel-specific guarantee.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`, and the
-tour :doc:`02-staged-training`.
+Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+and :doc:`02-staged-training`.
 
-**Learning objectives**
-
-- Obtain a spread from Monte Carlo dropout and from k-space subsets with
-  :func:`bartorch.learning.moments`.
-- Calibrate it to a coverage with :func:`bartorch.learning.calibrate`, and
-  check the coverage on other slices.
-- Compare the calibrated interval with the error made.
-
-.. GENERATED FROM PYTHON SOURCE LINES 37-185
+.. GENERATED FROM PYTHON SOURCE LINES 25-202
 
 
 
@@ -60,17 +48,22 @@ tour :doc:`02-staged-training`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-193
+.. GENERATED FROM PYTHON SOURCE LINES 203-215
 
 Data
 ----
 
-You use the slices, coils and fourfold undersampling of
-:doc:`02-staged-training`, with BrainWeb [#brainweb]_ subject 0 to train on
-and sixteen slices of subject 4: the first eight to calibrate on, the last
-eight to check the calibration on.
+Train on BrainWeb [#brainweb]_ subject 0 with the Cartesian
+acquisition of :doc:`02-staged-training`. Split sixteen slices of
+subject 4 into eight calibration and eight evaluation slices.
+This restricts the empirical test to one subject; it does not yield
+independent subject-level calibration and test cohorts.
+Each subject uses its own dataset's tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 193-239
+.. GENERATED FROM PYTHON SOURCE LINES 215-261
 
 .. code-block:: Python
 
@@ -112,7 +105,7 @@ eight to check the calibration on.
 
     def measure(x):
         noise = torch.randn(A.oshape, dtype=torch.complex64, generator=generator)
-        return A(x) + NOISE * noise
+        return A(x) + NOISE * noise * pattern
 
 
     kspace = {
@@ -127,18 +120,17 @@ eight to check the calibration on.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 240-248
+.. GENERATED FROM PYTHON SOURCE LINES 262-269
 
 Monte Carlo dropout
 -------------------
 
-The network is the iteration-conditioned unrolled network of
-:doc:`02-staged-training`, with dropout in every residual block of its
-U-Net, trained end to end against references. During training dropout is a
-regularizer; left active at inference it makes each reconstruction one draw
-from a family of networks.
+Train the iteration-conditioned unrolled network against reference
+images, using dropout in its U-Net residual blocks. At inference,
+retaining dropout creates stochastic reconstructions from the same
+data.
 
-.. GENERATED FROM PYTHON SOURCE LINES 248-281
+.. GENERATED FROM PYTHON SOURCE LINES 269-302
 
 .. code-block:: Python
 
@@ -190,17 +182,16 @@ from a family of networks.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 282-289
+.. GENERATED FROM PYTHON SOURCE LINES 303-309
 
 Reconstruction spread
 ---------------------
 
-:func:`~bartorch.learning.moments` calls a randomized reconstruction a
-number of times and returns the voxel-wise mean and variance. Your first
-randomized reconstruction leaves the dropout modules in training mode and
-everything else in evaluation mode:
+:func:`~bartorch.learning.moments` returns the mean and voxel-wise
+sample variance across repeated calls. Keep the network in
+evaluation mode except for dropout modules, which remain stochastic.
 
-.. GENERATED FROM PYTHON SOURCE LINES 289-303
+.. GENERATED FROM PYTHON SOURCE LINES 309-323
 
 .. code-block:: Python
 
@@ -225,14 +216,14 @@ everything else in evaluation mode:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 304-308
+.. GENERATED FROM PYTHON SOURCE LINES 324-328
 
-The second keeps the network deterministic and reconstructs each time from a
-random eighty per cent of the acquired lines, drawn by
-:func:`~bartorch.learning.split`. It measures how much the image depends on
-individual samples.
+For the second variability measure, use the deterministic network
+and random subsets of the acquired lines selected by
+:func:`~bartorch.learning.split`. This tests sensitivity to data
+subsampling and does not model all sources of measurement uncertainty.
 
-.. GENERATED FROM PYTHON SOURCE LINES 308-333
+.. GENERATED FROM PYTHON SOURCE LINES 328-353
 
 .. code-block:: Python
 
@@ -268,20 +259,21 @@ individual samples.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 334-344
+.. GENERATED FROM PYTHON SOURCE LINES 354-365
 
-Calibration
------------
+Empirical interval calibration
+------------------------------
 
-On the first eight slices, whose references you know,
-:func:`~bartorch.learning.calibrate` finds the factor that makes
-``|error| <= factor * spread`` hold for ninety per cent of the voxels in the
-head. On the other eight you measure the fraction of voxels whose error
-falls within ``factor * spread``. Split conformal calibration guarantees
-that fraction on average over voxels and subjects drawn alike, not voxel by
-voxel.
+For each spread, calculate the absolute error divided by spread
+within the calibration mask. :func:`~bartorch.learning.calibrate`
+returns the corresponding finite-sample corrected empirical quantile.
+Multiply this factor by the spread and evaluate the fraction of
+errors within the resulting interval on the other slices.
+The conformal marginal guarantee requires exchangeable scores;
+this voxel-pooled, single-subject experiment does not validate
+that requirement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 344-374
+.. GENERATED FROM PYTHON SOURCE LINES 365-395
 
 .. code-block:: Python
 
@@ -311,24 +303,21 @@ voxel.
 
  .. code-block:: none
 
-             dropout: factor   8.57, coverage 0.906 (asked 0.9), correlation of error and spread 0.26
-     k-space subsets: factor   3.82, coverage 0.897 (asked 0.9), correlation of error and spread 0.23
+             dropout: factor   9.95, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
+     k-space subsets: factor   4.24, coverage 0.883 (asked 0.9), correlation of error and spread 0.07
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-383
+.. GENERATED FROM PYTHON SOURCE LINES 396-401
 
-Both spreads reach close to 90 per cent coverage on the test slices,
-although their factors differ by more than a factor of two: the calibration
-absorbs whatever scale the spread has. What differs between them is how well
-the spread follows the error voxel by voxel, which the correlation measures
-and the maps below show. A spread that is large where the error is large
-gives narrow intervals where the reconstruction is reliable and wide ones
-where it is not; a spread unrelated to the error gives intervals of the right
-average width in the wrong places.
+Compare measured coverage, interval width and error-spread
+correlation. A calibration factor rescales the spread globally
+and can achieve appropriate aggregate coverage even if the
+individual interval widths are weakly associated with absolute
+error.
 
-.. GENERATED FROM PYTHON SOURCE LINES 383-404
+.. GENERATED FROM PYTHON SOURCE LINES 401-422
 
 
 
@@ -342,26 +331,22 @@ average width in the wrong places.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 405-421
+.. GENERATED FROM PYTHON SOURCE LINES 423-435
 
-The two spreads measure different things. The dropout interval is diffuse
-over the brain and follows neither its anatomy nor the error. The
-k-space-subset interval is largest at the scalp and in horizontal bands, the
-pattern of aliasing along the phase-encode direction (vertical): removing
-lines moves the aliasing, and that is the variability it records. The error
-itself is concentrated in the cortex. Both correlations are weak, about 0.2,
-so the intervals are wider than the error over much of the white matter and
-narrower than it in parts of the cortex. The coverage holds on average over
-voxels, as the calibration guarantees, not voxel by voxel.
+Dropout and k-space subsampling induce different spatial patterns
+of variability. Compare their maps with absolute error. Limited
+error-spread correlation means that the intervals can be too wide
+in some regions and too narrow in others, even if aggregate
+coverage is close to its target.
 
-Exercise: target coverage
--------------------------
+Target coverage
+---------------
 
-The calibration works for any coverage you ask for. Calibrate the
-k-space-subset spread at 50, 80 and 95 per cent and check what the test
-slices reach; nothing is reconstructed again:
+Recompute the calibration factor for three target coverage levels
+and evaluate each on the held-out slices. No new reconstruction
+is required.
 
-.. GENERATED FROM PYTHON SOURCE LINES 421-426
+.. GENERATED FROM PYTHON SOURCE LINES 435-440
 
 .. code-block:: Python
 
@@ -378,38 +363,23 @@ slices reach; nothing is reconstructed again:
 
  .. code-block:: none
 
-    asked 0.50: factor  1.36, reached 0.505
-    asked 0.80: factor  2.70, reached 0.794
-    asked 0.95: factor  5.16, reached 0.951
+    asked 0.50: factor  1.27, reached 0.473
+    asked 0.80: factor  2.79, reached 0.777
+    asked 0.95: factor  6.11, reached 0.938
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 427-448
+.. GENERATED FROM PYTHON SOURCE LINES 441-447
 
-The coverage reached on the test slices follows the one asked for at every
-level, and the factor grows with it: the calibration is a quantile of the
-ratio of error to spread on the calibration slices, read off at the level
-you ask for.
+The calibration factor increases with the target quantile.
+Test coverage is measured rather than guaranteed for these
+correlated voxels. Assess coverage on genuinely independent
+subjects and choose a calibration unit and score matched to
+the intended prediction claim before drawing population-level
+conclusions.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Train the 4-iteration unrolled ISTA network of the staged-training tour
-   with dropout 0.1 in its UNet, end to end for 8 epochs, on 2D Cartesian
-   SENSE data (8 coils, R = 4, noise 0.02). On 16 test slices, compute a
-   voxel-wise mean and standard deviation with learning.moments over 8
-   draws, twice: with only the dropout modules in training mode, and from
-   random 80 per cent subsets of the acquired lines (learning.split, 8
-   central lines kept). Calibrate each with learning.calibrate to 90 per
-   cent coverage of the head voxels on the first 8 slices, and report the
-   coverage reached on the other 8 and the error-spread correlation.
-
-.. GENERATED FROM PYTHON SOURCE LINES 450-465
+.. GENERATED FROM PYTHON SOURCE LINES 449-464
 
 References
 ----------
@@ -430,7 +400,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 36.419 seconds)
+   **Total running time of the script:** (1 minutes 8.076 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:

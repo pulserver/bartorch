@@ -551,19 +551,16 @@ it is taken out of the sensitivities and applied to the image before the
 turn, <span class="math notranslate nohighlight">\(A_s x = M_s F (S e^{-i\phi})\, T_s (e^{i\phi} x)\)</span>, which at
 rest is the encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code> as given. <code class="docutils literal notranslate"><span class="pre">maps[0]</span></code> moves the phase of
 the first coil.</p>
-<p>What does not change from volume to volume is made here, once: the
-sensitivities on the device and, for each shot, the rows of <span class="math notranslate nohighlight">\(k_y\)</span>
-it reads, the transform onto them and the partitions each row reads.
-<a class="reference internal" href="#bartorch.motion.ShotSense.posed" title="bartorch.motion.ShotSense.posed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">posed()</span></code></a> adds a volume’s poses, the shears and their phase ramps, and
-shares the rest. A shot’s transform along <span class="math notranslate nohighlight">\(y\)</span> is onto its own rows
+<p>Volume-independent components are precomputed, including the sensitivity
+maps and each shot’s partial phase-encoding transform and sampled
+partitions. <a class="reference internal" href="#bartorch.motion.ShotSense.posed" title="bartorch.motion.ShotSense.posed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">posed()</span></code></a> uses these components and adds the rigid
+transformations and phase ramps for the current volume.
+A shot’s transform along <span class="math notranslate nohighlight">\(y\)</span> is onto its own rows
 only, a product with a <code class="docutils literal notranslate"><span class="pre">(rows,</span> <span class="pre">y)</span></code> matrix; the readout is never
 transformed in the normal, and <span class="math notranslate nohighlight">\(z\)</span> is transformed in full, the
-shot’s partitions differing from row to row. On a card the coil images
-are made, transformed and summed in the library’s passes, without being
-written out; on a 36 x 440 x 440 slab of twelve coils in three shots of 28
-rows on an A40 the posed normal takes a third of the time of
-<a class="reference internal" href="bartorch.motion.rigid_encoding.html#bartorch.motion.rigid_encoding" title="bartorch.motion.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a>’s, and at rest less than
-<a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a>’s.</p>
+shot’s partitions differing from row to row. On a supported CUDA device,
+coil weighting, transforms and summation are fused without materializing the
+full coil-image array.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

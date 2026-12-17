@@ -536,12 +536,7 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="encoding-form-and-lowering">
 <h1>Encoding form and lowering<a class="headerlink" href="#encoding-form-and-lowering" title="Link to this heading">#</a></h1>
-<p>The rules behind <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a>: what the planner lowers,
-what the plan reports, how the normal operator is applied, and how encoding
-and batch axes are told apart.  The code is <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_form.py</span></code> (the
-form and the plan), <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_plan.py</span></code> (matching and lowering) and
-<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code> (the executor); the tests are <code class="docutils literal notranslate"><span class="pre">tests/test_plan.py</span></code>,
-<code class="docutils literal notranslate"><span class="pre">tests/test_sense.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_linop_mri.py</span></code>.</p>
+<p>This page specifies the planner, encoding executor, normal operator and distinction between encoding and batch axes for the model introduced in <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a>. The form and plan are defined in <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_form.py</span></code>; matching and lowering are in <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_plan.py</span></code>, execution in <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code>. Tests are in <code class="docutils literal notranslate"><span class="pre">tests/test_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_sense.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_linop_mri.py</span></code>.</p>
 <section id="sensitivity-encoding">
 <h2>Sensitivity encoding<a class="headerlink" href="#sensitivity-encoding" title="Link to this heading">#</a></h2>
 <p>A receive coil measures the transverse magnetization weighted by its
@@ -596,10 +591,7 @@ samples.</p>
 </section>
 <section id="lowering">
 <h2>Lowering<a class="headerlink" href="#lowering" title="Link to this heading">#</a></h2>
-<p>Composing with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> and <code class="docutils literal notranslate"><span class="pre">+</span></code> records a description and builds nothing
-(<code class="docutils literal notranslate"><span class="pre">_Composition</span></code>); the shapes are worked out from the operands.  The first
-operation that needs the handle – an application, <code class="docutils literal notranslate"><span class="pre">.H</span></code>, a solve, or reading
-<code class="docutils literal notranslate"><span class="pre">.plan</span></code> – offers the whole description to <code class="docutils literal notranslate"><span class="pre">_plan.describe</span></code> and <code class="docutils literal notranslate"><span class="pre">_plan.lower</span></code>.</p>
+<p>Composition with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> and <code class="docutils literal notranslate"><span class="pre">+</span></code> constructs a deferred <code class="docutils literal notranslate"><span class="pre">_Composition</span></code> description and infers shapes from its operands. On first use of the native handle (application, adjoint, solve or plan inspection), <code class="docutils literal notranslate"><span class="pre">_plan.describe</span></code> and <code class="docutils literal notranslate"><span class="pre">_plan.lower</span></code> analyse the complete description.</p>
 <ul class="simple">
 <li><p>A product of <a class="reference internal" href="../../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Diagonal</span></code></a> operators around one encoding
 is a <code class="docutils literal notranslate"><span class="pre">Chain</span></code>; a sum of chains is a <code class="docutils literal notranslate"><span class="pre">Sum</span></code>.</p></li>
@@ -625,8 +617,7 @@ the plan reported is the encoding’s.</p></li>
 </section>
 <section id="plan-fields">
 <h2>Plan fields<a class="headerlink" href="#plan-fields" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">A.plan</span></code> is read back from the library after the operator is built, so it
-reports what ran.</p>
+<p><code class="docutils literal notranslate"><span class="pre">A.plan</span></code> reports the execution plan returned by the library after operator construction.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Field</p></th>
@@ -647,7 +638,7 @@ reports what ran.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coil_batch</span></code>, <code class="docutils literal notranslate"><span class="pre">streamed</span></code></p></td>
-<td><p>Coils per slab (0 is every coil at once, BART’s own chain), and what is walked a slab at a time</p></td>
+<td><p>Coils per slab (0 for all coils in a BART operator chain), and the streamed dimension</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">executor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;slab&quot;</span></code> where the executor took the form, <code class="docutils literal notranslate"><span class="pre">&quot;chain&quot;</span></code> where BART’s chain of operators runs instead</p></td>
@@ -656,7 +647,7 @@ reports what ran.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">executor</span> <span class="pre">==</span> <span class="pre">&quot;slab&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">contraction</span> <span class="pre">!=</span> <span class="pre">&quot;chained&quot;</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cartesian</span></code></p></td>
-<td><p>Trajectory axes found on the image grid and transformed by an FFT, the NUFFT then over the others: <code class="docutils literal notranslate"><span class="pre">(&quot;z&quot;,)</span></code> for a stack of stars</p></td>
+<td><p>Trajectory axes transformed by FFT because they lie on the image grid; the NUFFT handles remaining axes: <code class="docutils literal notranslate"><span class="pre">(&quot;z&quot;,)</span></code> for a stack of stars</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">items</span></code></p></td>
 <td><p>Items along encoding axes the trajectory varies along and the image varies along too, each with its own transform and normal kernel</p></td>
@@ -733,9 +724,8 @@ callbacks apply the centring as they read and write, at no pass of its own.</p>
 </table>
 </div>
 <p>Where a basis contracts an encoding axis, the image carries coefficients and
-every sample the trajectory indexes belongs to one point set.  A batch the
-sensitivities vary along is written <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">1,</span> <span class="pre">coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, a batch axis in
-front of a sets axis, and is a dimension of the operator rather than a block.
+every sample the trajectory indexes belongs to one point set.  Batch-dependent sensitivities have shape <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">1,</span> <span class="pre">coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, a batch axis in
+front of a sets axis, and are included in the operator dimensions rather than processed as separate blocks.
 Under BART’s own commands, the NUFFT substitution refuses an image that varies
 along a trajectory axis, with the reason.</p>
 </section>

@@ -52,8 +52,6 @@
     <script src="../../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/08-workflows/03-maps-from-scanner-images';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
@@ -516,11 +514,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-export">DICOM export</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-dicom-export">Synthetic DICOM export</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-import">Series import</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decay-fitting">Decay fitting</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-output">DICOM output</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-and-nifti-export">DICOM and NIfTI export</a></li>
 </ul>
             </nav>
         </div>
@@ -541,52 +538,34 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-08-workflows-03-maps-from-scanner-images-py"></span><h1>Parameter maps from scanner images<a class="headerlink" href="#parameter-maps-from-scanner-images" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/08-workflows/03-maps-from-scanner-images.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you estimate a <span class="math notranslate nohighlight">\(T_2\)</span> map from the magnitude images a
-scanner exports, without the raw data: you read a multi-echo spin-echo
-series from DICOM, fit the decay voxel by voxel, and write the map back as a
-DICOM series of the same study and as a NIfTI volume. The geometry and the
-echo times pass from the scanner’s files through the fit to the output
-unchanged, so the map overlays the images it was computed from.</p>
-<p>Besides the pixel values, the fit needs the contrast timings and the geometry,
-and both are stored in the DICOM headers. Many protocols export each echo of a
-multi-echo acquisition, or each inversion time of an inversion-recovery
-experiment, as a DICOM series of its own. <a class="reference internal" href="../../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.read_dicom()</span></code></a> reads
-several series as one, sorts the images into contrasts by their echo,
-inversion and repetition times, and returns those times with the images: they
-are the sampling points of the signal model. The fit is that of lesson 9
-without the Fourier encoding: <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.mobafit()</span></code></a> runs
-Levenberg-Marquardt on the signal equation alone, one voxel at a time.</p>
-<p>The noise of a magnitude image is Rician where the signal is small and has a
-positive floor, which a decay model fitted to it reads as a longer
-<span class="math notranslate nohighlight">\(T_2\)</span>. With <code class="docutils literal notranslate"><span class="pre">magnitude=True</span></code>, <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">mobafit()</span></code></a> fits the
-magnitude of the model to the magnitude of the data, which takes the phase out
-of the problem but not the floor; here the echoes stay above it.</p>
+<p>Fit voxel-wise T2 from a simulated multi-echo DICOM export, then save
+the map as a derived DICOM series and a NIfTI volume. This illustrates
+the workflow for images exported by a scanner when raw k-space is
+unavailable.</p>
+<p><a class="reference internal" href="../../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.read_dicom()</span></code></a> combines series with common spatial
+geometry and returns their contrast timings.
+<a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.mobafit()</span></code></a> then fits the signal model without a
+Fourier encoding. Magnitude fitting is not itself a correction for
+the positive magnitude-noise floor: data formed from complex Gaussian
+noise can have biased magnitude at low SNR. The simulated echoes
+here have relatively high SNR.</p>
 <p>Prerequisites: lesson 9, <a class="reference internal" href="../05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Read a multi-echo series stored as one DICOM series per echo, with its
-echo times and its voxel-to-world affine.</p></li>
-<li><p>Fit BlochSim’s multi-echo decay, wrapped by <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a>,
-to magnitude images with
-<a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.mobafit()</span></code></a>.</p></li>
-<li><p>Write the map as a DICOM series of the same study, and as NIfTI, in the
-geometry of the input.</p></li>
-</ul>
-<section id="dicom-export">
-<h2>DICOM export<a class="headerlink" href="#dicom-export" title="Link to this heading">#</a></h2>
-<p>The input is a scanner export: a CPMG multi-echo spin-echo acquisition of
-eight echoes, 10 ms apart, stored as one DICOM series per echo, numbered 101
-to 108. The slice is a simple head phantom of scalp fat, grey and white
-matter and two ventricles of cerebrospinal fluid, tilted by 12 degrees about
-the left-right axis, as a slice aligned to the AC-PC line is. The code that
-writes the export is hidden; <code class="docutils literal notranslate"><span class="pre">scanner</span></code> is its folder.</p>
+<section id="synthetic-dicom-export">
+<h2>Synthetic DICOM export<a class="headerlink" href="#synthetic-dicom-export" title="Link to this heading">#</a></h2>
+<p>Simulate eight echoes of a monoexponential spin-echo decay, spaced
+10 ms apart, in a head phantom. Add complex Gaussian noise before
+taking the magnitude. Save the images as DICOM series 101–108
+with a shared study and frame of reference, distinct echo times
+and the same geometry (a single slice rotated 12° about the
+left-right axis). The data are synthetic rather than a patient
+acquisition.</p>
 </section>
 <section id="series-import">
 <h2>Series import<a class="headerlink" href="#series-import" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_dicom()</span></code></a> reads all eight series at once. It returns
-the images as <code class="docutils literal notranslate"><span class="pre">(contrasts,</span> <span class="pre">slices,</span> <span class="pre">rows,</span> <span class="pre">columns)</span></code> in order of echo time,
-the echo times themselves in milliseconds, and the affine from voxel
-indices to RAS millimetres. Every echo has to cover the same slices.</p>
+<p><a class="reference internal" href="../../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_dicom()</span></code></a> returns the images grouped by contrast,
+as <code class="docutils literal notranslate"><span class="pre">(contrasts,</span> <span class="pre">slices,</span> <span class="pre">rows,</span> <span class="pre">columns)</span></code>. Echo times are in ms;
+the affine maps voxel indices to RAS millimetres. All series
+must cover consistent slice locations and geometry.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">simulators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiEchoSimulator</span><span class="w">
 </span><span class="w">
@@ -603,20 +582,18 @@ indices to RAS millimetres. Every echo has to cover the same slices.</p>
 voxel size 1.7 x 1.7 x 4.0 mm
 </pre></div>
 </div>
-<p>Three of the echoes, on one window. The cerebrospinal fluid in the
-ventricles, with the longest <span class="math notranslate nohighlight">\(T_2\)</span>, keeps its signal across the train,
-while the scalp fat loses most of it.</p>
 </section>
 <section id="decay-fitting">
 <h2>Decay fitting<a class="headerlink" href="#decay-fitting" title="Link to this heading">#</a></h2>
-<p>Wrap BlochSim’s <code class="docutils literal notranslate"><span class="pre">MultiEchoSimulator</span></code> with <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a>, on
-the echo times the files state
-and on the in-plane shape of the slice. The fit is voxel by voxel, so you
-can drop the slice axis; for a volume, build the model on
-<code class="docutils literal notranslate"><span class="pre">(slices,</span> <span class="pre">rows,</span> <span class="pre">columns)</span></code> instead. DICOM intensities are in arbitrary
-units: the fit scales the echoes to unit peak and returns the amplitude in
-the units of the files. The map is set to zero where the first echo is
-below 5 % of the peak, outside the head.</p>
+<p>Build a BlochSim multi-echo decay model on the echo times supplied
+by the DICOM metadata, wrapped with
+<a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a>. The fitted T2 is constrained
+to 1–1000 ms, initialized at 80 ms. In magnitude mode the fit
+compares the signal model magnitude to observed magnitudes without
+explicitly modelling their noise distribution.</p>
+<p>Exclude the slice axis from the single-slice model. For volumetric
+data it would be included in the spatial shape. Set the fitted T2
+to zero where the first-echo signal is below 5 % of the peak.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">images</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">image</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><span class="n">nlop</span><span class="o">.</span><span class="n">BlochSignalModel</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">MultiEchoSimulator</span><span class="p">(</span><span class="n">TE</span><span class="o">=</span><span class="n">te</span><span class="o">.</span><span class="n">tolist</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -640,13 +617,14 @@ white matter: T2   70.0 ms, simulated  70.0 ms
 </pre></div>
 </div>
 </section>
-<section id="dicom-output">
-<h2>DICOM output<a class="headerlink" href="#dicom-output" title="Link to this heading">#</a></h2>
-<p>You write the map back to DICOM as a series of the same study: passing the
-first echo’s dataset as <code class="docutils literal notranslate"><span class="pre">header</span></code> lends the new series its patient, study
-and frame of reference, and you give it a number and a description of its
-own. <code class="docutils literal notranslate"><span class="pre">ImageType</span></code> marks it as derived. NIfTI stores the same affine, and
-that is what a registration or segmentation package reads.</p>
+<section id="dicom-and-nifti-export">
+<h2>DICOM and NIfTI export<a class="headerlink" href="#dicom-and-nifti-export" title="Link to this heading">#</a></h2>
+<p>Save a new derived DICOM series in the input study and frame of
+reference by passing the first echo’s header; the new series has
+its own series number and description. Save a NIfTI volume using
+the same affine. These are illustrative exports; for clinical
+interoperability, verify quantitative-map metadata and physical-value
+units required by the intended consuming system.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span><span class="w">
@@ -663,45 +641,33 @@ that is what a registration or segmentation package reads.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><span class="n">io</span><span class="o">.</span><span class="n">write_nifti</span></a><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">t2-map.nii.gz</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">t2</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmp0xlhedni/t2-map.nii.gz')
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmpl8w27c6v/t2-map.nii.gz')
 </pre></div>
 </div>
-<p>Reading the series back confirms the study and the geometry:</p>
+<p>Verify that the exported DICOM can be read and that patient, study,
+frame of reference and geometry are preserved. Report equality without
+printing identifiers.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><span class="n">io</span><span class="o">.</span><span class="n">read_dicom</span></a><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">t2-map</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">patient</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">PatientID</span> <span class="o">==</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">PatientID</span><span class="w">
 </span><span class="n">study</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">StudyInstanceUID</span> <span class="o">==</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">StudyInstanceUID</span><span class="w">
+</span><span class="n">frame</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">FrameOfReferenceUID</span> <span class="o">==</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">FrameOfReferenceUID</span><span class="w">
 </span><span class="n">shift</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a><span class="o">.</span><span class="n">affine</span> <span class="o">-</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
-</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">patient </span><span class="si">{</span><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">written</span></a><span class="o">.</span><span class="n">header</span><span class="o">.</span><span class="n">PatientID</span><span class="si">}</span><span class="s2">, same study </span><span class="si">{</span><span class="n">study</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="k">assert</span> <span class="n">patient</span> <span class="ow">and</span> <span class="n">study</span> <span class="ow">and</span> <span class="n">frame</span> <span class="ow">and</span> <span class="n">shift</span> <span class="o">&lt;</span> <span class="mf">1e-4</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">same patient </span><span class="si">{</span><span class="n">patient</span><span class="si">}</span><span class="s2">, same study </span><span class="si">{</span><span class="n">study</span><span class="si">}</span><span class="s2">, same frame of reference </span><span class="si">{</span><span class="n">frame</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">largest affine difference </span><span class="si">{</span><span class="n">shift</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2"> mm</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_03-maps-from-scanner-images_002.png" srcset="../../_images/sphx_glr_03-maps-from-scanner-images_002.png" alt="simulated, fitted" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_03-maps-from-scanner-images_003.png" srcset="../../_images/sphx_glr_03-maps-from-scanner-images_003.png" alt="|fitted - simulated|" class = "sphx-glr-multi-img"/></li>
 </ul>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>patient P0001, same study True
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>same patient True, same study True, same frame of reference True
 largest affine difference 2.0e-06 mm
 </pre></div>
 </div>
-<p>The map you read back from DICOM, beside the <span class="math notranslate nohighlight">\(T_2\)</span> the images were
-simulated with, and the difference between the two. The error is largest
-in the cerebrospinal fluid, where eight echoes over 80 ms sample only the
-start of a 250 ms decay.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Estimate a T2 map from a multi-echo spin-echo exported as one DICOM
-series per echo (series 101-108), with bartorch. Read all series with
-io.read_dicom, taking the echo times from echoes.timings["echo_time"]
-and the geometry from echoes.affine. Fit
-nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2") on those echo times with
-apps.mobafit(magnitude=True, T2=80.0), and zero the map where the first
-echo is below 5 % of the peak. Write the map with
-io.write_dicom as series 201 of the same study (header=echoes.header,
-ImageType DERIVED) and with io.write_nifti, both in the input affine.
-Read the DICOM back and check the study UID and the affine.
-</pre></div>
-</div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.050 seconds)</p>
+<p>Compare the fitted T2 map in ms with the simulated values. Long
+T2 estimates are more sensitive to noise here because the last
+echo at 80 ms is still early in their decay.</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.723 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-03-maps-from-scanner-images-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/a50c923f9e8fccb92222d789dea34336/03-maps-from-scanner-images.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-maps-from-scanner-images.ipynb</span></code></a></p>
@@ -764,11 +730,10 @@ Read the DICOM back and check the study UID and the affine.
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-export">DICOM export</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-dicom-export">Synthetic DICOM export</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#series-import">Series import</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#decay-fitting">Decay fitting</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-output">DICOM output</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dicom-and-nifti-export">DICOM and NIfTI export</a></li>
 </ul>
   </nav></div>
 

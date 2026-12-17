@@ -22,26 +22,17 @@
 Phase unwrapping
 =======================================
 
-In this tour you unwrap a phase that has passed through several turns, as a
-gradient-echo image at a long echo time shows it near an air cavity.
-
-The phase of a gradient-echo image at echo time :math:`\mathrm{TE}` grows as
-:math:`\phi = 2\pi f\,\mathrm{TE}` with the off-resonance frequency
-:math:`f`. Only :math:`\phi` modulo :math:`2\pi` is measured, so beyond
-:math:`|f| = 1 / (2\,\mathrm{TE})` the phase wraps and has to be
-unwrapped spatially before it can be read as a field. The Laplacian method
-[#schofield]_ inverts the Laplacian of the phase by FFT in one step; ROMEO
-[#romeo]_ grows the unwrapped region along the most reliable edges first.
+Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_
+on a simulated field distribution. With echo time :math:`\mathrm{TE}`,
+the off-resonance phase under the adopted convention is
+:math:`\phi=2\pi f\mathrm{TE}`, where :math:`f` is the frequency in
+Hz and TE is in seconds. The measured phase is known modulo
+:math:`2\pi`, so spatial or additional temporal information is needed
+to estimate the unwrapped phase.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
-**Learning objectives**
-
-- Unwrap a phase with :func:`bartorch.correct.laplacian_unwrap` and
-  :func:`bartorch.correct.romeo_unwrap`.
-- Count the voxels each leaves a whole turn off.
-
-.. GENERATED FROM PYTHON SOURCE LINES 27-47
+.. GENERATED FROM PYTHON SOURCE LINES 18-38
 
 
 
@@ -50,17 +41,19 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-55
+.. GENERATED FROM PYTHON SOURCE LINES 39-48
 
-A phase of several turns
-------------------------
+Simulated phase
+---------------
 
-A field bump of 150 Hz at an echo time of 20 ms gives three turns across
-the object. The simulated phase is defined everywhere; in a measurement the
-background holds noise, which ``weight`` and the mask keep out of the
-result.
+A Gaussian frequency offset of 150 Hz at its maximum and an echo
+time of 20 ms yield three complete phase cycles at the peak.
+Use the phantom support as a mask for ROMEO and as weights for
+Laplacian unwrapping, and measure the fraction of voxels whose
+unwrapped error exceeds half a turn after removing a common
+integer multiple of :math:`2\pi`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-102
+.. GENERATED FROM PYTHON SOURCE LINES 48-99
 
 .. code-block:: Python
 
@@ -69,6 +62,7 @@ result.
     import torch
 
     import bartorch.tools as bt
+
     from bartorch import correct
 
     SIZE = 128
@@ -115,13 +109,14 @@ result.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 103-117
+.. GENERATED FROM PYTHON SOURCE LINES 100-115
 
-Both unwrappings recover the smooth phase up to a constant number of turns,
-which no spatial method can determine. The Laplacian method is one FFT
-solve and smooths a phase that changes by more than about a radian per
-voxel; ROMEO follows steeper phase and uses the magnitude to route around
-low-signal voxels, at the cost of a graph traversal.
+A spatial unwrapping cannot resolve the global integer-cycle
+ambiguity without a phase reference. The Laplacian approach estimates
+a smooth phase through FFT-based inversion, while ROMEO follows a
+minimum spanning tree based on local reliability. In measured data
+noise, signal voids, disconnected regions and large intervoxel
+phase differences can limit both methods.
 
 References
 ----------
@@ -135,7 +130,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.156 seconds)
+   **Total running time of the script:** (0 minutes 0.106 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_11-phase-unwrapping.py:

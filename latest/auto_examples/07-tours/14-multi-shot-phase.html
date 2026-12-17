@@ -52,8 +52,6 @@
     <script src="../../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'auto_examples/07-tours/14-multi-shot-phase';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
@@ -516,9 +514,9 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-two-shot-acquisition">A two-shot acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ignoring-the-phases">Ignoring the phases</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phases-and-image-in-turn">Phases and image in turn</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-shot-acquisition">Two-shot acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ignoring-relative-phase">Ignoring relative phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#alternating-phase-and-image-estimation">Alternating phase and image estimation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -540,38 +538,24 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-14-multi-shot-phase-py"></span><h1>Multi-shot phase correction<a class="headerlink" href="#multi-shot-phase-correction" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/14-multi-shot-phase.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you reconstruct a segmented acquisition whose shots each add
-their own smooth phase to the image, as motion during diffusion encoding
-leaves it, by estimating the phases and the image in turn as MUSE
-<a class="footnote-reference brackets" href="#muse" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> does.</p>
-<p>Each shot reads every second phase-encoding line. Together the shots sample
-k-space fully, but a phase that differs from shot to shot makes the lines
-inconsistent, and a reconstruction that ignores it shows ghosts half the field
-of view apart. With the phases known, the encoding of shot
-<span class="math notranslate nohighlight">\(s\)</span> is the SENSE encoding of the image times <span class="math notranslate nohighlight">\(e^{i\phi_s}\)</span> on
-its lines, and the image is again the solution of one linear problem.</p>
+<p>Estimate relative shot phases and reconstruct a common image from a
+two-shot segmented Cartesian acquisition, as in MUSE <a class="footnote-reference brackets" href="#muse" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>.
+Shot-dependent phase variations, such as those caused by motion during
+diffusion encoding, produce inconsistent k-space and ghosting even when
+the combined pattern samples the entire grid.</p>
 <p>Prerequisites: lessons 2 and 5, <a class="reference internal" href="../01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a>
 and <a class="reference internal" href="../03-regularization/01-operators-and-solvers.html"><span class="doc">5. Custom encoding and solver</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Build the encoding of a segmented acquisition with per-shot phases with
-<a class="reference internal" href="../../generated/bartorch.correct.shot_encoding.html#bartorch.correct.shot_encoding" title="bartorch.correct.shot_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.shot_encoding()</span></code></a>.</p></li>
-<li><p>Fit smooth shot phases over <a class="reference internal" href="../../generated/bartorch.correct.shot_phase_basis.html#bartorch.correct.shot_phase_basis" title="bartorch.correct.shot_phase_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.shot_phase_basis()</span></code></a> with
-<a class="reference internal" href="../../generated/bartorch.correct.estimate_shot_phases.html#bartorch.correct.estimate_shot_phases" title="bartorch.correct.estimate_shot_phases"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.estimate_shot_phases()</span></code></a>.</p></li>
-<li><p>Start from one shot’s SENSE image and alternate the two to remove the
-shot-to-shot ghosts.</p></li>
-</ul>
-<section id="a-two-shot-acquisition">
-<h2>A two-shot acquisition<a class="headerlink" href="#a-two-shot-acquisition" title="Link to this heading">#</a></h2>
-<p>An analytical phantom under eight simulated coils, read in two
-interleaved shots. Each shot’s phase is a random second-order polynomial
-over the field of view, up to about a radian.</p>
+<section id="two-shot-acquisition">
+<h2>Two-shot acquisition<a class="headerlink" href="#two-shot-acquisition" title="Link to this heading">#</a></h2>
+<p>Simulate eight-coil Cartesian data with two interleaved phase-encoding
+patterns. Each shot has a different second-order polynomial phase over
+the FOV.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">optim</span><span class="w">
 </span><span class="w">
 </span><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">128</span><span class="w">
@@ -596,27 +580,24 @@ over the field of view, up to about a radian.</p>
 </span><span class="n">acquired</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.shot_encoding.html#bartorch.correct.shot_encoding" title="bartorch.correct.shot_encoding"><span class="n">correct</span><span class="o">.</span><span class="n">shot_encoding</span></a><span class="p">(</span><span class="n">encoding</span><span class="p">,</span> <span class="n">masks</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">true_phases</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">kspace</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><span class="n">bt</span><span class="o">.</span><span class="n">noise</span></a><span class="p">(</span><span class="n">acquired</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="p">,</span> <span class="n">variance</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>  <span class="c1"># (coils, y, x)</span><span class="w">
 </span></pre></div></div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">masks</span></code> holds the lines of each shot, <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">z,</span> <span class="pre">y)</span></code>, here one
-partition.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">shot_encoding</span></code> sums the shots: its output is the coil k-space of the
-whole acquisition.</p></li>
-</ul>
 </section>
-<section id="ignoring-the-phases">
-<h2>Ignoring the phases<a class="headerlink" href="#ignoring-the-phases" title="Link to this heading">#</a></h2>
-<p>Solved as one fully sampled image, the shots disagree:</p>
+<section id="ignoring-relative-phase">
+<h2>Ignoring relative phase<a class="headerlink" href="#ignoring-relative-phase" title="Link to this heading">#</a></h2>
+<p>The shot-specific sampling masks have shape <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">z,</span> <span class="pre">y)</span></code>
+with one partition here. <a class="reference internal" href="../../generated/bartorch.correct.shot_encoding.html#bartorch.correct.shot_encoding" title="bartorch.correct.shot_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.shot_encoding()</span></code></a> models
+the combined data from the image multiplied by each shot’s phase and
+sampled by the corresponding mask. First reconstruct with a single
+SENSE operator that omits these phases.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">ignored</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">encoding</span><span class="p">,</span> <span class="n">lambda_</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="phases-and-image-in-turn">
-<h2>Phases and image in turn<a class="headerlink" href="#phases-and-image-in-turn" title="Link to this heading">#</a></h2>
-<p>The first shot alone is a twofold undersampled scan with a single phase,
-so SENSE reconstructs it without ghosts; its phase is the first shot’s.
-From that image, <a class="reference internal" href="../../generated/bartorch.correct.estimate_shot_phases.html#bartorch.correct.estimate_shot_phases" title="bartorch.correct.estimate_shot_phases"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.estimate_shot_phases()</span></code></a> fits each
-shot’s phase over the polynomial basis, relative to the first shot, and the
-image is solved again from every shot under
-<a class="reference internal" href="../../generated/bartorch.correct.shot_encoding.html#bartorch.correct.shot_encoding" title="bartorch.correct.shot_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.shot_encoding()</span></code></a> with those phases. Three rounds:</p>
+<section id="alternating-phase-and-image-estimation">
+<h2>Alternating phase and image estimation<a class="headerlink" href="#alternating-phase-and-image-estimation" title="Link to this heading">#</a></h2>
+<p>Initialize the image with a SENSE reconstruction of the first shot.
+Estimate the shot phases over the polynomial basis with
+<a class="reference internal" href="../../generated/bartorch.correct.estimate_shot_phases.html#bartorch.correct.estimate_shot_phases" title="bartorch.correct.estimate_shot_phases"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.estimate_shot_phases()</span></code></a>, then solve for the
+common image using the phase-modulated encoding of every shot. Repeat
+three times, using the first shot as the phase reference.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">first</span> <span class="o">=</span> <span class="n">masks</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>  <span class="c1"># (y, 1)</span><span class="w">
 </span><span class="n">single</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span></a><span class="p">(</span><span class="n">sensitivities</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">first</span><span class="p">)</span><span class="w">
 </span><span class="n">corrected</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">kspace</span> <span class="o">*</span> <span class="n">first</span><span class="p">,</span> <span class="n">single</span><span class="p">,</span> <span class="n">lambda_</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w">
@@ -635,10 +616,12 @@ image is solved again from every shot under
  phases fitted: NRMSE 0.037
 </pre></div>
 </div>
-<p>The images are shown at half the phantom’s peak to bring out the ghosts.
-Ignoring the phases leaves ghosts half the field of view away. With the
-phases fitted, compare how much of them remains; the image keeps the first
-shot’s phase, which no fit can separate from the object’s.</p>
+<p>Inspect the half-FOV ghosting in the images and compare the magnitude
+NRMSE. The corrected image retains a common phase that cannot be
+separated from the shot phases without an independent reference. The
+quality of the estimate depends on single-shot parallel-imaging
+conditioning, the chosen phase basis, and the validity of the shared
+magnitude assumption.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -650,7 +633,7 @@ strategy for high-resolution diffusion weighted MRI enabled by
 multiplexed sensitivity-encoding (MUSE). <em>NeuroImage</em> 72:41-47 (2013).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.086 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.719 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-14-multi-shot-phase-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/3cf3e4b8e0670eae7e5b7b9e58197742/14-multi-shot-phase.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">14-multi-shot-phase.ipynb</span></code></a></p>
@@ -713,9 +696,9 @@ multiplexed sensitivity-encoding (MUSE). <em>NeuroImage</em> 72:41-47 (2013).</p
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-two-shot-acquisition">A two-shot acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ignoring-the-phases">Ignoring the phases</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#phases-and-image-in-turn">Phases and image in turn</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-shot-acquisition">Two-shot acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ignoring-relative-phase">Ignoring relative phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#alternating-phase-and-image-estimation">Alternating phase and image estimation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

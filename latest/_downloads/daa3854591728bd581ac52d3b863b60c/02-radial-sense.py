@@ -3,15 +3,12 @@
 8. Radial SENSE
 ===============
 
-In lesson 7 you computed radial trajectories, the NUFFT, density
-compensation and the point spread function, and saw that omitting spokes
-produces streak artefacts. In this lesson you reconstruct an undersampled
-golden-angle radial scan with eight receive coils: you estimate the coil
-sensitivities from the radial data, then reconstruct by gridding, by
-iterative SENSE, and by SENSE with a total-variation penalty.
+Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here
+you reconstruct multichannel undersampled golden-angle radial data: estimate the coil
+sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and
+TV-regularized SENSE, and verify the corresponding operator-based solution.
 
-The forward model is the SENSE model of lesson 2 with the FFT replaced by a
-NUFFT [#pruessmann2001]_:
+The non-Cartesian SENSE model replaces the Cartesian FFT with a NUFFT [#pruessmann2001]_:
 
 .. math::
 
@@ -19,12 +16,12 @@ NUFFT [#pruessmann2001]_:
 
 where :math:`S` multiplies by the coil sensitivities, the NUFFT samples each
 coil image along the trajectory, :math:`W` is an optional weighting of the
-samples and :math:`\\varepsilon` is noise. :math:`A^H A` is not diagonal in
-any basis, so the model is solved iteratively, with one NUFFT and one adjoint
-NUFFT (or an equivalent convolution) per iteration.
+samples and :math:`\\varepsilon` is noise. The normal operator is generally not diagonal in the
+image basis. Iterative solvers apply the NUFFT and its adjoint, or the Toeplitz equivalent of
+the transform normal.
 
-Every spoke passes through the centre of k-space, so the low spatial
-frequencies remain fully sampled. The angular gaps between spokes alias into
+Every spoke passes through the centre of k-space, producing high sampling density at low
+spatial frequencies. The angular gaps between spokes alias into
 streaks distributed over the whole field of view, not into the discrete
 fold-over of Cartesian undersampling. The coil encoding and the penalty act
 on this incoherent aliasing.
@@ -130,16 +127,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density
-    * (1 - torch.exp(-600.0 / T1.clamp(min=1e-3)))
-    * torch.exp(-12.0 / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-600.0 / T1)) * torch.exp(-12.0 / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE), torch.linspace(-1.0, 1.0, SIZE), indexing="ij"
@@ -207,9 +199,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Each golden-angle increment places the new spoke inside the largest
-# angular gap left by the previous ones, so the angular coverage is nearly
-# uniform after any number of spokes. Near the centre the 48 spokes sample
+# Golden-angle ordering distributes contiguous groups of spokes across
+# angular directions with approximately uniform coverage. Near the centre the 48 spokes sample
 # k-space more densely than the Nyquist rate; towards the edge the azimuthal
 # distance between spokes exceeds one grid unit, and this undersampling of the
 # high spatial frequencies produces the streaks.
@@ -231,7 +222,7 @@ plt.show()
 # low resolution, with the densely sampled centre of the radial scan as the
 # calibration region.
 #
-# ``N=True`` divides the maps by their root sum of squares, as was done for
+# ``normalize=True`` divides the maps by their root sum of squares, as for
 # the simulated maps above. SENSE recovers the image :math:`x` for which
 # :math:`Sx` explains the data, so a root sum of squares that varies across
 # the field of view appears in the image as its reciprocal, a smooth intensity
@@ -287,7 +278,7 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The anatomy is sharp, since the centre of k-space is fully sampled, but
+# Density compensation improves the contrast and edge depiction, but
 # streaks cover the whole field of view, including the region outside the
 # head where the object has no signal. They are the image convolved with the
 # point spread function of lesson 7. Gridding uses no model of the coil
@@ -388,8 +379,8 @@ for name, estimate in results.items():
 # ``scaled=True`` fits one global factor before comparing, so the metric
 # compares shapes, not overall scale.
 #
-# CG-SENSE from an operator and a solver
-# --------------------------------------
+# TV-regularized SENSE from operators and a solver
+# ------------------------------------------------
 #
 # The same reconstruction can be assembled from its parts, as in lesson 5:
 # the encoding operator over the estimated maps, and the ADMM solver with the
@@ -398,7 +389,7 @@ for name, estimate in results.items():
 # the adjoint reconstruction, so :func:`bartorch.optim.data_scaling` takes the
 # operator.
 A = linop.NoncartesianSense(maps[:, 0], (SIZE, SIZE), traj=trajectory)
-scale = optim.data_scaling(measured[..., None], A=A)
+scale = optim.data_scaling(measured, A=A)
 data = measured / scale
 
 start = time.perf_counter()
@@ -420,7 +411,7 @@ print(f"relative difference from pics: {relative:.1e}")
 #
 # Every iteration applies :math:`A^H A`. For one coil that is a convolution
 # with the point spread function of the trajectory, so it can be computed
-# exactly by FFTs on a grid of twice the matrix size, the Toeplitz embedding
+# using FFTs on a grid of twice the matrix size, the Toeplitz embedding
 # [#fessler]_, instead of by a NUFFT followed by an adjoint NUFFT; with coils
 # it is that convolution between multiplications by the sensitivities. The
 # operator uses the convolution by default (``normal=kernel`` in the plan
@@ -440,8 +431,10 @@ relative = float((paired - assembled).abs().max() / assembled.abs().max())
 print(f"relative difference {relative:.1e}")
 
 # %%
-# The two normal operators differ by the tolerance of the transforms, and
-# the iterations propagate that difference into the images. Their costs scale
+# The Toeplitz normal and the explicit pair both approximate the discrete
+# Fourier normal within numerical accuracy. A difference at the normal-operator
+# level can be amplified in an ill-conditioned inverse problem, so the final
+# reconstruction discrepancy can exceed a single NUFFT tolerance. Their costs scale
 # differently. The convolution is an FFT, a pointwise multiplication and an
 # inverse FFT on the doubled grid per coil, independent of the number of
 # samples. The transform pair is two non-uniform transforms, whose spreading
@@ -483,10 +476,8 @@ for count, score in zip(counts, scores):
 # TV reconstruction. Repeat the experiment with fewer spokes, or a higher
 # noise level in ``bt.noise``, and see where the minimum moves.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

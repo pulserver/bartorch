@@ -516,7 +516,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-phase-of-several-turns">A phase of several turns</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-phase">Simulated phase</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -538,33 +538,28 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-11-phase-unwrapping-py"></span><h1>Phase unwrapping<a class="headerlink" href="#phase-unwrapping" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/11-phase-unwrapping.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you unwrap a phase that has passed through several turns, as a
-gradient-echo image at a long echo time shows it near an air cavity.</p>
-<p>The phase of a gradient-echo image at echo time <span class="math notranslate nohighlight">\(\mathrm{TE}\)</span> grows as
-<span class="math notranslate nohighlight">\(\phi = 2\pi f\,\mathrm{TE}\)</span> with the off-resonance frequency
-<span class="math notranslate nohighlight">\(f\)</span>. Only <span class="math notranslate nohighlight">\(\phi\)</span> modulo <span class="math notranslate nohighlight">\(2\pi\)</span> is measured, so beyond
-<span class="math notranslate nohighlight">\(|f| = 1 / (2\,\mathrm{TE})\)</span> the phase wraps and has to be
-unwrapped spatially before it can be read as a field. The Laplacian method
-<a class="footnote-reference brackets" href="#schofield" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> inverts the Laplacian of the phase by FFT in one step; ROMEO
-<a class="footnote-reference brackets" href="#romeo" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> grows the unwrapped region along the most reliable edges first.</p>
+<p>Compare Laplacian phase unwrapping <a class="footnote-reference brackets" href="#schofield" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> with ROMEO <a class="footnote-reference brackets" href="#romeo" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>
+on a simulated field distribution. With echo time <span class="math notranslate nohighlight">\(\mathrm{TE}\)</span>,
+the off-resonance phase under the adopted convention is
+<span class="math notranslate nohighlight">\(\phi=2\pi f\mathrm{TE}\)</span>, where <span class="math notranslate nohighlight">\(f\)</span> is the frequency in
+Hz and TE is in seconds. The measured phase is known modulo
+<span class="math notranslate nohighlight">\(2\pi\)</span>, so spatial or additional temporal information is needed
+to estimate the unwrapped phase.</p>
 <p>Prerequisites: lesson 1, <a class="reference internal" href="../01-basics/01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Unwrap a phase with <a class="reference internal" href="../../generated/bartorch.correct.laplacian_unwrap.html#bartorch.correct.laplacian_unwrap" title="bartorch.correct.laplacian_unwrap"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.laplacian_unwrap()</span></code></a> and
-<a class="reference internal" href="../../generated/bartorch.correct.romeo_unwrap.html#bartorch.correct.romeo_unwrap" title="bartorch.correct.romeo_unwrap"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.romeo_unwrap()</span></code></a>.</p></li>
-<li><p>Count the voxels each leaves a whole turn off.</p></li>
-</ul>
-<section id="a-phase-of-several-turns">
-<h2>A phase of several turns<a class="headerlink" href="#a-phase-of-several-turns" title="Link to this heading">#</a></h2>
-<p>A field bump of 150 Hz at an echo time of 20 ms gives three turns across
-the object. The simulated phase is defined everywhere; in a measurement the
-background holds noise, which <code class="docutils literal notranslate"><span class="pre">weight</span></code> and the mask keep out of the
-result.</p>
+<section id="simulated-phase">
+<h2>Simulated phase<a class="headerlink" href="#simulated-phase" title="Link to this heading">#</a></h2>
+<p>A Gaussian frequency offset of 150 Hz at its maximum and an echo
+time of 20 ms yield three complete phase cycles at the peak.
+Use the phantom support as a mask for ROMEO and as weights for
+Laplacian unwrapping, and measure the fraction of voxels whose
+unwrapped error exceeds half a turn after removing a common
+integer multiple of <span class="math notranslate nohighlight">\(2\pi\)</span>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span><span class="w">
 </span><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">128</span><span class="w">
@@ -595,11 +590,12 @@ result.</p>
     ROMEO: 0.0 % of the object off by a turn
 </pre></div>
 </div>
-<p>Both unwrappings recover the smooth phase up to a constant number of turns,
-which no spatial method can determine. The Laplacian method is one FFT
-solve and smooths a phase that changes by more than about a radian per
-voxel; ROMEO follows steeper phase and uses the magnitude to route around
-low-signal voxels, at the cost of a graph traversal.</p>
+<p>A spatial unwrapping cannot resolve the global integer-cycle
+ambiguity without a phase reference. The Laplacian approach estimates
+a smooth phase through FFT-based inversion, while ROMEO follows a
+minimum spanning tree based on local reliability. In measured data
+noise, signal voids, disconnected regions and large intervoxel
+phase differences can limit both methods.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -616,7 +612,7 @@ a rapid opensource minimum spanning tree algorithm (ROMEO). <em>Magn Reson
 Med</em> 85(4):2294-2308 (2021).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.156 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.106 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-11-phase-unwrapping-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ca592704292dac9abc07a7b991131643/11-phase-unwrapping.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">11-phase-unwrapping.ipynb</span></code></a></p>
@@ -679,7 +675,7 @@ Med</em> 85(4):2294-2308 (2021).</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-phase-of-several-turns">A phase of several turns</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-phase">Simulated phase</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

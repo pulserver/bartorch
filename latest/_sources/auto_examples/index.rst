@@ -28,13 +28,7 @@ under it.
 Basics
 ------
 
-You start from the data a scanner gives you, multichannel k-space, and end
-with an image. Lesson 1 shows how BART's arrays look as PyTorch tensors and how
-you call a BART command on them. Lesson 2 reconstructs an undersampled
-Cartesian scan through the three steps the rest of the Course builds on:
-channel compression, coil sensitivities from ESPIRiT, and a regularized SENSE
-reconstruction. :doc:`/explanations/encoding` derives the signal model, and
-:doc:`/explanations/data-layout` lists the array layouts.
+The first two lessons introduce BART tensor conventions and command wrappers, then reconstruct undersampled Cartesian data by coil compression, ESPIRiT sensitivity estimation and regularized SENSE. :doc:`/explanations/encoding` derives the signal model, and :doc:`/explanations/data-layout` defines the array conventions.
 
 
 .. raw:: html
@@ -50,7 +44,7 @@ reconstruction. :doc:`/explanations/encoding` derives the signal model, and
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="If you have used BART before, you know its arrays as CFL files on disk and its commands as programs you call from a shell. bartorch runs the same BART inside your Python process: every command is a Python function that takes and returns torch.Tensor objects, with no files and no subprocess in between. In this lesson you see what your data look like on that side: how a multichannel image and its k-space are laid out as tensors, which Fourier transform takes one to the other, and how a BART command line maps onto a function call.">
+    <div class="sphx-glr-thumbcontainer" tooltip="bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead of passing arrays through CFL files and invoking a separate executable. This lesson introduces the layout of MRI data, centred Fourier transforms and their normalization, and the correspondence between a Python call and a BART command line.">
 
 .. only:: html
 
@@ -67,7 +61,7 @@ reconstruction. :doc:`/explanations/encoding` derives the signal model, and
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 you saw how BART&#x27;s arrays look as tensors and how its FFT takes a fully sampled k-space to an image. A real scan is rarely fully sampled: you skip phase-encoding lines to shorten it, and the image folds onto itself. In this lesson you reconstruct such a scan, one step at a time, and after each step you look at what it did to the image.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian acquisition. You will compress the receive channels, estimate coil sensitivity maps, and reconstruct using SENSE with and without explicit regularization.">
 
 .. only:: html
 
@@ -91,15 +85,7 @@ reconstruction. :doc:`/explanations/encoding` derives the signal model, and
 Parallel imaging
 ----------------
 
-A SENSE reconstruction is only as good as its coil sensitivities. In lesson 3
-you estimate them from the autocalibration region, by direct division and by
-ESPIRiT, and see what a poor estimate does to the image. In lesson 4 the
-calibration region is too small for that, and you estimate the image and the
-sensitivities together by nonlinear inversion. If your channels carry
-correlated noise, whiten them first: the tour
-:doc:`/auto_examples/07-tours/08-noise-prewhitening` shows how.
-:doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` give the
-background.
+Sensitivity-map quality affects SENSE reconstruction. Lesson 3 compares direct calibration, ESPIRiT and nonlinear inversion. Lesson 4 estimates the image and sensitivities jointly when separate calibration is unreliable. Prewhiten correlated receive noise first; see :doc:`/auto_examples/07-tours/08-noise-prewhitening`. :doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` provide the background.
 
 
 .. raw:: html
@@ -115,7 +101,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of 24 central lines and passed them to pics without examining them. SENSE [#sense]_ solves">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction. The SENSE [#sense]_ model is">
 
 .. only:: html
 
@@ -132,7 +118,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly.">
 
 .. only:: html
 
@@ -156,12 +142,7 @@ background.
 Regularization
 --------------
 
-Past the acceleration your coils can support, SENSE amplifies noise and leaves
-aliasing behind. A regularizer adds what you know about the image. In lesson 5
-you build a penalized reconstruction yourself, as an encoding operator, a
-penalty and a solver, and obtain what ``pics`` returns. In lesson 6 you compare
-Tikhonov, wavelet and total-variation penalties on one scan and choose their
-weight.
+Regularization stabilizes poorly conditioned parallel-imaging reconstruction by incorporating prior information about the image. Lesson 5 builds a reconstruction from an encoding, a regularizer and a solver; lesson 6 compares Tikhonov, wavelet and total-variation penalties and evaluates the effect of their weights.
 
 
 .. raw:: html
@@ -177,7 +158,7 @@ weight.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you built SENSE from its operator and conjugate gradients, and handed pics a wavelet penalty. In this lesson you assemble the penalized reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the solver on it, and obtain exactly what pics returns, bit for bit. Then you extend the operator with one written in Python, and differentiate through it.">
+    <div class="sphx-glr-thumbcontainer" tooltip="A reconstruction consists of an encoding operator, regularization terms and a numerical solver. bartorch.apps.pics assembles these components; this lesson reconstructs the same data with the individual operators and a solver, checks the adjoint, and introduces a Python-defined operator and automatic differentiation. This approach supports custom encoding models, outer optimization loops and learned reconstruction.">
 
 .. only:: html
 
@@ -194,7 +175,7 @@ weight.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a weight of 0.004, both fixed without justification. In this lesson you choose them. You reconstruct one noisy, undersampled SENSE acquisition with three different penalties, sweep the weight of each, and compare under- and over-regularized images. Then you combine two penalties in one reconstruction.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the same undersampled, noisy data and varies their weights before combining two terms.">
 
 .. only:: html
 
@@ -218,14 +199,7 @@ weight.
 Non-Cartesian imaging
 ---------------------
 
-Radial and spiral trajectories sample k-space off the grid, so the Fourier
-transform becomes a NUFFT. In lesson 7 you meet trajectories, the NUFFT,
-density compensation and the point spread function. In lesson 8 you
-reconstruct an undersampled golden-angle radial scan by non-Cartesian SENSE,
-with coil sensitivities estimated from the radial data themselves. The tour
-:doc:`/auto_examples/08-workflows/01-dynamic-golden-angle` extends it to a time
-series. :doc:`/explanations/non-cartesian` defines the transform and its
-accuracy.
+Lesson 7 introduces radial and spiral sampling, the non-uniform FFT, density compensation and point spread functions. Lesson 8 reconstructs undersampled golden-angle radial data with sensitivity maps estimated from the acquisition. :doc:`/auto_examples/08-workflows/01-dynamic-golden-angle` extends the approach to a dynamic series; :doc:`/explanations/non-cartesian` defines the transform and numerical conventions.
 
 
 .. raw:: html
@@ -241,7 +215,7 @@ accuracy.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its inverse were all the Fourier transforms you needed. In this lesson you leave the grid. You sample the same brain slice along radial and spiral trajectories, reconstruct it by gridding, and see what each step of that reconstruction does to the image.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier transform. In this lesson you compare radial and spiral trajectories, approximate inversion by density-compensated adjoint reconstruction, and evaluate the point spread function.">
 
 .. only:: html
 
@@ -258,7 +232,7 @@ accuracy.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 you computed radial trajectories, the NUFFT, density compensation and the point spread function, and saw that omitting spokes produces streak artefacts. In this lesson you reconstruct an undersampled golden-angle radial scan with eight receive coils: you estimate the coil sensitivities from the radial data, then reconstruct by gridding, by iterative SENSE, and by SENSE with a total-variation penalty.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here you reconstruct multichannel undersampled golden-angle radial data: estimate the coil sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and TV-regularized SENSE, and verify the corresponding operator-based solution.">
 
 .. only:: html
 
@@ -282,14 +256,7 @@ accuracy.
 Model-based reconstruction
 --------------------------
 
-To map :math:`T_2` you usually reconstruct one image per echo and fit a decay
-in every voxel. In lesson 9 you put the decay into the forward model instead,
-and fit the maps directly to the multi-echo k-space, so that every echo
-constrains the same unknowns. The tours
-:doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` and
-:doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` show the linear
-subspace alternative and a fit to DICOM images. :doc:`/explanations/nonlinear`
-compares the formulations.
+Lesson 9 compares voxelwise fitting of reconstructed echo images with model-based :math:`T_2` mapping directly from multi-echo k-space. :doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` demonstrates subspace reconstruction, and :doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` fits measured image data. :doc:`/explanations/nonlinear` explains nonlinear parameter estimation.
 
 
 .. raw:: html
@@ -305,7 +272,7 @@ compares the formulations.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 8 you reconstructed one image from undersampled radial data, and in lesson 4 you solved a model that is nonlinear in its unknowns, image times coil sensitivities, by Gauss-Newton. In this lesson you apply both to quantitative imaging. You estimate a T_2 map from an undersampled multi-echo spin-echo scan twice: first by reconstructing an image per echo and fitting the decay voxel by voxel, then by fitting the signal model directly to the k-space data, and you compare the accuracy of the two at the same undersampling.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding of earlier lessons. You estimate a T_2 map from simulated multi-echo spin-echo data by two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly to k-space.">
 
 .. only:: html
 
@@ -329,14 +296,7 @@ compares the formulations.
 Learned regularization
 ----------------------
 
-A learned reconstruction keeps the encoding operator and the data consistency
-of an iterative reconstruction, and puts a network where the regularizer was.
-In lesson 10 you take a pretrained denoiser and use it inside BART's ADMM and
-FISTA, with no training at all: plug-and-play. In lesson 11 you train a network
-through BART's ADMM, end to end (MoDL). The learning
-workflows among the :doc:`/examples/tours` go further.
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+Learned reconstruction combines a physical encoding model and data consistency with a trainable prior. Lesson 10 uses a pretrained denoiser in ADMM and FISTA. Lesson 11 trains an unrolled ADMM network end to end. More advanced examples are included in the :doc:`/examples/tours`; :doc:`/explanations/learned-reconstruction` explains the computational framework.
 
 
 .. raw:: html
@@ -352,7 +312,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Instead of specifying an explicit penalty such as total variation, plug-and-play reconstruction uses a trained image denoiser within an iterative algorithm. In this lesson you compare a pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.">
 
 .. only:: html
 
@@ -369,7 +329,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 the proximal step of ADMM was a denoiser pretrained on photographs, never trained on MR images or on the residual aliasing of an undersampled scan. In this lesson you train the denoiser through the iteration: a fixed number of ADMM steps is unrolled into one network, which is fitted end to end against fully sampled images.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 10 used a pretrained denoiser in an iterative reconstruction. Here you train the denoiser end to end by unrolling a fixed number of ADMM iterations and minimizing reconstruction error against fully sampled images.">
 
 .. only:: html
 
@@ -393,23 +353,20 @@ reconstruction.
 Tours: acquisition and corrections
 ----------------------------------
 
-Corrections you apply to the data before the reconstruction, or to the image
-after it, each on its own. Most of them simulate the artefact from a known
-truth, so you can see how much the correction recovers; the EPI
-susceptibility tour corrects measured data instead, and checks the result
-against an independent field map.
+These examples cover correction of acquisition artifacts, parallel imaging,
+partial Fourier, phase unwrapping, and specialized encodings. Most use
+simulated data with a known reference; the EPI susceptibility example uses
+measured data and compares the estimated displacement with an independent
+field map.
 
-- Remove readout oversampling, and compare Fermi and Hann apodization.
-- Correct the Nyquist ghost of an EPI train, and regrid a ramp-sampled readout.
-- Estimate the receive bias field of a head array with N4.
-- Undo the distortion of gradient nonlinearity from the coil's
-  spherical-harmonic coefficients.
-- Deblur a spiral image off resonance, by multifrequency interpolation and by
-  a time-segmented reconstruction.
-- Track rigid head motion from three orthogonal navigator planes.
-- Correct the susceptibility distortion of a 3 T EPI pair with reversed phase
-  encoding, downloaded from OpenNeuro.
-- Prewhiten correlated channel noise, and measure the SNR it buys.
+- Readout oversampling removal and k-space apodization.
+- EPI Nyquist ghost correction and ramp-sampling resampling.
+- N4 bias-field correction and gradient-nonlinearity correction.
+- Off-resonance correction of spiral imaging.
+- Rigid motion estimation from navigator planes.
+- Susceptibility distortion correction of reversed-polarity EPI.
+- Noise prewhitening, parallel imaging and partial Fourier.
+- Phase unwrapping, iGROG, wave encoding and multi-shot phase correction.
 
 
 .. raw:: html
@@ -425,7 +382,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you apply two corrections to Cartesian k-space before reconstruction. The readout is usually sampled at twice the density the matrix requires; removing that oversampling gives the image the prescribed matrix. And the truncation of k-space at the edge of the acquired matrix causes Gibbs ringing next to every sharp edge, which an apodization window reduces at the cost of resolution.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare image-domain removal of readout oversampling with k-space truncation, then quantify the trade-off between Gibbs ringing and spatial resolution for Fermi and Hann apodization windows.">
 
 .. only:: html
 
@@ -442,7 +399,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="An EPI readout acquires k-space as a train of lines with alternating readout gradient polarity, and before those lines make a Cartesian k-space you correct two things. A timing error between the readout gradient and the ADC, and eddy currents, shift the echoes of the reversed lines against the forward ones; the odd/even phase this leaves gives you a Nyquist ghost, a copy of the object shifted by half the field of view along the phase-encoding direction. And if you sample on the ramps of the readout gradient, to shorten the echo spacing, your samples are uniform in time but not in k_x.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost caused by phase differences between lines acquired with opposite readout polarity, and the nonuniform readout sampling produced by sampling along the gradient ramps. The first example estimates a phase correction from a simulated three-line navigator; the second constructs a resampling operator for a known readout trajectory.">
 
 .. only:: html
 
@@ -459,7 +416,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="When you combine the images of a receive array by root sum of squares, what you get is the object weighted by the root sum of squares of the coil sensitivities. That weight is smooth, multiplicative and largest near the elements, so it shades the image: the same tissue looks brighter near the array than far from it. The shading biases segmentation, intensity-based registration and any quantitative comparison across the field of view.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.correct.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction.">
 
 .. only:: html
 
@@ -476,7 +433,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="Spatial encoding assumes that every gradient field changes linearly with position. A real gradient coil departs from that more and more with the distance from isocentre, so each spin is encoded at a position displaced from its true one. The image is warped, by a few millimetres at the edge of a head-sized field of view and by centimetres at the edge of a body-sized one, and the voxel volume changes with the warp. The displacement is a property of the coil: the manufacturer states it as the coefficients of a spherical-harmonic expansion of each gradient field [#janke]_. To correct it you evaluate that expansion at every voxel and resample the image at the positions where the voxels were actually encoded.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Correct the geometric warping and intensity modulation produced by nonlinear gradient fields. The example uses a synthetic spherical-harmonic description of a gradient coil [#janke]_ and a coronal grid phantom acquired over a 450 mm FOV; no proprietary gradient coefficients are required.">
 
 .. only:: html
 
@@ -493,7 +450,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the blurring that B_0 off-resonance causes in a spiral image. A spiral readout reaches each k-space radius at its own time, so a spin off resonance by f picks up a phase 2\pi f\, t(k) that grows from the centre of k-space outwards. In a Cartesian scan the same phase is linear along the readout and only shifts the spin; on a spiral it is radial, and it spreads the spin into a ring. With a readout of tens of milliseconds, the field near the sinuses and the ear canals is enough to smear the orbitofrontal and temporal cortex over several voxels.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare multifrequency interpolation (MFI) with model-based time-segmented reconstruction for correcting off-resonance blurring in a simulated interleaved spiral acquisition. A known 3 T field map permits direct comparison with corresponding on-resonance reconstructions.">
 
 .. only:: html
 
@@ -510,7 +467,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the rigid head pose from three low-resolution radial navigator planes acquired orthogonally to one another. A simulated motion trajectory provides ground truth for comparing pose estimates before and after Kalman filtering.">
 
 .. only:: html
 
@@ -527,7 +484,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the susceptibility distortion of a measured EPI pair. In an echo-planar image, the phase-encoding direction is sampled once per echo spacing rather than once per dwell time, so its bandwidth per pixel is only a few tens of hertz. A spin off resonance by \Delta f is displaced along phase encoding by \Delta f divided by that bandwidth, which near the frontal sinus and the petrous bone comes to several millimetres at 3 T. The orbitofrontal cortex and the temporal poles are compressed or stretched, and signal piles up where neighbouring voxels are displaced onto the same place.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate and correct EPI distortion using a pair of gradient-echo EPI series acquired with opposite phase-encoding polarity [#ds001600]_. The BIDS sidecars and NIfTI geometry specify the phase-encoding axis and bandwidth per pixel. Compare the corrected images with each other, and the estimated displacement field with an independently acquired gradient-echo field map.">
 
 .. only:: html
 
@@ -544,7 +501,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how much signal-to-noise ratio (SNR) a SENSE reconstruction loses when the noise of the receive channels is correlated, and how much of it you get back by prewhitening with a noise-only acquisition.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Measure the effect of receive-channel noise prewhitening on Cartesian SENSE reconstruction using a simulated correlated complex Gaussian noise model. Estimate the covariance from a noise-only acquisition and compare voxel-wise SNR through repeated noisy reconstructions (pseudo-replicas [#robson]_).">
 
 .. only:: html
 
@@ -561,7 +518,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice.">
 
 .. only:: html
 
@@ -578,7 +535,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS).">
+    <div class="sphx-glr-thumbcontainer" tooltip="Reconstruct partial-Fourier data using homodyne detection [#noll]_ and projection onto convex sets (POCS) [#haacke]_. A real image has conjugate-symmetric k-space; for a complex MR image, a low-resolution phase estimate from the symmetric central lines provides an additional constraint. This example compares both methods with zero filling and with POCS using the known simulated phase.">
 
 .. only:: html
 
@@ -595,7 +552,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_ on a simulated field distribution. With echo time \mathrm{TE}, the off-resonance phase under the adopted convention is \phi=2\pi f\mathrm{TE}, where f is the frequency in Hz and TE is in seconds. The measured phase is known modulo 2\pi, so spatial or additional temporal information is needed to estimate the unwrapped phase.">
 
 .. only:: html
 
@@ -612,7 +569,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare radial SENSE reconstruction using a NUFFT with a Cartesian SENSE reconstruction after implicit GRAPPA operator gridding (iGROG). GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes interpolation coefficients from the source sample displacements and a Cartesian calibration region. After gridding, Cartesian operators can evaluate the normal operator directly on the image grid.">
 
 .. only:: html
 
@@ -629,7 +586,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare Cartesian SENSE with its wave-encoded counterpart for fourfold undersampling. Oscillating phase-encoding gradients introduce a position-dependent point spread function along the readout, helping the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines this principle with three-dimensional controlled aliasing [#bilgic]_.">
 
 .. only:: html
 
@@ -646,7 +603,7 @@ against an independent field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate relative shot phases and reconstruct a common image from a two-shot segmented Cartesian acquisition, as in MUSE [#muse]_. Shot-dependent phase variations, such as those caused by motion during diffusion encoding, produce inconsistent k-space and ghosting even when the combined pattern samples the entire grid.">
 
 .. only:: html
 
@@ -670,17 +627,15 @@ against an independent field map.
 Tours: dynamic and quantitative workflows
 -----------------------------------------
 
-The Course's encodings applied to a time series and to quantitative mapping.
+These examples reconstruct time-resolved MRI and estimate quantitative
+relaxation maps from simulated acquisitions.
 
-- Reconstruct a dynamic contrast-enhanced series from one continuous
-  golden-angle radial scan, with total variation along time.
-- Map :math:`T_1` from one continuous inversion-recovery scan, by
-  reconstructing the coefficients of a subspace of the signal curves.
-- Fit a :math:`T_2` decay to magnitude images read from DICOM, as the scanner
-  exports them, and write the map back.
+- Golden-angle radial reconstruction with temporal total variation.
+- Subspace reconstruction and dictionary matching for :math:`T_1` mapping.
+- Image-domain :math:`T_2` fitting from DICOM magnitude images.
 
-:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give the
-background.
+:doc:`/explanations/non-cartesian` and :doc:`/explanations/nonlinear` give
+the background.
 
 
 .. raw:: html
@@ -696,7 +651,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a dynamic contrast-enhanced series from one continuous golden-angle radial acquisition, which you cut into frames of thirteen spokes each after the scan. On its own, each frame is undersampled about fifteenfold, and its gridding reconstruction is dominated by streaks. Consecutive frames, however, show the same anatomy and differ by a slow change of contrast, so you reconstruct all frames jointly with a penalty on the temporal variation of the series. You compare frame-by-frame gridding with that joint reconstruction on the images, on an x-t profile, and on the time-intensity curve a perfusion analysis would read.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Reconstruct a simulated dynamic contrast-enhanced series from one continuous golden-angle radial acquisition. Group consecutive spokes into frames, then compare independent density-compensated adjoint reconstructions with joint reconstruction regularized by temporal total variation (GRASP [#feng]_).">
 
 .. only:: html
 
@@ -713,7 +668,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you estimate a T_1 map from a single continuous inversion-recovery acquisition in which each of four hundred time points is encoded by one radial spoke, so each frame on its own is undersampled about two-hundredfold. The recovery curves of all plausible T_1 values span a subspace of low dimension; reconstructing the few coefficients of that subspace instead of the individual frames reduces the number of unknowns by two orders of magnitude.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate T1 from a simulated rapid inversion-recovery experiment with one radial spoke per gradient echo. The spoiled gradient-echo train produces a family of recovery curves that can be approximated by a low-rank temporal basis [#tamir]_. Reconstruct the coefficient maps rather than four hundred separate frames:">
 
 .. only:: html
 
@@ -730,7 +685,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In this tour you estimate a T_2 map from the magnitude images a scanner exports, without the raw data: you read a multi-echo spin-echo series from DICOM, fit the decay voxel by voxel, and write the map back as a DICOM series of the same study and as a NIfTI volume. The geometry and the echo times pass from the scanner&#x27;s files through the fit to the output unchanged, so the map overlays the images it was computed from.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Fit voxel-wise T2 from a simulated multi-echo DICOM export, then save the map as a derived DICOM series and a NIfTI volume. This illustrates the workflow for images exported by a scanner when raw k-space is unavailable.">
 
 .. only:: html
 
@@ -754,17 +709,17 @@ background.
 Tours: learning workflows
 -------------------------
 
-What comes after lessons 10 and 11, when you train and use a learned
-regularizer on real problems.
+These examples extend the learning lessons to network training, inference
+and evaluation of reconstruction variability.
 
-- Networks for complex multi-contrast volumes, applied patch by patch.
-- Training an unrolled network in stages, within the memory of one iteration.
-- Self-supervised training from undersampled data alone.
-- Plug-and-play with a noise level that anneals over the iterations.
-- Voxel-wise uncertainty, calibrated.
+- Patchwise inference for complex multi-contrast volumes.
+- Staged training of unrolled reconstruction networks.
+- Self-supervised learning from undersampled k-space.
+- Plug-and-play reconstruction with scheduled denoising strength.
+- Empirical calibration and evaluation of reconstruction intervals.
 
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+:doc:`/explanations/learned-reconstruction` describes the integration
+of learned models into reconstruction.
 
 
 .. raw:: html
@@ -780,7 +735,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lessons 10 and 11 your network denoised one complex 2D slice. The data you most need a learned reconstruction for are larger: a 3D volume of several contrasts, the subspace coefficients of MR fingerprinting, the frames of a cine. In this tour you train a 3D denoiser on patches of a complex, multi-contrast brain volume, apply it to the whole volume of another subject patch by patch, the way it would run on a scanner GPU too small for the volume, and check that the patch boundaries leave no seams.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a 3D denoising network for multi-contrast complex MR volumes. Evaluate the trained network on a different simulated subject using whole-volume and patchwise inference. Compare the magnitude and spatial distribution of residual errors at patch boundaries.">
 
 .. only:: html
 
@@ -797,7 +752,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 11 you trained an unrolled network end to end, which keeps the activations of every iteration in memory for the backward pass. For a 2D slice that memory is affordable; for a 3D volume, or a series of them, it exceeds a single GPU. In this tour you train an unrolled network for fourfold undersampled, eight-channel Cartesian brain data in three stages whose memory is bounded by one iteration, and you check that it removes the residual aliasing and the g-factor noise that CG-SENSE leaves at this acceleration.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a four-iteration unrolled reconstruction network for simulated accelerated Cartesian SENSE with staged training [#urman]_. Each iteration applies a data-fidelity gradient step followed by an iteration-conditioned convolutional network:">
 
 .. only:: html
 
@@ -814,7 +769,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="The networks of lesson 11 and of 02-staged-training learn from fully sampled reference images. Dynamic and high-dimensional acquisitions -- a cine, a functional run, a fingerprinting series -- are rarely acquired fully sampled: undersampling is what makes them fit in a breath-hold or a scan time, so you have no reference to train against. In this tour you train the unrolled network of 02-staged-training from undersampled k-space alone and measure how much of the supervised network&#x27;s image quality it keeps.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train an unrolled SENSE network from undersampled k-space without using fully sampled targets. Self-supervised learning via data undersampling (SSDU) [#ssdu]_ splits the acquired phase encodes \Omega into disjoint reconstruction and loss subsets \Theta and \Lambda. The latter defines a held-out k-space prediction loss:">
 
 .. only:: html
 
@@ -831,7 +786,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 you plugged a denoiser someone else had trained, on photographs, into ADMM at one noise level you chose. In this tour you train the denoiser yourself, on MR images alone and without any encoding, and use it as the regularizer of an ADMM reconstruction whose denoising strength decreases over the iterations. You then apply the same network, unchanged, at an acceleration where CG-SENSE breaks down.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a noise-conditioned image denoiser and use it in plug-and-play ADMM reconstruction [#pnp]_. Compare fixed denoising strengths with a schedule that decreases the strength over iterations, and apply the same denoiser to a different undersampling pattern without retraining.">
 
 .. only:: html
 
@@ -848,7 +803,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="A learned reconstruction returns an image without saying where it may be wrong. Where the undersampling leaves the image underdetermined, the network fills in what its training data suggest, and a hallucinated structure looks like real anatomy. In this tour you attach a voxel-wise error bar to the unrolled reconstruction of 02-staged-training, calibrate it so that it contains the true error in a stated fraction of voxels, and look at where in the head the reconstruction is least certain.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the variability of an unrolled reconstruction under Monte Carlo dropout [#gal]_ and random subsampling of its measured k-space. Calibrate these two variability measures against known reference images using an empirical conformal-style score quantile [#angelopoulos]_ and evaluate coverage on separate slices.">
 
 .. only:: html
 

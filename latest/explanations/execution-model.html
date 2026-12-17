@@ -533,40 +533,30 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>Tensors cross into BART by pointer; the parallelism is inside each call.</p></li>
+<li><p>Compatible tensors are passed by pointer; computations within a call are parallelized.</p></li>
 <li><p>Operators and solvers run on the device of their tensors.</p></li>
 </ul>
 </div>
-<p>Every step of a reconstruction calls BART. Where a call runs, and how its tensors cross into BART, decides whether it can sit inside a training loop or on a GPU.</p>
-<p>BART is called as any PyTorch function is: tensors in, on the CPU or on a
-CUDA device, and tensors out. The level follows the task. A standard
-reconstruction is one call to an app. An encoding BART has
-no command for, a solver inside an outer loop, or a gradient through the
-reconstruction needs the operators and solvers. Calibration, trajectories and
-simulation are tools.</p>
+<p>bartorch embeds BART in the Python process rather than invoking its command-line executable. Data enter and leave through PyTorch tensors; there is no intermediate CFL file for a Python call. The interface depends on the task: tools expose BART commands, apps implement reconstruction pipelines, and operators and solvers allow custom encodings and differentiable computation.</p>
 <a class="only-light reference internal image-reference" href="../_images/architecture.svg"><img alt="PyTorch tensors enter the tools, apps and operators, which call the bartorch C ABI through ctypes; the ABI runs the embedded BART, whose non-uniform transforms and linear algebra come from substituted backends" class="only-light" src="../_images/architecture.svg" style="width: 100%;" />
 </a>
 <a class="only-dark reference internal image-reference" href="../_images/architecture-dark.svg"><img alt="PyTorch tensors enter the tools, apps and operators, which call the bartorch C ABI through ctypes; the ABI runs the embedded BART, whose non-uniform transforms and linear algebra come from substituted backends" class="only-dark" src="../_images/architecture-dark.svg" style="width: 100%;" />
 </a>
 <section id="tensor-transfer">
 <h2>Tensor transfer<a class="headerlink" href="#tensor-transfer" title="Link to this heading">#</a></h2>
-<p>A tensor crosses as its data pointer and its shape reversed into a BART
-dimension vector (<a class="reference internal" href="data-layout.html"><span class="doc">Data layout</span></a>). Arrays BART allocates come from
-PyTorch, on the device of the call. One Python thread calls into BART at a
-time; the parallelism is inside the call, on OpenMP threads.</p>
+<p>A compatible tensor is passed as a data pointer and a BART dimension vector in reversed order (<a class="reference internal" href="data-layout.html"><span class="doc">Data layout</span></a>). Conversion is required for incompatible dtype or memory layout. BART obtains output buffers through PyTorch’s allocator on the device used by the call. Calls into the embedded BART library are serialized; CPU parallelism within a call uses OpenMP.</p>
 </section>
 <section id="gpu-execution">
 <h2>GPU execution<a class="headerlink" href="#gpu-execution" title="Link to this heading">#</a></h2>
 <p>Operators and solvers work on device memory directly, with cuFFT, cuBLAS and
 cuFINUFFT. A few commands allocate host temporaries and mix them with their
-inputs; those are given host copies, and their results come back on the card.</p>
+inputs; those run on host copies and return their results to the CUDA device.</p>
 </section>
 <section id="openmp-runtime">
 <span id="id1"></span><h2>OpenMP runtime<a class="headerlink" href="#openmp-runtime" title="Link to this heading">#</a></h2>
 <p>BART and FINUFFT link the OpenMP runtime PyTorch ships, and the wheels carry
 none of their own, because LLVM’s runtime ends the process when a second copy
 starts. On Linux this needs PyTorch 2.7.1 or later.</p>
-<p>The same call can still differ in speed and in its last digits between machines.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

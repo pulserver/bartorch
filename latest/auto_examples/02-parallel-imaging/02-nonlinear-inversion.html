@@ -521,7 +521,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-estimated-sensitivities">The estimated sensitivities</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-model-and-the-solver">The model and the solver</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-gauss-newton-steps">Exercise: Gauss-Newton steps</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -543,20 +543,18 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-02-parallel-imaging-02-nonlinear-inversion-py"></span><h1>4. Joint reconstruction of image and sensitivity maps<a class="headerlink" href="#joint-reconstruction-of-image-and-sensitivity-maps" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/02-parallel-imaging/02-nonlinear-inversion.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear
-inversion kept working, because it fits the sensitivities to every acquired
-sample rather than to the ACS block alone. In this lesson you keep only six
-central lines, too few for any separate calibration, and reconstruct the
-image and the sensitivities together.</p>
-<p>In the SENSE model</p>
+<p>Lesson 3 compared separate calibration methods as the autocalibration region became smaller.
+Here the central region contains only six lines; instead of estimating maps separately, you
+reconstruct the image and coil sensitivities jointly.</p>
+<p>The SENSE model is</p>
 <div class="math notranslate nohighlight">
 \[y_c = P F (S_c \cdot x)\]</div>
 <p>both <span class="math notranslate nohighlight">\(S_c\)</span> and <span class="math notranslate nohighlight">\(x\)</span> become unknowns, and the model becomes
 bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 <a class="footnote-reference brackets" href="#nlinv" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) <a class="footnote-reference brackets" href="#bakushinsky" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>. The factorization into image and sensitivities is
-not unique, and NLINV restricts it by building smoothness of the
-sensitivities into the model. You first run it as BART’s <code class="docutils literal notranslate"><span class="pre">nlinv</span></code>,
+not unique. NLINV regularizes this ambiguity by imposing smoothness on the
+sensitivities. You first run it as BART’s <code class="docutils literal notranslate"><span class="pre">nlinv</span></code>,
 then write the same reconstruction out as an operator and a solver you can
 change.</p>
 <p><strong>Learning objectives</strong></p>
@@ -564,7 +562,7 @@ change.</p>
 <li><p>Reconstruct an image and its sensitivities jointly with
 <a class="reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.nlinv()</span></code></a> from an ACS region too small for ESPIRiT.</p></li>
 <li><p>Explain the ambiguity of the bilinear model and how the Sobolev weighting
-of the sensitivities resolves it.</p></li>
+of the sensitivities regularizes it.</p></li>
 <li><p>Write the same reconstruction as <a class="reference internal" href="../../generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense" title="bartorch.nlop.NonlinearSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearSense</span></code></a>
 under <a class="reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a>.</p></li>
 <li><p>See how the number of Gauss-Newton steps acts as a regularization
@@ -604,7 +602,7 @@ the acquired phase encodes.</p>
 </span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">lines</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="si">:</span><span class="s2">.0%</span><span class="si">}</span><span class="s2"> of the lines, </span><span class="si">{</span><span class="n">CALIBRATION</span><span class="si">}</span><span class="s2"> at the centre</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>32% of the lines, 6 at the centre
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>33% of the lines, 6 at the centre
 </pre></div>
 </div>
 <p>Six central lines tell you where the centre of k-space is, but they do not
@@ -637,8 +635,8 @@ twelve.</p>
 </span>    <span class="n">nrmse</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">estimate</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">NRMSE, </span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;11</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">nrmse</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-nonlinear-inversion_001.png" srcset="../../_images/sphx_glr_02-nonlinear-inversion_001.png" alt="reference, zero-filled, nlinv, |error|, nlinv" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, zero-filled: 0.209
-NRMSE,       nlinv: 0.078
+<img src="../../_images/sphx_glr_02-nonlinear-inversion_001.png" srcset="../../_images/sphx_glr_02-nonlinear-inversion_001.png" alt="reference, zero-filled, nlinv, |error|, nlinv" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>NRMSE, zero-filled: 0.206
+NRMSE,       nlinv: 0.073
 </pre></div>
 </div>
 <p>From a third of the phase encodes and six central lines, nonlinear
@@ -711,8 +709,8 @@ hundred iterations or a relative tolerance of a tenth:</p>
 </span><span class="n">coil_maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense.coils" title="bartorch.nlop.NonlinearSense.coils"><span class="n">model</span><span class="o">.</span><span class="n">coils</span></a><span class="p">(</span><span class="n">coefficients</span><span class="p">)</span><span class="w">
 </span><span class="n">combined</span> <span class="o">=</span> <span class="n">fitted</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="p">)</span> <span class="o">*</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><span class="n">coil_maps</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>largest difference from nlinv: 4.8e-04
-NRMSE 0.078
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>largest difference from nlinv: 5.0e-04
+NRMSE 0.073
 </pre></div>
 </div>
 <p>The loop you wrote and the application agree to about a thousandth of the
@@ -741,10 +739,10 @@ of each image; the plot adds the twelve-step result from above:</p>
 </span>    <span class="n">estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><span class="n">bt</span><span class="o">.</span><span class="n">nlinv</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">count</span><span class="p">)</span><span class="w">
 </span>    <span class="n">scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">estimate</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-nonlinear-inversion_003.png" srcset="../../_images/sphx_glr_02-nonlinear-inversion_003.png" alt="02 nonlinear inversion" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span> 4 steps: NRMSE 0.181
- 8 steps: NRMSE 0.089
-12 steps: NRMSE 0.078
-16 steps: NRMSE 0.107
+<img src="../../_images/sphx_glr_02-nonlinear-inversion_003.png" srcset="../../_images/sphx_glr_02-nonlinear-inversion_003.png" alt="02 nonlinear inversion" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span> 4 steps: NRMSE 0.180
+ 8 steps: NRMSE 0.085
+12 steps: NRMSE 0.073
+16 steps: NRMSE 0.106
 </pre></div>
 </div>
 <p>The error is lowest at twelve steps and higher on both sides. With four
@@ -756,9 +754,8 @@ optimum depends on the noise level and the undersampling: try a different
 more expensive than early ones, so a large step count costs considerably
 more time.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, reconstruct a 2D Cartesian 8-channel k-space of shape
 (coils, 1, y, x), undersampled along y to a third of the lines with only
 6 fully sampled central lines, by nonlinear inversion: bt.nlinv with 12
@@ -795,7 +792,7 @@ Inverse Problems.</em> Springer (2004).
 <a class="reference external" href="https://doi.org/10.1007/978-1-4020-3122-9">https://doi.org/10.1007/978-1-4020-3122-9</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.053 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 10.996 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-02-parallel-imaging-02-nonlinear-inversion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/2a7ee1ff47c6d5e99d66921f3d0a10a5/02-nonlinear-inversion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-nonlinear-inversion.ipynb</span></code></a></p>
@@ -863,7 +860,7 @@ Inverse Problems.</em> Springer (2004).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-estimated-sensitivities">The estimated sensitivities</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-model-and-the-solver">The model and the solver</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-gauss-newton-steps">Exercise: Gauss-Newton steps</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

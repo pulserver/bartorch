@@ -535,10 +535,11 @@
 <p>Shot <span class="math notranslate nohighlight">\(s\)</span> reads, on its lines, the object turned by <span class="math notranslate nohighlight">\(R_s\)</span>
 about the centre of the grid and then shifted by <span class="math notranslate nohighlight">\(d_s\)</span>:
 <span class="math notranslate nohighlight">\(y_s(k) = e^{-2\pi i\, k \cdot d_s}\, \mathcal{F}[S x](R_s^{T} k)\)</span>,
-with <span class="math notranslate nohighlight">\(k\)</span> the wavenumber of the sample in the scanner frame. The
-coil sensitivities turn and shift with the object, which holds for the
-small turns of a head between shots; <a class="reference internal" href="bartorch.motion.ShotSense.html#bartorch.motion.ShotSense" title="bartorch.motion.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> keeps them
-fixed. The samples a turn moves off the grid are read by
+with <span class="math notranslate nohighlight">\(k\)</span> the wavenumber of the sample in the scanner frame. The model
+assumes that coil sensitivities move rigidly with the object. This is an
+approximation for scanner-fixed receive arrays; <a class="reference internal" href="bartorch.motion.ShotSense.html#bartorch.motion.ShotSense" title="bartorch.motion.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> instead
+models stationary coil sensitivities. Samples rotated off the Cartesian grid
+are evaluated by
 <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>; at rest the
 operator is <a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a> over the placed lines,
 to the accuracy of the non-uniform transform.</p>

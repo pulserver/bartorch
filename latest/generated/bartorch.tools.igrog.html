@@ -532,7 +532,8 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.tools.igrog">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">igrog</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.igrog" title="Link to this definition">#</a></dt>
-<dd><p>Non-Cartesian samples moved to their nearest grid point by closed-form GRAPPA (iGROG).</p>
+<dd><p>Closed-form GRAPPA interpolation of non-Cartesian samples onto Cartesian
+grid points.</p>
 <p>Each sample on the grid’s extent is moved to its nearest Cartesian point by
 a kernel over <code class="docutils literal notranslate"><span class="pre">sources</span></code> samples of its readout and every coil.  iGROG
 (Abraham et al. <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>) learns that kernel from the source offsets; here it
@@ -543,9 +544,10 @@ coil cross-correlation of the calibration k-space,</p>
 Q_{cc'}(\delta) = \sum_r m_c(r) \overline{m_{c'}(r)} e^{-2\pi i \delta \cdot r / n},\]</div>
 <p>with <span class="math notranslate nohighlight">\(R_{ss}\)</span> and <span class="math notranslate nohighlight">\(R_{ts}\)</span> the correlation <span class="math notranslate nohighlight">\(Q\)</span> between
 the sources and from them to the target, <span class="math notranslate nohighlight">\(m_c\)</span> the calibration’s
-coil images and <span class="math notranslate nohighlight">\(\bar r\)</span> the mean signal power.  <span class="math notranslate nohighlight">\(Q\)</span> is
-tabulated once on a fine grid of displacements and interpolated, so there
-is no fit and no seed.  The gridded samples can then be encoded by
+coil images and <span class="math notranslate nohighlight">\(\bar r\)</span> the mean signal power.  The correlation table
+is precomputed on a fine displacement grid and interpolated; the kernels are
+obtained without neural-network training or random initialization.
+The gridded samples can then be encoded by
 <a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense()</span></code></a> with <code class="docutils literal notranslate"><span class="pre">positions=</span></code>, whose normal is
 FFTs on the image grid: no NUFFT and no oversampled grid.</p>
 <dl class="field-list simple">
@@ -618,7 +620,7 @@ non-Cartesian MRI (iGROG). arXiv:2310.10823.</p>
 
 <section id="examples-using-igrog">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">igrog</span></code><a class="headerlink" href="#examples-using-igrog" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8."><img alt="" src="../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare radial SENSE reconstruction using a NUFFT with a Cartesian SENSE reconstruction after implicit GRAPPA operator gridding (iGROG). GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes interpolation coefficients from the source sample displacements and a Cartesian calibration region. After gridding, Cartesian operators can evaluate the normal operator directly on the image grid."><img alt="" src="../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html"><span class="doc">Radial samples on the Cartesian grid</span></a></p>
   <div class="sphx-glr-thumbnail-title">Radial samples on the Cartesian grid</div>
 </div></div></section>

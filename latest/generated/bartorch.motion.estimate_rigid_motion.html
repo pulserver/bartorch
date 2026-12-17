@@ -536,9 +536,10 @@
 <a class="reference internal" href="bartorch.motion.rigid_encoding.html#bartorch.motion.rigid_encoding" title="bartorch.motion.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> about the current poses and image and solves for
 the image and the pose steps together, by <code class="docutils literal notranslate"><span class="pre">iterations</span></code> conjugate
 gradients on <span class="math notranslate nohighlight">\(\| A x + J \delta - y \|^2 + \lambda \| (x, \delta) \|^2\)</span>
-with <span class="math notranslate nohighlight">\(J\)</span> scaled to unit columns, from the current image. Solved
-jointly, the image cannot absorb the inconsistency a pose leaves in the
-data, as it does when the two are fitted in turn. <span class="math notranslate nohighlight">\(J\)</span> is in closed
+with <span class="math notranslate nohighlight">\(J\)</span> scaled to unit columns, from the current image. Joint
+estimation accounts for coupling between the pose and image updates. The
+inverse problem can nevertheless be ill-conditioned and pose estimates
+depend on the sampling pattern and initialization. <span class="math notranslate nohighlight">\(J\)</span> is in closed
 form: a turn <span class="math notranslate nohighlight">\(\delta\)</span> composed after <span class="math notranslate nohighlight">\(R_s\)</span> moves the rotated
 wavenumber <span class="math notranslate nohighlight">\(k'\)</span> by <span class="math notranslate nohighlight">\(-\delta \times k'\)</span>, so a sample’s
 derivative along it is <span class="math notranslate nohighlight">\(2\pi i\, k' \times \mathcal{F}[S x\, r]\)</span>,
@@ -559,16 +560,11 @@ Jacobian is that of <a class="reference internal" href="bartorch.motion.estimate
 image and the per-shot poses of the first shot’s frame estimated
 together on data consistency, as motion-compensated SENSE of segmented
 3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).</p>
-<p>At high acceleration the joint system is ill-conditioned and the
-conjugate gradients of a step are truncated well short of its solution,
-so each step recovers a fraction of the remaining pose and the recovered
-fraction grows with the total number of iterations rather than with the
-number of steps; a fixed small number of steps stops short, and a
-<code class="docutils literal notranslate"><span class="pre">tolerance</span></code> with <code class="docutils literal notranslate"><span class="pre">steps</span></code> as an upper bound runs until the poses
-settle. Two steps rather than one, unlike <a class="reference internal" href="bartorch.motion.estimate_shot_poses.html#bartorch.motion.estimate_shot_poses" title="bartorch.motion.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a>:
-from an image solved at the starting poses the first step is small
-however far the poses are from the solution, and truncated steps
-alternate between short and long.</p>
+<p>At high acceleration, the joint system may require many conjugate-gradient
+iterations per Gauss-Newton step for adequate convergence. A small fixed
+iteration budget may underestimate pose changes. The stopping tolerance uses
+the displacement from two consecutive pose updates to reduce sensitivity to
+alternating small and large updates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

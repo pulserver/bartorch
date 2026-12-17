@@ -1,42 +1,23 @@
-"""
+r"""
 ===============================
 Dynamic golden-angle radial MRI
 ===============================
 
-In this tour you reconstruct a dynamic contrast-enhanced series from one
-continuous golden-angle radial acquisition, which you cut into frames of
-thirteen spokes each after the scan. On its own, each frame is undersampled
-about fifteenfold, and its gridding reconstruction is dominated by streaks.
-Consecutive frames, however, show the same anatomy and differ by a slow
-change of contrast, so you reconstruct all frames jointly with a penalty on
-the temporal variation of the series. You compare frame-by-frame gridding
-with that joint reconstruction on the images, on an x-t profile, and on the
-time-intensity curve a perfusion analysis would read.
+Reconstruct a simulated dynamic contrast-enhanced series from one
+continuous golden-angle radial acquisition. Group consecutive spokes
+into frames, then compare independent density-compensated adjoint
+reconstructions with joint reconstruction regularized by temporal total
+variation (GRASP [#feng]_).
 
-The acquisition uses the golden angle [#winkelmann]_: each spoke is rotated
-from the previous one by :math:`180^\\circ / \\phi \\approx 111.25^\\circ`,
-with :math:`\\phi` the golden ratio, so any block of consecutive spokes covers
-k-space approximately uniformly, independent of its length and starting
-point. You therefore acquire without interruption and choose the temporal
-resolution at reconstruction: fewer spokes per frame give finer temporal
-resolution and stronger streaks. Combined with parallel imaging and a
-sparsity penalty along time, this is GRASP [#feng]_.
-
-The encoding is the radial SENSE of lesson 8 with a frame axis added: the
-image is ``(frames, y, x)``, the trajectory indexes frames as well as spokes,
-and all frames share the coil sensitivities.
+The golden-angle increment of :math:`180^\circ/\varphi\approx111.25^\circ`,
+with :math:`\varphi=(1+\sqrt{5})/2`, provides dispersed radial
+sampling over contiguous groups of spokes [#winkelmann]_. The angular
+coverage depends on the number of spokes, but the absence of a fixed
+frame boundary allows retrospective selection of frame length.
 
 Prerequisites: lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
-
-**Learning objectives**
-
-- Cut a continuous golden-angle acquisition into frames after the fact.
-- Build an encoding whose image and trajectory carry a frame axis.
-- Regularize along time with a total-variation term over the frame axis.
-- Compare frame-by-frame gridding with the joint reconstruction on the
-  images, on an x-t profile and on the time-intensity curve of a region.
 """
 
 # %%
@@ -140,16 +121,14 @@ image = (signal * torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))).to(torch.comp
 # sphinx_gallery_end_ignore
 
 # %%
-# Contrast-enhanced series
-# ------------------------
+# Dynamic object
+# --------------
 #
-# The object is the BrainWeb slice [#brainweb]_ of the course lessons with a
-# bolus of contrast agent passing through it. A gamma-variate curve gives the
-# first-pass concentration over time, and each tissue enhances in proportion
-# to its blood volume: strongly in grey matter, weakly in white matter, not at
-# all in cerebrospinal fluid. The series is smooth in time and has the same
-# anatomy in every frame; the temporal penalty below relies on both
-# properties. The code that builds it is hidden.
+# Enhance the BrainWeb slice [#brainweb]_ using a gamma-variate time
+# course, with stronger enhancement in grey than white matter and
+# unchanged cerebrospinal fluid. This synthetic signal model illustrates
+# contrast changes rather than quantitative perfusion kinetics. The
+# anatomical structures remain stationary across frames.
 FRAMES = 16
 SPOKES = 13  # per frame
 
@@ -177,19 +156,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The cortex enhances most at the peak of the first pass, in frame 4, and
-# is close to its baseline again in the last frame.
-#
 # Acquisition
 # -----------
 #
-# You generate ``FRAMES * SPOKES`` spokes as one golden-angle trajectory and
-# reshape it, so that the first axis indexes frames and the second the spokes
-# within a frame. A fully sampled frame of 128 readout points needs about
-# :math:`\pi/2 \times 128 \approx 201` spokes, so thirteen undersample each
-# frame about fifteenfold. The coils are BART's analytical eight-channel head
-# coil, normalized as in lesson 2, and the noise has the variance of the
-# Cartesian lessons, :math:`10^{-4}` per sample.
+# Generate all 208 radial spokes with a single golden-angle ordering,
+# then group them into 16 frames of 13 contiguous spokes. For a 128-point
+# full-diameter 2D radial acquisition, a common Nyquist criterion gives
+# about :math:`\pi N/2\approx201` spokes per frame. Thus this frame
+# length is approximately fifteenfold undersampled by that criterion.
+# Use eight normalized coil sensitivity maps and complex Gaussian noise
+# of variance :math:`10^{-4}` per sample.
 import torch
 
 import bartorch
@@ -221,25 +197,19 @@ print(f"{A.ishape} -> {A.oshape}")
 print(A.plan)
 
 # %%
-# The image varies along the frame axis, so the operator holds one NUFFT per
-# frame and applies them all inside the same loop over the coils;
-# ``plan.items`` is the number of frames it carries.
+# Density compensation and joint reconstruction
+# ---------------------------------------------
 #
-# Gridding and regularized reconstruction
-# ---------------------------------------
+# The encoding's image shape is ``(frames, y, x)``, and its
+# trajectory carries a frame index. For independent adjoint
+# reconstruction use radial weights proportional to :math:`|k|`,
+# with a lower bound of 0.25 grid units near the centre.
 #
-# The first treats the frames as independent: the adjoint of the encoding
-# applied to density-compensated samples, which is gridding of thirteen
-# spokes per frame, with the coils combined by their sensitivities. The
-# density compensation is the ramp :math:`|k|`, floored at a quarter of its
-# maximum.
-#
-# The second solves for the whole series at once, with a total-variation
-# penalty along the frame axis: the solution is the series consistent with
-# all the data that has the least total variation from frame to frame. Each
-# frame has different spokes and therefore a different streak pattern, which
-# has a large temporal total variation and is suppressed; the anatomy is the
-# same in every frame and is retained.
+# For joint reconstruction, minimize a least-squares data term plus
+# a temporal total variation penalty. Changing angular subsets from frame
+# to frame makes aliasing more incoherent along time; the penalty can
+# suppress that aliasing while retaining slowly changing signal.
+# Normalize the data before applying the regularization weight.
 density = torch.linalg.norm(trajectory.real[..., :2], dim=-1).clamp(min=0.25)
 gridded = A.H(measured * density.to(torch.complex64))
 
@@ -248,14 +218,13 @@ temporal_tv = priors.TotalVariation(axes=(-3,), weight=0.02)
 temporal = optim.admm(data, A, temporal_tv, maxiter=30)
 
 for name, volume in (("gridding", gridded), ("temporal TV", temporal)):
-    nrmse = bt.nrmse(series.abs(), volume, scaled=True)
+    nrmse = bt.nrmse(series.abs(), volume.abs(), scaled=True)
     print(f"{name:>12}: NRMSE over all frames {nrmse:.3f}")
 
 # %%
-# The frame axis is ``-3``, the one in front of the two spatial axes. Given
-# ``(-1, -2)`` the same term would penalize the spatial gradient instead, and
-# given all three it would penalize both: the axes a term acts on are the
-# whole difference between a spatial and a temporal regularizer.
+# The temporal difference axis is ``-3``, before the spatial axes
+# ``(-2, -1)``. Total variation along these latter axes instead
+# penalizes spatial differences.
 
 # sphinx_gallery_start_ignore
 results = {"gridding": gridded, "temporal TV": temporal}
@@ -277,15 +246,10 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# In the gridded frame the streaks of thirteen spokes dominate, and only the
-# ventricles and the outline of the head are recognizable. The joint
-# reconstruction recovers the anatomy and the enhanced cortex. Its residual
-# error is small and concentrated at the tissue boundaries, which carry
-# the high spatial frequencies each frame samples most sparsely.
-#
-# An x-t profile, one line of the image plotted against time, shows the time
-# axis directly. The line below runs left to right through the ventricles and
-# the grey matter on either side.
+# Compare the peak-enhancement frame with the reference. The x-t profile
+# below follows a line through the ventricles and surrounding grey matter;
+# it reveals both temporal fluctuations due to streaks and the preservation
+# of contrast dynamics.
 
 # sphinx_gallery_start_ignore
 ROW = 58
@@ -307,19 +271,15 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# In the reference profile the grey matter brightens and fades over a few
-# frames, while cerebrospinal fluid and the scalp stay constant. Gridding
-# shows the same enhancement under a different streak pattern in every frame,
-# so the profile varies from frame to frame where the object is constant.
-# Temporal total variation removes that variation and retains the time
-# course.
+# Temporal total variation reduces frame-to-frame streak fluctuations,
+# including those in non-enhancing tissue.
 #
 # Time-intensity curves
 # ---------------------
 #
-# A perfusion study reports the mean signal in a region as a function of
-# time, so you compare the two reconstructions on that curve too, in the grey
-# matter where the enhancement is strongest.
+# Compare mean magnitude within the grey matter across time. This
+# tests whether the reconstructed signal retains the synthetic contrast
+# enhancement.
 region = memberships[CLASS["GM"]] > 0.6
 
 curves = {
@@ -346,20 +306,17 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Averaged over the grey matter the streaks largely cancel, and gridding
-# reproduces the shape of the curve but not its level: part of each frame's
-# signal is spread into streaks across the field of view, outside the region.
-# The joint reconstruction follows the reference closely, with the peak
-# attenuated and the late frames slightly raised. A temporal total-variation
-# penalty attenuates a change that lasts only a few frames, and a larger
-# weight trades more of the peak for less noise.
+# Compare the peak and late frames of the time-intensity curves. Temporal
+# TV can attenuate genuine short-lived changes as well as artifacts;
+# the regularization weight therefore influences the fidelity of
+# quantitative temporal measurements.
 #
-# Exercise: retrospective frame length
-# ------------------------------------
+# Retrospective frame length
+# --------------------------
 #
-# Because the spokes follow the golden angle, the same data can be regrouped
-# into longer frames. Join two or four frames into one, grid each, and compare
-# with the reference averaged over the same frames:
+# Regroup the same acquisition into frames of 26 and 52 contiguous
+# spokes. Compare the resulting adjoint images against the references
+# averaged over the respective source frames.
 for join in (1, 2, 4):
     frames = FRAMES // join
     traj_j = trajectory.reshape(frames, join * SPOKES, SIZE, 3)
@@ -376,27 +333,9 @@ for join in (1, 2, 4):
     print(f"{join * SPOKES} spokes, {frames:2d} frames: NRMSE {nrmse:.3f}")
 
 # %%
-# The NRMSE falls with the frame length, at the cost of temporal resolution:
-# with 52 spokes per frame the rise of the bolus, frames 0 to 4, spans two
-# frames. Repeat the comparison with the joint reconstruction, or vary the
-# weight of the temporal term and observe the attenuation of the peak.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Reconstruct a dynamic 2D series of 16 frames, 128 x 128, from one
-#    golden-angle radial acquisition of 16 * 13 spokes (bt.traj with
-#    golden=True, reshaped to (frames, spokes, readout, 3)), 8 coils, with
-#    bartorch. Encode with linop.NoncartesianSense over (frames, y, x).
-#    Reconstruct (a) frame by frame, as the adjoint of density-compensated
-#    data (|k| floored at 0.25), and (b) jointly, with optim.admm (30
-#    iterations) and priors.TotalVariation over the frame axis (-3), weight
-#    0.02, on data divided by optim.data_scaling. Report NRMSE over all
-#    frames and of the mean grey-matter time-intensity curve.
+# Longer frames improve angular coverage while averaging the signal
+# over a wider temporal window. Inspect the error against temporally
+# averaged references and the loss of temporal resolution together.
 
 # %%
 #

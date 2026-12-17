@@ -529,12 +529,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.empty_cuda_memcache">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">empty_cuda_memcache</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.empty_cuda_memcache" title="Link to this definition">#</a></dt>
-<dd><p>Hand the device memory BART’s cache holds back to the driver.</p>
-<p>The cache keeps what an operator freed for its next application, which
-makes an iterative solve’s allocations cheap; between stages that run
-elsewhere – a solve, then a network – it holds memory nothing uses.
-Clearing it there frees that memory without slowing the solve.  A no-op
-without CUDA.</p>
+<dd><p>Release cached BART device memory to the CUDA driver.</p>
+<p>BART caches freed device allocations to reduce allocation overhead in
+iterative solves. Clear the cache between computational stages (for example,
+before evaluating a PyTorch network) to make unused memory available to
+other allocators. No effect without CUDA.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></p>

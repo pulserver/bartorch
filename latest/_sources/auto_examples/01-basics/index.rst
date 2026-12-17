@@ -5,13 +5,7 @@
 Basics
 ------
 
-You start from the data a scanner gives you, multichannel k-space, and end
-with an image. Lesson 1 shows how BART's arrays look as PyTorch tensors and how
-you call a BART command on them. Lesson 2 reconstructs an undersampled
-Cartesian scan through the three steps the rest of the Course builds on:
-channel compression, coil sensitivities from ESPIRiT, and a regularized SENSE
-reconstruction. :doc:`/explanations/encoding` derives the signal model, and
-:doc:`/explanations/data-layout` lists the array layouts.
+The first two lessons introduce BART tensor conventions and command wrappers, then reconstruct undersampled Cartesian data by coil compression, ESPIRiT sensitivity estimation and regularized SENSE. :doc:`/explanations/encoding` derives the signal model, and :doc:`/explanations/data-layout` defines the array conventions.
 
 
 .. raw:: html
@@ -27,7 +21,7 @@ reconstruction. :doc:`/explanations/encoding` derives the signal model, and
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="If you have used BART before, you know its arrays as CFL files on disk and its commands as programs you call from a shell. bartorch runs the same BART inside your Python process: every command is a Python function that takes and returns torch.Tensor objects, with no files and no subprocess in between. In this lesson you see what your data look like on that side: how a multichannel image and its k-space are laid out as tensors, which Fourier transform takes one to the other, and how a BART command line maps onto a function call.">
+    <div class="sphx-glr-thumbcontainer" tooltip="bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead of passing arrays through CFL files and invoking a separate executable. This lesson introduces the layout of MRI data, centred Fourier transforms and their normalization, and the correspondence between a Python call and a BART command line.">
 
 .. only:: html
 
@@ -44,7 +38,7 @@ reconstruction. :doc:`/explanations/encoding` derives the signal model, and
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 you saw how BART&#x27;s arrays look as tensors and how its FFT takes a fully sampled k-space to an image. A real scan is rarely fully sampled: you skip phase-encoding lines to shorten it, and the image folds onto itself. In this lesson you reconstruct such a scan, one step at a time, and after each step you look at what it did to the image.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian acquisition. You will compress the receive channels, estimate coil sensitivity maps, and reconstruct using SENSE with and without explicit regularization.">
 
 .. only:: html
 

@@ -533,14 +533,7 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="regularized-least-squares">
 <h1>Regularized least squares<a class="headerlink" href="#regularized-least-squares" title="Link to this heading">#</a></h1>
-<p>The mathematics behind <a class="reference internal" href="../../explanations/solvers.html"><span class="doc">Solvers</span></a> and
-<a class="reference internal" href="../../explanations/regularizers.html"><span class="doc">Regularizers</span></a> that the explanations do not carry: the
-proximal operators and the convergence conditions of each iteration.  The code is
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/optim/_linear.py</span></code> (the solvers), <code class="docutils literal notranslate"><span class="pre">src/bartorch/optim/_blocks.py</span></code>
-(one step of each), <code class="docutils literal notranslate"><span class="pre">src/bartorch/priors/</span></code> (the terms) and
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/apps/_pics.py</span></code> (the choice of iteration); the tests are
-<code class="docutils literal notranslate"><span class="pre">tests/test_optim_iterators.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_solve.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_priors.py</span></code>
-and <code class="docutils literal notranslate"><span class="pre">tests/test_apps.py</span></code>.</p>
+<p>This page supplements <a class="reference internal" href="../../explanations/solvers.html"><span class="doc">Solvers</span></a> and <a class="reference internal" href="../../explanations/regularizers.html"><span class="doc">Regularizers</span></a> with regularization functionals and convergence conditions. Implementations are in <code class="docutils literal notranslate"><span class="pre">src/bartorch/optim/_linear.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_blocks.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/bartorch/priors/</span></code> and <code class="docutils literal notranslate"><span class="pre">src/bartorch/apps/_pics.py</span></code>. See <code class="docutils literal notranslate"><span class="pre">tests/test_optim_iterators.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_solve.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_priors.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_apps.py</span></code>.</p>
 <section id="regularization-functionals">
 <h2>Regularization functionals<a class="headerlink" href="#regularization-functionals" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -620,7 +613,7 @@ proximal operator.  For a general <span class="math notranslate nohighlight">\(G
 <td><p><span class="math notranslate nohighlight">\(\min \tfrac12\lVert Ax-y\rVert^2 + \tfrac{\lambda}{2}\lVert x\rVert^2 + \sum_i \tfrac{w_i}{2}\lVert G_ix-b_i\rVert^2\)</span></p></td>
 <td><p>Any, inside the quadratic terms</p></td>
 <td><p>One normal operator</p></td>
-<td><p>Positive semidefinite normal operator</p></td>
+<td><p>Positive definite normal operator for standard CG convergence; compatible positive semidefinite systems can be solved on the range</p></td>
 </tr>
 <tr class="row-odd"><td><p>IST</p></td>
 <td><p><span class="math notranslate nohighlight">\(x \leftarrow \operatorname{prox}_{\tau g}(x - \tau\nabla f(x))\)</span></p></td>
@@ -638,7 +631,7 @@ proximal operator.  For a general <span class="math notranslate nohighlight">\(G
 <td><p><span class="math notranslate nohighlight">\(f(x) + \sum_j g_j(z_j)\)</span> subject to <span class="math notranslate nohighlight">\(z_j = G_jx\)</span></p></td>
 <td><p>Any</p></td>
 <td><p>A CG solve with <span class="math notranslate nohighlight">\(A^HA + \rho\sum_j G_j^HG_j\)</span>, one proximal operator per term, a dual update</p></td>
-<td><p>Convex terms, any <span class="math notranslate nohighlight">\(\rho &gt; 0\)</span><a class="footnote-reference brackets" href="#boyd" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a></p></td>
+<td><p>Proper closed convex terms, existence of a saddle point and adequately solved subproblems; <span class="math notranslate nohighlight">\(\rho&gt;0\)</span><a class="footnote-reference brackets" href="#boyd" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>Primal-dual (Chambolle–Pock)</p></td>
 <td><p>Saddle-point form with a dual variable per <span class="math notranslate nohighlight">\(g_j(G_jx)\)</span></p></td>
@@ -656,7 +649,7 @@ proximal operator.  For a general <span class="math notranslate nohighlight">\(G
 </table>
 </div>
 <p>IST, FISTA and the primal-dual iteration take BART’s default step of 0.95,
-not divided by <span class="math notranslate nohighlight">\(L\)</span> unless <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code>.  ADMM’s <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> is BART’s budget of
+not divided by the estimated largest eigenvalue unless <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>).  ADMM’s <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> is BART’s budget of
 inner conjugate-gradient iterations over the whole run, not a count of outer
 steps.  <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> chooses the iteration as BART’s <code class="docutils literal notranslate"><span class="pre">italgo_choose</span></code> does: CG
 without terms or with an <span class="math notranslate nohighlight">\(\ell_2\)</span> term only, ADMM when a total-variation-type

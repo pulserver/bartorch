@@ -1,6 +1,6 @@
 # Internals
 
-Rules, derivations and measurements behind the explanation pages.
+Implementation details, derivations, numerical benchmarks and maintenance procedures.
 
 | Page | Explanation it supports |
 | --- | --- |
@@ -13,7 +13,7 @@ Rules, derivations and measurements behind the explanation pages.
 
 | Page | Contents |
 | --- | --- |
-| {doc}`capabilities` | Behaviours held by tests, and what BART and bartorch each do, per concept |
+| {doc}`capabilities` | Tested capabilities and division of responsibility between BART and bartorch |
 | {doc}`source-builds` | Toolchain, CMake options, FINUFFT backends, local builds |
 | {doc}`maintenance` | Generated files, published documentation, submodule updates |
 | {doc}`layout` | Directories of the repository and modules of the package |

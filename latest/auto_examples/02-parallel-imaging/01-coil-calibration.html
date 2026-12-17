@@ -522,7 +522,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maps-from-the-central-lines-only">Maps from the central lines only</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acs-size">ACS size</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-acs-size">Exercise: ACS size</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -544,14 +544,14 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-02-parallel-imaging-01-coil-calibration-py"></span><h1>3. Coil sensitivities<a class="headerlink" href="#coil-sensitivities" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/02-parallel-imaging/01-coil-calibration.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of
-24 central lines and passed them to <code class="docutils literal notranslate"><span class="pre">pics</span></code> without examining them. SENSE
-<a class="footnote-reference brackets" href="#sense" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> solves</p>
+<p>Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares
+multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction.
+The SENSE <a class="footnote-reference brackets" href="#sense" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> model is</p>
 <div class="math notranslate nohighlight">
 \[y_c = P F (S_c \, x)\]</div>
 <p>for the image <span class="math notranslate nohighlight">\(x\)</span> with the sensitivities <span class="math notranslate nohighlight">\(S_c\)</span> taken as known.
-Whatever is wrong in <span class="math notranslate nohighlight">\(S_c\)</span> ends up in the image, as residual aliasing or
-as shading, however good the solver.</p>
+Errors in the estimated sensitivity maps can cause intensity shading and residual aliasing,
+even when the numerical solve converges.</p>
 <p>On a scanner the sensitivities come either from a separate low-resolution
 prescan or, as here, from the scan itself: a fully sampled block of lines at
 the centre of k-space, the autocalibration (ACS) region. In this lesson you
@@ -605,7 +605,7 @@ three voxels, can separate them.</p>
 </span><span class="w">
 </span><span class="k">def</span><span class="w"> </span><span class="nf">acquire</span><span class="p">(</span><span class="n">calibration</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="w">    </span><span class="sd">&quot;&quot;&quot;Every third line, and a fully sampled block at the centre.&quot;&quot;&quot;</span><span class="w">
-</span>    <span class="n">acs</span> <span class="o">=</span> <span class="n">encodes</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">calibration</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span><span class="w">
+</span>    <span class="n">acs</span> <span class="o">=</span> <span class="p">(</span><span class="n">encodes</span> <span class="o">&gt;</span><span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">calibration</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span><span class="p">)</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">encodes</span> <span class="o">&lt;</span> <span class="p">(</span><span class="n">calibration</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span><span class="p">)</span><span class="w">
 </span>    <span class="n">lines</span> <span class="o">=</span> <span class="p">(</span><span class="n">encodes</span> <span class="o">%</span> <span class="n">ACCELERATION</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="n">acs</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">kspace</span> <span class="o">*</span> <span class="n">lines</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -793,9 +793,9 @@ Gauss-Newton steps.</p>
 <li><img src="../../_images/sphx_glr_01-coil-calibration_006.png" srcset="../../_images/sphx_glr_01-coil-calibration_006.png" alt="SENSE, caldir, SENSE, nlinv" class = "sphx-glr-multi-img"/></li>
 </ul>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>ESPIRiT: 0% of voxels with a sensitivity
-      caldir  NRMSE 0.173
-       nlinv  NRMSE 0.040
- nlinv image  NRMSE 0.033
+      caldir  NRMSE 0.129
+       nlinv  NRMSE 0.030
+ nlinv image  NRMSE 0.025
 </pre></div>
 </div>
 <p>ESPIRiT returns maps that are zero in every voxel, which no reconstruction
@@ -829,9 +829,9 @@ their errors depend on it:</p>
 </span>        <span class="n">scores</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">error</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../_images/sphx_glr_01-coil-calibration_007.png" srcset="../../_images/sphx_glr_01-coil-calibration_007.png" alt="01 coil calibration" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>12 lines: caldir 0.071, ESPIRiT 0.019
-16 lines: caldir 0.053, ESPIRiT 0.014
+16 lines: caldir 0.043, ESPIRiT 0.012
 24 lines: caldir 0.025, ESPIRiT 0.015
-32 lines: caldir 0.020, ESPIRiT 0.013
+32 lines: caldir 0.018, ESPIRiT 0.013
 </pre></div>
 </div>
 <p>The ESPIRiT error is close to its 24-line value from twelve lines on: once
@@ -842,9 +842,8 @@ above ESPIRiT’s at every size here. Try <code class="docutils literal notransl
 for ESPIRiT, or another <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> for <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> at eight lines, and see
 how the errors move.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, simulate 8-channel analytical k-space of a 128x128
 Shepp-Logan phantom (bt.phantom(coils=8, kspace=True)) with noise of
 variance 2. Keep every third phase encode plus a fully sampled central
@@ -881,7 +880,7 @@ content. <em>Magn Reson Med</em> 60(3):674-682 (2008).
 <a class="reference external" href="https://doi.org/10.1002/mrm.21691">https://doi.org/10.1002/mrm.21691</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.162 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.004 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-02-parallel-imaging-01-coil-calibration-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ec35ef476ab4a01c96f0aec0593e477e/01-coil-calibration.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-coil-calibration.ipynb</span></code></a></p>
@@ -950,7 +949,7 @@ content. <em>Magn Reson Med</em> 60(3):674-682 (2008).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#maps-from-the-central-lines-only">Maps from the central lines only</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acs-size">ACS size</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-acs-size">Exercise: ACS size</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

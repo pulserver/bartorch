@@ -530,22 +530,20 @@
 <dt class="sig sig-object py" id="bartorch.tools.rovir_fov">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">rovir_fov</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.rovir_fov" title="Link to this definition">#</a></dt>
 <dd><p>ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.</p>
-<p>A grid exactly the size of the field of view, as gridding without
-oversampling (GROG) gives, folds whatever lies past its edge – the neck
-below a head – back into the image.  Region-optimized virtual coils
-(ROVir, Kim et al. <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>) remove it before the reconstruction.  Each
-channel’s samples near the centre of k-space are gridded by the adjoint
-of <a class="reference internal" href="bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NUFFT</span></code></a>, weighted by
-<a class="reference internal" href="bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.estimate_density()</span></code></a>, onto a <code class="docutils literal notranslate"><span class="pre">size</span></code> image covering
-<code class="docutils literal notranslate"><span class="pre">extent</span></code> times the field of view on every axis.  The wanted region is
-the field of view and the interference region is the rest of that image:
-geometry only, no mask of the anatomy.  <a class="reference internal" href="bartorch.tools.rovir.html#bartorch.tools.rovir" title="bartorch.tools.rovir"><code class="xref py py-func docutils literal notranslate"><span class="pre">rovir()</span></code></a> solves the
-generalized eigenproblem of their channel correlations and
-orthonormalizes its vectors, so that whitened noise stays white.</p>
-<p>ROVir’s directions of highest wanted-to-rejected ratio are often weak
-ones.  So <code class="docutils literal notranslate"><span class="pre">keep</span></code> of them are kept, which drops the few that carry the
-interference, and the SVD of the image in them keeps the <code class="docutils literal notranslate"><span class="pre">coils</span></code> of
-most energy, as <a class="reference internal" href="bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-func docutils literal notranslate"><span class="pre">cc()</span></code></a> would.</p>
+<p>Gridding onto the nominal field of view without oversampling may fold
+exterior signal into the image. Region-optimized virtual coils (ROVir, Kim
+et al. <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>) suppress this interference via coil compression. Central
+k-space samples from each channel are reconstructed by a density-compensated
+adjoint NUFFT on a low-resolution grid of size <code class="docutils literal notranslate"><span class="pre">size</span></code> and with field of
+view <code class="docutils literal notranslate"><span class="pre">extent</span></code> times the nominal field of view. The interior region is the
+intended field of view and the exterior is the interference region; neither
+requires an anatomical mask. <a class="reference internal" href="bartorch.tools.rovir.html#bartorch.tools.rovir" title="bartorch.tools.rovir"><code class="xref py py-func docutils literal notranslate"><span class="pre">rovir()</span></code></a> solves the generalized
+eigenproblem of their channel correlations and orthonormalizes the selected
+eigenvectors to preserve prewhitened noise.</p>
+<p>ROVir ranks virtual coils by interior-to-exterior signal ratio, not by total
+signal energy. The first <code class="docutils literal notranslate"><span class="pre">keep</span></code> directions are retained; an SVD then
+selects the <code class="docutils literal notranslate"><span class="pre">coils</span></code> highest-energy components in that subspace, analogous
+to <a class="reference internal" href="bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-func docutils literal notranslate"><span class="pre">cc()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

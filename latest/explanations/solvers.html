@@ -543,7 +543,7 @@
 <li><p><a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> makes this choice from the terms.</p></li>
 </ul>
 </div>
-<p>An objective built from the encoding and the penalties is minimized by an iterative algorithm, which applies <span class="math notranslate nohighlight">\(A\)</span>, <span class="math notranslate nohighlight">\(A^H\)</span> and the proximal operators but never forms a matrix. The form of the objective, quadratic or not, one term or several, on the image or on <span class="math notranslate nohighlight">\(Gx\)</span>, decides which algorithm applies.</p>
+<p>Iterative reconstruction minimizes an objective comprising data consistency and optional regularization. The solver is determined by the mathematical form of that objective: quadratic least squares, a penalty with an image-domain proximal operator, or multiple terms on transformed variables. Matrix-free algorithms operate directly on the encoding, its adjoint and the regularizers.</p>
 <p>Reconstruction from undersampled data is the minimization</p>
 <div class="math notranslate nohighlight">
 \[
@@ -561,8 +561,7 @@
 that is complex Gaussian with independent, identically distributed entries
 after prewhitening.  <span class="math notranslate nohighlight">\(A\)</span> is applied without being formed as a matrix.  The
 adjoint <span class="math notranslate nohighlight">\(A^H\)</span> is defined by <span class="math notranslate nohighlight">\(\langle Ax, y\rangle = \langle x, A^H y\rangle\)</span>,
-and the normal operator <span class="math notranslate nohighlight">\(A^HA\)</span> is self-adjoint and positive semidefinite.  Every
-solver needs only applications of <span class="math notranslate nohighlight">\(A\)</span> and <span class="math notranslate nohighlight">\(A^H\)</span>, or of <span class="math notranslate nohighlight">\(A^HA\)</span>.  <span class="math notranslate nohighlight">\(A^Hy\)</span> is the
+and the normal operator <span class="math notranslate nohighlight">\(A^HA\)</span> is self-adjoint and positive semidefinite.  The linear data term can be evaluated through applications of <span class="math notranslate nohighlight">\(A\)</span> and <span class="math notranslate nohighlight">\(A^H\)</span> or their normal operator <span class="math notranslate nohighlight">\(A^HA\)</span>; regularized solvers additionally apply the penalty transforms and proximal operators.  <span class="math notranslate nohighlight">\(A^Hy\)</span> is the
 simplest estimate; for Cartesian SENSE it is the coil combination of the
 zero-filled inverse FFTs and retains the aliasing.</p>
 </section>
@@ -597,8 +596,7 @@ x^\dagger = \sum_{\sigma_i &gt; 0} \frac{u_i^H y}{\sigma_i} \, v_i .
 <p>An undersampled parallel-imaging acquisition measures fewer k-space positions
 than the image has voxels, but each with several coils.  Where the coils
 separate the voxels that alias onto one another, <span class="math notranslate nohighlight">\(A\)</span> has full column rank and
-the problem is ill-conditioned rather than underdetermined; the spatially
-resolved noise amplification is the g-factor of SENSE.<a class="footnote-reference brackets" href="#pruessmann1999" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>  Beyond
+the problem is ill-conditioned rather than underdetermined; the g-factor of SENSE specifies spatially varying noise amplification in excess of the intrinsic <span class="math notranslate nohighlight">\(\sqrt{R}\)</span> undersampling penalty.<a class="footnote-reference brackets" href="#pruessmann1999" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>  Beyond
 the acceleration the coil geometry supports, and outside the region the coils
 cover, <span class="math notranslate nohighlight">\(A\)</span> is rank deficient.  The eigenvalues of <span class="math notranslate nohighlight">\(A^HA\)</span> are the <span class="math notranslate nohighlight">\(\sigma_i^2\)</span>, so
 <span class="math notranslate nohighlight">\(\kappa(A^HA) = \kappa(A)^2\)</span>.</p>
@@ -624,8 +622,8 @@ noise level.</p>
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">A</span></code> is the encoding of the slice (<a class="reference internal" href="encoding.html"><span class="doc">Encoding operators</span></a>); <code class="docutils literal notranslate"><span class="pre">kspace</span></code> is <code class="docutils literal notranslate"><span class="pre">(8,</span> <span class="pre">1,</span> <span class="pre">256,</span> <span class="pre">256)</span></code>, coils then a single-slice z axis, zero where <code class="docutils literal notranslate"><span class="pre">pattern</span></code> is zero.</p></li>
-<li><p><a class="reference internal" href="../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a> minimizes <span class="math notranslate nohighlight">\(\lVert Ax-y\rVert_2^2\)</span> from a zero start; <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> is the only regularization.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">x</span></code> is <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">256,</span> <span class="pre">256)</span></code>: the folds of the zero-filled image are gone.</p></li>
+<li><p><a class="reference internal" href="../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a> minimizes <span class="math notranslate nohighlight">\(\lVert Ax-y\rVert_2^2\)</span> from a zero start; Early stopping via <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> provides an implicit regularization.</p></li>
+<li><p>The result has the shape specified for the encoding, <code class="docutils literal notranslate"><span class="pre">(1,</span> <span class="pre">256,</span> <span class="pre">256)</span></code>. The spatially varying sensitivities help resolve the coherent aliasing of the zero-filled estimate.</p></li>
 </ul>
 </section>
 <section id="choice-of-solver">
@@ -670,8 +668,7 @@ of terms.</p>
 third of the phase encodes and a Haar wavelet term, with the step blocks of
 <a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>. On a term FISTA takes, FISTA reaches 1 % of the minimizer
 after 62 applications of <span class="math notranslate nohighlight">\(A^HA\)</span>; after 120, ADMM is at 1.3 % with <span class="math notranslate nohighlight">\(\rho = 0.1\)</span>
-and 3.7 % with <span class="math notranslate nohighlight">\(\rho = 0.5\)</span>, and IST at 7 %. ADMM is the solver for the terms
-FISTA cannot take, not a faster alternative to it.</p>
+and 3.7 % with <span class="math notranslate nohighlight">\(\rho = 0.5\)</span>, and IST at 7 %. This comparison illustrates a trade-off on this particular problem, not a general speed ranking. ADMM also supports transforms and multiple terms unavailable to FISTA.</p>
 </section>
 <section id="penalized-reconstruction-of-the-slice">
 <h2>Penalized reconstruction of the slice<a class="headerlink" href="#penalized-reconstruction-of-the-slice" title="Link to this heading">#</a></h2>
@@ -685,7 +682,6 @@ FISTA cannot take, not a faster alternative to it.</p>
 <li><p>The weight <span class="math notranslate nohighlight">\(\lambda = 0.005\)</span> applies to data scaled by <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a>, which <code class="docutils literal notranslate"><span class="pre">pics</span></code> does by default.</p></li>
 <li><p>Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.</p></li>
 </ul>
-<p>Every first-order method needs a step size, and every penalty a weight; both are set next.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

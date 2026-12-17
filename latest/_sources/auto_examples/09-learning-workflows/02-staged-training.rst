@@ -22,58 +22,29 @@
 Staged training of an unrolled network
 ======================================
 
-In lesson 11 you trained an unrolled network end to end, which keeps the
-activations of every iteration in memory for the backward pass. For a 2D
-slice that memory is affordable; for a 3D volume, or a series of them, it
-exceeds a single GPU. In this tour you train an unrolled network for
-fourfold undersampled, eight-channel Cartesian brain data in three stages
-whose memory is bounded by one iteration, and you check that it removes the
-residual aliasing and the g-factor noise that CG-SENSE leaves at this
-acceleration.
-
-The iteration is BART's iterative soft thresholding with the thresholding
-replaced by a convolutional network :math:`D_\theta`,
+Train a four-iteration unrolled reconstruction network for simulated
+accelerated Cartesian SENSE with staged training [#urman]_. Each
+iteration applies a data-fidelity gradient step followed by an
+iteration-conditioned convolutional network:
 
 .. math::
 
-   x^{k+1} = D_\theta\!\left(x^{k} - \tau\, A^H (A x^{k} - y),\; k\right),
+   x^{k+1}=D_\theta\!\left(x^k-\tau A^H(Ax^k-y),\ k\right),
 
-where :math:`A` is the SENSE encoding (coil sensitivities, Fourier transform,
-sampling pattern) and :math:`\tau` a learned step size. One set of weights
-serves every iteration. The iteration index :math:`k` enters the network by
-feature-wise modulation (FiLM), so the same weights can remove the strong
-incoherent aliasing of the first iterates and the fine residual noise of the
-last.
+where :math:`A` is the encoding operator, :math:`y` is k-space,
+:math:`\tau` is a learned step size and :math:`D_\theta` has shared
+parameters across iterations. The iteration index conditions the
+network's feature modulation.
 
-Urman et al. [#urman]_ reach the end-to-end result in three stages:
-
-1. **Denoiser pretraining.** The network alone learns to map degraded images
-   to the fully sampled reference, each image tagged with the iteration index
-   at which the unrolled iteration will meet that level of degradation.
-2. **Greedy training.** Each iteration's loss is back-propagated before the
-   next iteration runs [#gleam]_.
-3. **End-to-end fine-tuning.** One loss on the final image, through the whole
-   stack, with each iteration recomputed during the backward pass (gradient
-   checkpointing) instead of stored.
-
-:class:`bartorch.learning.Reconstruction` runs each stage in ``lightning``,
-and ``torchio`` holds and augments the training images.
+Use three training stages: supervised denoiser pretraining, greedy
+training with detached intermediate states [#gleam]_, and end-to-end
+fine-tuning using gradient checkpointing. Greedy training and
+checkpointing reduce activation memory relative to an ordinary
+end-to-end backward pass.
 
 Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
-**Learning objectives**
-
-- Condition a :class:`bartorch.learning.UNet` on the iteration index and pass
-  the index to it through :class:`bartorch.priors.ImplicitPrior`.
-- Train an unrolled :class:`bartorch.optim.ISTBlock` in the three stages of
-  :class:`bartorch.learning.Reconstruction`.
-- Split a dataset by subject and augment it with transforms that preserve the
-  complex MR signal.
-
-:doc:`03-self-supervised-training` trains the same network without fully
-sampled references.
-
-.. GENERATED FROM PYTHON SOURCE LINES 59-207
+.. GENERATED FROM PYTHON SOURCE LINES 30-207
 
 
 
@@ -82,20 +53,24 @@ sampled references.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 208-218
+.. GENERATED FROM PYTHON SOURCE LINES 208-222
 
-Images and acquisition
-----------------------
+Training and validation data
+----------------------------
 
-Your images are axial slices of two BrainWeb subjects [#brainweb]_,
-simulated as :math:`T_1`-weighted spin-echo images (TR 600 ms, TE 12 ms)
-with a smooth background phase, as in lesson 11. You split training and
-validation by subject: no slice of subject 4 is trained on, so the
-validation scores measure how a network trained on one head generalizes to
-another. A random split of slices would put neighbouring, nearly identical
-slices of the same head on both sides and overstate the result.
+Simulate axial T1-weighted complex MR images (TR 600 ms, TE 12 ms)
+of two BrainWeb subjects [#brainweb]_. Use slices of subject 0
+for training and subject 4 for validation. A slice-random split
+could allow correlated or nearly identical neighboring slices of
+one subject to appear in both sets. The subject-level split avoids
+that leakage, but the small experiment is not a clinical
+generalization study.
+Each subject uses its own dataset's tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 218-239
+.. GENERATED FROM PYTHON SOURCE LINES 222-243
 
 .. code-block:: Python
 
@@ -127,15 +102,19 @@ slices of the same head on both sides and overstate the result.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 240-245
+.. GENERATED FROM PYTHON SOURCE LINES 244-253
 
-The acquisition is an eight-channel receive array with variable-density
-Cartesian undersampling of the phase encodes at :math:`R = 4`, around a
-fully sampled centre of eight lines. Complex Gaussian noise of standard
-deviation 0.02 (relative to an image peak of one) goes into k-space, an SNR
-at which the unfolding of CG-SENSE amplifies the noise visibly.
+Simulated acquisition
+---------------------
 
-.. GENERATED FROM PYTHON SOURCE LINES 245-260
+Use an eight-channel array and a variable-density Cartesian mask
+with nominal acceleration factor 4 and eight fully sampled
+central lines. A complex Gaussian noise term with standard
+deviation 0.02 relative to unit image amplitude is added to the
+encoded data. The realized acceleration depends on the number of
+selected phase encodes.
+
+.. GENERATED FROM PYTHON SOURCE LINES 253-268
 
 .. code-block:: Python
 
@@ -168,26 +147,25 @@ at which the unfolding of CG-SENSE amplifies the noise visibly.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 261-277
+.. GENERATED FROM PYTHON SOURCE LINES 269-284
 
-Dataset
--------
+Training dataset
+----------------
 
-Each ``torchio`` subject holds one reference image as two real channels.
-Pick augmentations that turn one MR image into another the scanner could
-have produced: :class:`~bartorch.learning.RandomGain` applies a random
-receiver gain and global phase (a complex scale within 20 per cent in
-magnitude), and a flip and a small in-plane rotation vary the head's
-orientation. You simulate k-space from the augmented reference in the
-collate function, so the measured data stay consistent with it.
-``torchio``'s intensity transforms, such as a gamma correction, act on the
-real and imaginary channels independently and would break that consistency.
+Represent each complex image as two real channels in a
+``torchio`` subject. Apply spatial flips and rotations and
+a shared random complex gain with
+:class:`~bartorch.learning.RandomGain`. Simulate the acquired
+data from the augmented reference in the collate function to
+preserve consistency between images and k-space.
 
-A batch is a list of dictionaries, the form
-:class:`~bartorch.learning.Reconstruction` takes: the data, the operator,
-the reference, and the adjoint reconstruction the iteration starts from.
+The training item contains the acquired data, encoding operator,
+supervised reference and, where needed, the initial adjoint
+image. Do not apply independent nonlinear intensity transforms
+to the real and imaginary channels without considering their
+effect on complex signal.
 
-.. GENERATED FROM PYTHON SOURCE LINES 277-320
+.. GENERATED FROM PYTHON SOURCE LINES 284-327
 
 .. code-block:: Python
 
@@ -215,7 +193,7 @@ the reference, and the adjoint reconstruction the iteration starts from.
     def measured(x, generator=None):
         """One item: k-space of ``x``, the operator, the reference, ``A^H y``."""
         noise = torch.randn(A.oshape, dtype=torch.complex64, generator=generator)
-        y = A(x) + NOISE * noise
+        y = A(x) + NOISE * noise * pattern
         return {"y": y, "A": A, "target": x, "x0": A.H(y)}
 
 
@@ -241,20 +219,21 @@ the reference, and the adjoint reconstruction the iteration starts from.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 321-331
+.. GENERATED FROM PYTHON SOURCE LINES 328-339
 
-Network
--------
+Iteration-conditioned network
+-----------------------------
 
-The network is a 2D :class:`~bartorch.learning.UNet` on the real and
-imaginary planes, conditioned on the iteration index (``steps=True``).
-:class:`~bartorch.learning.ComplexNet` lays the complex image out as those
-planes and scales it to unit peak around the call. The U-Net is residual and
-starts as the identity, so the untrained stack is plain gradient descent.
-:class:`~bartorch.priors.ImplicitPrior` with ``step=True`` passes each
-iteration's index to it.
+The :class:`~bartorch.learning.UNet` is a 2D real-channel network
+conditioned on the iteration index (``steps=True``).
+:class:`~bartorch.learning.ComplexNet` converts the complex image
+to real channels and normalizes its peak magnitude around the
+network call; :class:`~bartorch.priors.ImplicitPrior` with
+``step=True`` provides the iteration index. The residual
+network starts as the identity, so the untrained reconstruction
+reduces to a sequence of gradient steps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 331-339
+.. GENERATED FROM PYTHON SOURCE LINES 339-347
 
 .. code-block:: Python
 
@@ -279,12 +258,13 @@ iteration's index to it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 340-342
+.. GENERATED FROM PYTHON SOURCE LINES 348-351
 
-The three stages differ only in the model and the data you hand
-``lightning``; the trainer is the same each time:
+Each stage uses :class:`~bartorch.learning.Reconstruction` as a
+Lightning training module with the appropriate objective and
+training items.
 
-.. GENERATED FROM PYTHON SOURCE LINES 342-355
+.. GENERATED FROM PYTHON SOURCE LINES 351-364
 
 .. code-block:: Python
 
@@ -308,19 +288,18 @@ The three stages differ only in the model and the data you hand
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 356-365
+.. GENERATED FROM PYTHON SOURCE LINES 365-373
 
-Stage 1: denoiser pretraining
------------------------------
+Denoiser pretraining
+--------------------
 
-The inputs are reconstructions of increasing quality -- the zero-filled coil
-combination :math:`A^H y`, and CG-SENSE after 2, 5 and 20 iterations --
-each paired with the fully sampled reference and with the iteration index at
-which the unrolled network is expected to meet an image of that quality. You
-compute the pairs once; neither the unrolling nor the encoding enters this
-stage, which makes it the cheapest of the three.
+Construct degraded images from the adjoint
+:math:`A^H y` and CG-SENSE after 2, 5 and 20 iterations.
+Associate each degradation level with an iteration index and
+train the denoiser against the corresponding reference image.
+The encoding is only used to generate these pairs.
 
-.. GENERATED FROM PYTHON SOURCE LINES 365-385
+.. GENERATED FROM PYTHON SOURCE LINES 373-393
 
 .. code-block:: Python
 
@@ -359,22 +338,22 @@ stage, which makes it the cheapest of the three.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 386-398
+.. GENERATED FROM PYTHON SOURCE LINES 394-406
 
-Stage 2: greedy training
-------------------------
+Greedy training
+---------------
 
-``detach=True`` starts every iteration from a detached state, and the greedy
-stage back-propagates each iteration's loss before the next iteration runs,
-so memory holds one iteration. The losses are weighted geometrically along
-the stack, the last ten times the first, since the last image is the one you
-deliver. The network now sees its own iterates, which the CG-SENSE images of
-stage 1 only approximated.
+Train on the unrolled network's own iterates with
+``detach=True``. Backpropagate a separate weighted loss at each
+iteration before proceeding to the next, releasing preceding-step
+activations. Later iterations receive greater loss weight. Greedy
+training does not backpropagate the final loss through the full
+sequence of prior iterates.
 
-To follow the stages you score the magnitude of each reconstruction of the
-validation slices by its mean PSNR and SSIM:
+Evaluate intermediate models by the mean magnitude PSNR and SSIM
+on validation slices.
 
-.. GENERATED FROM PYTHON SOURCE LINES 398-427
+.. GENERATED FROM PYTHON SOURCE LINES 406-435
 
 .. code-block:: Python
 
@@ -414,18 +393,18 @@ validation slices by its mean PSNR and SSIM:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 428-436
-
-Stage 3: end-to-end training
-----------------------------
-
-The loss is now on the final image alone, so the earlier iterations are free
-to produce whatever intermediate image serves the last one best.
-``checkpoint=True`` stores only the image between iterations and recomputes
-each iteration's activations during the backward pass: the gradient is the
-exact end-to-end one, at the memory of those images plus one iteration.
-
 .. GENERATED FROM PYTHON SOURCE LINES 436-444
+
+End-to-end fine-tuning
+----------------------
+
+Compute the loss only on the final reconstruction. With
+``checkpoint=True``, retain inter-iteration states and recompute
+intrastep activations during the backward pass. This reduces
+activation memory without detaching the iterations, provided
+the recomputation reproduces the forward calculation.
+
+.. GENERATED FROM PYTHON SOURCE LINES 444-452
 
 .. code-block:: Python
 
@@ -444,17 +423,16 @@ exact end-to-end one, at the memory of those images plus one iteration.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 445-452
+.. GENERATED FROM PYTHON SOURCE LINES 453-459
 
 Results
 -------
 
-Two baselines frame the scores. The untrained stack is four gradient steps
-from :math:`A^H y`, since the residual network starts as the identity.
-CG-SENSE with twenty iterations is the reconstruction without a learned
-prior.
+The untrained stack (gradient descent) and conventional
+20-iteration CG-SENSE provide baselines. Compare each trained
+stage against these baselines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 452-465
+.. GENERATED FROM PYTHON SOURCE LINES 459-472
 
 .. code-block:: Python
 
@@ -474,28 +452,27 @@ prior.
 
  .. code-block:: none
 
-                   untrained   PSNR 26.45 dB   SSIM 0.654
-         denoiser pretrained   PSNR 28.58 dB   SSIM 0.941
-                      greedy   PSNR 28.35 dB   SSIM 0.791
-                  end to end   PSNR 29.76 dB   SSIM 0.846
-     CG SENSE, 20 iterations   PSNR 24.30 dB   SSIM 0.558
-    learned step: 1.168
+                   untrained   PSNR 27.01 dB   SSIM 0.622
+         denoiser pretrained   PSNR 25.16 dB   SSIM 0.817
+                      greedy   PSNR 27.97 dB   SSIM 0.820
+                  end to end   PSNR 28.79 dB   SSIM 0.852
+     CG SENSE, 20 iterations   PSNR 23.88 dB   SSIM 0.491
+    learned step: 1.143
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 466-474
+.. GENERATED FROM PYTHON SOURCE LINES 473-480
 
-Each stage starts from the weights the previous one left, and each raises
-the PSNR over the one before, from about 26.5 dB for the untrained stack to
-about 29.8 dB end to end, against about 24.3 dB for CG-SENSE. The pretrained
-denoiser has the highest SSIM and a low PSNR: inside the iteration it meets
-its own iterates rather than the CG-SENSE images it was trained on, and the
-greedy stage adapts it to them. With one training subject and a few epochs
-per stage, the numbers show the ordering of the stages, not what each
-reaches on a real dataset.
+The reported validation metrics characterize the successive
+training stages for this simulation. The denoiser's pretraining
+data use CG-SENSE iterates, which are not identical to the
+iterates subsequently produced by the unrolled network. The
+greedy stage exposes the network to the latter. With few images
+and epochs, neither metric nor the relative ordering should be
+taken as a general performance claim.
 
-.. GENERATED FROM PYTHON SOURCE LINES 474-486
+.. GENERATED FROM PYTHON SOURCE LINES 480-492
 
 
 
@@ -513,7 +490,7 @@ reaches on a real dataset.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
-         :alt: CG-SENSE NRMSE 0.137, unrolled, staged NRMSE 0.073
+         :alt: CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.113
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
          :class: sphx-glr-multi-img
 
@@ -521,22 +498,19 @@ reaches on a real dataset.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 487-499
+.. GENERATED FROM PYTHON SOURCE LINES 493-502
 
-CG-SENSE at :math:`R = 4` keeps a grainy, spatially varying noise -- the
-g-factor amplification of the coil unfolding -- and faint aliasing along the
-phase-encode direction (vertical). The unrolled network removes both; its
-error is concentrated at tissue boundaries, where it slightly smooths the
-cortex.
+Compare residual aliasing, spatially varying noise and error at
+tissue boundaries.
 
-Checkpoints
------------
+Weight storage
+--------------
 
-Store the weights in half precision: that halves the file and loses nothing
-a float16 or bfloat16 inference would keep. ``load_state_dict`` casts them
-back to the network's precision.
+Store a half-precision copy of the trained weights to reduce the
+checkpoint size. This introduces rounding; loading the weights
+back into a float32 model does not recover the discarded precision.
 
-.. GENERATED FROM PYTHON SOURCE LINES 499-508
+.. GENERATED FROM PYTHON SOURCE LINES 502-511
 
 .. code-block:: Python
 
@@ -557,21 +531,20 @@ back to the network's precision.
 
  .. code-block:: none
 
-    restored: PSNR 29.76 dB
+    restored: PSNR 28.79 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 509-515
+.. GENERATED FROM PYTHON SOURCE LINES 512-517
 
-Exercise: per-iteration gain
-----------------------------
+Validation by iteration
+-----------------------
 
-:meth:`~bartorch.learning.Unrolled.steps` yields the image after every
-iteration, so you can watch the trained stack and the untrained one
-converge. No training is involved:
+Use :meth:`~bartorch.learning.Unrolled.steps` to compare the PSNR
+after each update for the trained and untrained stacks.
 
-.. GENERATED FROM PYTHON SOURCE LINES 515-534
+.. GENERATED FROM PYTHON SOURCE LINES 517-536
 
 .. code-block:: Python
 
@@ -595,32 +568,13 @@ converge. No training is involved:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 535-557
+.. GENERATED FROM PYTHON SOURCE LINES 537-540
 
-The staged stack improves the PSNR at every iteration, and its first
-iterate already scores above the fourth iterate of the untrained stack. The
-untrained stack is gradient descent on the data term, and its four steps
-also score above twenty iterations of CG-SENSE.
+PSNR along the unrolled sequence measures image fidelity to
+the simulated reference. It is not necessarily monotonic for
+every input, and is distinct from convergence of the data term.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Train an unrolled ISTA network for 2D Cartesian SENSE (8 coils, R = 4,
-   8 central lines, k-space noise 0.02) with bartorch: optim.ISTBlock with a
-   learned step over priors.ImplicitPrior(ComplexNet(UNet(2, spatial=2,
-   widths=(16, 32, 64), steps=True)), step=True), 4 iterations. Train in
-   three lightning stages with learning.Reconstruction: "denoiser" on A^H y
-   and CG-SENSE images after 2, 5, 20 iterations tagged with steps 0-3
-   (15 epochs); "greedy" with Unrolled(detach=True) (8 epochs); "end-to-end"
-   with Unrolled(checkpoint=True) (4 epochs). Train on subject 0 with
-   torchio RandomGain, flip and rotation, validate on subject 4, and report
-   PSNR and SSIM after each stage against CG-SENSE.
-
-.. GENERATED FROM PYTHON SOURCE LINES 559-576
+.. GENERATED FROM PYTHON SOURCE LINES 542-559
 
 References
 ----------
@@ -643,7 +597,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (2 minutes 26.363 seconds)
+   **Total running time of the script:** (1 minutes 34.284 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_02-staged-training.py:

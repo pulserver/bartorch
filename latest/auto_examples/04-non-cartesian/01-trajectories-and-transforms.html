@@ -524,7 +524,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-normal-operator">The normal operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-point-spread-function">The point spread function</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-angular-undersampling">Exercise: angular undersampling</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -546,16 +546,11 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-04-non-cartesian-01-trajectories-and-transforms-py"></span><h1>7. Basics of non-Cartesian imaging<a class="headerlink" href="#basics-of-non-cartesian-imaging" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/04-non-cartesian/01-trajectories-and-transforms.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its
-inverse were all the Fourier transforms you needed. In this lesson you leave
-the grid. You sample the same brain slice along radial and spiral
-trajectories, reconstruct it by gridding, and see what each step of that
-reconstruction does to the image.</p>
-<p>The mental model: a radial or spiral readout starts at the centre of k-space
-and traces a curve through it, so its samples do not lie on a grid and the FFT
-cannot compute them. The non-uniform FFT (NUFFT) takes its place. Every
-non-Cartesian transform in bartorch is computed by FINUFFT <a class="footnote-reference brackets" href="#finufft" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>, which
-evaluates</p>
+<p>Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space
+grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier
+transform. In this lesson you compare radial and spiral trajectories, approximate inversion by
+density-compensated adjoint reconstruction, and evaluate the point spread function.</p>
+<p>FINUFFT <a class="footnote-reference brackets" href="#finufft" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> approximates the discrete non-uniform Fourier transform</p>
 <div class="math notranslate nohighlight">
 \[y_j = \frac{1}{\sqrt{N}} \sum_{m} x_m \,
 \exp\!\Big(-2\pi i \sum_d \frac{k_{j,d}\, m_d}{n_d}\Big)\]</div>
@@ -584,18 +579,17 @@ scan with the coils and a penalty.</p>
 <p>The object is the BrainWeb slice of lesson 2 <a class="footnote-reference brackets" href="#brainweb" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> on a 128 by 128
 grid, acquired with a single receive coil of uniform sensitivity, so that
 the trajectory is the only encoding.</p>
-<p>A trajectory in bartorch is a tensor of shape <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span>
-<span class="pre">samples,</span> <span class="pre">3)</span></code> holding the k-space position of every sample in grid units:
-one unit is one k-space cell of the image, so a readout of <code class="docutils literal notranslate"><span class="pre">SIZE</span></code> samples
-runs from <span class="math notranslate nohighlight">\(-n/2\)</span> to <span class="math notranslate nohighlight">\(n/2\)</span> for an image of <span class="math notranslate nohighlight">\(n\)</span> voxels. The
+<p>A trajectory in bartorch has shape <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples,</span> <span class="pre">3)</span></code>
+in grid units, i.e. multiples of the inverse field of view along each
+spatial axis. A full spoke reaches approximately <span class="math notranslate nohighlight">\(\pm n/2\)</span> on an
+image grid of <span class="math notranslate nohighlight">\(n\)</span> voxels. The
 last axis is <span class="math notranslate nohighlight">\((k_x, k_y, k_z)\)</span>; <span class="math notranslate nohighlight">\(k_z\)</span> is zero throughout here,
 and that is what makes the transform two-dimensional.</p>
 <p>You can space the spokes of a radial scan in two ways. Uniformly, at
 <span class="math notranslate nohighlight">\(\pi\)</span> over their number, they tile k-space evenly once all of them are
-acquired. At the golden angle, every next spoke falls into the largest gap
-left by the previous ones, so <em>any</em> run of consecutive spokes tiles k-space
-nearly evenly <a class="footnote-reference brackets" href="#winkelmann" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>. That is what lets you cut a golden-angle scan
-into frames after you have acquired it, as the Tour
+acquired. Golden-angle increments distribute successive spokes
+approximately uniformly over angle for a wide range of contiguous subset
+lengths <a class="footnote-reference brackets" href="#winkelmann" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>. This enables retrospective binning, as the Tour
 <a class="reference internal" href="../08-workflows/01-dynamic-golden-angle.html"><span class="doc">Dynamic golden-angle radial MRI</span></a> does.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
 </span><span class="w">
@@ -644,10 +638,9 @@ independent reference.</p>
 largest relative difference from the sum: 1.9e-04
 </pre></div>
 </div>
-<p>The difference sits within the tolerance the transform was planned with: a
-thousandth by default, on a grid a quarter larger than the image. That is
-meant for reconstruction, where the transform’s error stays small beside the
-noise and the undersampling; <a class="reference internal" href="../../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NUFFT</span></code></a> takes
+<p>The printed discrepancy measures agreement with the explicit Fourier sum
+for this spoke. The default transform tolerance is about 1e-3, with
+oversampling 1.25; <a class="reference internal" href="../../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NUFFT</span></code></a> takes
 <code class="docutils literal notranslate"><span class="pre">oversampling</span></code> and <code class="docutils literal notranslate"><span class="pre">width</span></code> when you need more accuracy.</p>
 </section>
 <section id="density-compensation">
@@ -656,7 +649,7 @@ noise and the undersampling; <a class="reference internal" href="../../generated
 k-space, so the sample density is highest there and decreases outwards: the
 sampling density of a radial scan falls as <span class="math notranslate nohighlight">\(1/\lvert k \rvert\)</span>. The
 adjoint sums the samples unweighted, so it overweights the low frequencies.
-To undo that you weight each sample by the inverse of the sampling density
+Approximate compensation weights each sample by the inverse local sampling density
 <a class="footnote-reference brackets" href="#pipe" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>, which for radial sampling is the ramp <span class="math notranslate nohighlight">\(\lvert k \rvert\)</span>. The
 clamp keeps a small weight on the samples at the centre, which would
 otherwise not count at all.</p>
@@ -699,12 +692,12 @@ flatten the spokes into one list of samples and reshape the weights back.</p>
 </span>    <span class="n">nrmse</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">adjoint</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;10</span><span class="si">}</span><span class="s2">  NRMSE </span><span class="si">{</span><span class="n">nrmse</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      ramp  NRMSE 0.297
-Pipe-Menon  NRMSE 0.278
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>      ramp  NRMSE 0.298
+Pipe-Menon  NRMSE 0.279
 </pre></div>
 </div>
 <p>For a radial trajectory the two weightings give similar errors, and both
-include the corners the disc does not cover. The estimate is needed where
+retain error from the unsampled corners outside the disc. The estimate is needed where
 no closed form is available, as for a spiral.</p>
 </section>
 <section id="spiral-trajectory">
@@ -712,8 +705,11 @@ no closed form is available, as for a spiral.</p>
 <p><a class="reference internal" href="../../generated/bartorch.tools.traj.html#bartorch.tools.traj" title="bartorch.tools.traj"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.traj()</span></code></a> does not generate spirals, so you write one
 yourself: sixteen Archimedean interleaves reaching <span class="math notranslate nohighlight">\(\pm n/2\)</span>, each
 with <span class="math notranslate nohighlight">\(n/32\)</span> turns so that neighbouring turns of the whole set are one
-grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">INTERLEAVES</span><span class="p">,</span> <span class="n">READOUT</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">1024</span><span class="w">
+grid unit apart radially (the Nyquist spacing). Use 2048 samples per
+interleaf so the outermost adjacent samples also remain within one grid
+unit. These are geometric sample coordinates for a reconstruction example,
+not a hardware-constrained spiral gradient design.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">INTERLEAVES</span><span class="p">,</span> <span class="n">READOUT</span> <span class="o">=</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">2048</span><span class="w">
 </span><span class="w">
 </span><span class="n">progress</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">READOUT</span><span class="p">)</span><span class="w">
 </span><span class="n">radius</span> <span class="o">=</span> <span class="n">SIZE</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">progress</span><span class="w">
@@ -724,6 +720,9 @@ grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.</p>
 </span>    <span class="n">kx</span><span class="p">,</span> <span class="n">ky</span> <span class="o">=</span> <span class="n">radius</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="p">,</span> <span class="n">radius</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="w">
 </span>    <span class="n">arms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="p">[</span><span class="n">kx</span><span class="p">,</span> <span class="n">ky</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">READOUT</span><span class="p">)</span><span class="p">]</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">spiral</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">arms</span><span class="p">)</span>  <span class="c1"># (interleaves, samples, 3)</span><span class="w">
+</span><span class="n">max_spacing</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">vector_norm</span><span class="p">(</span><span class="n">spiral</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="k">assert</span> <span class="nb">float</span><span class="p">(</span><span class="n">max_spacing</span><span class="p">)</span> <span class="o">&lt;</span><span class="o">=</span> <span class="mf">1.0</span><span class="w">
+</span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">Maximum within-interleaf sample spacing: </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">max_spacing</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> grid units</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">spiral_samples</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><span class="n">bartorch</span><span class="o">.</span><span class="n">nufft</span></a><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">spiral</span><span class="p">)</span><span class="w">
 </span><span class="n">flat</span> <span class="o">=</span> <span class="n">spiral</span><span class="p">[</span><span class="o">.</span><span class="o">.</span><span class="o">.</span><span class="p">,</span> <span class="p">:</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="w">
@@ -744,8 +743,9 @@ grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.</p>
 <li><img src="../../_images/sphx_glr_01-trajectories-and-transforms_003.png" srcset="../../_images/sphx_glr_01-trajectories-and-transforms_003.png" alt="16 interleaves, the first in blue, Pipe-Menon weight along the first" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_01-trajectories-and-transforms_004.png" srcset="../../_images/sphx_glr_01-trajectories-and-transforms_004.png" alt="the object, spiral, no weights, spiral, Pipe-Menon" class = "sphx-glr-multi-img"/></li>
 </ul>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>spiral, no weights  NRMSE 0.693
-spiral, Pipe-Menon  NRMSE 0.089
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Maximum within-interleaf sample spacing: 0.786 grid units
+spiral, no weights  NRMSE 0.676
+spiral, Pipe-Menon  NRMSE 0.080
 </pre></div>
 </div>
 <p>The weight grows with <span class="math notranslate nohighlight">\(\lvert k \rvert\)</span>: the interleaves stay a
@@ -784,13 +784,14 @@ timing below compares both forms:</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">A^H A as two transforms  </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">transforms</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference      </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>A^H A as a convolution      1.0 ms
-A^H A as two transforms     0.8 ms
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>A^H A as a convolution      0.6 ms
+A^H A as two transforms     0.7 ms
 relative difference      2.7e-03
 </pre></div>
 </div>
-<p>The two agree to a small multiple of the transform’s tolerance, and the
-convolution is the faster of the two.</p>
+<p>The printed relative difference compares the Toeplitz normal and the
+explicit forward-adjoint pair. Their timings include this example’s
+dimensions and trajectory and depend on backend and hardware.</p>
 </section>
 <section id="the-point-spread-function">
 <h2>The point spread function<a class="headerlink" href="#the-point-spread-function" title="Link to this heading">#</a></h2>
@@ -836,16 +837,15 @@ limits it, and what remains includes the corners of k-space the disc never
 covers. Try the same with uniform spokes (drop <code class="docutils literal notranslate"><span class="pre">golden=True</span></code>), or with
 fewer spiral interleaves.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, sample a 128x128 complex image along a 2D golden-angle
 radial trajectory of 201 spokes of 128 samples (bt.traj, grid units),
 with bartorch.nufft, and check one spoke against the explicit DFT in
 float64. Reconstruct by gridding with bartorch.nufft_adjoint, without
 weights, with the ramp |k| (clamped at 0.25) and with
 bartorch.estimate_density, and report each NRMSE. Repeat for a
-16-interleaf Archimedean spiral of 1024 samples. Time linop.NUFFT's
+16-interleaf Archimedean spiral of 2048 samples per interleaf. Time linop.NUFFT's
 A.gram() against A.H(A(x)), and compare bt.psf for 201 and 25 spokes.
 </pre></div>
 </div>
@@ -889,7 +889,7 @@ inhomogeneity. <em>IEEE Trans Signal Process</em> 53(9):3393-3402 (2005).
 <a class="reference external" href="https://doi.org/10.1109/TSP.2005.853152">https://doi.org/10.1109/TSP.2005.853152</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.701 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.322 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-04-non-cartesian-01-trajectories-and-transforms-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/00a0b780dce827c2458ef95c55e684ae/01-trajectories-and-transforms.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-trajectories-and-transforms.ipynb</span></code></a></p>
@@ -960,7 +960,7 @@ inhomogeneity. <em>IEEE Trans Signal Process</em> 53(9):3393-3402 (2005).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-normal-operator">The normal operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-point-spread-function">The point spread function</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-angular-undersampling">Exercise: angular undersampling</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

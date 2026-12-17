@@ -534,16 +534,14 @@
 <dt class="sig sig-object py" id="bartorch.apps.SenseUnfolding">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">SenseUnfolding</span></span><a class="headerlink" href="#bartorch.apps.SenseUnfolding" title="Link to this definition">#</a></dt>
 <dd><p>Tikhonov-regularised Cartesian SENSE, solved exactly on a periodic sampling lattice.</p>
-<p>On a pattern periodic with period <code class="docutils literal notranslate"><span class="pre">p</span></code> along each axis of an <code class="docutils literal notranslate"><span class="pre">N</span></code>-point
-grid, the normal operator of <a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense()</span></code></a> couples
-only voxels that lie <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">/</span> <span class="pre">p</span></code> apart: the aliasing set of a voxel.  The
-solve of <code class="docutils literal notranslate"><span class="pre">(A^H</span> <span class="pre">A</span> <span class="pre">+</span> <span class="pre">lambda_</span> <span class="pre">I)</span> <span class="pre">x</span> <span class="pre">=</span> <span class="pre">A^H</span> <span class="pre">y</span></code> then separates into one small
-system per aliasing set, of the set’s size, whose inverses are formed once
-from the sensitivities and the pattern.  Each application is one adjoint
-of the encoding and a batched matrix product: the converged solution of
-the conjugate-gradient solve of the same system.  A pattern without a
-period shorter than its axis makes that axis one aliasing set, and the
-systems grow with the product of the periods.</p>
+<p>For a sampling pattern with period <code class="docutils literal notranslate"><span class="pre">p</span></code> on an axis of length <code class="docutils literal notranslate"><span class="pre">N</span></code>, the
+SENSE normal operator couples voxels separated by <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">/</span> <span class="pre">p</span></code> samples. The
+Tikhonov-regularized system <code class="docutils literal notranslate"><span class="pre">(A^H</span> <span class="pre">A</span> <span class="pre">+</span> <span class="pre">lambda_</span> <span class="pre">I)</span> <span class="pre">x</span> <span class="pre">=</span> <span class="pre">A^H</span> <span class="pre">y</span></code> therefore
+decouples into one small linear system per aliasing set. Each inverse is
+computed once from the sensitivity maps and sampling pattern; subsequent
+reconstructions require one adjoint evaluation and batched matrix
+multiplication. A non-periodic axis forms a single aliasing set along that
+axis, increasing system size.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -585,7 +583,7 @@ zero: the zero-filled solve.</p>
 
 <section id="examples-using-senseunfolding">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">SenseUnfolding</span></code><a class="headerlink" href="#examples-using-senseunfolding" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html"><span class="doc">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</span></a></p>
   <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
 </div></div></section>

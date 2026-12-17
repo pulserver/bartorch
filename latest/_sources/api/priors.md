@@ -1,13 +1,6 @@
 # Regularization and denoising
 
-`bartorch.priors` provides the regularization terms of BART's reconstructions.
-A term represents a functional $g(Gx)$: BART builds the proximal operator of
-$g$ and the linear transform $G$, and the solvers of {mod}`bartorch.optim`
-apply them.  An {obj}`~bartorch.priors.ImplicitPrior` takes the place of a term
-with a denoiser; with `spatial=` it converts the complex image to the real
-planes an image-restoration network takes.  Three functions apply BART's
-denoisers to an image directly.  {doc}`../explanations/regularizers` introduces functionals,
-proximal operators and the splitting that a nontrivial $G$ requires.
+`bartorch.priors` provides BART regularization functionals $g(Gx)$ as a proximal operator for $g$ and an optional linear transform $G$, for use by solvers in {mod}`bartorch.optim`. {obj}`~bartorch.priors.ImplicitPrior` substitutes an image denoiser for the proximal operator, including the conversion of complex data to real network inputs via `spatial=`. Standalone denoisers are also available. See {doc}`../explanations/regularizers`.
 
 ```{eval-rst}
 .. py:module:: bartorch.priors
@@ -34,8 +27,7 @@ $\lambda$ is the term's `weight`, relative to data divided by
 {func}`~bartorch.optim.data_scaling`; $\lVert\cdot\rVert_1$ of a complex array
 is the sum of the moduli, and a term's `joint_axes` group entries into an
 $\ell_2$ norm first.  Every term is also accepted by
-{func}`bartorch.apps.pics`.  {meth}`Regularizer.detach` holds a term fixed in
-a differentiated solve.
+{func}`bartorch.apps.pics`.  {meth}`Regularizer.detach` detaches the term in a differentiable solve.
 
 ## Term classes
 

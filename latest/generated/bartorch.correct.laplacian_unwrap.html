@@ -533,12 +533,12 @@
 <dt class="sig sig-object py" id="bartorch.correct.laplacian_unwrap">
 <span class="sig-prename descclassname"><span class="pre">bartorch.correct.</span></span><span class="sig-name descname"><span class="pre">laplacian_unwrap</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.correct.laplacian_unwrap" title="Link to this definition">#</a></dt>
 <dd><p>Spatially unwrapped phase by the Laplacian method.</p>
-<p>Schofield and Zhu, Opt Lett 2003, doi:10.1364/OL.28.001194. The discrete
-Laplacian of the true phase is formed from the wrapped one as the sum of
-<span class="math notranslate nohighlight">\(\sin(\phi_j - \phi_i)\)</span> over the neighbours of each sample, inverted
-by FFT on a periodic grid, and the result is made congruent with the
-input: the input plus the whole turns nearest to the inversion, whose free
-constant is set by the circular mean of their difference over <code class="docutils literal notranslate"><span class="pre">weight</span></code>.</p>
+<p>Schofield and Zhu, Opt Lett 2003, doi:10.1364/OL.28.001194. The Laplacian of
+the unwrapped phase is approximated by summing <span class="math notranslate nohighlight">\(\sin(\phi_j - \phi_i)\)</span>
+over neighbouring samples. The periodic discrete Poisson problem is inverted
+with FFTs, with the undetermined global phase offset estimated by the
+weighted circular mean of the phase differences. The result is projected
+onto the phase values congruent with the input modulo <span class="math notranslate nohighlight">\(2\pi\)</span>.</p>
 <p>The inversion approximates the true phase within half a turn where the
 phase changes slowly against <span class="math notranslate nohighlight">\(\pi\)</span> per sample; a phase aliased
 between samples, or one changing by more than about a radian per sample
@@ -574,7 +574,7 @@ reliability), broadcast against <code class="docutils literal notranslate"><span
 
 <section id="examples-using-laplacian-unwrap">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">laplacian_unwrap</span></code><a class="headerlink" href="#examples-using-laplacian-unwrap" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity."><img alt="" src="../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_ on a simulated field distribution. With echo time \mathrm{TE}, the off-resonance phase under the adopted convention is \phi=2\pi f\mathrm{TE}, where f is the frequency in Hz and TE is in seconds. The measured phase is known modulo 2\pi, so spatial or additional temporal information is needed to estimate the unwrapped phase."><img alt="" src="../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html"><span class="doc">Phase unwrapping</span></a></p>
   <div class="sphx-glr-thumbnail-title">Phase unwrapping</div>
 </div></div></section>

@@ -520,8 +520,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-navigator">The navigator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-correction">The correction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ramp-sampling">Ramp sampling</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-readout-delay">Exercise: readout delay</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-delay">Readout delay</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -543,68 +542,46 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-02-epi-ghost-and-ramp-sampling-py"></span><h1>EPI Nyquist ghost and ramp sampling<a class="headerlink" href="#epi-nyquist-ghost-and-ramp-sampling" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/02-epi-ghost-and-ramp-sampling.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>An EPI readout acquires k-space as a train of lines with alternating readout
-gradient polarity, and before those lines make a Cartesian k-space you
-correct two things. A timing error between the readout gradient and the ADC,
-and eddy currents, shift the echoes of the reversed lines against the forward
-ones; the odd/even phase this leaves gives you a Nyquist ghost, a copy of the
-object shifted by half the field of view along the phase-encoding direction.
-And if you sample on the ramps of the readout gradient, to shorten the echo
-spacing, your samples are uniform in time but not in <span class="math notranslate nohighlight">\(k_x\)</span>.</p>
-<p>In this tour you simulate an eight-channel EPI acquisition of a Shepp-Logan
-phantom with a known ADC delay and constant phase error, estimate the
-odd/even phase from a three-line navigator, and remove the ghost. Then you
-resample a ramp-sampled readout onto a uniform <span class="math notranslate nohighlight">\(k_x\)</span> grid.</p>
+<p>Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost
+caused by phase differences between lines acquired with opposite readout
+polarity, and the nonuniform readout sampling produced by sampling along
+the gradient ramps. The first example estimates a phase correction from
+a simulated three-line navigator; the second constructs a resampling
+operator for a known readout trajectory.</p>
 <p>Prerequisites: lesson 1, <a class="reference internal" href="../01-basics/01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Relate an ADC delay to a linear phase in hybrid space, and that phase to
-the ghost at half the field of view.</p></li>
-<li><p>Estimate the odd/even phase from a three-line navigator with
-<a class="reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>, and apply it to the reversed
-lines with <a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a>.</p></li>
-<li><p>Measure the ghost by its ghost-to-signal ratio.</p></li>
-<li><p>Resample a ramp-sampled readout with
-<a class="reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a>, and check the sampling condition
-under which that resampling is exact.</p></li>
-</ul>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span></pre></div></div>
 <section id="the-nyquist-ghost">
 <h2>The Nyquist ghost<a class="headerlink" href="#the-nyquist-ghost" title="Link to this heading">#</a></h2>
-<p>Here is the mental model. Say the ADC starts <span class="math notranslate nohighlight">\(\delta\)</span> dwell times late
-relative to the readout gradient. Every echo then moves by the same time:
-towards positive <span class="math notranslate nohighlight">\(k_x\)</span> on a forward line and towards negative
-<span class="math notranslate nohighlight">\(k_x\)</span> on a reversed one. In hybrid space, after the inverse Fourier
-transform along the readout, a shift of <span class="math notranslate nohighlight">\(\delta\)</span> dwell times is a
-linear phase <span class="math notranslate nohighlight">\(\pi \delta u\)</span> over the readout coordinate
-<span class="math notranslate nohighlight">\(u \in [-1, 1]\)</span>. A constant phase <span class="math notranslate nohighlight">\(\phi_0\)</span>, from eddy currents
-or a <span class="math notranslate nohighlight">\(B_0\)</span> offset during the readout, adds to it with the same
-alternating sign. So forward lines carry <span class="math notranslate nohighlight">\(+(\pi \delta u + \phi_0)\)</span>
-and reversed lines <span class="math notranslate nohighlight">\(-(\pi \delta u + \phi_0)\)</span>. That difference between
-odd and even lines modulates k-space at the Nyquist frequency of the
-phase-encoding direction, and the image picks up a ghost at half the field
-of view.</p>
-<p>You simulate it with a delay of a fifth of a dwell time and a constant
-phase of a quarter radian:</p>
+<p>Under the forward Fourier convention <span class="math notranslate nohighlight">\(e^{-2\pi i k_x x}\)</span>,
+a positive offset of <span class="math notranslate nohighlight">\(\delta\)</span> sample intervals in <span class="math notranslate nohighlight">\(k_x\)</span>
+produces a negative linear phase in hybrid space (image-space coordinates
+along the readout and k-space coordinates along phase encoding), with
+opposite signs for opposite readout polarities. A polarity-dependent
+constant phase can also arise from system imperfections.</p>
+<p>The simulation uses a phase <span class="math notranslate nohighlight">\(p(-\pi\delta x + \phi_0)\)</span> for polarity
+<span class="math notranslate nohighlight">\(p=\pm1\)</span>, with the normalized readout coordinate <span class="math notranslate nohighlight">\(x\)</span> and
+the finite-grid slope defined below. Alternation between even and odd
+phase-encoding lines adds a ghost displaced by half the phase-encoding FOV.
+The delay is 0.2 dwell intervals and the constant phase is 0.25 rad.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">128</span><span class="w">
 </span><span class="n">DELAY</span> <span class="o">=</span> <span class="mf">0.2</span>  <span class="c1"># dwell times</span><span class="w">
 </span><span class="n">PHASE_0</span> <span class="o">=</span> <span class="mf">0.25</span>  <span class="c1"># rad</span><span class="w">
-</span><span class="n">SLOPE</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">DELAY</span> <span class="o">*</span> <span class="p">(</span><span class="n">SIZE</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">SIZE</span>  <span class="c1"># rad over u in [-1, 1]</span><span class="w">
+</span><span class="n">SLOPE</span> <span class="o">=</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">DELAY</span> <span class="o">*</span> <span class="p">(</span><span class="n">SIZE</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">SIZE</span>  <span class="c1"># rad over u in [-1, 1]</span><span class="w">
 </span><span class="w">
 </span><span class="n">kspace</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><span class="n">bt</span><span class="o">.</span><span class="n">phantom</span></a><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>  <span class="c1"># (coils, ky, kx)</span><span class="w">
 </span></pre></div></div>
-<p><code class="docutils literal notranslate"><span class="pre">acquire(row,</span> <span class="pre">polarity)</span></code> plays one line of the hybrid-space k-space with
-the delay and the phase above, and returns it in the order the ADC
-digitised it: a reversed line comes out flipped along the readout. Your EPI
-train is a list of <code class="docutils literal notranslate"><span class="pre">(line,</span> <span class="pre">reversed)</span></code> pairs, which is the form
-<a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> takes:</p>
+<p>Store each line in ADC acquisition order, with a Boolean indicating
+negative readout polarity. <a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> uses
+this representation when reversing the samples and applying the phase
+correction.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">train</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="w">
 </span><span class="k">for</span> <span class="n">ky</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">SIZE</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">reversed_line</span> <span class="o">=</span> <span class="n">ky</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">1</span><span class="w">
@@ -614,13 +591,13 @@ train is a list of <code class="docutils literal notranslate"><span class="pre">
 </section>
 <section id="the-navigator">
 <h2>The navigator<a class="headerlink" href="#the-navigator" title="Link to this heading">#</a></h2>
-<p>Before the train, the scanner plays three lines of alternating polarity with
-no phase-encoding blips. They all sample the same line of k-space, so the
-phase between the reversed line and the mean of its two neighbours is the
-odd/even phase and nothing else. <a class="reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>
-fits a polynomial to it, weighted by the signal magnitude and summed over
-the coils. You pass the reversed navigator line already flipped back into
-readout order.</p>
+<p>Three consecutive navigator lines have alternating polarity and no
+phase-encoding blips. Reverse the middle line to align its k-space
+coordinates with those of the outer two. The signal-weighted polynomial
+fit in <a class="reference internal" href="../../generated/bartorch.correct.estimate_epi_phase.html#bartorch.correct.estimate_epi_phase" title="bartorch.correct.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a> estimates the phase of
+the forward lines relative to the reversed line, combined across coils.
+This assumes a common navigator signal and no intervening changes in the
+object.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">centre</span> <span class="o">=</span> <span class="n">hybrid</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="n">SIZE</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span><span class="p">]</span><span class="w">
 </span><span class="n">navigator</span> <span class="o">=</span> <span class="p">[</span><span class="w">
 </span>    <span class="n">acquire</span><span class="p">(</span><span class="n">centre</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -633,21 +610,19 @@ readout order.</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">fitted     constant </span><span class="si">{</span><span class="n">constant</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">  linear </span><span class="si">{</span><span class="n">slope</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> rad</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">impressed  constant </span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">PHASE_0</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2">  linear </span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">SLOPE</span><span class="si">:</span><span class="s2">+.3f</span><span class="si">}</span><span class="s2"> rad</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>fitted     constant +0.500  linear +1.247 rad
-impressed  constant +0.500  linear +1.247 rad
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>fitted     constant +0.500  linear -1.247 rad
+impressed  constant +0.500  linear -1.247 rad
 </pre></div>
 </div>
-<p>The fitted phase is twice the one you put in, because the navigator
-measures the difference between a forward and a reversed line, and they
-carry it with opposite signs.</p>
+<p>The fitted phase difference is twice the simulated phase of a forward
+line, since each polarity carries an opposite phase.</p>
 </section>
 <section id="the-correction">
 <h2>The correction<a class="headerlink" href="#the-correction" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> flips the reversed lines back into
-readout order and, given the fit, removes the odd/even phase from them. That
-brings them into phase with the forward lines. The phase the forward lines
-keep is common to every line, so it does not change the magnitude image.
-Without a fit it only flips:</p>
+<p><a class="reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_lines()</span></code></a> reorders the negative-polarity
+lines and applies the estimated phase difference to them. The phase
+common to all corrected lines does not affect the magnitude image.
+Omitting the fit provides a comparison with sample reordering alone.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">ghosted_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">)</span><span class="w">
 </span><span class="n">corrected_lines</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -662,43 +637,37 @@ Without a fit it only flips:</p>
 </span><span class="n">ghosted</span> <span class="o">=</span> <span class="n">reconstruct</span><span class="p">(</span><span class="n">ghosted_lines</span><span class="p">)</span><span class="w">
 </span><span class="n">corrected</span> <span class="o">=</span> <span class="n">reconstruct</span><span class="p">(</span><span class="n">corrected_lines</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>You measure the ghost by the ghost-to-signal ratio: the mean signal outside
-the object divided by the mean signal inside it.</p>
+<p>Measure residual ghosting as the ratio of mean signal outside the object
+to mean signal inside it, using masks from the unaffected reference.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_001.png" srcset="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_001.png" alt="delay-free, flipped only, corrected" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_002.png" srcset="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_002.png" alt="navigator phase: dots, fit: line, central column" class = "sphx-glr-multi-img"/></li>
 </ul>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  delay-free: ghost-to-signal  1.38 %, NRMSE 0.0e+00
-flipped only: ghost-to-signal 18.22 %, NRMSE 3.2e-01
-   corrected: ghost-to-signal  1.38 %, NRMSE 1.1e-07
+flipped only: ghost-to-signal 25.55 %, NRMSE 4.9e-01
+   corrected: ghost-to-signal  1.38 %, NRMSE 1.3e-07
 </pre></div>
 </div>
-<p>The images run from zero to 30 % of the peak, with phase encoding vertical.
-With the lines only flipped, you see the ghost at the top and bottom of the
-field of view, overlapping the object where it wraps. On the left, the
-navigator phase falls on a straight line, and the first-order fit goes
-through it. With that fit applied, the ghost-to-signal ratio is back to that
-of the delay-free image, whose signal outside the object is the truncation
-ringing of the phantom; in the central column the corrected profile lies on
-the delay-free one. It comes back exactly because the phase error you
-simulated is exactly first order. On measured data, higher orders of the
-phase, and phase errors that differ between lines of the same polarity,
-leave a residual ghost.</p>
+<p>The magnitude images emphasize the ghost half a FOV away in the
+phase-encoding direction. The navigator determines the simulated
+first-order phase exactly; the remaining background signal includes
+truncation ringing. Real acquisitions can contain higher-order or
+line-dependent errors that a single first-order fit cannot remove.</p>
 </section>
 <section id="ramp-sampling">
 <h2>Ramp sampling<a class="headerlink" href="#ramp-sampling" title="Link to this heading">#</a></h2>
-<p>If you sample on the ramps of the trapezoidal readout gradient, the samples
-land at <span class="math notranslate nohighlight">\(k_x(t) = \gamma \int_0^t G_x(\tau)\, d\tau\)</span>: denser on the
-ramps than on the plateau. The readout is the Fourier transform of an object
-that spans <code class="docutils literal notranslate"><span class="pre">support</span></code> pixels, so samples at any positions determine it, as
-long as no two neighbouring samples are further apart than one over the
-support, the Nyquist spacing of that object.
-<a class="reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a> <a class="footnote-reference brackets" href="#bruder" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> is a matrix: the
-regularized least-squares inverse of the transform at the sampled positions,
-followed by the transform at the uniform ones.</p>
-<p>Your readout gradient is a trapezoid whose ramps each take 30 % of the ADC
-window, sampled with 160 samples, and the object is one-dimensional, 64
-pixels wide. Positions are in cycles per pixel.</p>
+<p>A trapezoidal readout gradient produces the trajectory</p>
+<div class="math notranslate nohighlight">
+\[k_x(t) = k_x(0) + \bar\gamma \int_0^t G_x(\tau)\,d\tau,\]</div>
+<p>where <span class="math notranslate nohighlight">\(\bar\gamma\)</span> is the gyromagnetic ratio in Hz/T; <span class="math notranslate nohighlight">\(k_x\)</span>
+is in cycles per unit length. Uniform time sampling gives more densely
+spaced k-space coordinates on the gradient ramps than on the plateau.</p>
+<p><a class="reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><code class="xref py py-func docutils literal notranslate"><span class="pre">epi_ramp_operator()</span></code></a> <a class="footnote-reference brackets" href="#bruder" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> constructs a
+regularized least-squares inverse of the sampled Fourier encoding, followed
+by a Fourier transform at the desired target positions. Its support is
+the image extent in pixels along the readout. The trajectory below uses
+cycles per pixel, with 160 samples and a 64-pixel support. The ramp
+duration is 30 % of the ADC window on each side.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">SUPPORT</span><span class="p">,</span> <span class="n">SAMPLES</span> <span class="o">=</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">160</span><span class="w">
 </span><span class="n">RAMP</span> <span class="o">=</span> <span class="mf">0.3</span><span class="w">
 </span><span class="w">
@@ -709,21 +678,20 @@ pixels wide. Positions are in cycles per pixel.</p>
 </span><span class="n">sampled_at</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">sampled_at</span> <span class="o">/</span> <span class="n">sampled_at</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">uniform_at</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">SAMPLES</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span> <span class="o">/</span> <span class="n">SAMPLES</span> <span class="o">-</span> <span class="mf">0.5</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_003.png" srcset="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_003.png" alt="trapezoidal readout gradient" class = "sphx-glr-single-img"/><p>The sampled <span class="math notranslate nohighlight">\(k_x\)</span> curves on the ramps and is straight on the plateau,
-where it is steeper than the uniform grid you want to end on.</p>
-<p><code class="docutils literal notranslate"><span class="pre">measured</span></code> is the readout of a 64-pixel profile at the sampled positions
-and <code class="docutils literal notranslate"><span class="pre">truth</span></code> the same readout on the uniform grid; how they are simulated
-is hidden. You build the operator once from the trajectory and apply it to
-every line of the train:</p>
+<img src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_003.png" srcset="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_003.png" alt="trapezoidal readout gradient" class = "sphx-glr-single-img"/><p>The sampled trajectory is nonlinear on the ramps and linear on the
+plateau. The simulated measurements and reference are the discrete Fourier
+transform of the same 64-pixel profile evaluated at the sampled and
+uniform coordinates. The resampling matrix is independent of the line
+data and can therefore be reused across a train with the same trajectory.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">measured</span><span class="p">,</span> <span class="n">truth</span> <span class="o">=</span> <span class="n">encode</span><span class="p">(</span><span class="n">sampled_at</span><span class="p">)</span><span class="p">,</span> <span class="n">encode</span><span class="p">(</span><span class="n">uniform_at</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">operator</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.epi_ramp_operator.html#bartorch.correct.epi_ramp_operator" title="bartorch.correct.epi_ramp_operator"><span class="n">correct</span><span class="o">.</span><span class="n">epi_ramp_operator</span></a><span class="p">(</span><span class="n">sampled_at</span><span class="p">,</span> <span class="n">uniform_at</span><span class="p">,</span> <span class="n">SUPPORT</span><span class="p">)</span><span class="w">
 </span><span class="n">resampled</span> <span class="o">=</span> <span class="n">measured</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span> <span class="o">&#64;</span> <span class="n">operator</span><span class="o">.</span><span class="n">T</span><span class="w">
 </span></pre></div></div>
-<p>Linear interpolation between neighbouring samples is the comparison. You
-judge both on the image profile, the inverse transform of the uniform
-samples, and you check the sampling condition: the largest step between
-samples, times the support, has to stay below one.</p>
+<p>Compare with linear interpolation in k-space. In cycles per pixel,
+the maximum adjacent sample spacing multiplied by the object support is
+a useful check against the nominal Nyquist interval; also check that the
+sampled Fourier system has adequate rank and conditioning.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">step</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">sampled_at</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="p">)</span> <span class="o">*</span> <span class="n">SUPPORT</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">largest step x support: </span><span class="si">{</span><span class="n">step</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -732,22 +700,18 @@ samples, times the support, has to stay below one.</p>
     linear interpolation: image NRMSE 3.2e-02
 </pre></div>
 </div>
-<p>The step stays below one, so the resampling is exact up to the precision
-of the operator, which is returned in single precision: its error sits near
-<span class="math notranslate nohighlight">\(10^{-6}\)</span> of the peak and below. Linear interpolation errs most on
-the plateau, where the samples are furthest apart, and in the image its
-error spreads over the whole field of view, inside and outside the object,
-at up to a few per cent of the peak. On a measured trajectory the printed
-ratio is the thing to check: where a step exceeds one over the support, the
-readout is aliased and no resampling recovers it.</p>
+<p>In this noise-free, oversampled simulation, the Fourier-model resampling
+has substantially smaller error than linear interpolation. This accuracy
+depends on the support model, sample positions, conditioning and
+regularization. A gap larger than the nominal Nyquist interval is a
+warning of potential aliasing or poor conditioning rather than a universal
+criterion for nonuniform finite-dimensional inversion.</p>
 </section>
-<section id="exercise-readout-delay">
-<h2>Exercise: readout delay<a class="headerlink" href="#exercise-readout-delay" title="Link to this heading">#</a></h2>
-<p>Change the ADC delay, acquire the train and the navigator again, and compare
-the ghost-to-signal ratio with the lines only flipped and with the fit
-applied:</p>
+<section id="readout-delay">
+<h2>Readout delay<a class="headerlink" href="#readout-delay" title="Link to this heading">#</a></h2>
+<p>Vary the simulated delay and repeat the navigator-based correction.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">for</span> <span class="n">delay</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <span class="n">SLOPE</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">delay</span> <span class="o">*</span> <span class="p">(</span><span class="n">SIZE</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">SIZE</span><span class="w">
+</span>    <span class="n">SLOPE</span> <span class="o">=</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">delay</span> <span class="o">*</span> <span class="p">(</span><span class="n">SIZE</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">SIZE</span><span class="w">
 </span>    <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="w">
 </span>    <span class="k">for</span> <span class="n">ky</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">SIZE</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>        <span class="n">polarity</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span> <span class="k">if</span> <span class="n">ky</span> <span class="o">%</span> <span class="mi">2</span> <span class="k">else</span> <span class="mi">1</span><span class="w">
@@ -762,30 +726,14 @@ applied:</p>
 </span>    <span class="n">after</span> <span class="o">=</span> <span class="n">ghost_to_signal</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_lines.html#bartorch.correct.correct_lines" title="bartorch.correct.correct_lines"><span class="n">correct</span><span class="o">.</span><span class="n">correct_lines</span></a><span class="p">(</span><span class="n">lines</span><span class="p">,</span> <span class="n">fit</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">delay </span><span class="si">{</span><span class="n">delay</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">before</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> % -&gt; </span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">after</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> %</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>delay 0.1: 11.61 % -&gt;  1.38 %
-delay 0.5: 47.86 % -&gt;  1.38 %
-delay 1.0: 51.12 % -&gt;  1.38 %
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>delay 0.1: 17.40 % -&gt;  1.38 %
+delay 0.5: 58.95 % -&gt;  1.38 %
+delay 1.0: 48.77 % -&gt;  1.38 %
 </pre></div>
 </div>
-<p>The ghost grows with the delay, and the correction takes it back to the
-delay-free level every time: the phase you simulate stays first order
-whatever its slope, so the navigator fit describes it exactly. Try adding a
-quadratic term to the phase in <code class="docutils literal notranslate"><span class="pre">acquire</span></code> and see what is left.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Given an EPI train as a list of (line, reversed) pairs, each line a
-(coils, readout) tensor in acquisition order, and a three-line
-navigator (forward, reversed flipped into readout order, forward),
-estimate the first-order odd/even phase with correct.estimate_epi_phase and
-apply it with correct.correct_lines(train, fit). Report the ghost-to-signal
-ratio before and after. For a ramp-sampled readout with known sample
-positions in cycles per pixel, build correct.epi_ramp_operator(sampled,
-uniform, support), apply it to every line, and check that the largest
-sample step times the support is below 1.
-</pre></div>
-</div>
+<p>For this simulation the first-order model remains appropriate as the
+delay changes. Add a quadratic phase term to the simulated readouts
+to evaluate the residual when the phase model has insufficient order.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -798,7 +746,7 @@ sampling. <em>Magn Reson Med</em> 23(2):311-323 (1992).
 <a class="reference external" href="https://doi.org/10.1002/mrm.1910230211">https://doi.org/10.1002/mrm.1910230211</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.468 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.567 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-02-epi-ghost-and-ramp-sampling-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/e1b93ce604617aa68e6131c0ca73ca42/02-epi-ghost-and-ramp-sampling.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-epi-ghost-and-ramp-sampling.ipynb</span></code></a></p>
@@ -865,8 +813,7 @@ sampling. <em>Magn Reson Med</em> 23(2):311-323 (1992).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-navigator">The navigator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-correction">The correction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#ramp-sampling">Ramp sampling</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-readout-delay">Exercise: readout delay</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#readout-delay">Readout delay</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

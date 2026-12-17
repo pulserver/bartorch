@@ -538,20 +538,15 @@
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
 <li><p>A denoiser replaces the proximal operator, in a plug-and-play solve or an unrolled network.</p></li>
-<li><p>Gradients pass through operators by their adjoints and through linear solves by one further solve.</p></li>
+<li><p>Linear operators use their adjoints for the backward pass; implicit differentiation of a regularized least-squares solve requires a second solve.</p></li>
 </ul>
 </div>
-<p>A hand-written penalty captures only what fits in a formula, and its weight has to be tuned per protocol. A network trained on images can take the place of the proximal step instead, and a reconstruction becomes one layer of a trained model.</p>
-<p>A reconstruction becomes part of a larger PyTorch computation in three ways: a
-denoiser in place of a regularizer, an unrolled network trained through its
-iterations, or a loss on the image differentiated with respect to the data.
-The encoding, the data-consistency step and the iteration stay BART’s; the
-network replaces a proximal operator.</p>
+<p>Learned reconstruction integrates a trained prior with the MRI forward model. A denoiser can replace a conventional regularizer during iterative reconstruction; alternatively, the iterations themselves can be included in a trainable network. bartorch also exposes differentiable operators and solvers for custom PyTorch training objectives.</p>
 <img alt="Memory held for the backward pass against the number of iterations of a proximal-gradient iteration with a U-Net prior: linear end to end, constant with detach, with checkpointing and for the fixed point" class="plot" src="../_images/learned-memory.svg" />
 <p>Memory autograd holds once the forward pass has returned, for
 <a class="reference internal" href="../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">ISTBlock</span></code></a> with a U-Net in its proximal step
 (<code class="docutils literal notranslate"><span class="pre">scripts/figures/learned.py</span></code>). End to end it grows with the iteration count;
-<code class="docutils literal notranslate"><span class="pre">detach=True</span></code> keeps one iteration, <code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> keeps the states between
+<code class="docutils literal notranslate"><span class="pre">detach=True</span></code> truncates gradients between iterations and keeps one iteration, <code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> keeps the states between
 iterations and recomputes one step during the backward pass, and
 <a class="reference internal" href="../generated/bartorch.optim.FixedPoint.html#bartorch.optim.FixedPoint" title="bartorch.optim.FixedPoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">FixedPoint</span></code></a> keeps one step at the fixed point.</p>
 <section id="networks-in-a-reconstruction">
@@ -572,16 +567,15 @@ product of <span class="math notranslate nohighlight">\(y = Ax\)</span> is <span
 output, <span class="math notranslate nohighlight">\(A\)</span> the encoding and <span class="math notranslate nohighlight">\(\lambda \ge 0\)</span> the Tikhonov weight. The result is exact for the solution of
 the normal equations, with no gradient to the starting point or to the
 operator’s own data. The proximal iterations and ADMM are unrolled and record
-every step. At a fixed point <span class="math notranslate nohighlight">\(z^\star = \Phi(z^\star)\)</span> the gradient solves
-<span class="math notranslate nohighlight">\(w = J^H w + g\)</span>, where <span class="math notranslate nohighlight">\(\Phi\)</span> is one iteration, <span class="math notranslate nohighlight">\(z^\star\)</span> its fixed point, <span class="math notranslate nohighlight">\(J\)</span> the Jacobian of <span class="math notranslate nohighlight">\(\Phi\)</span> at <span class="math notranslate nohighlight">\(z^\star\)</span> and <span class="math notranslate nohighlight">\(w\)</span> the gradient passed back to the network’s weights.<a class="footnote-reference brackets" href="#deq" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p>
+every step. For a differentiable, converged fixed point <span class="math notranslate nohighlight">\(z^\star = \Phi(z^\star)\)</span>, implicit differentiation solves
+<span class="math notranslate nohighlight">\(w = J^H w + g\)</span>, where <span class="math notranslate nohighlight">\(\Phi\)</span> is one iteration, <span class="math notranslate nohighlight">\(z^\star\)</span> its fixed point, <span class="math notranslate nohighlight">\(J\)</span> the Jacobian of <span class="math notranslate nohighlight">\(\Phi\)</span> at <span class="math notranslate nohighlight">\(z^\star\)</span> and <span class="math notranslate nohighlight">\(w\)</span> the adjoint state used to evaluate the gradient with respect to network weights.<a class="footnote-reference brackets" href="#deq" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p>
 </section>
 <section id="network-placement">
 <h2>Network placement<a class="headerlink" href="#network-placement" title="Link to this heading">#</a></h2>
-<p>A plug-and-play denoiser is trained once on image pairs and used for as many
-iterations as convergence needs, for any sampling pattern.<a class="footnote-reference brackets" href="#pnp" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> An unrolled
+<p>A plug-and-play denoiser can be trained separately on image pairs and incorporated into reconstructions with different sampling patterns. The stability and convergence of the resulting iteration depend on the denoiser and algorithm; a generic trained network is not necessarily a proximal operator.<a class="footnote-reference brackets" href="#pnp" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> An unrolled
 network, such as MoDL,<a class="footnote-reference brackets" href="#modl" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> is trained through a fixed number of iterations
 on the artefacts of one encoding; the three training stages, each starting
-from the weights the previous one left, bound its memory.<a class="footnote-reference brackets" href="#urman" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Without fully sampled references, the acquired samples
+from the weights the previous one left, reduce the memory required for training.<a class="footnote-reference brackets" href="#urman" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Without fully sampled references, the acquired samples
 <span class="math notranslate nohighlight">\(\Omega\)</span> are split into <span class="math notranslate nohighlight">\(\Theta\)</span>, reconstructed from, and <span class="math notranslate nohighlight">\(\Lambda\)</span>, scored on,
 with a new split at every step.<a class="footnote-reference brackets" href="#ssdu" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a></p>
 </section>
@@ -591,9 +585,7 @@ with a new split at every step.<a class="footnote-reference brackets" href="#ssd
 subsets or a random patch grid, measures one source of variability and is not
 the error. On held-out images with references, <span class="math notranslate nohighlight">\(q\)</span> is the empirical quantile
 of <span class="math notranslate nohighlight">\(|x - x_\mathrm{ref}| / s\)</span> at the requested coverage, and <span class="math notranslate nohighlight">\(q\,s\)</span> contains the
-error at that rate on average over voxels of new images from the same
-distribution.<a class="footnote-reference brackets" href="#conformal" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a></p>
-<p>Memory grows with unrolled iterations; detaching, checkpointing or a fixed point bound it.</p>
+error at an empirically calibrated rate on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.<a class="footnote-reference brackets" href="#conformal" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a></p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

@@ -1,18 +1,8 @@
 # File I/O
 
-`bartorch.io` reads and writes the files a reconstruction starts from and
-ends in: BART's CFL arrays, ISMRMRD raw data, and DICOM and NIfTI images.
-Every reader returns tensors in bartorch's layout
-({doc}`../explanations/data-layout`) and plain containers beside them: the
-ISMRMRD header as `ismrmrd` parses it, a dictionary of per-readout or
-per-contrast values, and the image geometry as one `(4, 4)` affine from voxel
-indices `(x, y, z)` -- the last three axes of an image tensor, reversed -- to
-RAS coordinates in millimetres, the convention of NIfTI.  The image writers
-take the same affine, so an image read from one format is written to the other
-in the same place.
+`bartorch.io` supports BART CFL, ISMRMRD raw data, DICOM and NIfTI. MRD and image readers return tensors in the layouts documented in {doc}`../explanations/data-layout`, together with format-specific metadata. Image affines have shape `(4, 4)` and map voxel indices `(x, y, z)` (reverse of the last three tensor axes) to RAS coordinates in millimetres. Writers accept the same convention.
 
-CFL arrays are NumPy arrays in BART's dimension order, the reverse of a
-C-order tensor shape, so `array.T` converts between the two.
+CFL readers and writers use NumPy arrays in BART's dimension order; `array.T` reverses the order to match a C-order tensor.
 
 ```{eval-rst}
 .. py:module:: bartorch.io

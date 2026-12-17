@@ -542,12 +542,12 @@ another.</p>
 one turn.  Given <code class="docutils literal notranslate"><span class="pre">phase_range</span></code>, that span is used.  Otherwise it is the
 narrowest of radians, degrees, milliradians, <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">4096)</span></code> and
 <code class="docutils literal notranslate"><span class="pre">[-4096,</span> <span class="pre">4096)</span></code> that holds every value, else the span of the stored
-integer type after its rescale, else the values’ own span.  Wrapped phase fills its
-span, so a warning is issued when the values fill less than 80% of the span
-used, or fall outside a given one: a reconstruction of one’s own may scale
-phase in a way no rule can guess.  A warning is also issued when the phase
-takes fewer than 256 distinct values: phase rounded on export (to whole
-radians, say) carries no field.</p>
+integer type after its rescale, else the values’ own span.  A warning is
+issued when the observed range spans less than 80% of the inferred range, or
+lies outside the specified range. A further warning is issued for fewer than
+256 distinct phase values, which may indicate excessive quantization. These
+heuristics cannot identify an arbitrary scaling convention; specify
+<code class="docutils literal notranslate"><span class="pre">phase_range</span></code> explicitly when known.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

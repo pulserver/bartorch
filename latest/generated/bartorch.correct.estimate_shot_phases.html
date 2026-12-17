@@ -534,12 +534,13 @@
 <span class="sig-prename descclassname"><span class="pre">bartorch.correct.</span></span><span class="sig-name descname"><span class="pre">estimate_shot_phases</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.correct.estimate_shot_phases" title="Link to this definition">#</a></dt>
 <dd><p>Phase each shot of a segmented acquisition adds to <code class="docutils literal notranslate"><span class="pre">image</span></code>, relative to the first shot’s.</p>
 <p>Shot <span class="math notranslate nohighlight">\(s\)</span> reads <code class="docutils literal notranslate"><span class="pre">kspace</span></code> on the lines <code class="docutils literal notranslate"><span class="pre">masks[s]</span></code> of <code class="docutils literal notranslate"><span class="pre">image</span></code>
-times <span class="math notranslate nohighlight">\(e^{i\phi_s}\)</span>, through the SENSE encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code>. Each
-<span class="math notranslate nohighlight">\(\phi_s\)</span> is moved, from <code class="docutils literal notranslate"><span class="pre">phases</span></code>, by its closed-form constant and
-then by <code class="docutils literal notranslate"><span class="pre">steps</span></code> Levenberg-damped Gauss-Newton steps over the smooth
-<code class="docutils literal notranslate"><span class="pre">basis</span></code> (<a class="reference internal" href="bartorch.correct.shot_phase_basis.html#bartorch.correct.shot_phase_basis" title="bartorch.correct.shot_phase_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_phase_basis()</span></code></a>): the residual’s Jacobian along term
-<span class="math notranslate nohighlight">\(k\)</span> is the encoding of <span class="math notranslate nohighlight">\(i B_k e^{i\phi_s} x\)</span>. The phases are
-then taken relative to the first shot’s.</p>
+times <span class="math notranslate nohighlight">\(e^{i\phi_s}\)</span>, through the SENSE encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code>.
+Starting from <code class="docutils literal notranslate"><span class="pre">phases</span></code>, each <span class="math notranslate nohighlight">\(\phi_s\)</span> is updated by a
+closed-form constant phase adjustment followed by <code class="docutils literal notranslate"><span class="pre">steps</span></code>
+Levenberg-damped Gauss-Newton iterations in the smooth <code class="docutils literal notranslate"><span class="pre">basis</span></code>
+(<a class="reference internal" href="bartorch.correct.shot_phase_basis.html#bartorch.correct.shot_phase_basis" title="bartorch.correct.shot_phase_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_phase_basis()</span></code></a>). The Jacobian for basis function <span class="math notranslate nohighlight">\(B_k\)</span>
+is the encoding of <span class="math notranslate nohighlight">\(i B_k e^{i\phi_s} x\)</span>. The final phase maps
+are expressed relative to the first shot.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -584,7 +585,7 @@ curvature is built; each holds the coils times the volume.</p></li>
 
 <section id="examples-using-estimate-shot-phases">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">estimate_shot_phases</span></code><a class="headerlink" href="#examples-using-estimate-shot-phases" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Estimate relative shot phases and reconstruct a common image from a two-shot segmented Cartesian acquisition, as in MUSE [#muse]_. Shot-dependent phase variations, such as those caused by motion during diffusion encoding, produce inconsistent k-space and ghosting even when the combined pattern samples the entire grid."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html"><span class="doc">Multi-shot phase correction</span></a></p>
   <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
 </div></div></section>

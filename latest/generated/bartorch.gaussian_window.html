@@ -532,9 +532,9 @@
 <dt class="sig sig-object py" id="bartorch.gaussian_window">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">gaussian_window</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.gaussian_window" title="Link to this definition">#</a></dt>
 <dd><p>Gaussian window over a centred k-space grid, its width in samples.</p>
-<p><span class="math notranslate nohighlight">\(W(k) = \exp(-|k|^2 / (2 \sigma^2))\)</span>, with <span class="math notranslate nohighlight">\(k\)</span> the offset
-from index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code> in samples along every axis, so the window is round
-in samples whatever the grid’s aspect.</p>
+<p><span class="math notranslate nohighlight">\(W(k) = \exp(-|k|^2 / (2 \sigma^2))\)</span>, where <span class="math notranslate nohighlight">\(k\)</span> denotes the
+offset from index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code> in samples. The window is isotropic in sample
+units, not necessarily in physical spatial frequencies.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

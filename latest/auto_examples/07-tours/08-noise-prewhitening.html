@@ -518,8 +518,7 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#correlated-channel-noise">Correlated channel noise</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-and-calibration">Acquisition and calibration</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pseudo-replicas">Pseudo-replicas</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pseudo-replica-reconstruction">Pseudo-replica reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -541,48 +540,26 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-08-noise-prewhitening-py"></span><h1>Noise prewhitening<a class="headerlink" href="#noise-prewhitening" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/08-noise-prewhitening.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you measure how much signal-to-noise ratio (SNR) a SENSE
-reconstruction loses when the noise of the receive channels is correlated,
-and how much of it you get back by prewhitening with a noise-only
-acquisition.</p>
-<p>The thermal noise of a receive array is correlated
-between channels, through mutual inductance between the coil elements and
-noise sources shared in the sample, and its level differs from channel to
-channel, with the elements’ size, loading and preamplifier gain. Least
-squares is the maximum-likelihood estimate only when the noise is white,
-that is when the channel noise covariance <span class="math notranslate nohighlight">\(\Psi\)</span> is proportional to
-the identity. A reconstruction that ignores <span class="math notranslate nohighlight">\(\Psi\)</span> weights every
-channel equally, and does not combine them with the best SNR <a class="footnote-reference brackets" href="#roemer" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>.
-Prewhitening multiplies the data by a matrix <span class="math notranslate nohighlight">\(W\)</span> with
-<span class="math notranslate nohighlight">\(W \Psi W^H = I\)</span>, which makes the channel noise white; you then
-calibrate the sensitivities on the whitened channels and run SENSE on them
-unchanged <a class="footnote-reference brackets" href="#pruessmann" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>. You estimate <span class="math notranslate nohighlight">\(\Psi\)</span> from a noise scan, an
-acquisition with the RF transmitter off that most vendors run before every
-protocol.</p>
-<p>You measure the SNR by the pseudo-replica method <a class="footnote-reference brackets" href="#robson" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>: repeat the
-same reconstruction on independent noise realisations added to one
-noise-free acquisition, and take the standard deviation across the
-repetitions as the noise of each voxel. That is how you get SNR and
-g-factor maps for an iterative reconstruction, for which there is no closed
-form of the noise propagation.</p>
+<p>Measure the effect of receive-channel noise prewhitening on Cartesian
+SENSE reconstruction using a simulated correlated complex Gaussian
+noise model. Estimate the covariance from a noise-only acquisition
+and compare voxel-wise SNR through repeated noisy reconstructions
+(pseudo-replicas <a class="footnote-reference brackets" href="#robson" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>).</p>
+<p>For covariance <span class="math notranslate nohighlight">\(\Psi\)</span>, multiplying the channels by <span class="math notranslate nohighlight">\(W\)</span>
+such that <span class="math notranslate nohighlight">\(W\Psi W^H=I\)</span> gives the ordinary least-squares
+data term the correct noise weighting <a class="footnote-reference brackets" href="#roemer" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>, <a class="footnote-reference brackets" href="#pruessmann" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>.
+Apply that transformation to the encoding as well as the data (here by
+calibrating coil sensitivities from the whitened data).</p>
 <p>Prerequisites: lessons 2 and 3,
 <a class="reference internal" href="../01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a> and
 <a class="reference internal" href="../02-parallel-imaging/01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Estimate the channel noise covariance from a noise scan and whiten the
-data with <a class="reference internal" href="../../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a>.</p></li>
-<li><p>Measure an SNR map by the pseudo-replica method.</p></li>
-<li><p>Quantify the SNR gain that prewhitening gives a SENSE reconstruction.</p></li>
-</ul>
 <section id="correlated-channel-noise">
 <h2>Correlated channel noise<a class="headerlink" href="#correlated-channel-noise" title="Link to this heading">#</a></h2>
-<p>Your object is the BrainWeb slice of lesson 2, seen by BART’s analytical
-eight-channel head coil; how it is built is hidden on this page. The noise
-of your simulated array couples the channels by a correlation coefficient
-that falls as <span class="math notranslate nohighlight">\(0.5^{|i-j|}\)</span> with the distance between their indices,
-and the channels’ noise standard deviations range from 0.6 to 1.6 times a
-common level.</p>
+<p>The BrainWeb slice is observed with an analytical eight-channel
+head coil. Simulate a channel correlation matrix with entries
+<span class="math notranslate nohighlight">\(0.5^{|i-j|}\)</span>, where <span class="math notranslate nohighlight">\(i,j\)</span> are channel indices, and
+noise standard deviations ranging from 0.6 to 1.6 times a common
+noise level.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
@@ -601,10 +578,11 @@ common level.</p>
 </span><span class="n">correlation</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span><span class="o">*</span> <span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">channels</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:</span><span class="p">]</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">covariance</span> <span class="o">=</span> <span class="n">levels</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">correlation</span> <span class="o">*</span> <span class="n">levels</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:</span><span class="p">]</span><span class="w">
 </span></pre></div></div>
-<p>The noise scan records the same channels with no signal.
-<a class="reference internal" href="../../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a> takes the data and the noise scan, estimates
-<span class="math notranslate nohighlight">\(\Psi\)</span> as the sample covariance of the noise scan, and whitens the
-data with it. Applied to the noise scan itself, it returns white noise:</p>
+<p>Generate a zero-mean noise-only acquisition using the same channel
+covariance. <a class="reference internal" href="../../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.whiten()</span></code></a> estimates that covariance
+from the noise data and multiplies channel vectors by the whitening
+matrix. Applying it to the noise-only acquisition itself checks
+the estimated covariance transformation.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">noise_scan</span> <span class="o">=</span> <span class="n">channel_noise</span><span class="p">(</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>  <span class="c1"># (coils, 1, y, x)</span><span class="w">
 </span><span class="n">whitened_scan</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><span class="n">bt</span><span class="o">.</span><span class="n">whiten</span></a><span class="p">(</span><span class="n">noise_scan</span><span class="p">,</span> <span class="n">noise_scan</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -612,20 +590,19 @@ data with it. Applied to the noise scan itself, it returns white noise:</p>
                          0.000 after whitening
 </pre></div>
 </div>
-<p>The printed number is the mean magnitude of the off-diagonal covariance
-entries relative to the mean diagonal entry, which is zero for
-uncorrelated channels. In the figure, the measured covariance has a strong
-diagonal whose entries grow with the channel index, the unequal noise
-levels, and off-diagonal bands, the correlation. After whitening it is the
-identity.</p>
+<p>The diagonal entries of the original covariance reflect the differing
+channel noise levels; its off-diagonal entries encode correlations.
+The whitened covariance approaches the identity.</p>
 </section>
 <section id="acquisition-and-calibration">
 <h2>Acquisition and calibration<a class="headerlink" href="#acquisition-and-calibration" title="Link to this heading">#</a></h2>
-<p>You acquire every second phase encode (<span class="math notranslate nohighlight">\(R = 2\)</span>), with 24 central
-lines kept as the ACS region. Each pseudo-replica adds a new noise
-realisation to the same noise-free k-space. You calibrate the
-sensitivities once per pipeline, from the first replica: from the channels
-as measured, and from the whitened channels.</p>
+<p>Acquire every second phase encode while retaining 24 central
+autocalibration (ACS) lines. Each replica uses the same sampling pattern
+and noiseless k-space with independently drawn channel noise.
+Calibrate ESPIRiT sensitivity maps once from the first replica for each
+pipeline (with and without whitening), then keep the maps fixed across
+replicas. The resulting SNR estimate excludes variation from
+recalibrating the maps.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">CALIBRATION</span> <span class="o">=</span> <span class="mi">24</span><span class="w">
 </span><span class="n">REPLICAS</span> <span class="o">=</span> <span class="mi">32</span><span class="w">
 </span><span class="w">
@@ -654,11 +631,13 @@ as measured, and from the whitened channels.</p>
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="pseudo-replicas">
-<h2>Pseudo-replicas<a class="headerlink" href="#pseudo-replicas" title="Link to this heading">#</a></h2>
-<p>Both pipelines run the same reconstruction, conjugate-gradient SENSE with
-a small Tikhonov weight and a fixed number of iterations. The only
-difference is whether you whiten the data first.</p>
+<section id="pseudo-replica-reconstruction">
+<h2>Pseudo-replica reconstruction<a class="headerlink" href="#pseudo-replica-reconstruction" title="Link to this heading">#</a></h2>
+<p>Reconstruct each replica using CG-SENSE and identical iteration counts
+and nominal Tikhonov weights. The two pipelines use their respective
+sensitivity calibration and noise weighting. Because calibration and data
+scaling may also differ, this is a comparison of the two full pipelines,
+not solely the effect of the whitened least-squares residual.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">plain</span><span class="p">,</span> <span class="n">prewhitened</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="p">,</span> <span class="p">[</span><span class="p">]</span><span class="w">
 </span><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">REPLICAS</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">data</span> <span class="o">=</span> <span class="n">acquire</span><span class="p">(</span><span class="p">)</span><span class="w">
@@ -668,9 +647,9 @@ difference is whether you whiten the data first.</p>
 </span><span class="w">
 </span><span class="n">plain</span><span class="p">,</span> <span class="n">prewhitened</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">plain</span><span class="p">)</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">prewhitened</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>The SNR of a voxel is the magnitude of the mean reconstruction over the
-standard deviation across replicas. You report both pipelines over the
-white matter, where the phantom is homogeneous.</p>
+<p>Compute voxel-wise complex SNR as the magnitude of the mean
+reconstruction divided by its standard deviation across replicas.
+Report the distribution over white matter.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">snr_map</span><span class="p">(</span><span class="n">replicas</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">replicas</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span> <span class="o">/</span> <span class="n">replicas</span><span class="o">.</span><span class="n">std</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -686,50 +665,30 @@ white matter, where the phantom is homogeneous.</p>
 SNR ratio, prewhitened over as measured: 1.43 (median)
 </pre></div>
 </div>
-<p>Prewhitening raises the SNR throughout the head, and the white-matter
-histogram shifts by the ratio printed above. The gain varies in space: it
-is largest in the posterior half of the head (the bottom of the image).
-Both the quietest channels, 0 and 1, and the noisiest, 6 and 7, are most
-sensitive there. Without whitening, the least-squares fit gives them all
-the same weight; after whitening, each channel enters with the weight its
-noise level warrants, and that matters most where channels of very
-different noise levels overlap. How large the gain is depends on the
-array’s noise correlation and on the spread of its channel noise levels,
-and what you measured here is for one simulated covariance. With
-uncorrelated channels of equal noise level it is one.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Measure the SNR gain of noise prewhitening for a Cartesian SENSE
-reconstruction with bartorch. Simulate an 8-channel acquisition with a
-known channel noise covariance and a noise-only scan; undersample by 2
-along y with a 24-line ACS block. Calibrate one set of ESPIRiT maps
-(bt.ecalib, crop 0.8) from the data as measured and from the data
-whitened by bt.whiten(data, noise_scan). Reconstruct 32 pseudo-replicas
-with apps.pics (l2=1e-3, 30 iterations) in both pipelines, and report
-the SNR map (|mean| / std across replicas), its white-matter mean and
-median, and the median prewhitened / as-measured SNR ratio.
-</pre></div>
-</div>
+<p>The SNR maps and histogram compare prewhitened and unwhitened SENSE
+for the simulated channel covariance. The expected benefit depends on
+both the correlation and noise variances and their interaction with
+the spatial coil sensitivities. In an ideal ordinary least-squares
+model with equal, independent channel noise, further whitening gives
+no improvement in optimal linear encoding.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <aside class="footnote-list brackets">
 <aside class="footnote brackets" id="roemer" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">1</a><span class="fn-bracket">]</span></span>
 <p>Roemer PB, Edelstein WA, Hayes CE, Souza SP, Mueller OM. The NMR
 phased array. <em>Magn Reson Med</em> 16(2):192-225 (1990).
 <a class="reference external" href="https://doi.org/10.1002/mrm.1910160203">https://doi.org/10.1002/mrm.1910160203</a></p>
 </aside>
 <aside class="footnote brackets" id="pruessmann" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">2</a><span class="fn-bracket">]</span></span>
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">2</a><span class="fn-bracket">]</span></span>
 <p>Pruessmann KP, Weiger M, Börnert P, Boesiger P. Advances in
 sensitivity encoding with arbitrary k-space trajectories. <em>Magn Reson Med</em>
 46(4):638-651 (2001). <a class="reference external" href="https://doi.org/10.1002/mrm.1241">https://doi.org/10.1002/mrm.1241</a></p>
 </aside>
 <aside class="footnote brackets" id="robson" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">3</a><span class="fn-bracket">]</span></span>
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">3</a><span class="fn-bracket">]</span></span>
 <p>Robson PM, Grant AK, Madhuranthakam AJ, Lattanzi R, Sodickson DK,
 McKenzie CA. Comprehensive quantification of signal-to-noise ratio and
 g-factor for image-based and k-space-based parallel imaging
@@ -737,7 +696,7 @@ reconstructions. <em>Magn Reson Med</em> 60(4):895-907 (2008).
 <a class="reference external" href="https://doi.org/10.1002/mrm.21728">https://doi.org/10.1002/mrm.21728</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.881 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.390 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-08-noise-prewhitening-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5999efe45c675089a8fb7bfbe2a1e829/08-noise-prewhitening.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">08-noise-prewhitening.ipynb</span></code></a></p>
@@ -802,8 +761,7 @@ reconstructions. <em>Magn Reson Med</em> 60(4):895-907 (2008).
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#correlated-channel-noise">Correlated channel noise</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition-and-calibration">Acquisition and calibration</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pseudo-replicas">Pseudo-replicas</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pseudo-replica-reconstruction">Pseudo-replica reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

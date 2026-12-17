@@ -516,16 +516,16 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images-and-acquisition">Images and acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataset">Dataset</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#network">Network</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-1-denoiser-pretraining">Stage 1: denoiser pretraining</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-2-greedy-training">Stage 2: greedy training</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-3-end-to-end-training">Stage 3: end-to-end training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-and-validation-data">Training and validation data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-acquisition">Simulated acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-dataset">Training dataset</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iteration-conditioned-network">Iteration-conditioned network</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#denoiser-pretraining">Denoiser pretraining</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#greedy-training">Greedy training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#end-to-end-fine-tuning">End-to-end fine-tuning</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results">Results</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checkpoints">Checkpoints</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-per-iteration-gain">Exercise: per-iteration gain</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#weight-storage">Weight storage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validation-by-iteration">Validation by iteration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -547,58 +547,35 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-09-learning-workflows-02-staged-training-py"></span><h1>Staged training of an unrolled network<a class="headerlink" href="#staged-training-of-an-unrolled-network" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/09-learning-workflows/02-staged-training.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 11 you trained an unrolled network end to end, which keeps the
-activations of every iteration in memory for the backward pass. For a 2D
-slice that memory is affordable; for a 3D volume, or a series of them, it
-exceeds a single GPU. In this tour you train an unrolled network for
-fourfold undersampled, eight-channel Cartesian brain data in three stages
-whose memory is bounded by one iteration, and you check that it removes the
-residual aliasing and the g-factor noise that CG-SENSE leaves at this
-acceleration.</p>
-<p>The iteration is BART’s iterative soft thresholding with the thresholding
-replaced by a convolutional network <span class="math notranslate nohighlight">\(D_\theta\)</span>,</p>
+<p>Train a four-iteration unrolled reconstruction network for simulated
+accelerated Cartesian SENSE with staged training <a class="footnote-reference brackets" href="#urman" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>. Each
+iteration applies a data-fidelity gradient step followed by an
+iteration-conditioned convolutional network:</p>
 <div class="math notranslate nohighlight">
-\[x^{k+1} = D_\theta\!\left(x^{k} - \tau\, A^H (A x^{k} - y),\; k\right),\]</div>
-<p>where <span class="math notranslate nohighlight">\(A\)</span> is the SENSE encoding (coil sensitivities, Fourier transform,
-sampling pattern) and <span class="math notranslate nohighlight">\(\tau\)</span> a learned step size. One set of weights
-serves every iteration. The iteration index <span class="math notranslate nohighlight">\(k\)</span> enters the network by
-feature-wise modulation (FiLM), so the same weights can remove the strong
-incoherent aliasing of the first iterates and the fine residual noise of the
-last.</p>
-<p>Urman et al. <a class="footnote-reference brackets" href="#urman" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> reach the end-to-end result in three stages:</p>
-<ol class="arabic simple">
-<li><p><strong>Denoiser pretraining.</strong> The network alone learns to map degraded images
-to the fully sampled reference, each image tagged with the iteration index
-at which the unrolled iteration will meet that level of degradation.</p></li>
-<li><p><strong>Greedy training.</strong> Each iteration’s loss is back-propagated before the
-next iteration runs <a class="footnote-reference brackets" href="#gleam" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>.</p></li>
-<li><p><strong>End-to-end fine-tuning.</strong> One loss on the final image, through the whole
-stack, with each iteration recomputed during the backward pass (gradient
-checkpointing) instead of stored.</p></li>
-</ol>
-<p><a class="reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.learning.Reconstruction</span></code></a> runs each stage in <code class="docutils literal notranslate"><span class="pre">lightning</span></code>,
-and <code class="docutils literal notranslate"><span class="pre">torchio</span></code> holds and augments the training images.</p>
+\[x^{k+1}=D_\theta\!\left(x^k-\tau A^H(Ax^k-y),\ k\right),\]</div>
+<p>where <span class="math notranslate nohighlight">\(A\)</span> is the encoding operator, <span class="math notranslate nohighlight">\(y\)</span> is k-space,
+<span class="math notranslate nohighlight">\(\tau\)</span> is a learned step size and <span class="math notranslate nohighlight">\(D_\theta\)</span> has shared
+parameters across iterations. The iteration index conditions the
+network’s feature modulation.</p>
+<p>Use three training stages: supervised denoiser pretraining, greedy
+training with detached intermediate states <a class="footnote-reference brackets" href="#gleam" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>, and end-to-end
+fine-tuning using gradient checkpointing. Greedy training and
+checkpointing reduce activation memory relative to an ordinary
+end-to-end backward pass.</p>
 <p>Prerequisites: lesson 11, <a class="reference internal" href="../06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Condition a <a class="reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.learning.UNet</span></code></a> on the iteration index and pass
-the index to it through <a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.ImplicitPrior</span></code></a>.</p></li>
-<li><p>Train an unrolled <a class="reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.optim.ISTBlock</span></code></a> in the three stages of
-<a class="reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.learning.Reconstruction</span></code></a>.</p></li>
-<li><p>Split a dataset by subject and augment it with transforms that preserve the
-complex MR signal.</p></li>
-</ul>
-<p><a class="reference internal" href="03-self-supervised-training.html"><span class="doc">Training without a reference</span></a> trains the same network without fully
-sampled references.</p>
-<section id="images-and-acquisition">
-<h2>Images and acquisition<a class="headerlink" href="#images-and-acquisition" title="Link to this heading">#</a></h2>
-<p>Your images are axial slices of two BrainWeb subjects <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>,
-simulated as <span class="math notranslate nohighlight">\(T_1\)</span>-weighted spin-echo images (TR 600 ms, TE 12 ms)
-with a smooth background phase, as in lesson 11. You split training and
-validation by subject: no slice of subject 4 is trained on, so the
-validation scores measure how a network trained on one head generalizes to
-another. A random split of slices would put neighbouring, nearly identical
-slices of the same head on both sides and overstate the result.</p>
+<section id="training-and-validation-data">
+<h2>Training and validation data<a class="headerlink" href="#training-and-validation-data" title="Link to this heading">#</a></h2>
+<p>Simulate axial T1-weighted complex MR images (TR 600 ms, TE 12 ms)
+of two BrainWeb subjects <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>. Use slices of subject 0
+for training and subject 4 for validation. A slice-random split
+could allow correlated or nearly identical neighboring slices of
+one subject to appear in both sets. The subject-level split avoids
+that leakage, but the small experiment is not a clinical
+generalization study.
+Each subject uses its own dataset’s tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">lightning</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torchio</span><span class="w">
@@ -620,11 +597,15 @@ slices of the same head on both sides and overstate the result.</p>
 </span><span class="n">train_images</span> <span class="o">=</span> <span class="n">brain_slices</span><span class="p">(</span><span class="n">subject</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span><span class="w">
 </span><span class="n">valid_images</span> <span class="o">=</span> <span class="n">brain_slices</span><span class="p">(</span><span class="n">subject</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>The acquisition is an eight-channel receive array with variable-density
-Cartesian undersampling of the phase encodes at <span class="math notranslate nohighlight">\(R = 4\)</span>, around a
-fully sampled centre of eight lines. Complex Gaussian noise of standard
-deviation 0.02 (relative to an image peak of one) goes into k-space, an SNR
-at which the unfolding of CG-SENSE amplifies the noise visibly.</p>
+</section>
+<section id="simulated-acquisition">
+<h2>Simulated acquisition<a class="headerlink" href="#simulated-acquisition" title="Link to this heading">#</a></h2>
+<p>Use an eight-channel array and a variable-density Cartesian mask
+with nominal acceleration factor 4 and eight fully sampled
+central lines. A complex Gaussian noise term with standard
+deviation 0.02 relative to unit image amplitude is added to the
+encoded data. The realized acceleration depends on the number of
+selected phase encodes.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">coils</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.coils.html#bartorch.tools.coils" title="bartorch.tools.coils"><span class="n">bt</span><span class="o">.</span><span class="n">coils</span></a><span class="p">(</span><span class="n">grid</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.grid.html#bartorch.tools.grid" title="bartorch.tools.grid"><span class="n">bt</span><span class="o">.</span><span class="n">grid</span></a><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">first_channels</span><span class="o">=</span><span class="n">COILS</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
 </span><span class="n">sensitivities</span> <span class="o">=</span> <span class="n">coils</span> <span class="o">/</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><span class="n">coils</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -645,20 +626,19 @@ at which the unfolding of CG-SENSE amplifies the noise visibly.</p>
 </pre></div>
 </div>
 </section>
-<section id="dataset">
-<h2>Dataset<a class="headerlink" href="#dataset" title="Link to this heading">#</a></h2>
-<p>Each <code class="docutils literal notranslate"><span class="pre">torchio</span></code> subject holds one reference image as two real channels.
-Pick augmentations that turn one MR image into another the scanner could
-have produced: <a class="reference internal" href="../../generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain" title="bartorch.learning.RandomGain"><code class="xref py py-class docutils literal notranslate"><span class="pre">RandomGain</span></code></a> applies a random
-receiver gain and global phase (a complex scale within 20 per cent in
-magnitude), and a flip and a small in-plane rotation vary the head’s
-orientation. You simulate k-space from the augmented reference in the
-collate function, so the measured data stay consistent with it.
-<code class="docutils literal notranslate"><span class="pre">torchio</span></code>’s intensity transforms, such as a gamma correction, act on the
-real and imaginary channels independently and would break that consistency.</p>
-<p>A batch is a list of dictionaries, the form
-<a class="reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Reconstruction</span></code></a> takes: the data, the operator,
-the reference, and the adjoint reconstruction the iteration starts from.</p>
+<section id="training-dataset">
+<h2>Training dataset<a class="headerlink" href="#training-dataset" title="Link to this heading">#</a></h2>
+<p>Represent each complex image as two real channels in a
+<code class="docutils literal notranslate"><span class="pre">torchio</span></code> subject. Apply spatial flips and rotations and
+a shared random complex gain with
+<a class="reference internal" href="../../generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain" title="bartorch.learning.RandomGain"><code class="xref py py-class docutils literal notranslate"><span class="pre">RandomGain</span></code></a>. Simulate the acquired
+data from the augmented reference in the collate function to
+preserve consistency between images and k-space.</p>
+<p>The training item contains the acquired data, encoding operator,
+supervised reference and, where needed, the initial adjoint
+image. Do not apply independent nonlinear intensity transforms
+to the real and imaginary channels without considering their
+effect on complex signal.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">augmentation</span> <span class="o">=</span> <span class="n">torchio</span><span class="o">.</span><span class="n">Compose</span><span class="p">(</span><span class="w">
 </span>    <span class="p">[</span><span class="w">
 </span>        <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain" title="bartorch.learning.RandomGain"><span class="n">learning</span><span class="o">.</span><span class="n">RandomGain</span></a><span class="p">(</span><span class="n">log_scale</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -683,7 +663,7 @@ the reference, and the adjoint reconstruction the iteration starts from.</p>
 </span><span class="k">def</span><span class="w"> </span><span class="nf">measured</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="w">    </span><span class="sd">&quot;&quot;&quot;One item: k-space of ``x``, the operator, the reference, ``A^H y``.&quot;&quot;&quot;</span><span class="w">
 </span>    <span class="n">noise</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">oshape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span><span class="w">
-</span>    <span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span><span class="w">
+</span>    <span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span> <span class="o">*</span> <span class="n">pattern</span><span class="w">
 </span>    <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">y</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">y</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">A</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">A</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">target</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">x0</span><span class="s2">&quot;</span><span class="p">:</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.H" title="bartorch.linop.LinearOperator.H"><span class="n">A</span><span class="o">.</span><span class="n">H</span></a><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="p">}</span><span class="w">
 </span><span class="w">
 </span><span class="w">
@@ -703,15 +683,16 @@ the reference, and the adjoint reconstruction the iteration starts from.</p>
 </span><span class="n">valid_loader</span> <span class="o">=</span> <span class="n">DataLoader</span><span class="p">(</span><span class="n">valid_items</span><span class="p">,</span> <span class="n">batch_size</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">collate_fn</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="network">
-<h2>Network<a class="headerlink" href="#network" title="Link to this heading">#</a></h2>
-<p>The network is a 2D <a class="reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">UNet</span></code></a> on the real and
-imaginary planes, conditioned on the iteration index (<code class="docutils literal notranslate"><span class="pre">steps=True</span></code>).
-<a class="reference internal" href="../../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexNet</span></code></a> lays the complex image out as those
-planes and scales it to unit peak around the call. The U-Net is residual and
-starts as the identity, so the untrained stack is plain gradient descent.
-<a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> with <code class="docutils literal notranslate"><span class="pre">step=True</span></code> passes each
-iteration’s index to it.</p>
+<section id="iteration-conditioned-network">
+<h2>Iteration-conditioned network<a class="headerlink" href="#iteration-conditioned-network" title="Link to this heading">#</a></h2>
+<p>The <a class="reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">UNet</span></code></a> is a 2D real-channel network
+conditioned on the iteration index (<code class="docutils literal notranslate"><span class="pre">steps=True</span></code>).
+<a class="reference internal" href="../../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexNet</span></code></a> converts the complex image
+to real channels and normalizes its peak magnitude around the
+network call; <a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> with
+<code class="docutils literal notranslate"><span class="pre">step=True</span></code> provides the iteration index. The residual
+network starts as the identity, so the untrained reconstruction
+reduces to a sequence of gradient steps.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">network</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">learning</span><span class="o">.</span><span class="n">UNet</span></a><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">spatial</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">widths</span><span class="o">=</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">prior</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">priors</span><span class="o">.</span><span class="n">ImplicitPrior</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><span class="n">learning</span><span class="o">.</span><span class="n">ComplexNet</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">network</span></a><span class="p">,</span> <span class="n">spatial</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">block</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">optim</span><span class="o">.</span><span class="n">ISTBlock</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">prior</span></a><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="w">
@@ -723,8 +704,9 @@ iteration’s index to it.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>235730 weights, 0.47 MB in half precision
 </pre></div>
 </div>
-<p>The three stages differ only in the model and the data you hand
-<code class="docutils literal notranslate"><span class="pre">lightning</span></code>; the trainer is the same each time:</p>
+<p>Each stage uses <a class="reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Reconstruction</span></code></a> as a
+Lightning training module with the appropriate objective and
+training items.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">trainer</span><span class="p">(</span><span class="n">epochs</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">lightning</span><span class="o">.</span><span class="n">Trainer</span><span class="p">(</span><span class="w">
 </span>        <span class="n">max_epochs</span><span class="o">=</span><span class="n">epochs</span><span class="p">,</span><span class="w">
@@ -736,14 +718,13 @@ iteration’s index to it.</p>
 </span>    <span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="stage-1-denoiser-pretraining">
-<h2>Stage 1: denoiser pretraining<a class="headerlink" href="#stage-1-denoiser-pretraining" title="Link to this heading">#</a></h2>
-<p>The inputs are reconstructions of increasing quality – the zero-filled coil
-combination <span class="math notranslate nohighlight">\(A^H y\)</span>, and CG-SENSE after 2, 5 and 20 iterations –
-each paired with the fully sampled reference and with the iteration index at
-which the unrolled network is expected to meet an image of that quality. You
-compute the pairs once; neither the unrolling nor the encoding enters this
-stage, which makes it the cheapest of the three.</p>
+<section id="denoiser-pretraining">
+<h2>Denoiser pretraining<a class="headerlink" href="#denoiser-pretraining" title="Link to this heading">#</a></h2>
+<p>Construct degraded images from the adjoint
+<span class="math notranslate nohighlight">\(A^H y\)</span> and CG-SENSE after 2, 5 and 20 iterations.
+Associate each degradation level with an iteration index and
+train the denoiser against the corresponding reference image.
+The encoding is only used to generate these pairs.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">STAGES</span> <span class="o">=</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">20</span><span class="p">:</span> <span class="mi">3</span><span class="p">}</span>  <span class="c1"># CG iterations -&gt; iteration index</span><span class="w">
 </span><span class="w">
 </span><span class="n">pairs</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="w">
@@ -770,16 +751,16 @@ stage, which makes it the cheapest of the three.</p>
 </pre></div>
 </div>
 </section>
-<section id="stage-2-greedy-training">
-<h2>Stage 2: greedy training<a class="headerlink" href="#stage-2-greedy-training" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">detach=True</span></code> starts every iteration from a detached state, and the greedy
-stage back-propagates each iteration’s loss before the next iteration runs,
-so memory holds one iteration. The losses are weighted geometrically along
-the stack, the last ten times the first, since the last image is the one you
-deliver. The network now sees its own iterates, which the CG-SENSE images of
-stage 1 only approximated.</p>
-<p>To follow the stages you score the magnitude of each reconstruction of the
-validation slices by its mean PSNR and SSIM:</p>
+<section id="greedy-training">
+<h2>Greedy training<a class="headerlink" href="#greedy-training" title="Link to this heading">#</a></h2>
+<p>Train on the unrolled network’s own iterates with
+<code class="docutils literal notranslate"><span class="pre">detach=True</span></code>. Backpropagate a separate weighted loss at each
+iteration before proceeding to the next, releasing preceding-step
+activations. Later iterations receive greater loss weight. Greedy
+training does not backpropagate the final loss through the full
+sequence of prior iterates.</p>
+<p>Evaluate intermediate models by the mean magnitude PSNR and SSIM
+on validation slices.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">psnr</span> <span class="o">=</span> <span class="n">PSNRMetric</span><span class="p">(</span><span class="n">max_val</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="w">
 </span><span class="n">ssim</span> <span class="o">=</span> <span class="n">SSIMMetric</span><span class="p">(</span><span class="n">spatial_dims</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">data_range</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="w">
 </span><span class="n">truth</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">valid_images</span><span class="p">)</span><span class="w">
@@ -810,13 +791,13 @@ validation slices by its mean PSNR and SSIM:</p>
 </span><span class="n">scores</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">greedy</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">quality</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">greedy</span></a><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="stage-3-end-to-end-training">
-<h2>Stage 3: end-to-end training<a class="headerlink" href="#stage-3-end-to-end-training" title="Link to this heading">#</a></h2>
-<p>The loss is now on the final image alone, so the earlier iterations are free
-to produce whatever intermediate image serves the last one best.
-<code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> stores only the image between iterations and recomputes
-each iteration’s activations during the backward pass: the gradient is the
-exact end-to-end one, at the memory of those images plus one iteration.</p>
+<section id="end-to-end-fine-tuning">
+<h2>End-to-end fine-tuning<a class="headerlink" href="#end-to-end-fine-tuning" title="Link to this heading">#</a></h2>
+<p>Compute the loss only on the final reconstruction. With
+<code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code>, retain inter-iteration states and recompute
+intrastep activations during the backward pass. This reduces
+activation memory without detaching the iterations, provided
+the recomputation reproduces the forward calculation.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">stack</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">learning</span><span class="o">.</span><span class="n">Unrolled</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">block</span></a><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">ITERATIONS</span><span class="p">,</span> <span class="n">checkpoint</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><span class="n">trainer</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><span class="n">learning</span><span class="o">.</span><span class="n">Reconstruction</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">stack</span></a><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">end-to-end</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">lr</span><span class="o">=</span><span class="mf">3e-4</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -828,10 +809,9 @@ exact end-to-end one, at the memory of those images plus one iteration.</p>
 </section>
 <section id="results">
 <h2>Results<a class="headerlink" href="#results" title="Link to this heading">#</a></h2>
-<p>Two baselines frame the scores. The untrained stack is four gradient steps
-from <span class="math notranslate nohighlight">\(A^H y\)</span>, since the residual network starts as the identity.
-CG-SENSE with twenty iterations is the reconstruction without a learned
-prior.</p>
+<p>The untrained stack (gradient descent) and conventional
+20-iteration CG-SENSE provide baselines. Compare each trained
+stage against these baselines.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">identity</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">priors</span><span class="o">.</span><span class="n">ImplicitPrior</span></a><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">v</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">gradient_steps</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">optim</span><span class="o">.</span><span class="n">ISTBlock</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><span class="n">identity</span></a><span class="p">,</span> <span class="n">step</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">untrained</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">learning</span><span class="o">.</span><span class="n">Unrolled</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><span class="n">gradient_steps</span></a><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">ITERATIONS</span><span class="p">)</span><span class="w">
@@ -839,37 +819,33 @@ prior.</p>
 </span><span class="n">cg</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="p">[</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">i</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">y</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">valid_items</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">scores</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">CG SENSE, 20 iterations</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">quality</span><span class="p">(</span><span class="n">cg</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>               untrained   PSNR 26.45 dB   SSIM 0.654
-     denoiser pretrained   PSNR 28.58 dB   SSIM 0.941
-                  greedy   PSNR 28.35 dB   SSIM 0.791
-              end to end   PSNR 29.76 dB   SSIM 0.846
- CG SENSE, 20 iterations   PSNR 24.30 dB   SSIM 0.558
-learned step: 1.168
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>               untrained   PSNR 27.01 dB   SSIM 0.622
+     denoiser pretrained   PSNR 25.16 dB   SSIM 0.817
+                  greedy   PSNR 27.97 dB   SSIM 0.820
+              end to end   PSNR 28.79 dB   SSIM 0.852
+ CG SENSE, 20 iterations   PSNR 23.88 dB   SSIM 0.491
+learned step: 1.143
 </pre></div>
 </div>
-<p>Each stage starts from the weights the previous one left, and each raises
-the PSNR over the one before, from about 26.5 dB for the untrained stack to
-about 29.8 dB end to end, against about 24.3 dB for CG-SENSE. The pretrained
-denoiser has the highest SSIM and a low PSNR: inside the iteration it meets
-its own iterates rather than the CG-SENSE images it was trained on, and the
-greedy stage adapts it to them. With one training subject and a few epochs
-per stage, the numbers show the ordering of the stages, not what each
-reaches on a real dataset.</p>
+<p>The reported validation metrics characterize the successive
+training stages for this simulation. The denoiser’s pretraining
+data use CG-SENSE iterates, which are not identical to the
+iterates subsequently produced by the unrolled network. The
+greedy stage exposes the network to the latter. With few images
+and epochs, neither metric nor the relative ordering should be
+taken as a general performance claim.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_02-staged-training_001.png" srcset="../../_images/sphx_glr_02-staged-training_001.png" alt="reference, CG-SENSE, unrolled, staged" class = "sphx-glr-multi-img"/></li>
-<li><img src="../../_images/sphx_glr_02-staged-training_002.png" srcset="../../_images/sphx_glr_02-staged-training_002.png" alt="CG-SENSE NRMSE 0.137, unrolled, staged NRMSE 0.073" class = "sphx-glr-multi-img"/></li>
+<li><img src="../../_images/sphx_glr_02-staged-training_002.png" srcset="../../_images/sphx_glr_02-staged-training_002.png" alt="CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.113" class = "sphx-glr-multi-img"/></li>
 </ul>
-<p>CG-SENSE at <span class="math notranslate nohighlight">\(R = 4\)</span> keeps a grainy, spatially varying noise – the
-g-factor amplification of the coil unfolding – and faint aliasing along the
-phase-encode direction (vertical). The unrolled network removes both; its
-error is concentrated at tissue boundaries, where it slightly smooths the
-cortex.</p>
+<p>Compare residual aliasing, spatially varying noise and error at
+tissue boundaries.</p>
 </section>
-<section id="checkpoints">
-<h2>Checkpoints<a class="headerlink" href="#checkpoints" title="Link to this heading">#</a></h2>
-<p>Store the weights in half precision: that halves the file and loses nothing
-a float16 or bfloat16 inference would keep. <code class="docutils literal notranslate"><span class="pre">load_state_dict</span></code> casts them
-back to the network’s precision.</p>
+<section id="weight-storage">
+<h2>Weight storage<a class="headerlink" href="#weight-storage" title="Link to this heading">#</a></h2>
+<p>Store a half-precision copy of the trained weights to reduce the
+checkpoint size. This introduces rounding; loading the weights
+back into a float32 model does not recover the discarded precision.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">compact</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">value</span><span class="o">.</span><span class="n">half</span><span class="p">(</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">stack</span></a><span class="o">.</span><span class="n">state_dict</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">}</span><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">fresh</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">learning</span><span class="o">.</span><span class="n">UNet</span></a><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">spatial</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">widths</span><span class="o">=</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
@@ -879,15 +855,14 @@ back to the network’s precision.</p>
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">restored</span></a><span class="o">.</span><span class="n">load_state_dict</span><span class="p">(</span><span class="n">compact</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">restored: PSNR </span><span class="si">{</span><span class="n">quality</span><span class="p">(</span><span class="n">reconstruct</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">restored</span></a><span class="p">)</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> dB</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>restored: PSNR 29.76 dB
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>restored: PSNR 28.79 dB
 </pre></div>
 </div>
 </section>
-<section id="exercise-per-iteration-gain">
-<h2>Exercise: per-iteration gain<a class="headerlink" href="#exercise-per-iteration-gain" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.steps" title="bartorch.learning.Unrolled.steps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">steps()</span></code></a> yields the image after every
-iteration, so you can watch the trained stack and the untrained one
-converge. No training is involved:</p>
+<section id="validation-by-iteration">
+<h2>Validation by iteration<a class="headerlink" href="#validation-by-iteration" title="Link to this heading">#</a></h2>
+<p>Use <a class="reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.steps" title="bartorch.learning.Unrolled.steps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">steps()</span></code></a> to compare the PSNR
+after each update for the trained and untrained stacks.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">curves</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="w">
 </span><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">model</span></a> <span class="ow">in</span> <span class="p">(</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">staged</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">stack</span></a><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;</span><span class="s2">untrained</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">untrained</span></a><span class="p">)</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -895,26 +870,9 @@ converge. No training is involved:</p>
 </span>    <span class="n">iterates</span> <span class="o">=</span> <span class="p">[</span><span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">images</span><span class="p">)</span> <span class="k">for</span> <span class="n">images</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">runs</span><span class="p">)</span><span class="p">]</span><span class="w">
 </span>    <span class="n">curves</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">quality</span><span class="p">(</span><span class="n">images</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">images</span> <span class="ow">in</span> <span class="n">iterates</span><span class="p">]</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-staged-training_003.png" srcset="../../_images/sphx_glr_02-staged-training_003.png" alt="02 staged training" class = "sphx-glr-single-img"/><p>The staged stack improves the PSNR at every iteration, and its first
-iterate already scores above the fourth iterate of the untrained stack. The
-untrained stack is gradient descent on the data term, and its four steps
-also score above twenty iterations of CG-SENSE.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Train an unrolled ISTA network for 2D Cartesian SENSE (8 coils, R = 4,
-8 central lines, k-space noise 0.02) with bartorch: optim.ISTBlock with a
-learned step over priors.ImplicitPrior(ComplexNet(UNet(2, spatial=2,
-widths=(16, 32, 64), steps=True)), step=True), 4 iterations. Train in
-three lightning stages with learning.Reconstruction: "denoiser" on A^H y
-and CG-SENSE images after 2, 5, 20 iterations tagged with steps 0-3
-(15 epochs); "greedy" with Unrolled(detach=True) (8 epochs); "end-to-end"
-with Unrolled(checkpoint=True) (4 epochs). Train on subject 0 with
-torchio RandomGain, flip and rotation, validate on subject 4, and report
-PSNR and SSIM after each stage against CG-SENSE.
-</pre></div>
-</div>
+<img src="../../_images/sphx_glr_02-staged-training_003.png" srcset="../../_images/sphx_glr_02-staged-training_003.png" alt="02 staged training" class = "sphx-glr-single-img"/><p>PSNR along the unrolled sequence measures image fidelity to
+the simulated reference. It is not necessarily monotonic for
+every input, and is distinct from convergence of the data term.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -941,7 +899,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (2 minutes 26.363 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 34.284 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-09-learning-workflows-02-staged-training-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/e9ada6b2682aefa75f4b32c537f660e5/02-staged-training.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-staged-training.ipynb</span></code></a></p>
@@ -1004,16 +962,16 @@ Evans AC. Design and construction of a realistic digital brain phantom.
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#images-and-acquisition">Images and acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dataset">Dataset</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#network">Network</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-1-denoiser-pretraining">Stage 1: denoiser pretraining</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-2-greedy-training">Stage 2: greedy training</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stage-3-end-to-end-training">Stage 3: end-to-end training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-and-validation-data">Training and validation data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-acquisition">Simulated acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-dataset">Training dataset</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iteration-conditioned-network">Iteration-conditioned network</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#denoiser-pretraining">Denoiser pretraining</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#greedy-training">Greedy training</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#end-to-end-fine-tuning">End-to-end fine-tuning</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results">Results</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checkpoints">Checkpoints</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-per-iteration-gain">Exercise: per-iteration gain</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#weight-storage">Weight storage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validation-by-iteration">Validation by iteration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

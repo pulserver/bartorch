@@ -530,9 +530,10 @@
 <dt class="sig sig-object py" id="bartorch.maps_to_kernels">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">maps_to_kernels</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.maps_to_kernels" title="Link to this definition">#</a></dt>
 <dd><p>Coil sensitivities as k-space kernels: the centre of each map’s unitary spectrum.</p>
-<p>What <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NoncartesianSense</span></code></a> takes with <code class="docutils literal notranslate"><span class="pre">kernels=True</span></code>.  Content
-outside the kernel’s band is lost; <a class="reference internal" href="bartorch.kernels_to_maps.html#bartorch.kernels_to_maps" title="bartorch.kernels_to_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">kernels_to_maps()</span></code></a> gives the maps
-the kernels stand for, to measure that loss.</p>
+<p>The kernels can be supplied to <a class="reference internal" href="bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NoncartesianSense</span></code></a>
+with <code class="docutils literal notranslate"><span class="pre">kernels=True</span></code>. Cropping the spectrum discards high spatial
+frequencies. Use <a class="reference internal" href="bartorch.kernels_to_maps.html#bartorch.kernels_to_maps" title="bartorch.kernels_to_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">kernels_to_maps()</span></code></a> to assess the resulting
+approximation of the sensitivity maps.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

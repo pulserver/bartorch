@@ -533,15 +533,16 @@
 <dt class="sig sig-object py" id="bartorch.correct.epi_ramp_operator">
 <span class="sig-prename descclassname"><span class="pre">bartorch.correct.</span></span><span class="sig-name descname"><span class="pre">epi_ramp_operator</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.correct.epi_ramp_operator" title="Link to this definition">#</a></dt>
 <dd><p>Band-limited resampling of a readout from its sampled to its target positions.</p>
-<p>The readout is modelled as the transform of an object of <code class="docutils literal notranslate"><span class="pre">support</span></code>
-pixels, <span class="math notranslate nohighlight">\(s(k) = \sum_x e^{-2\pi i k x} o_x\)</span> over
+<p>The readout model assumes an object spanning <code class="docutils literal notranslate"><span class="pre">support</span></code> image pixels with
+<span class="math notranslate nohighlight">\(s(k) = \sum_x e^{-2\pi i k x} o_x\)</span> over
 <span class="math notranslate nohighlight">\(x = -\lfloor S/2 \rfloor, \dots, S - 1 - \lfloor S/2 \rfloor\)</span>.  The
 operator is <span class="math notranslate nohighlight">\(E_t (E_s^H E_s + \lambda n I)^{-1} E_s^H\)</span>, the
 regularized least-squares fit of the object to the <code class="docutils literal notranslate"><span class="pre">n</span></code> samples followed
-by the transform at the targets.  It is exact for a band-limited readout
-whose samples determine the object, which ramp sampling with readout
-oversampling provides; where the sample spacing exceeds <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">support</span></code>
-the readout is aliased and <code class="docutils literal notranslate"><span class="pre">regularization</span></code> only limits the noise gain.</p>
+by the transform at the targets.  In the absence of regularization,
+resampling is exact in this finite-dimensional signal model when the
+acquired samples uniquely determine the object. Tikhonov regularization
+improves conditioning at the expense of bias; it cannot recover information
+missing from the acquisition.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -572,17 +573,17 @@ trajectory is at <code class="docutils literal notranslate"><span class="pre">i<
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">sampled</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">1.4</span><span class="p">,</span> <span class="mf">1.4</span><span class="p">,</span> <span class="mi">48</span><span class="p">))</span> <span class="o">*</span> <span class="mi">32</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">uniform</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mf">32.0</span><span class="p">,</span> <span class="mf">32.0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">correct</span><span class="o">.</span><span class="n">epi_ramp_operator</span><span class="p">(</span><span class="n">sampled</span><span class="p">,</span> <span class="n">uniform</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([64, 48])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">sampled</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">1.4</span><span class="p">,</span> <span class="mf">1.4</span><span class="p">,</span> <span class="mi">96</span><span class="p">))</span> <span class="o">*</span> <span class="mf">0.5</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">uniform</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="o">-</span><span class="mf">32.0</span><span class="p">,</span> <span class="mf">32.0</span><span class="p">)</span> <span class="o">/</span> <span class="mi">64</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">correct</span><span class="o">.</span><span class="n">epi_ramp_operator</span><span class="p">(</span><span class="n">sampled</span><span class="p">,</span> <span class="n">uniform</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">torch.Size([64, 96])</span>
 </pre></div>
 </div>
 </dd></dl>
 
 <section id="examples-using-epi-ramp-operator">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">epi_ramp_operator</span></code><a class="headerlink" href="#examples-using-epi-ramp-operator" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="An EPI readout acquires k-space as a train of lines with alternating readout gradient polarity, and before those lines make a Cartesian k-space you correct two things. A timing error between the readout gradient and the ADC, and eddy currents, shift the echoes of the reversed lines against the forward ones; the odd/even phase this leaves gives you a Nyquist ghost, a copy of the object shifted by half the field of view along the phase-encoding direction. And if you sample on the ramps of the readout gradient, to shorten the echo spacing, your samples are uniform in time but not in k_x."><img alt="" src="../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost caused by phase differences between lines acquired with opposite readout polarity, and the nonuniform readout sampling produced by sampling along the gradient ramps. The first example estimates a phase correction from a simulated three-line navigator; the second constructs a resampling operator for a known readout trajectory."><img alt="" src="../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html"><span class="doc">EPI Nyquist ghost and ramp sampling</span></a></p>
   <div class="sphx-glr-thumbnail-title">EPI Nyquist ghost and ramp sampling</div>
 </div></div></section>

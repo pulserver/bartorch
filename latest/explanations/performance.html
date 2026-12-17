@@ -535,17 +535,11 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The linear algebra and the FFT come from MKL, PyTorch or SciPy, in that order.</p></li>
-<li><p>Every array BART handles is <code class="docutils literal notranslate"><span class="pre">complex64</span></code>.</p></li>
+<li><p>CPU BLAS/LAPACK routines are selected from MKL, PyTorch and SciPy; FFTs use their own backend selection.</p></li>
+<li><p>BART computations use <code class="docutils literal notranslate"><span class="pre">complex64</span></code>.</p></li>
 </ul>
 </div>
-<p>The reconstruction of the slice gives the same image on every machine to within single precision, but not in the same time. Three settings decide speed and accuracy.</p>
-<p>These settings matter when a reconstruction is timed, compared with BART’s
-<code class="docutils literal notranslate"><span class="pre">bart</span></code> executable, or run on a machine shared with other work. The library underneath
-is BART’s, but the linear algebra, the FFT and the non-uniform transform are
-served by optimized libraries that bartorch finds at import, and the accuracy
-of the NUFFT is a setting. <a class="reference internal" href="execution-model.html"><span class="doc">Execution model</span></a> states which tools run on a
-CUDA device and how they are ordered against PyTorch’s stream.</p>
+<p>The accuracy and run time of reconstruction depend on the numerical libraries, precision and transform settings. CPU linear algebra and Fourier transforms use compiled libraries; CUDA execution uses the corresponding device implementations. Results can differ slightly across backends, especially for poorly conditioned inverse problems.</p>
 <section id="library-order">
 <h2>Library order<a class="headerlink" href="#library-order" title="Link to this heading">#</a></h2>
 <p>At import, each routine is taken from the first source that exports it: MKL
@@ -566,12 +560,10 @@ tolerance it can reach.</p>
 </section>
 <section id="nufft-accuracy">
 <h2>NUFFT accuracy<a class="headerlink" href="#nufft-accuracy" title="Link to this heading">#</a></h2>
-<p>The default of <span class="math notranslate nohighlight">\(10^{-3}\)</span> on a grid oversampled by 1.25 suits a reconstruction,
-whose error is set by its data rather than by its transform. <code class="docutils literal notranslate"><span class="pre">oversampling</span></code> and
+<p>The default NUFFT settings use a tolerance of approximately <span class="math notranslate nohighlight">\(10^{-3}\)</span> and an oversampling factor of 1.25. Assess transform accuracy relative to the data, problem conditioning and reconstruction requirements. <code class="docutils literal notranslate"><span class="pre">oversampling</span></code> and
 <code class="docutils literal notranslate"><span class="pre">width</span></code> of <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a>, and <code class="docutils literal notranslate"><span class="pre">-o</span></code> and <code class="docutils literal notranslate"><span class="pre">-w</span></code> of the tools, ask
 for another grid or kernel width; on a CUDA device only 2 and 1.25 are
 accepted. <a class="reference internal" href="non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a> describes the transform.</p>
-<p>The NUFFT tolerance trades accuracy for speed. The remaining pages extend the linear model of the slice: to unknown coil maps and relaxation times, and to learned priors.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

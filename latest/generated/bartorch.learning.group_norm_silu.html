@@ -530,14 +530,12 @@
 <dt class="sig sig-object py" id="bartorch.learning.group_norm_silu">
 <span class="sig-prename descclassname"><span class="pre">bartorch.learning.</span></span><span class="sig-name descname"><span class="pre">group_norm_silu</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.learning.group_norm_silu" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">silu((group_norm(x)</span> <span class="pre">*</span> <span class="pre">weight</span> <span class="pre">+</span> <span class="pre">bias)</span> <span class="pre">*</span> <span class="pre">(1</span> <span class="pre">+</span> <span class="pre">scale)</span> <span class="pre">+</span> <span class="pre">shift)</span></code>: a diffusion UNet’s block.</p>
-<p>On a card with this library’s CUDA pass, and when no gradient is asked
-for, the statistics take one read of <code class="docutils literal notranslate"><span class="pre">x</span></code> and the rest one more read and
-one write, in <code class="docutils literal notranslate"><span class="pre">x</span></code>’s own element type (float32, float16 or bfloat16) with
-float32 statistics – where eager torch reads and writes the activations
-four or five times, with casts around the norm.  Anywhere else plain torch
-computes the same, also with float32 statistics. <code class="docutils literal notranslate"><span class="pre">x</span></code> may be contiguous or
-channels last (<code class="docutils literal notranslate"><span class="pre">torch.channels_last_3d</span></code>, which cuDNN’s convolutions
-prefer), and the output keeps its layout.</p>
+<p>A fused CUDA inference kernel computes float32 statistics, then
+normalization, affine modulation and SiLU in one further pass over the
+activations. It supports float32, float16 and bfloat16 inputs. Other
+configurations, including those requiring gradients, use PyTorch with
+float32 statistics. Contiguous and <code class="docutils literal notranslate"><span class="pre">torch.channels_last_3d</span></code> layouts are
+preserved.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

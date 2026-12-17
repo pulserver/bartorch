@@ -530,9 +530,10 @@
 <dt class="sig sig-object py" id="bartorch.use_cuda_memcache">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">use_cuda_memcache</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.use_cuda_memcache" title="Link to this definition">#</a></dt>
 <dd><p>Set whether BART keeps freed device memory for its own reuse.</p>
-<p>Off, memory goes back to the driver as soon as BART is done with it, where
-torch’s allocator can take it, at the cost of slower allocation.  A BART
-command clears the cache when it ends; the setting matters for operators.</p>
+<p>Disabling the cache returns freed device allocations to the CUDA driver,
+making memory available to PyTorch at the cost of allocation overhead. BART
+commands clear the cache when they exit; this setting primarily affects
+operators.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>enable</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>) – Keep freed memory in BART’s cache.</p>

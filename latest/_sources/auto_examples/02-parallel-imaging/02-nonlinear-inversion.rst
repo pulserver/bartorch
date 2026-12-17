@@ -22,13 +22,11 @@
 4. Joint reconstruction of image and sensitivity maps
 =====================================================
 
-In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear
-inversion kept working, because it fits the sensitivities to every acquired
-sample rather than to the ACS block alone. In this lesson you keep only six
-central lines, too few for any separate calibration, and reconstruct the
-image and the sensitivities together.
+Lesson 3 compared separate calibration methods as the autocalibration region became smaller.
+Here the central region contains only six lines; instead of estimating maps separately, you
+reconstruct the image and coil sensitivities jointly.
 
-In the SENSE model
+The SENSE model is
 
 .. math::
 
@@ -38,8 +36,8 @@ both :math:`S_c` and :math:`x` become unknowns, and the model becomes
 bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 [#nlinv]_ solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) [#bakushinsky]_. The factorization into image and sensitivities is
-not unique, and NLINV restricts it by building smoothness of the
-sensitivities into the model. You first run it as BART's ``nlinv``,
+not unique. NLINV regularizes this ambiguity by imposing smoothness on the
+sensitivities. You first run it as BART's ``nlinv``,
 then write the same reconstruction out as an operator and a solver you can
 change.
 
@@ -48,7 +46,7 @@ change.
 - Reconstruct an image and its sensitivities jointly with
   :func:`bartorch.tools.nlinv` from an ACS region too small for ESPIRiT.
 - Explain the ambiguity of the bilinear model and how the Sobolev weighting
-  of the sensitivities resolves it.
+  of the sensitivities regularizes it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
   under :func:`bartorch.nlop.irgnm`.
 - See how the number of Gauss-Newton steps acts as a regularization
@@ -58,7 +56,7 @@ Previous: :doc:`01-coil-calibration`. Next:
 :doc:`../03-regularization/01-operators-and-solvers`, where you build the
 encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-170
+.. GENERATED FROM PYTHON SOURCE LINES 42-162
 
 
 
@@ -67,7 +65,7 @@ encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 171-180
+.. GENERATED FROM PYTHON SOURCE LINES 163-172
 
 Simulated acquisition
 ---------------------
@@ -79,7 +77,7 @@ the centre, but only six fully sampled lines at the centre itself. How the
 phantom and the pattern are made is hidden; ``lines`` is a vector of ones on
 the acquired phase encodes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 180-203
+.. GENERATED FROM PYTHON SOURCE LINES 172-195
 
 .. code-block:: Python
 
@@ -114,12 +112,12 @@ the acquired phase encodes.
 
  .. code-block:: none
 
-    32% of the lines, 6 at the centre
+    33% of the lines, 6 at the centre
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 204-220
+.. GENERATED FROM PYTHON SOURCE LINES 196-212
 
 Six central lines tell you where the centre of k-space is, but they do not
 calibrate anything on their own. ESPIRiT's kernel is six points wide by
@@ -138,7 +136,7 @@ than a convergence threshold: fewer steps give a smoother image, more steps
 admit more noise. BART's default is eight steps; you use
 twelve.
 
-.. GENERATED FROM PYTHON SOURCE LINES 220-253
+.. GENERATED FROM PYTHON SOURCE LINES 212-245
 
 .. code-block:: Python
 
@@ -171,13 +169,13 @@ twelve.
 
  .. code-block:: none
 
-    NRMSE, zero-filled: 0.209
-    NRMSE,       nlinv: 0.078
+    NRMSE, zero-filled: 0.206
+    NRMSE,       nlinv: 0.073
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 254-282
+.. GENERATED FROM PYTHON SOURCE LINES 246-274
 
 From a third of the phase encodes and six central lines, nonlinear
 inversion removes the aliasing of the zero-filled image. Its error sits at
@@ -208,7 +206,7 @@ differ from the true maps by a smooth common magnitude and phase. To compare
 the two, you remove that factor: divide the maps by their root sum of
 squares and subtract the phase of channel 0.
 
-.. GENERATED FROM PYTHON SOURCE LINES 282-300
+.. GENERATED FROM PYTHON SOURCE LINES 274-292
 
 .. code-block:: Python
 
@@ -229,7 +227,7 @@ squares and subtract the phase of channel 0.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-327
+.. GENERATED FROM PYTHON SOURCE LINES 293-319
 
 Inside the head, the normalized estimates reproduce the simulated maps in
 both magnitude and phase. Outside it neither factor is determined at all,
@@ -258,7 +256,7 @@ where :math:`DF_{x_k}` is the derivative of the forward model,
 is halved after every step: the first steps are heavily regularized and the
 later ones are not.
 
-.. GENERATED FROM PYTHON SOURCE LINES 327-333
+.. GENERATED FROM PYTHON SOURCE LINES 319-325
 
 .. code-block:: Python
 
@@ -281,14 +279,14 @@ later ones are not.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 334-338
+.. GENERATED FROM PYTHON SOURCE LINES 326-330
 
 To get what ``nlinv`` gets, you need three of its settings. It scales the
 data by :math:`100 / \|y\|` before it starts, which fixes what
 :math:`\alpha` means, and it runs the conjugate gradients of each step to a
 hundred iterations or a relative tolerance of a tenth:
 
-.. GENERATED FROM PYTHON SOURCE LINES 338-353
+.. GENERATED FROM PYTHON SOURCE LINES 330-345
 
 .. code-block:: Python
 
@@ -309,13 +307,13 @@ hundred iterations or a relative tolerance of a tenth:
 
  .. code-block:: none
 
-    largest difference from nlinv: 4.8e-04
-    NRMSE 0.078
+    largest difference from nlinv: 5.0e-04
+    NRMSE 0.073
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 354-376
+.. GENERATED FROM PYTHON SOURCE LINES 346-368
 
 The loop you wrote and the application agree to about a thousandth of the
 image peak, and give the same NRMSE, rather than agreeing to the last bit:
@@ -340,7 +338,7 @@ The number of Gauss-Newton steps was described above as a regularization
 parameter. Run ``nlinv`` for a few more step counts and compute the NRMSE
 of each image; the plot adds the twelve-step result from above:
 
-.. GENERATED FROM PYTHON SOURCE LINES 376-404
+.. GENERATED FROM PYTHON SOURCE LINES 368-396
 
 .. code-block:: Python
 
@@ -364,15 +362,15 @@ of each image; the plot adds the twelve-step result from above:
 
  .. code-block:: none
 
-      4 steps: NRMSE 0.181
-      8 steps: NRMSE 0.089
-     12 steps: NRMSE 0.078
-     16 steps: NRMSE 0.107
+      4 steps: NRMSE 0.180
+      8 steps: NRMSE 0.085
+     12 steps: NRMSE 0.073
+     16 steps: NRMSE 0.106
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 405-430
+.. GENERATED FROM PYTHON SOURCE LINES 397-420
 
 The error is lowest at twelve steps and higher on both sides. With four
 steps the regularization weight is still large and the estimate is biased
@@ -383,10 +381,8 @@ optimum depends on the noise level and the undersampling: try a different
 more expensive than early ones, so a large step count costs considerably
 more time.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -400,7 +396,7 @@ What this lesson built, stated the way you would ask an agent for it:
    the estimated maps with the true ones after dividing by their root sum
    of squares and removing the phase of channel 0.
 
-.. GENERATED FROM PYTHON SOURCE LINES 432-448
+.. GENERATED FROM PYTHON SOURCE LINES 422-438
 
 References
 ----------
@@ -422,7 +418,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 7.053 seconds)
+   **Total running time of the script:** (0 minutes 10.996 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py:

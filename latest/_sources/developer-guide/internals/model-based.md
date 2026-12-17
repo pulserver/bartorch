@@ -1,27 +1,16 @@
 # Model-based command routing
 
-`bartorch moba ...` and `bartorch mobafit ...` run as the apps
-{func}`~bartorch.apps.moba` and {func}`~bartorch.apps.mobafit` when the
-command line reads into an app call exactly, and as BART's command otherwise.
-`cli._route` makes the decision after reading the input arrays; the adapters
-are `_moba` and `_mobafit` in `src/bartorch/cli/_apps.py`. An adapter raises
-`Unsupported` for any argument it does not translate, so an argument is never
-ignored: the whole command line goes to the command.
+The CLI routes `bartorch moba ...` and `bartorch mobafit ...` to {func}`~bartorch.apps.moba` and {func}`~bartorch.apps.mobafit` when all arguments and input arrays have a compatible app representation. Otherwise it executes the corresponding BART command. `cli._route` selects the implementation after reading the arrays; its adapters `_moba` and `_mobafit` are defined in `src/bartorch/cli/_apps.py`. An adapter raises `Unsupported` when any argument lacks a supported translation, rather than silently ignoring it.
 
 ## Agreement with the command
 
-The apps fit BlochSim's models in BlochSim's bounded parameterisation and
-reach the minimum the command reaches by a different path, so they agree with
-the command to the tolerance of a fit rather than to the bit. The adapters
+The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART's; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters
 convert the named maps back into BART's coefficients: rates in 1/s from times
 in ms, the same stacking along `COEFF_DIM`, and the data scaling the command
 applies (`--scale_data`, `--normalize_scaling`, `--scale_psf`; under `-G` the
-coil images scaled to a norm of a hundred). The tolerances are held in
-`tests/test_cli.py`.
+coil images scaled to a norm of a hundred). `tests/test_cli.py` defines the comparison tolerances.
 
-With the coils estimated, only the product of the amplitude and the coils is
-determined by the data; the two routes split it by a smooth factor, so the
-tests compare the product.
+When the coil sensitivities are estimated jointly, the measurements constrain the product of the image amplitude and coil sensitivities. The individual factors may differ by a smooth spatial function, so the tests compare their product.
 
 ## Models routed to the app
 

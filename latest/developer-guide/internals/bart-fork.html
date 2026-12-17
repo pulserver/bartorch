@@ -590,8 +590,7 @@ of BART’s translation units, as <code class="docutils literal notranslate"><sp
 never touches <code class="docutils literal notranslate"><span class="pre">downstream</span></code>.  When <code class="docutils literal notranslate"><span class="pre">downstream</span></code> no longer contains <code class="docutils literal notranslate"><span class="pre">master</span></code>, it
 opens one issue in the fork, <em>Sync downstream with current Codeberg master</em>,
 and closes it once the patch stack has been rebased.</p>
-<p>The rebase is done by hand, onto <code class="docutils literal notranslate"><span class="pre">master</span></code>, so that the stack remains a list of
-patches on top of an unmodified upstream rather than a history of merges.  The
+<p>Rebase <code class="docutils literal notranslate"><span class="pre">downstream</span></code> manually onto <code class="docutils literal notranslate"><span class="pre">master</span></code> to keep the patches on top of unmodified upstream history rather than accumulating merge commits.  The
 procedure, and what the workflow checks, are in the fork’s
 <a class="reference external" href="https://github.com/pulserver/bart/blob/downstream/.github/sync/README.md"><code class="docutils literal notranslate"><span class="pre">.github/sync/README.md</span></code></a>.
 Every conflict in the rebase is resolved explicitly, a patch that upstream has
@@ -599,8 +598,7 @@ made redundant is dropped, and a <code class="docutils literal notranslate"><spa
 stack, and with it every revision an earlier bartorch pinned, reachable after
 <code class="docutils literal notranslate"><span class="pre">downstream</span></code> is rewritten.</p>
 <p>The submodule pins an exact <code class="docutils literal notranslate"><span class="pre">downstream</span></code> commit, so neither the workflow nor a
-rebase changes what bartorch builds; the submodule is then moved as
-<a class="reference internal" href="maintenance.html"><span class="doc">Maintenance</span></a> describes.</p>
+rebase changes what bartorch builds; Update the submodule separately using the procedure in <a class="reference internal" href="maintenance.html"><span class="doc">Maintenance</span></a>.</p>
 </section>
 </section>
 

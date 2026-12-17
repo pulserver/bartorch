@@ -516,14 +516,13 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-dictionary-and-its-subspace">The dictionary and its subspace</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-object">The object</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dictionary-and-temporal-basis">Dictionary and temporal basis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multi-tissue-phantom">Multi-tissue phantom</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition">Acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spatial-regularization">Spatial regularization</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dictionary-matching">Dictionary matching</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-inversion-time-images">Synthetic inversion-time images</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-t-1-map">The <span class="math notranslate nohighlight">\(T_1\)</span> map</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-inversion-recovery-images">Synthetic inversion-recovery images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#t1-map">T1 map</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -545,57 +544,32 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-08-workflows-02-subspace-t1-mapping-py"></span><h1>Subspace-constrained T1 mapping<a class="headerlink" href="#subspace-constrained-t1-mapping" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/08-workflows/02-subspace-t1-mapping.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you estimate a <span class="math notranslate nohighlight">\(T_1\)</span> map from a single continuous
-inversion-recovery acquisition in which each of four hundred time points is
-encoded by one radial spoke, so each frame on its own is undersampled about
-two-hundredfold. The recovery curves of all plausible <span class="math notranslate nohighlight">\(T_1\)</span> values span
-a subspace of low dimension; reconstructing the few coefficients of that
-subspace instead of the individual frames reduces the number of unknowns by
-two orders of magnitude.</p>
-<p>The sequence is an inversion pulse followed by a train of spoiled gradient
-echoes with a small flip angle, each echo read out along one golden-angle
-spoke, as in MPnRAGE and radial Look-Locker methods. After the inversion the
-longitudinal magnetization recovers towards a steady state at an apparent
-rate that depends on <span class="math notranslate nohighlight">\(T_1\)</span>, the flip angle and the repetition time, so
-every voxel follows one of a family of recovery curves. You simulate that
-family as a dictionary, and its dominant singular vectors <span class="math notranslate nohighlight">\(\Phi\)</span> are
-the basis of the subspace <a class="footnote-reference brackets" href="#tamir" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>. The time series is then
-<span class="math notranslate nohighlight">\(x_t = \sum_a \Phi_{at} \alpha_a\)</span>, and the basis enters the encoding
-on the k-space side, between the transform of each frame and its samples:</p>
+<p>Estimate T1 from a simulated rapid inversion-recovery experiment
+with one radial spoke per gradient echo. The spoiled gradient-echo
+train produces a family of recovery curves that can be approximated
+by a low-rank temporal basis <a class="footnote-reference brackets" href="#tamir" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>. Reconstruct the coefficient
+maps rather than four hundred separate frames:</p>
 <div class="math notranslate nohighlight">
-\[y[c, t] = \sum_a \Phi_{at} \, \mathrm{NUFFT}_t \!\left( S_c \, \alpha_a \right).\]</div>
-<p>You reconstruct the coefficient maps <span class="math notranslate nohighlight">\(\alpha_a\)</span> under a
-total-variation penalty, synthesize any frame of the series from them, and
-estimate <span class="math notranslate nohighlight">\(T_1\)</span> by matching each voxel’s coefficients against the
-dictionary. Where lesson 9 fits a nonlinear model directly to k-space, here
-the model is linear and only constrains the series; the dynamic series of
-<a class="reference internal" href="01-dynamic-golden-angle.html"><span class="doc">Dynamic golden-angle radial MRI</span></a> is constrained by a penalty instead.</p>
+\[x_t(r) \approx \sum_a \Phi_{at}\,\alpha_a(r),\qquad
+y_{c,t}=\sum_a\Phi_{at}\mathrm{NUFFT}_t(S_c\alpha_a),\]</div>
+<p>where <span class="math notranslate nohighlight">\(\Phi\)</span> is the temporal basis, <span class="math notranslate nohighlight">\(\alpha_a\)</span> its
+coefficient maps, <span class="math notranslate nohighlight">\(S_c\)</span> the sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span>,
+and <span class="math notranslate nohighlight">\(\mathrm{NUFFT}_t\)</span> the Fourier encoding along the
+spoke acquired at time index <span class="math notranslate nohighlight">\(t\)</span>.</p>
+<p>Estimate voxel-wise T1 by dictionary matching in the
+reconstructed subspace and compare with frame-by-frame matching.</p>
 <p>Prerequisites: lessons 8 and 9, <a class="reference internal" href="../04-non-cartesian/02-radial-sense.html"><span class="doc">8. Radial SENSE</span></a>
 and <a class="reference internal" href="../05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Simulate a dictionary of inversion-recovery curves and extract a
-low-dimensional subspace from it by the singular value decomposition.</p></li>
-<li><p>Include a subspace basis in a non-Cartesian encoding.</p></li>
-<li><p>Reconstruct coefficient maps under a total-variation penalty, and
-synthesize images at any inversion time from them.</p></li>
-<li><p>Estimate <span class="math notranslate nohighlight">\(T_1\)</span> by dictionary matching in the subspace, compare it
-with matching frames reconstructed one at a time, and recognise the
-partial-volume bias of a voxelwise fit.</p></li>
-</ul>
-<section id="the-dictionary-and-its-subspace">
-<h2>The dictionary and its subspace<a class="headerlink" href="#the-dictionary-and-its-subspace" title="Link to this heading">#</a></h2>
-<p>The dictionary is simulated from the sequence that is played, one curve per
-<span class="math notranslate nohighlight">\(T_1\)</span>.
-<code class="xref py py-class docutils literal notranslate"><span class="pre">MPRAGESimulator</span></code> with every shot sampled
-(<code class="docutils literal notranslate"><span class="pre">sampled=&quot;all&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">TI</span></code> to the first shot) is that sequence, an
-inversion followed by a spoiled gradient-echo train with every shot read,
-and <code class="docutils literal notranslate"><span class="pre">simulate</span></code> evaluates it over an array of parameters at once, giving
-<code class="docutils literal notranslate"><span class="pre">(entries,</span> <span class="pre">frames)</span></code>. Handed to <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a>, the same
-object is a model operator, which is how lesson 9 solves for the maps
-directly; here you only need its forward evaluation.</p>
-<p>The basis is the first <code class="docutils literal notranslate"><span class="pre">RANK</span></code> left singular vectors of the dictionary,
-one row per coefficient.</p>
+<section id="dictionary-and-temporal-basis">
+<h2>Dictionary and temporal basis<a class="headerlink" href="#dictionary-and-temporal-basis" title="Link to this heading">#</a></h2>
+<p><code class="xref py py-class docutils literal notranslate"><span class="pre">MPRAGESimulator</span></code> simulates inversion
+recovery under a train of spoiled gradient echoes. Here <code class="docutils literal notranslate"><span class="pre">sampled=&quot;all&quot;</span></code>
+samples every shot, with <code class="docutils literal notranslate"><span class="pre">TI=0</span></code> to the first shot. Generate a dictionary
+with 200 candidate T1 values in ms. The dictionary is initially
+<code class="docutils literal notranslate"><span class="pre">(entries,</span> <span class="pre">frames)</span></code>. Transpose it to <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">entries)</span></code>
+and compute its singular value decomposition. Store the leading four
+left singular vectors, transposed into the convention
+<code class="docutils literal notranslate"><span class="pre">(coefficients,</span> <span class="pre">frames)</span></code> required by the encoding.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
@@ -625,37 +599,31 @@ one row per coefficient.</p>
 <img src="../../_images/sphx_glr_02-subspace-t1-mapping_001.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_001.png" alt="dictionary entries, singular values" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>dictionary (200, 400), basis (4, 400)
 </pre></div>
 </div>
-<p>On the left are a few entries of the dictionary. The signal starts negative
-after the inversion, passes through zero at a time that grows with
-<span class="math notranslate nohighlight">\(T_1\)</span>, and approaches the steady state of the gradient-echo train.
-The curves are smooth and similar, so a few singular vectors represent all
-of them: on the right, the fourth singular value is below 2 % of the
-first and the twelfth below <span class="math notranslate nohighlight">\(10^{-6}\)</span> of it. The dashed line marks
-the rank you use, four. The rank is a modelling decision. Too few
-coefficients bias the recovered curves towards the span of the basis; too
-many add unknowns that the undersampled data have to determine.</p>
+<p>The recovery curves differ primarily in null time, recovery rate and
+steady-state amplitude. The singular spectrum quantifies how much of
+the dictionary is represented by the leading singular vectors; increasing
+the rank reduces approximation error but introduces additional unknowns
+into the reconstruction.</p>
 </section>
-<section id="the-object">
-<h2>The object<a class="headerlink" href="#the-object" title="Link to this heading">#</a></h2>
-<p>The object is the BrainWeb slice <a class="footnote-reference brackets" href="#brainweb" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>7<span class="fn-bracket">]</span></a> of the course lessons. Each
-tissue class gets the <span class="math notranslate nohighlight">\(T_1\)</span> of the BrainWeb table and its own curve
-from the same signal model, and the series is the membership-weighted sum
-of them. A voxel holding two tissues therefore follows a sum of two
-recovery curves, which is not itself an inversion-recovery curve: that is
-the partial-volume error any voxelwise fit carries. The code that builds
-the series is hidden.</p>
+<section id="multi-tissue-phantom">
+<h2>Multi-tissue phantom<a class="headerlink" href="#multi-tissue-phantom" title="Link to this heading">#</a></h2>
+<p>Construct the BrainWeb slice <a class="footnote-reference brackets" href="#brainweb" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>7<span class="fn-bracket">]</span></a> from tissue-specific
+signals weighted by tissue fractions and proton density. A mixed voxel
+has a sum of recovery curves, which is not generally represented by one
+dictionary entry. This produces model mismatch even for a perfect
+reconstructed time series.</p>
 </section>
 <section id="acquisition">
 <h2>Acquisition<a class="headerlink" href="#acquisition" title="Link to this heading">#</a></h2>
-<p>You play one golden-angle spoke per repetition time, four hundred of them
-in 1.64 s after the inversion. Each frame is sampled by a single spoke,
-about <span class="math notranslate nohighlight">\(1/200\)</span> of what a fully sampled frame needs; together, the
-spokes of the train cover k-space densely. The trajectory indexes frames as
-well as samples, so you reshape it to <code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">1,</span> <span class="pre">readout,</span> <span class="pre">3)</span></code>. The
-coils are BART’s eight-channel head coil, normalized as in lesson 2, and
-the noise has a variance of <span class="math notranslate nohighlight">\(10^{-5}\)</span> per sample; printed below is
-what that means as the signal-to-noise ratio of white matter in a fully
-sampled image of the steady state.</p>
+<p>One golden-angle spoke is sampled per TR (4.1 ms) for 400 repetitions,
+or 1.64 s of the gradient-echo train. Individual frames have only one
+of approximately 201 spokes required by a conventional radial Nyquist
+criterion. Reshape the trajectory to
+<code class="docutils literal notranslate"><span class="pre">(frames,</span> <span class="pre">1,</span> <span class="pre">readout,</span> <span class="pre">3)</span></code> in grid units. The eight coil sensitivity
+maps are RSS-normalized and the complex sample variance is <span class="math notranslate nohighlight">\(10^{-5}\)</span>.
+The fully sampled steady-state SNR printed below is an illustrative
+reference for this noise scale, not a measured SNR of the accelerated
+frames.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">trajectory</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.traj.html#bartorch.tools.traj" title="bartorch.tools.traj"><span class="n">bt</span><span class="o">.</span><span class="n">traj</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">readout</span><span class="o">=</span><span class="n">SIZE</span><span class="p">,</span><span class="w">
 </span>    <span class="n">spokes</span><span class="o">=</span><span class="n">FRAMES</span><span class="p">,</span><span class="w">
@@ -677,11 +645,10 @@ sampled image of the steady state.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>white-matter SNR of a fully sampled steady-state image: 15
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">frames</span></code> is the encoding of the four hundred frames, which is how you
-simulated the data. For the reconstruction you build the same encoding
-with <code class="docutils literal notranslate"><span class="pre">basis</span></code>: its image is the four coefficient maps rather than the four
-hundred frames, and the basis contracts the one into the other on the
-k-space side.</p>
+<p>For data simulation, <code class="docutils literal notranslate"><span class="pre">frames</span></code> encodes the complete signal series.
+For reconstruction, <code class="docutils literal notranslate"><span class="pre">basis</span></code> reduces the image shape to the four
+coefficient maps; the basis combines their encoded contributions for
+each acquired spoke.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">NoncartesianSense</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">sensitivities</span><span class="p">,</span><span class="w">
 </span>    <span class="p">(</span><span class="n">RANK</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -695,26 +662,21 @@ k-space side.</p>
 Plan(transform=nufft, image=sensitivities, kspace=basis, contraction=subspace(4), normal=kernel, coil_batch=1, streamed=coils, executor=slab)
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">plan.contraction</span></code> reports the subspace and its rank. The normal operator
-is a point spread function over the basis as well as the trajectory, so an
-iteration never transforms the four hundred frames.</p>
 </section>
-<section id="reconstruction">
-<h2>Reconstruction<a class="headerlink" href="#reconstruction" title="Link to this heading">#</a></h2>
-<p>You penalize the total variation <a class="footnote-reference brackets" href="#rof" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> of each coefficient map over the
-two spatial axes. A tissue follows one recovery curve throughout, so its
-coefficients are piecewise constant; the noise, which the data determine
-least well in the coefficients of the weaker singular vectors, is not. A
-locally low-rank penalty <a class="footnote-reference brackets" href="#llr" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> over blocks of voxels is the other common
-choice. A block that straddles two tissues is rank two, though, and
-shrinking its second singular value mixes their curves and biases the
-fitted <span class="math notranslate nohighlight">\(T_1\)</span> towards the neighbouring tissue.</p>
-<p>The ADMM penalty parameter <code class="docutils literal notranslate"><span class="pre">rho</span></code> weights the auxiliary variable, which
-starts at zero, against the data in each update of the coefficients. At the
-default of 0.5, the coefficients of the weaker singular vectors, which
-carry the differences between recovery curves, are still biased towards
-zero after forty iterations, and the fitted <span class="math notranslate nohighlight">\(T_1\)</span> with them. With
-0.05 the data determine them within that number of iterations.</p>
+<section id="spatial-regularization">
+<h2>Spatial regularization<a class="headerlink" href="#spatial-regularization" title="Link to this heading">#</a></h2>
+<p>Inspect the encoding plan, including the subspace rank. The normal
+operator may use the subspace-contracted PSF rather than explicitly
+synthesizing every frame on each iteration.</p>
+<p>Apply spatial total variation <a class="footnote-reference brackets" href="#rof" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> to the coefficient maps,
+which are approximately piecewise constant within uniform tissues.
+Locally low-rank regularization is another option <a class="footnote-reference brackets" href="#llr" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>;
+its low-rank constraint and shrinkage strength can bias curves within
+blocks containing multiple tissue types.</p>
+<p>Use 40 ADMM iterations with <code class="docutils literal notranslate"><span class="pre">rho=0.05</span></code>. The ADMM penalty
+affects convergence speed; it is not the regularization functional’s
+weight. The lower penalty in this experiment improves convergence
+of the weaker subspace components within the chosen iteration budget.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">data</span> <span class="o">=</span> <span class="n">measured</span> <span class="o">/</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><span class="n">optim</span><span class="o">.</span><span class="n">data_scaling</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="o">.</span><span class="o">.</span><span class="o">.</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.TotalVariation.html#bartorch.priors.TotalVariation" title="bartorch.priors.TotalVariation"><span class="n">term</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.priors.TotalVariation.html#bartorch.priors.TotalVariation" title="bartorch.priors.TotalVariation"><span class="n">priors</span><span class="o">.</span><span class="n">TotalVariation</span></a><span class="p">(</span><span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="mf">0.001</span><span class="p">)</span><span class="w">
 </span><span class="n">coefficients</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.admm.html#bartorch.optim.admm" title="bartorch.optim.admm"><span class="n">optim</span><span class="o">.</span><span class="n">admm</span></a><span class="p">(</span><span class="n">data</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-priors sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.priors.TotalVariation.html#bartorch.priors.TotalVariation" title="bartorch.priors.TotalVariation"><span class="n">term</span></a><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">0.05</span><span class="p">)</span><span class="w">
@@ -722,9 +684,8 @@ zero after forty iterations, and the fitted <span class="math notranslate nohigh
 </span><span class="c1"># The series at every time point, from its coefficients.</span><span class="w">
 </span><span class="n">recovered</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">af,ayx-&gt;fyx</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">basis</span><span class="p">,</span> <span class="n">coefficients</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>For comparison, you also reconstruct the frames one at a time: the
-density-compensated adjoint of the encoding without the basis, which is
-gridding of each frame from its single spoke.</p>
+<p>For comparison, reconstruct each frame independently by a radial
+density-compensated adjoint NUFFT, with just one spoke per frame.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">density</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">trajectory</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="o">.</span><span class="o">.</span><span class="o">.</span><span class="p">,</span> <span class="p">:</span><span class="mi">2</span><span class="p">]</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span><span class="w">
 </span><span class="n">gridded</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.H" title="bartorch.linop.LinearOperator.H"><span class="n">frames</span><span class="o">.</span><span class="n">H</span></a><span class="p">(</span><span class="n">measured</span> <span class="o">*</span> <span class="n">density</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -739,12 +700,11 @@ gridding of each frame from its single spoke.</p>
 </section>
 <section id="dictionary-matching">
 <h2>Dictionary matching<a class="headerlink" href="#dictionary-matching" title="Link to this heading">#</a></h2>
-<p>You match the recovered coefficients against the dictionary projected onto
-the same subspace, by the normalized inner product: dictionary matching in
-four dimensions rather than four hundred. Matching in the subspace and
-matching the reconstructed curves differ only by the component of the
-dictionary that the basis discards. The frame-by-frame series has no
-subspace, so you match it against the dictionary itself.</p>
+<p>Project the dictionary onto the same orthonormal basis and compare
+the recovered coefficient vector in each voxel with the normalized
+dictionary vectors. The largest magnitude inner product determines
+the estimated T1, independent of global complex amplitude. Match the
+frame-by-frame series in the original dictionary dimension.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">match</span><span class="p">(</span><span class="n">voxels</span><span class="p">,</span> <span class="n">atoms</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span><span class="w">    </span><span class="sd">&quot;&quot;&quot;The T1 of the atom with the largest normalized inner product.&quot;&quot;&quot;</span><span class="w">
 </span>    <span class="n">voxels</span> <span class="o">=</span> <span class="n">voxels</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">atoms</span><span class="p">)</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="w">
@@ -754,7 +714,7 @@ subspace, so you match it against the dictionary itself.</p>
 </span>    <span class="k">return</span> <span class="n">t1_values</span><span class="p">[</span><span class="n">best</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="w">
-</span><span class="n">t1_map</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">basis</span> <span class="o">&#64;</span> <span class="n">atoms</span><span class="p">)</span><span class="w">
+</span><span class="n">t1_map</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">basis</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="p">)</span> <span class="o">&#64;</span> <span class="n">atoms</span><span class="p">)</span><span class="w">
 </span><span class="n">t1_gridded</span> <span class="o">=</span> <span class="n">match</span><span class="p">(</span><span class="n">gridded</span><span class="p">,</span> <span class="n">atoms</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>                 table  frame by frame  subspace   [ms]
@@ -766,99 +726,64 @@ frame by frame  mean relative T1 error: interior 0.057, whole head 0.099;  white
       subspace  mean relative T1 error: interior 0.012, whole head 0.092;  white-matter standard deviation 6 ms
 </pre></div>
 </div>
-<p>The table gives the median fitted <span class="math notranslate nohighlight">\(T_1\)</span> in the interior of each
-tissue class, the voxels one class dominates less a one-voxel rim, so that
-the numbers are not those of partial volume; the two lines below it
-average the relative error over those interiors and over the whole head.
-The figures below show the coefficient maps first, then the series and the
-<span class="math notranslate nohighlight">\(T_1\)</span> maps.</p>
-<img src="../../_images/sphx_glr_02-subspace-t1-mapping_002.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_002.png" alt="coefficient maps, each on its own scale, $\alpha_1$, $\alpha_2$, $\alpha_3$, $\alpha_4$" class = "sphx-glr-single-img"/><p>Each coefficient map is the weight of one singular vector of the
-dictionary. The first looks like a proton-density-weighted image, because
-the first singular vector is close to the mean recovery curve. The later
-ones encode the differences between the curves of short and long
-<span class="math notranslate nohighlight">\(T_1\)</span>, and are not images of any tissue contrast. The basis is
-orthonormal, so the noise is spread over the four maps alike while the
-signal falls with the singular value: the fourth map has the lowest
-signal-to-noise ratio of the four.</p>
+<p>Report median T1 within eroded masks of the dominant tissue
+classes, and relative error in the class interiors and the whole
+head. This separates predominant-tissue estimates from a region
+containing more partial-volume voxels, though it does not eliminate
+all partial-volume mixing.</p>
+<img src="../../_images/sphx_glr_02-subspace-t1-mapping_002.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_002.png" alt="coefficient maps, each on its own scale, $\alpha_1$, $\alpha_2$, $\alpha_3$, $\alpha_4$" class = "sphx-glr-single-img"/><p>The coefficient maps represent the contributions of successive
+singular vectors. The leading mode contains most signal energy;
+the weaker modes encode differences across recovery curves. An
+orthonormal basis preserves the noise variance of independent
+white temporal data under projection, but the accelerated
+reconstruction has a different noise covariance set by the
+encoding and regularization.</p>
 </section>
-<section id="synthetic-inversion-time-images">
-<h2>Synthetic inversion-time images<a class="headerlink" href="#synthetic-inversion-time-images" title="Link to this heading">#</a></h2>
-<p>The coefficient maps determine the whole series: multiplying by the basis
-gives you the image at every one of the four hundred time points, each of
-which was measured with a single spoke. Early after the inversion the
-longitudinal magnetization is negative in every tissue; each tissue then
-passes through zero at its own null time, shortest for white matter, and
-approaches the steady state of the gradient-echo train.</p>
+<section id="synthetic-inversion-recovery-images">
+<h2>Synthetic inversion-recovery images<a class="headerlink" href="#synthetic-inversion-recovery-images" title="Link to this heading">#</a></h2>
+<p>The coefficient maps and temporal basis synthesize the signal at
+all 400 modeled time points. Tissues null at different inversion
+times and approach their respective spoiled gradient-echo steady
+states.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_02-subspace-t1-mapping_003.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_003.png" alt="t = 33 ms, t = 295 ms, t = 1636 ms" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_02-subspace-t1-mapping_004.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_004.png" alt="t = 295 ms, reference, frame by frame, subspace" class = "sphx-glr-multi-img"/></li>
 </ul>
-<p>The three frames are shortly after the inversion, when every tissue is
-inverted and bright in magnitude; at the null of white matter, which is
-dark; and at the end of the train, in the steady state. The subspace
-reconstruction reproduces these contrast changes, each frame from its
-single spoke. The same frame reconstructed on its own is the streak pattern
-of one spoke, with no anatomy left in it.</p>
-<p>The curve of a single voxel shows the same with its sign. The complex
-signal is rotated so that its steady state is positive and real. Because
-you normalized the data before the solve, the reconstruction determines the
-series only up to a global complex scale, so it is scaled to the reference
-in the least-squares sense.</p>
+<p>Compare magnitude images at selected inversion times, including
+the white-matter null. The sign of the voxel signal is shown in
+the curves after rotating its late-train signal to a positive real
+value. Since the reconstruction uses normalized data, scale the
+results to the reference for comparison.</p>
 <img src="../../_images/sphx_glr_02-subspace-t1-mapping_005.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_005.png" alt="reference (thick) and subspace (dashed)" class = "sphx-glr-single-img"/></section>
-<section id="the-t-1-map">
-<h2>The <span class="math notranslate nohighlight">\(T_1\)</span> map<a class="headerlink" href="#the-t-1-map" title="Link to this heading">#</a></h2>
-<p>The maps are drawn with the lipari colormap <a class="footnote-reference brackets" href="#fuderer" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a>, in a window that
-spans white and grey matter; cerebrospinal fluid, beyond it, saturates. The
-difference maps are relative to the reference <span class="math notranslate nohighlight">\(T_1\)</span>.</p>
+<section id="t1-map">
+<h2>T1 map<a class="headerlink" href="#t1-map" title="Link to this heading">#</a></h2>
+<p>Display the fitted maps using a T1-specific colormap <a class="footnote-reference brackets" href="#fuderer" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a>.
+The display range emphasizes grey and white matter; values above it,
+such as cerebrospinal fluid, saturate.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_02-subspace-t1-mapping_006.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_006.png" alt="reference, frame by frame, subspace" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_02-subspace-t1-mapping_007.png" srcset="../../_images/sphx_glr_02-subspace-t1-mapping_007.png" alt="frame by frame, subspace" class = "sphx-glr-multi-img"/></li>
 </ul>
-<p>Matching the frames reconstructed one at a time still gives you a
-<span class="math notranslate nohighlight">\(T_1\)</span> map. The aliasing of each frame differs from that of the next,
-so along the recovery curve it is incoherent, and the match to the
-dictionary rejects much of it, which is the principle of MR fingerprinting
-<a class="footnote-reference brackets" href="#mrf" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>. What it does not reject stays as a voxel-to-voxel scatter over the
-whole head, which you see in the white matter of the difference map and in
-its standard deviation in the table. The subspace reconstruction fits the
-coefficient maps to all spokes at once under the total-variation penalty,
-and inside each tissue its error is a fraction of that of the
-frame-by-frame match.</p>
-<p>Cerebrospinal fluid is the tissue the frame-by-frame match underestimates
-most. Its <span class="math notranslate nohighlight">\(T_1\)</span> is poorly determined by this acquisition: the
-recovery you observe during a gradient-echo train is governed by the
-apparent relaxation time <span class="math notranslate nohighlight">\(T_1^* = (1/T_1 - \ln\cos\alpha / T_R)^{-1}\)</span>
-<a class="footnote-reference brackets" href="#deichmann" id="id7" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>, which for a flip angle <span class="math notranslate nohighlight">\(\alpha\)</span> of 6 degrees and a
-<span class="math notranslate nohighlight">\(T_R\)</span> of 4.1 ms is below 750 ms for any <span class="math notranslate nohighlight">\(T_1\)</span>. The curves of
-long <span class="math notranslate nohighlight">\(T_1\)</span> therefore differ little from one another, and noise moves
-the match along the dictionary; a smaller flip angle or a longer train
-makes the acquisition more sensitive to long <span class="math notranslate nohighlight">\(T_1\)</span>.</p>
-<p>What both difference maps share is the rim of every tissue. A voxel holding
-two tissues follows the sum of two recovery curves, which is not itself a
-recovery curve, and the dictionary entry that matches it best has a
-<span class="math notranslate nohighlight">\(T_1\)</span> between the two. This partial-volume bias belongs to any
-voxelwise fit, not to the subspace, and it is why the whole-head error is
-larger than the interior one for both. The scalp fat is a layer one to two
-voxels thick, with no interior at this resolution, and is fitted between
-its own <span class="math notranslate nohighlight">\(T_1\)</span> and that of its neighbours.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Estimate a T1 map from one inversion-recovery spoiled gradient-echo
-train of 400 shots (TR 4.1 ms, flip 6 degrees), one golden-angle radial
-spoke per shot, 128 x 128, 8 coils, with bartorch. Simulate a
-dictionary over 200 T1 values from 100 to 4500 ms with blochsim's
-MPRAGESimulator(sampled="all"), and take its first 4 left singular
-vectors as the basis. Build linop.NoncartesianSense over (4, y, x) with
-traj (frames, 1, readout, 3) and basis=basis. Reconstruct the
-coefficient maps with optim.admm (40 iterations, rho 0.05) and
-priors.TotalVariation over the spatial axes, weight 0.001, on data
-divided by optim.data_scaling. Match each voxel's coefficients to the
-dictionary projected onto the basis by the normalized inner product,
-and compare with matching frames gridded one at a time.
-</pre></div>
-</div>
+<p>The frame-by-frame estimates still benefit from temporal
+incoherence of the radial aliasing, a property also exploited in
+MR fingerprinting <a class="footnote-reference brackets" href="#mrf" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>. The subspace-constrained reconstruction
+exploits all spokes jointly, reducing the scatter visible in
+predominant-tissue regions.</p>
+<p>For long T1, signal differences between neighboring dictionary
+entries become smaller. Under ideal spoiling the apparent relaxation
+time during the train is</p>
+<div class="math notranslate nohighlight">
+\[T_1^* = \left(T_1^{-1}-\frac{\log\cos\alpha}{T_R}\right)^{-1},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\alpha\)</span> is flip angle and <span class="math notranslate nohighlight">\(T_R\)</span> is TR
+<a class="footnote-reference brackets" href="#deichmann" id="id7" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>. At 6° and 4.1 ms this rate imposes an upper limit
+of approximately 750 ms on the apparent relaxation time even for
+arbitrarily long T1. Long T1 can therefore be poorly conditioned for
+this acquisition. A lower flip angle or a longer train may improve
+sensitivity to long T1, with other trade-offs.</p>
+<p>The reference T1 is a proton-density-weighted average of tissue
+values; it is not the exact single-exponential fit to a mixed-voxel
+signal. Differences at tissue boundaries thus include model mismatch.
+Both reconstruction methods are subject to this limitation.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -907,7 +832,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 15.248 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 12.074 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-02-subspace-t1-mapping-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/61325bbe0539322f98a8d7ddb91b2520/02-subspace-t1-mapping.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-subspace-t1-mapping.ipynb</span></code></a></p>
@@ -970,14 +895,13 @@ Evans AC. Design and construction of a realistic digital brain phantom.
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-dictionary-and-its-subspace">The dictionary and its subspace</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-object">The object</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dictionary-and-temporal-basis">Dictionary and temporal basis</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multi-tissue-phantom">Multi-tissue phantom</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#acquisition">Acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spatial-regularization">Spatial regularization</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dictionary-matching">Dictionary matching</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-inversion-time-images">Synthetic inversion-time images</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-t-1-map">The <span class="math notranslate nohighlight">\(T_1\)</span> map</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#synthetic-inversion-recovery-images">Synthetic inversion-recovery images</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#t1-map">T1 map</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

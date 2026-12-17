@@ -530,12 +530,11 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.apps.partial_fourier_range">
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">partial_fourier_range</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.partial_fourier_range" title="Link to this definition">#</a></dt>
-<dd><p>First and last line acquired along a partial-Fourier <code class="docutils literal notranslate"><span class="pre">axis</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> where it is not one.</p>
-<p>An axis is partial Fourier when the lines missing at one end of
-<code class="docutils literal notranslate"><span class="pre">sampled</span></code> outnumber the widest gap between sampled lines, which
-undersampling alone leaves. Line 0 of an even axis has no conjugate on
-the grid: a scan that reverses its phase encode leaves it out without
-being partial Fourier, so that one line does not count as missing.</p>
+<dd><p>Inclusive acquired range of a partial-Fourier axis, or <code class="docutils literal notranslate"><span class="pre">None</span></code> otherwise.</p>
+<p>Detects partial Fourier when the number of unacquired lines at an edge of
+the sampling mask exceeds the largest internal gap between acquired lines.
+The unpaired Nyquist sample (index zero of an even, centred grid) is
+excluded from that count.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -563,7 +562,7 @@ being partial Fourier, so that one line does not count as missing.</p>
 
 <section id="examples-using-partial-fourier-range">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">partial_fourier_range</span></code><a class="headerlink" href="#examples-using-partial-fourier-range" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS)."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Reconstruct partial-Fourier data using homodyne detection [#noll]_ and projection onto convex sets (POCS) [#haacke]_. A real image has conjugate-symmetric k-space; for a complex MR image, a low-resolution phase estimate from the symmetric central lines provides an additional constraint. This example compares both methods with zero filling and with POCS using the known simulated phase."><img alt="" src="../_images/sphx_glr_10-partial-fourier_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html"><span class="doc">Partial Fourier: homodyne and POCS</span></a></p>
   <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
 </div></div></section>

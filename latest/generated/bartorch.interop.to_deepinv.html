@@ -536,7 +536,7 @@ item by item.  <code class="docutils literal notranslate"><span class="pre">A_da
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>op</strong> (<a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.LinearOperator</span></code></a>) – Operator, kept alive as long as the physics.</p></li>
+<li><p><strong>op</strong> (<a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.LinearOperator</span></code></a>) – Linear encoding operator. The returned object retains a reference to it.</p></li>
 <li><p><strong>**kwargs</strong> – <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> (30), <code class="docutils literal notranslate"><span class="pre">lambda_</span></code> (0.0) and <code class="docutils literal notranslate"><span class="pre">tol</span></code> (1e-6), the defaults of
 <code class="docutils literal notranslate"><span class="pre">A_dagger</span></code>, each overridable per call; anything else is passed to
 <code class="docutils literal notranslate"><span class="pre">LinearPhysics</span></code>, such as a <code class="docutils literal notranslate"><span class="pre">noise_model</span></code>.</p></li>

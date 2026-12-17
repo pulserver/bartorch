@@ -547,12 +547,14 @@ input is not the sensitivity maps but a k-space representation
 <div class="math notranslate nohighlight">
 \[S = \mathcal{F}^{-1} \left[ \, c \,
     (1 + a |k|^2)^{-b/2} \, \hat{s} \, \right]\]</div>
-<p>(BART’s <code class="docutils literal notranslate"><span class="pre">noir_calc_weights</span></code>), so the coils are smooth by construction
-and a Gauss-Newton step needs no separate penalty on them.  <a class="reference internal" href="#bartorch.nlop.NonlinearSense.coils" title="bartorch.nlop.NonlinearSense.coils"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coils</span></code></a>
+<p>(BART’s <code class="docutils literal notranslate"><span class="pre">noir_calc_weights</span></code>), which attenuates high spatial frequencies
+and permits smoothness regularization through an L2 penalty on the coil
+coefficients.  <a class="reference internal" href="#bartorch.nlop.NonlinearSense.coils" title="bartorch.nlop.NonlinearSense.coils"><code class="xref py py-attr docutils literal notranslate"><span class="pre">coils</span></code></a>
 maps fitted coefficients to sensitivities.</p>
-<p>On a grid the output is k-space.  Off the grid, as BART builds the model,
-the output is the gridded coil images, <code class="docutils literal notranslate"><span class="pre">nufft^H</span></code> of k-space;
-<a class="reference internal" href="#bartorch.nlop.NonlinearSense.prepare" title="bartorch.nlop.NonlinearSense.prepare"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prepare()</span></code></a> brings a measurement to that form.</p>
+<p>For Cartesian sampling, the output is k-space. For non-Cartesian sampling,
+BART parameterizes the model in the adjoint-NUFFT domain; its output is in
+the image-domain layout of the adjoint NUFFT applied to the measured
+k-space. Use <a class="reference internal" href="#bartorch.nlop.NonlinearSense.prepare" title="bartorch.nlop.NonlinearSense.prepare"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prepare()</span></code></a> to convert measurements to that representation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -632,7 +634,7 @@ on a grid.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.nlop.NonlinearSense.prepare">
 <span class="sig-name descname"><span class="pre">prepare</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearSense.prepare" title="Link to this definition">#</a></dt>
-<dd><p>Bring a measurement to the model’s output.</p>
+<dd><p>Convert measured k-space to the model output representation.</p>
 <p>Off the grid this is <code class="docutils literal notranslate"><span class="pre">nufft^H(kspace)</span></code>, as <code class="docutils literal notranslate"><span class="pre">noir2_recon</span></code> applies it
 before the first Gauss-Newton step; on a grid <code class="docutils literal notranslate"><span class="pre">kspace</span></code> is returned
 unchanged.</p>
@@ -654,7 +656,7 @@ unchanged.</p>
 <p>Also has the methods and properties of <a class="reference internal" href="bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonlinearOperator</span></code></a>.</p>
 <section id="examples-using-nonlinearsense">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">NonlinearSense</span></code><a class="headerlink" href="#examples-using-nonlinearsense" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a></p>
   <div class="sphx-glr-thumbnail-title">4. Joint reconstruction of image and sensitivity maps</div>
 </div></div></section>

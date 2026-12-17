@@ -520,18 +520,8 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="file-i-o">
 <h1>File I/O<a class="headerlink" href="#file-i-o" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">bartorch.io</span></code> reads and writes the files a reconstruction starts from and
-ends in: BART’s CFL arrays, ISMRMRD raw data, and DICOM and NIfTI images.
-Every reader returns tensors in bartorch’s layout
-(<a class="reference internal" href="../explanations/data-layout.html"><span class="doc">Data layout</span></a>) and plain containers beside them: the
-ISMRMRD header as <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code> parses it, a dictionary of per-readout or
-per-contrast values, and the image geometry as one <code class="docutils literal notranslate"><span class="pre">(4,</span> <span class="pre">4)</span></code> affine from voxel
-indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> – the last three axes of an image tensor, reversed – to
-RAS coordinates in millimetres, the convention of NIfTI.  The image writers
-take the same affine, so an image read from one format is written to the other
-in the same place.</p>
-<p>CFL arrays are NumPy arrays in BART’s dimension order, the reverse of a
-C-order tensor shape, so <code class="docutils literal notranslate"><span class="pre">array.T</span></code> converts between the two.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bartorch.io</span></code> supports BART CFL, ISMRMRD raw data, DICOM and NIfTI. MRD and image readers return tensors in the layouts documented in <a class="reference internal" href="../explanations/data-layout.html"><span class="doc">Data layout</span></a>, together with format-specific metadata. Image affines have shape <code class="docutils literal notranslate"><span class="pre">(4,</span> <span class="pre">4)</span></code> and map voxel indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code> (reverse of the last three tensor axes) to RAS coordinates in millimetres. Writers accept the same convention.</p>
+<p>CFL readers and writers use NumPy arrays in BART’s dimension order; <code class="docutils literal notranslate"><span class="pre">array.T</span></code> reverses the order to match a C-order tensor.</p>
 <div class="pst-scrollable-table-container"><table class="table" id="module-bartorch.io">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>

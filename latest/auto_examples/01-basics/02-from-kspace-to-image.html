@@ -523,7 +523,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense">SENSE</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compressed-sensing">Compressed sensing</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-acceleration-factor">Exercise: acceleration factor</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -545,13 +545,10 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-01-basics-02-from-kspace-to-image-py"></span><h1>2. From k-space to an image<a class="headerlink" href="#from-k-space-to-an-image" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/01-basics/02-from-kspace-to-image.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 1 you saw how BART’s arrays look as tensors and how its FFT takes a
-fully sampled k-space to an image. A real scan is rarely fully sampled: you
-skip phase-encoding lines to shorten it, and the image folds onto itself. In
-this lesson you reconstruct such a scan, one step at a time, and after each
-step you look at what it did to the image.</p>
-<p>The pipeline is the one most of the course builds on: compress the channels,
-estimate the coil sensitivities, and solve the SENSE model</p>
+<p>This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian
+acquisition. You will compress the receive channels, estimate coil sensitivity maps, and
+reconstruct using SENSE with and without explicit regularization.</p>
+<p>The parallel-imaging model is</p>
 <div class="math notranslate nohighlight">
 \[y = P F S x + \varepsilon,\]</div>
 <p>where <span class="math notranslate nohighlight">\(S\)</span> multiplies by the coil sensitivities, <span class="math notranslate nohighlight">\(F\)</span> is the Fourier
@@ -575,9 +572,8 @@ at where the coil sensitivities come from.</p>
 <section id="simulated-acquisition">
 <h2>Simulated acquisition<a class="headerlink" href="#simulated-acquisition" title="Link to this heading">#</a></h2>
 <p>The object is a slice of the BrainWeb brain <a class="footnote-reference brackets" href="#brainweb" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>, rendered as a
-<span class="math notranslate nohighlight">\(T_1\)</span>-weighted spin-echo image; how it is built does not matter here,
-so that code is hidden. You acquire it with BART’s analytical eight-channel
-head coil: every channel sees the image through its own sensitivity, and
+<span class="math notranslate nohighlight">\(T_1\)</span>-weighted spin-echo image. The acquisition uses BART’s
+analytical eight-channel head coil: every channel sees the image through its own sensitivity, and
 the scanner records the Fourier transform of each channel image, plus
 thermal noise.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
@@ -604,14 +600,14 @@ colour its phase. It is strong near its coil element and weak across the
 head. Because every channel sees a different part of the head, the eight of
 them together carry spatial information that a single coil does not, and
 that is what lets you skip lines below.</p>
-<p>Dividing the sensitivities by their root sum of squares makes the best
-combination of the channel images equal to the image itself, so you can
-compare every reconstruction below directly with <code class="docutils literal notranslate"><span class="pre">image</span></code>.</p>
+<p>Normalizing the sensitivities by their root sum of squares gives unit total
+receive sensitivity at every voxel. In the fully sampled, noiseless case,
+the adjoint sensitivity-weighted coil combination then recovers <code class="docutils literal notranslate"><span class="pre">image</span></code>.</p>
 </section>
 <section id="undersampling">
 <h2>Undersampling<a class="headerlink" href="#undersampling" title="Link to this heading">#</a></h2>
-<p>You keep every readout sample, since they cost no scan time, and acquire one
-phase-encoding line in three. The lines are drawn at random, more densely
+<p>The number of readout samples is unchanged. The example reduces the scan’s
+phase encodes to one third of the original number. The lines are drawn at random, more densely
 near the centre of k-space where most of the signal is, around a fully
 sampled block of 24 central lines: the autocalibration (ACS) region, from
 which you will estimate the coil sensitivities. The pattern is a column, so
@@ -623,24 +619,23 @@ it broadcasts over the readout and the channels.</p>
 </span><span class="n">measured</span> <span class="o">=</span> <span class="n">kspace</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">pattern</span>  <span class="c1"># (coils, z, y, x), as BART expects</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">pattern</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">SIZE</span><span class="si">}</span><span class="s2"> lines acquired</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>63 of 192 lines acquired
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>64 of 192 lines acquired
 </pre></div>
 </div>
-<p>The simplest thing you can do with these data is to transform each channel
-back as it is, with zeros in the missing lines, and combine the channels by
-root sum of squares:</p>
+<p>The zero-filled reconstruction applies an inverse FFT per channel, then
+combines the coil-image magnitudes by root sum of squares:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">channel_images</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><span class="n">zero_filled</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><span class="n">channel_images</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-from-kspace-to-image_002.png" srcset="../../_images/sphx_glr_02-from-kspace-to-image_002.png" alt="sampling pattern, acquired k-space, zero-filled" class = "sphx-glr-single-img"/><p>Readout runs horizontally, phase encoding vertically. The zero-filled image
-is the aliasing you have to remove: every missing line leaves a faint copy
-of the head, smeared along the phase-encoding direction.</p>
+<img src="../../_images/sphx_glr_02-from-kspace-to-image_002.png" srcset="../../_images/sphx_glr_02-from-kspace-to-image_002.png" alt="sampling pattern, acquired k-space, zero-filled" class = "sphx-glr-single-img"/><p>Readout runs horizontally and phase encoding vertically. The zero-filled
+image exhibits aliasing distributed along the phase-encoding direction by
+the undersampling pattern.</p>
 </section>
 <section id="coil-compression">
 <h2>Coil compression<a class="headerlink" href="#coil-compression" title="Link to this heading">#</a></h2>
-<p>Eight channels carry less than eight images’ worth of information, because
-their sensitivities overlap. <a class="reference internal" href="../../generated/bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a> finds the
-combinations of channels that carry most of it <a class="footnote-reference brackets" href="#huangcc" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> and
+<p>Overlapping receive sensitivities correlate the coil images, allowing
+compression into a smaller number of virtual channels. <a class="reference internal" href="../../generated/bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.cc()</span></code></a> finds the
+dominant linear combinations of the receive channels <a class="footnote-reference brackets" href="#huangcc" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> and
 <a class="reference internal" href="../../generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="bartorch.tools.ccapply"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.ccapply()</span></code></a> projects the data onto them. Six virtual
 channels lose almost nothing, and every later step works on six channels
 instead of eight.</p>
@@ -657,8 +652,8 @@ instead of eight.</p>
 <section id="coil-sensitivities">
 <h2>Coil sensitivities<a class="headerlink" href="#coil-sensitivities" title="Link to this heading">#</a></h2>
 <p>ESPIRiT <a class="footnote-reference brackets" href="#espirit" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> estimates the sensitivities from the ACS region alone.
-<code class="docutils literal notranslate"><span class="pre">crop</span></code> sets them to zero where ESPIRiT finds no signal, which keeps the
-background out of the reconstruction. Lesson 3 looks inside this step.</p>
+<code class="docutils literal notranslate"><span class="pre">crop</span></code> masks maps where the ESPIRiT eigenvalue is below the selected
+threshold. Lesson 3 looks inside this step.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><span class="n">bt</span><span class="o">.</span><span class="n">ecalib</span></a><span class="p">(</span><span class="n">compressed</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">calib_size</span><span class="o">=</span><span class="n">CALIBRATION</span><span class="p">,</span> <span class="n">crop</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">maps </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -694,13 +689,12 @@ command does; with only <code class="docutils literal notranslate"><span class="
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">one_call</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="n">compressed</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference to pics: </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="p">(</span><span class="n">sense</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">one_call</span><span class="p">)</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">one_call</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-from-kspace-to-image_004.png" srcset="../../_images/sphx_glr_02-from-kspace-to-image_004.png" alt="zero-filled, SENSE, SENSE error" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference to pics: 7.0e-05
+<img src="../../_images/sphx_glr_02-from-kspace-to-image_004.png" srcset="../../_images/sphx_glr_02-from-kspace-to-image_004.png" alt="zero-filled, SENSE, SENSE error" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference to pics: 8.7e-05
 </pre></div>
 </div>
-<p>The folded copies are gone. What is left is noise, strongest in the middle
-of the head where the coils are least distinct and the inversion amplifies
-it most (the g-factor), and a speckle of residual aliasing from the random
-sampling.</p>
+<p>SENSE reduces aliasing substantially. Noise amplification is most evident
+where coil sensitivity profiles are less distinct. Residual incoherent
+aliasing may remain.</p>
 </section>
 <section id="compressed-sensing">
 <h2>Compressed sensing<a class="headerlink" href="#compressed-sensing" title="Link to this heading">#</a></h2>
@@ -730,9 +724,9 @@ same:</p>
 </span>    <span class="n">ssim</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.ssim.html#bartorch.tools.ssim" title="bartorch.tools.ssim"><span class="n">bt</span><span class="o">.</span><span class="n">ssim</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">scaled</span><span class="p">(</span><span class="n">estimate</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">: NRMSE </span><span class="si">{</span><span class="n">nrmse</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, SSIM </span><span class="si">{</span><span class="n">ssim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>zero-filled: NRMSE 0.130, SSIM 0.520
-      SENSE: NRMSE 0.101, SSIM 0.737
- wavelet CS: NRMSE 0.044, SSIM 0.926
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>zero-filled: NRMSE 0.123, SSIM 0.531
+      SENSE: NRMSE 0.100, SSIM 0.732
+ wavelet CS: NRMSE 0.042, SSIM 0.927
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">scaled=True</span></code> fits one global factor before comparing, so that only the
@@ -767,9 +761,8 @@ everywhere, but its lead shrinks: with fewer lines there is less incoherence
 for it to exploit and more of the image itself is missing. Try another
 weight, or a smaller ACS block, and see which one breaks first.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Reconstruct a 2D Cartesian multichannel k-space of shape (coils, 1, y, x),
 undersampled along y with a fully sampled 24-line ACS block, with bartorch.
 Compress to 6 virtual channels with bt.cc and bt.ccapply, estimate one set
@@ -824,7 +817,7 @@ linear inverse problems. <em>SIAM J Imaging Sci</em> 2(1):183-202 (2009).
 <a class="reference external" href="https://doi.org/10.1137/080716542">https://doi.org/10.1137/080716542</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.580 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.924 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-01-basics-02-from-kspace-to-image-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/dc66295dee30ddba7503ef64f9d262a0/02-from-kspace-to-image.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-from-kspace-to-image.ipynb</span></code></a></p>
@@ -894,7 +887,7 @@ linear inverse problems. <em>SIAM J Imaging Sci</em> 2(1):183-202 (2009).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense">SENSE</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compressed-sensing">Compressed sensing</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-acceleration-factor">Exercise: acceleration factor</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

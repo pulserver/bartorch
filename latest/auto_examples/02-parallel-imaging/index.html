@@ -516,19 +516,11 @@
                   
   <section id="parallel-imaging">
 <span id="sphx-glr-auto-examples-02-parallel-imaging"></span><h1>Parallel imaging<a class="headerlink" href="#parallel-imaging" title="Link to this heading">#</a></h1>
-<p>A SENSE reconstruction is only as good as its coil sensitivities. In lesson 3
-you estimate them from the autocalibration region, by direct division and by
-ESPIRiT, and see what a poor estimate does to the image. In lesson 4 the
-calibration region is too small for that, and you estimate the image and the
-sensitivities together by nonlinear inversion. If your channels carry
-correlated noise, whiten them first: the tour
-<a class="reference internal" href="../07-tours/08-noise-prewhitening.html"><span class="doc">Noise prewhitening</span></a> shows how.
-<a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a> and <a class="reference internal" href="../../explanations/nonlinear.html"><span class="doc">Model-based reconstruction</span></a> give the
-background.</p>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of 24 central lines and passed them to pics without examining them. SENSE [#sense]_ solves"><img alt="" src="../../_images/sphx_glr_01-coil-calibration_thumb.png" />
+<p>Sensitivity-map quality affects SENSE reconstruction. Lesson 3 compares direct calibration, ESPIRiT and nonlinear inversion. Lesson 4 estimates the image and sensitivities jointly when separate calibration is unreliable. Prewhiten correlated receive noise first; see <a class="reference internal" href="../07-tours/08-noise-prewhitening.html"><span class="doc">Noise prewhitening</span></a>. <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a> and <a class="reference internal" href="../../explanations/nonlinear.html"><span class="doc">Model-based reconstruction</span></a> provide the background.</p>
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction. The SENSE [#sense]_ model is"><img alt="" src="../../_images/sphx_glr_01-coil-calibration_thumb.png" />
 <p><a class="reference internal" href="01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Coil sensitivities</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together."><img alt="" src="../../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly."><img alt="" src="../../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
 <p><a class="reference internal" href="02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a></p>
   <div class="sphx-glr-thumbnail-title">4. Joint reconstruction of image and sensitivity maps</div>
 </div></div><div class="toctree-wrapper compound">

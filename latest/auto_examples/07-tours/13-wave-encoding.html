@@ -514,7 +514,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-encodings-of-the-same-lines">Two encodings of the same lines</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wave-encoded-and-cartesian-acquisitions">Wave-encoded and Cartesian acquisitions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
@@ -537,32 +537,21 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-13-wave-encoding-py"></span><h1>Wave encoding<a class="headerlink" href="#wave-encoding" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/13-wave-encoding.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you reconstruct an accelerated scan whose readout carries a
-sinusoidal phase-encoding gradient, as Wave-CAIPI <a class="footnote-reference brackets" href="#bilgic" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> plays it, and
-compare it with the same lines read out without the wave.</p>
-<p>The wave gradient moves each readout sample along the phase-encoding axis by
-a different amount, so a voxel’s signal is spread along the readout in
-proportion to its position along y. Voxels that alias onto each other in a
-SENSE reconstruction are then spread differently, and the coil sensitivities
-separate them with less noise amplification. The encoding is the Cartesian
-one with a point spread function applied in the hybrid space between the
-readout transform and the phase-encoding transform.</p>
+<p>Compare Cartesian SENSE with its wave-encoded counterpart for
+fourfold undersampling. Oscillating phase-encoding gradients introduce
+a position-dependent point spread function along the readout, helping
+the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines
+this principle with three-dimensional controlled aliasing <a class="footnote-reference brackets" href="#bilgic" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>.</p>
 <p>Prerequisites: lessons 2 and 5, <a class="reference internal" href="../01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a>
 and <a class="reference internal" href="../03-regularization/01-operators-and-solvers.html"><span class="doc">5. Custom encoding and solver</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Build a wave-encoded SENSE operator with <a class="reference internal" href="../../generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.WaveSense</span></code></a>
-from the gradient limits and the readout.</p></li>
-<li><p>Reconstruct it with <a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.cg()</span></code></a>, as for Cartesian SENSE.</p></li>
-<li><p>Compare the noise of the two at the same acceleration.</p></li>
-</ul>
-<section id="two-encodings-of-the-same-lines">
-<h2>Two encodings of the same lines<a class="headerlink" href="#two-encodings-of-the-same-lines" title="Link to this heading">#</a></h2>
-<p>An analytical phantom under eight simulated coils, every fourth
-phase-encoding line. The wave is the largest sine of three cycles over a
-4 ms readout that a 2 G/cm, 180 T/m/s gradient allows, on 1.5 mm voxels.
-Its readout is sampled three times over the image width, since the wave
-spreads each voxel along it.</p>
+<section id="wave-encoded-and-cartesian-acquisitions">
+<h2>Wave-encoded and Cartesian acquisitions<a class="headerlink" href="#wave-encoded-and-cartesian-acquisitions" title="Link to this heading">#</a></h2>
+<p>Use the same eight simulated coils and every fourth phase-encoding line.
+The synthetic wave model uses three oscillations over a 4 ms readout,
+voxel size 1.5 mm, a gradient amplitude bound of 2 G/cm and a slew-rate
+bound of 180 T/m/s. Extend the wave readout matrix threefold to
+accommodate the spatial spread of the signal. This constructs an
+encoding model rather than a complete scanner gradient sequence.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
@@ -602,19 +591,17 @@ spreads each voxel along it.</p>
 wave      (128, 128) -&gt; (8, 128, 384)
 </pre></div>
 </div>
-<ul class="simple">
-<li><p>The wave samples are <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">readout)</span></code>: the readout is longer than
-the image’s <code class="docutils literal notranslate"><span class="pre">x</span></code>.</p></li>
-<li><p>Both operators are centred and unitary, so the same noise variance on
-their samples is the same noise per sample.</p></li>
-</ul>
 </section>
 <section id="reconstruction">
 <h2>Reconstruction<a class="headerlink" href="#reconstruction" title="Link to this heading">#</a></h2>
-<p>The two are solved the same way, with a small Tikhonov weight.</p>
+<p>The wave data have shape <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">readout)</span></code>, with readout
+extent larger than the image matrix. Use the same complex noise variance
+per acquired sample and CG-SENSE with a small Tikhonov penalty. The
+sample counts differ, so this is not a scanner comparison matched for
+ADC bandwidth or acquisition time.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="w">
 </span><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">A</span> <span class="ow">in</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">Cartesian</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">cartesian</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">wave</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">wave</span><span class="p">}</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <span class="n">measured</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><span class="n">bt</span><span class="o">.</span><span class="n">noise</span></a><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="p">,</span> <span class="n">variance</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="w">
+</span>    <span class="n">measured</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><span class="n">bt</span><span class="o">.</span><span class="n">noise</span></a><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="p">,</span> <span class="n">variance</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="n">lines</span><span class="w">
 </span>    <span class="n">results</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">lambda_</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}</span><span class="s2">: NRMSE </span><span class="si">{</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">results</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -622,11 +609,12 @@ their samples is the same noise per sample.</p></li>
      wave: NRMSE 0.128
 </pre></div>
 </div>
-<p>At fourfold acceleration along one axis the Cartesian reconstruction
-amplifies the noise where the coils cannot tell the aliased voxels apart;
-the wave spreads those voxels along the readout and the coils separate them
-better. In 3D, a second wave along z with a CAIPI shift between partitions
-does the same across both phase-encoding axes.</p>
+<p>The wave encoding alters the conditioning of the accelerated
+problem. Compare the scaled NRMSE and images for these particular coils
+and gradient settings; a single noise realization does not establish
+a general g-factor or SNR improvement. Three-dimensional Wave-CAIPI
+uses oscillations along both phase-encoding axes and a controlled
+aliasing pattern between partitions.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -637,7 +625,7 @@ does the same across both phase-encoding axes.</p>
 accelerated 3D imaging. <em>Magn Reson Med</em> 73(6):2152-2162 (2015).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.168 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.725 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-13-wave-encoding-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/66cbb9c0a43b4dfee9bb6c23fa47e109/13-wave-encoding.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">13-wave-encoding.ipynb</span></code></a></p>
@@ -700,7 +688,7 @@ accelerated 3D imaging. <em>Magn Reson Med</em> 73(6):2152-2162 (2015).</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-encodings-of-the-same-lines">Two encodings of the same lines</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wave-encoded-and-cartesian-acquisitions">Wave-encoded and Cartesian acquisitions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction">Reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>

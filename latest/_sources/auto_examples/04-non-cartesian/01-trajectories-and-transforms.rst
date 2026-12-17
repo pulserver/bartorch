@@ -22,17 +22,12 @@
 7. Basics of non-Cartesian imaging
 ==================================
 
-In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its
-inverse were all the Fourier transforms you needed. In this lesson you leave
-the grid. You sample the same brain slice along radial and spiral
-trajectories, reconstruct it by gridding, and see what each step of that
-reconstruction does to the image.
+Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space
+grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier
+transform. In this lesson you compare radial and spiral trajectories, approximate inversion by
+density-compensated adjoint reconstruction, and evaluate the point spread function.
 
-The mental model: a radial or spiral readout starts at the centre of k-space
-and traces a curve through it, so its samples do not lie on a grid and the FFT
-cannot compute them. The non-uniform FFT (NUFFT) takes its place. Every
-non-Cartesian transform in bartorch is computed by FINUFFT [#finufft]_, which
-evaluates
+FINUFFT [#finufft]_ approximates the discrete non-uniform Fourier transform
 
 .. math::
 
@@ -61,7 +56,7 @@ Previous: :doc:`../03-regularization/02-regularized-reconstruction`. Next:
 :doc:`02-radial-sense`, where you remove the streaks of an undersampled radial
 scan with the coils and a penalty.
 
-.. GENERATED FROM PYTHON SOURCE LINES 47-137
+.. GENERATED FROM PYTHON SOURCE LINES 42-129
 
 
 
@@ -70,7 +65,7 @@ scan with the coils and a penalty.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 138-159
+.. GENERATED FROM PYTHON SOURCE LINES 130-150
 
 Radial trajectory
 -----------------
@@ -79,22 +74,21 @@ The object is the BrainWeb slice of lesson 2 [#brainweb]_ on a 128 by 128
 grid, acquired with a single receive coil of uniform sensitivity, so that
 the trajectory is the only encoding.
 
-A trajectory in bartorch is a tensor of shape ``(*encoding, shots,
-samples, 3)`` holding the k-space position of every sample in grid units:
-one unit is one k-space cell of the image, so a readout of ``SIZE`` samples
-runs from :math:`-n/2` to :math:`n/2` for an image of :math:`n` voxels. The
+A trajectory in bartorch has shape ``(*encoding, shots, samples, 3)``
+in grid units, i.e. multiples of the inverse field of view along each
+spatial axis. A full spoke reaches approximately :math:`\pm n/2` on an
+image grid of :math:`n` voxels. The
 last axis is :math:`(k_x, k_y, k_z)`; :math:`k_z` is zero throughout here,
 and that is what makes the transform two-dimensional.
 
 You can space the spokes of a radial scan in two ways. Uniformly, at
 :math:`\pi` over their number, they tile k-space evenly once all of them are
-acquired. At the golden angle, every next spoke falls into the largest gap
-left by the previous ones, so *any* run of consecutive spokes tiles k-space
-nearly evenly [#winkelmann]_. That is what lets you cut a golden-angle scan
-into frames after you have acquired it, as the Tour
+acquired. Golden-angle increments distribute successive spokes
+approximately uniformly over angle for a wide range of contiguous subset
+lengths [#winkelmann]_. This enables retrospective binning, as the Tour
 :doc:`../08-workflows/01-dynamic-golden-angle` does.
 
-.. GENERATED FROM PYTHON SOURCE LINES 159-192
+.. GENERATED FROM PYTHON SOURCE LINES 150-183
 
 .. code-block:: Python
 
@@ -132,7 +126,7 @@ into frames after you have acquired it, as the Tour
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 193-206
+.. GENERATED FROM PYTHON SOURCE LINES 184-197
 
 You see the first 24 spokes of each scan. The uniform ones cover a narrow
 wedge, because they are spaced for 201 spokes and you would need all of them
@@ -148,7 +142,7 @@ the sum that defines it, evaluated by hand in double precision over the
 first spoke. That sum is computed without BART or FINUFFT, so it is an
 independent reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 206-219
+.. GENERATED FROM PYTHON SOURCE LINES 197-210
 
 .. code-block:: Python
 
@@ -179,12 +173,11 @@ independent reference.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 220-237
+.. GENERATED FROM PYTHON SOURCE LINES 211-227
 
-The difference sits within the tolerance the transform was planned with: a
-thousandth by default, on a grid a quarter larger than the image. That is
-meant for reconstruction, where the transform's error stays small beside the
-noise and the undersampling; :class:`bartorch.linop.NUFFT` takes
+The printed discrepancy measures agreement with the explicit Fourier sum
+for this spoke. The default transform tolerance is about 1e-3, with
+oversampling 1.25; :class:`bartorch.linop.NUFFT` takes
 ``oversampling`` and ``width`` when you need more accuracy.
 
 Density compensation
@@ -194,12 +187,12 @@ The adjoint is not the inverse. Every spoke passes through the centre of
 k-space, so the sample density is highest there and decreases outwards: the
 sampling density of a radial scan falls as :math:`1/\lvert k \rvert`. The
 adjoint sums the samples unweighted, so it overweights the low frequencies.
-To undo that you weight each sample by the inverse of the sampling density
+Approximate compensation weights each sample by the inverse local sampling density
 [#pipe]_, which for radial sampling is the ramp :math:`\lvert k \rvert`. The
 clamp keeps a small weight on the samples at the centre, which would
 otherwise not count at all.
 
-.. GENERATED FROM PYTHON SOURCE LINES 237-262
+.. GENERATED FROM PYTHON SOURCE LINES 227-252
 
 .. code-block:: Python
 
@@ -232,7 +225,7 @@ otherwise not count at all.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-279
+.. GENERATED FROM PYTHON SOURCE LINES 253-269
 
 Without weights the image is blurred: it is the object convolved with the
 PSF of the trajectory, which is broad because the sample density is
@@ -251,7 +244,7 @@ the fixed-point iteration of Pipe and Menon [#pipe]_, which runs on the
 same NUFFTs. It takes the coordinates as ``(..., samples, 2)``, so you
 flatten the spokes into one list of samples and reshape the weights back.
 
-.. GENERATED FROM PYTHON SOURCE LINES 279-289
+.. GENERATED FROM PYTHON SOURCE LINES 269-279
 
 .. code-block:: Python
 
@@ -273,16 +266,16 @@ flatten the spokes into one list of samples and reshape the weights back.
 
  .. code-block:: none
 
-          ramp  NRMSE 0.297
-    Pipe-Menon  NRMSE 0.278
+          ramp  NRMSE 0.298
+    Pipe-Menon  NRMSE 0.279
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 290-301
+.. GENERATED FROM PYTHON SOURCE LINES 280-294
 
 For a radial trajectory the two weightings give similar errors, and both
-include the corners the disc does not cover. The estimate is needed where
+retain error from the unsampled corners outside the disc. The estimate is needed where
 no closed form is available, as for a spiral.
 
 Spiral trajectory
@@ -291,13 +284,16 @@ Spiral trajectory
 :func:`bartorch.tools.traj` does not generate spirals, so you write one
 yourself: sixteen Archimedean interleaves reaching :math:`\pm n/2`, each
 with :math:`n/32` turns so that neighbouring turns of the whole set are one
-grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.
+grid unit apart radially (the Nyquist spacing). Use 2048 samples per
+interleaf so the outermost adjacent samples also remain within one grid
+unit. These are geometric sample coordinates for a reconstruction example,
+not a hardware-constrained spiral gradient design.
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-350
+.. GENERATED FROM PYTHON SOURCE LINES 294-346
 
 .. code-block:: Python
 
-    INTERLEAVES, READOUT = 16, 1024
+    INTERLEAVES, READOUT = 16, 2048
 
     progress = torch.linspace(0.0, 1.0, READOUT)
     radius = SIZE / 2 * progress
@@ -308,6 +304,9 @@ grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.
         kx, ky = radius * torch.cos(angle), radius * torch.sin(angle)
         arms.append(torch.stack([kx, ky, torch.zeros(READOUT)], dim=-1))
     spiral = torch.stack(arms)  # (interleaves, samples, 3)
+    max_spacing = torch.linalg.vector_norm(spiral.diff(dim=1), dim=-1).max()
+    assert float(max_spacing) <= 1.0
+    print(f"Maximum within-interleaf sample spacing: {float(max_spacing):.3f} grid units")
 
     spiral_samples = bartorch.nufft(image, spiral)
     flat = spiral[..., :2].reshape(-1, 2)
@@ -350,13 +349,14 @@ grid unit apart (the Nyquist spacing), and 1024 samples per interleaf.
 
  .. code-block:: none
 
-    spiral, no weights  NRMSE 0.693
-    spiral, Pipe-Menon  NRMSE 0.089
+    Maximum within-interleaf sample spacing: 0.786 grid units
+    spiral, no weights  NRMSE 0.676
+    spiral, Pipe-Menon  NRMSE 0.080
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-370
+.. GENERATED FROM PYTHON SOURCE LINES 347-366
 
 The weight grows with :math:`\lvert k \rvert`: the interleaves stay a
 constant distance apart while each sample covers a longer stretch of arc,
@@ -378,7 +378,7 @@ embedding). :class:`bartorch.linop.NUFFT` is the transform as an operator,
 and ``A.gram()`` applies its normal operator as that convolution. The
 timing below compares both forms:
 
-.. GENERATED FROM PYTHON SOURCE LINES 370-388
+.. GENERATED FROM PYTHON SOURCE LINES 366-384
 
 .. code-block:: Python
 
@@ -408,17 +408,18 @@ timing below compares both forms:
 
  .. code-block:: none
 
-    A^H A as a convolution      1.0 ms
-    A^H A as two transforms     0.8 ms
+    A^H A as a convolution      0.6 ms
+    A^H A as two transforms     0.7 ms
     relative difference      2.7e-03
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 389-399
+.. GENERATED FROM PYTHON SOURCE LINES 385-396
 
-The two agree to a small multiple of the transform's tolerance, and the
-convolution is the faster of the two.
+The printed relative difference compares the Toeplitz normal and the
+explicit forward-adjoint pair. Their timings include this example's
+dimensions and trajectory and depend on backend and hardware.
 
 The point spread function
 -------------------------
@@ -428,7 +429,7 @@ reconstruction of a point object sampled along the trajectory. The
 reconstructed image is the object convolved with it. Compare the full scan
 with one of an eighth of the spokes:
 
-.. GENERATED FROM PYTHON SOURCE LINES 399-420
+.. GENERATED FROM PYTHON SOURCE LINES 396-417
 
 .. code-block:: Python
 
@@ -450,7 +451,7 @@ with one of an eighth of the spokes:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 421-431
+.. GENERATED FROM PYTHON SOURCE LINES 418-428
 
 On a logarithmic scale, the PSF of the full scan is a sharp central peak on
 a low, even skirt. With an eighth of the spokes the skirt breaks up into
@@ -463,7 +464,7 @@ Exercise: angular undersampling
 Repeat the gridding reconstruction with the ramp weights for fewer and more
 spokes than 201, and compare the error and the images:
 
-.. GENERATED FROM PYTHON SOURCE LINES 431-463
+.. GENERATED FROM PYTHON SOURCE LINES 428-460
 
 .. code-block:: Python
 
@@ -505,7 +506,7 @@ spokes than 201, and compare the error and the images:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 464-486
+.. GENERATED FROM PYTHON SOURCE LINES 461-481
 
 Below 201 spokes the error rises with every halving, and the images show
 why: streaks across the whole field of view, denser and brighter the fewer
@@ -514,10 +515,8 @@ limits it, and what remains includes the corners of k-space the disc never
 covers. Try the same with uniform spokes (drop ``golden=True``), or with
 fewer spiral interleaves.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -527,10 +526,10 @@ What this lesson built, stated the way you would ask an agent for it:
    float64. Reconstruct by gridding with bartorch.nufft_adjoint, without
    weights, with the ramp |k| (clamped at 0.25) and with
    bartorch.estimate_density, and report each NRMSE. Repeat for a
-   16-interleaf Archimedean spiral of 1024 samples. Time linop.NUFFT's
+   16-interleaf Archimedean spiral of 2048 samples per interleaf. Time linop.NUFFT's
    A.gram() against A.H(A(x)), and compare bt.psf for 201 and 25 spokes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 488-514
+.. GENERATED FROM PYTHON SOURCE LINES 483-509
 
 References
 ----------
@@ -562,7 +561,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.701 seconds)
+   **Total running time of the script:** (0 minutes 1.322 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_01-trajectories-and-transforms.py:

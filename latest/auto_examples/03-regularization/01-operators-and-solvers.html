@@ -522,7 +522,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-algebra">Operator algebra</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#differentiation">Differentiation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-fista-convergence">Exercise: FISTA convergence</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -544,20 +544,11 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-03-regularization-01-operators-and-solvers-py"></span><h1>5. Custom encoding and solver<a class="headerlink" href="#custom-encoding-and-solver" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/03-regularization/01-operators-and-solvers.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 2 you built SENSE from its operator and conjugate gradients, and
-handed <code class="docutils literal notranslate"><span class="pre">pics</span></code> a wavelet penalty. In this lesson you assemble the penalized
-reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the
-solver on it, and obtain exactly what <code class="docutils literal notranslate"><span class="pre">pics</span></code> returns, bit for bit. Then
-you extend the operator with one written in Python, and differentiate
-through it.</p>
-<p>The mental model: <a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> builds three objects and runs
-BART’s iteration on them: the encoding operator <span class="math notranslate nohighlight">\(A = PFS\)</span>
-(sensitivities, Fourier transform, sampling), the regularization terms of
-<a class="reference internal" href="../../api/priors.html#module-bartorch.priors" title="bartorch.priors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.priors</span></code></a>, and an iterative algorithm of <a class="reference internal" href="../../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>.
-You need the parts whenever BART has no application for what you want to
-do: an encoding with an extra factor, such as an off-resonance or motion
-phase; a solver called from your own outer loop; an operator written in
-Python; or a gradient with respect to the data, to train a network.</p>
+<p>A reconstruction consists of an encoding operator, regularization terms and a numerical solver.
+<a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> assembles these components; this lesson reconstructs the same data
+with the individual operators and a solver, checks the adjoint, and introduces a Python-defined
+operator and automatic differentiation. This approach supports custom encoding models, outer
+optimization loops and learned reconstruction.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
 <li><p>Build <a class="reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense</span></code></a> and read the plan it was
@@ -633,7 +624,7 @@ any pair of vectors, random ones included:</p>
 </span><span class="n">adjoint</span> <span class="o">=</span> <span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="p">)</span> <span class="o">*</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.H" title="bartorch.linop.LinearOperator.H"><span class="n">A</span><span class="o">.</span><span class="n">H</span></a><span class="p">(</span><span class="n">samples</span><span class="p">)</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">forward</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">adjoint</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="n">forward</span><span class="p">)</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference 8.52e-08
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference 1.71e-07
 </pre></div>
 </div>
 <p>The two inner products agree to single-precision round-off.</p>
@@ -669,8 +660,8 @@ compare:</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">NRMSE, FISTA   </span><span class="si">{</span><span class="n">nrmse</span><span class="p">(</span><span class="n">assembled</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../_images/sphx_glr_01-operators-and-solvers_001.png" srcset="../../_images/sphx_glr_01-operators-and-solvers_001.png" alt="the object, adjoint, $A^H y$, FISTA, wavelet, |error|, FISTA" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>identical to pics: True
-NRMSE, adjoint 0.119
-NRMSE, FISTA   0.032
+NRMSE, adjoint 0.112
+NRMSE, FISTA   0.030
 </pre></div>
 </div>
 <p>The two are the same iteration over the same operator, so they return the
@@ -757,9 +748,8 @@ iterations used above are past the point where more iterations reduce the
 error. Try <code class="docutils literal notranslate"><span class="pre">step=0.5</span></code> in <a class="reference internal" href="../../generated/bartorch.optim.FISTABlock.html#bartorch.optim.FISTABlock" title="bartorch.optim.FISTABlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">FISTABlock</span></code></a>, or a larger
 weight, and compare the curves.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, build linop.CartesianSense from ESPIRiT maps, the image
 shape and the sampling pattern of a 2D Cartesian 8-channel k-space
 (modulated=True), print its plan, and check its adjoint with a random
@@ -783,7 +773,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.345 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.399 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-03-regularization-01-operators-and-solvers-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/af20793cc95b755c09f9b7ce85e1fe8e/01-operators-and-solvers.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-operators-and-solvers.ipynb</span></code></a></p>
@@ -852,7 +842,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-algebra">Operator algebra</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#differentiation">Differentiation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-fista-convergence">Exercise: FISTA convergence</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

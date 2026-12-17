@@ -22,21 +22,11 @@
 5. Custom encoding and solver
 =============================
 
-In lesson 2 you built SENSE from its operator and conjugate gradients, and
-handed ``pics`` a wavelet penalty. In this lesson you assemble the penalized
-reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the
-solver on it, and obtain exactly what ``pics`` returns, bit for bit. Then
-you extend the operator with one written in Python, and differentiate
-through it.
-
-The mental model: :func:`bartorch.apps.pics` builds three objects and runs
-BART's iteration on them: the encoding operator :math:`A = PFS`
-(sensitivities, Fourier transform, sampling), the regularization terms of
-:mod:`bartorch.priors`, and an iterative algorithm of :mod:`bartorch.optim`.
-You need the parts whenever BART has no application for what you want to
-do: an encoding with an extra factor, such as an off-resonance or motion
-phase; a solver called from your own outer loop; an operator written in
-Python; or a gradient with respect to the data, to train a network.
+A reconstruction consists of an encoding operator, regularization terms and a numerical solver.
+:func:`bartorch.apps.pics` assembles these components; this lesson reconstructs the same data
+with the individual operators and a solver, checks the adjoint, and introduces a Python-defined
+operator and automatic differentiation. This approach supports custom encoding models, outer
+optimization loops and learned reconstruction.
 
 **Learning objectives**
 
@@ -52,7 +42,7 @@ Previous: :doc:`../02-parallel-imaging/02-nonlinear-inversion`. Next:
 :doc:`02-regularized-reconstruction`, where you choose the penalty and its
 weight.
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-161
+.. GENERATED FROM PYTHON SOURCE LINES 28-148
 
 
 
@@ -61,7 +51,7 @@ weight.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 162-181
+.. GENERATED FROM PYTHON SOURCE LINES 149-168
 
 The encoding operator
 ---------------------
@@ -83,7 +73,7 @@ applications iterate in; the default is the centred convention of
 give the same image. The choice matters only when you apply the operator to
 data already in one of them, as you do below.
 
-.. GENERATED FROM PYTHON SOURCE LINES 181-201
+.. GENERATED FROM PYTHON SOURCE LINES 168-188
 
 .. code-block:: Python
 
@@ -122,7 +112,7 @@ data already in one of them, as you do below.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 202-216
+.. GENERATED FROM PYTHON SOURCE LINES 189-203
 
 The operator maps an image of ``(y, x)`` to k-space of ``(coils, y, x)``.
 ``A.plan`` reports how it is computed: which transform, what multiplies
@@ -139,7 +129,7 @@ converges to the wrong image. You can check it with the definition,
 :math:`\langle Ax, y\rangle = \langle x, A^H y\rangle`, which holds for
 any pair of vectors, random ones included:
 
-.. GENERATED FROM PYTHON SOURCE LINES 216-224
+.. GENERATED FROM PYTHON SOURCE LINES 203-211
 
 .. code-block:: Python
 
@@ -159,12 +149,12 @@ any pair of vectors, random ones included:
 
  .. code-block:: none
 
-    relative difference 8.52e-08
+    relative difference 1.71e-07
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-235
+.. GENERATED FROM PYTHON SOURCE LINES 212-222
 
 The two inner products agree to single-precision round-off.
 
@@ -177,7 +167,7 @@ wrote: the sampling pattern applied, the modulation into the uncentred
 convention, and the data divided by the scale
 :func:`bartorch.optim.data_scaling` estimates.
 
-.. GENERATED FROM PYTHON SOURCE LINES 235-242
+.. GENERATED FROM PYTHON SOURCE LINES 222-229
 
 .. code-block:: Python
 
@@ -195,14 +185,14 @@ convention, and the data divided by the scale
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 243-247
+.. GENERATED FROM PYTHON SOURCE LINES 230-234
 
 The solution is multiplied back by the scale, which puts the image into the
 units of the k-space, as ``pics`` does unless given ``rescale=False``.
 Now run ``pics`` on the raw ``kspace`` with the same term and solver, and
 compare:
 
-.. GENERATED FROM PYTHON SOURCE LINES 247-277
+.. GENERATED FROM PYTHON SOURCE LINES 234-264
 
 .. code-block:: Python
 
@@ -233,13 +223,13 @@ compare:
  .. code-block:: none
 
     identical to pics: True
-    NRMSE, adjoint 0.119
-    NRMSE, FISTA   0.032
+    NRMSE, adjoint 0.112
+    NRMSE, FISTA   0.030
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 278-295
+.. GENERATED FROM PYTHON SOURCE LINES 265-282
 
 The two are the same iteration over the same operator, so they return the
 same bits, not merely close ones. In the figure, the adjoint :math:`A^H y`
@@ -259,7 +249,7 @@ iteration on an operator; the largest eigenvalue of :math:`A^H A` is the
 Lipschitz constant of the least-squares gradient, which bounds the
 gradient step size.
 
-.. GENERATED FROM PYTHON SOURCE LINES 295-297
+.. GENERATED FROM PYTHON SOURCE LINES 282-284
 
 .. code-block:: Python
 
@@ -278,7 +268,7 @@ gradient step size.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-303
+.. GENERATED FROM PYTHON SOURCE LINES 285-290
 
 An operator of your own is composed with BART's operators through
 :meth:`~bartorch.linop.LinearOperator.from_callbacks`: you give it the input
@@ -286,7 +276,7 @@ and output shapes, a forward and an adjoint, and BART calls them back. Here
 it is a spatially varying phase, as an off-resonance or eddy-current phase
 would be, placed between the image and the encoding:
 
-.. GENERATED FROM PYTHON SOURCE LINES 303-313
+.. GENERATED FROM PYTHON SOURCE LINES 290-300
 
 .. code-block:: Python
 
@@ -313,7 +303,7 @@ would be, placed between the image and the encoding:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-326
+.. GENERATED FROM PYTHON SOURCE LINES 301-313
 
 ``composed`` has the same interface as ``A`` (forward, adjoint, normal
 operator) and is passed to a solver in the same way.
@@ -328,7 +318,7 @@ convention for complex tensors. A real :math:`A` has :math:`A^H = A^T`, so
 only a complex check tells the two apart. Here the gradient of
 :math:`\|Ax - y\|^2` at :math:`x = 0` should be :math:`-2A^H y`:
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-334
+.. GENERATED FROM PYTHON SOURCE LINES 313-321
 
 .. code-block:: Python
 
@@ -353,7 +343,7 @@ only a complex check tells the two apart. Here the gradient of
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 335-345
+.. GENERATED FROM PYTHON SOURCE LINES 322-332
 
 :doc:`/explanations/learned-reconstruction` describes the backward
 passes of the solvers, and :doc:`/explanations/solvers` which algorithm
@@ -366,7 +356,7 @@ Exercise: FISTA convergence
 iteration per call. Run the loop yourself for 200 iterations and record the
 error of the image after each one:
 
-.. GENERATED FROM PYTHON SOURCE LINES 345-363
+.. GENERATED FROM PYTHON SOURCE LINES 332-350
 
 .. code-block:: Python
 
@@ -390,7 +380,7 @@ error of the image after each one:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 364-387
+.. GENERATED FROM PYTHON SOURCE LINES 351-372
 
 The error falls steeply over the first few tens of iterations, reaches its
 minimum before iteration 50, and then stays close to that level with small
@@ -399,10 +389,8 @@ iterations used above are past the point where more iterations reduce the
 error. Try ``step=0.5`` in :class:`~bartorch.optim.FISTABlock`, or a larger
 weight, and compare the curves.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -416,7 +404,7 @@ What this lesson built, stated the way you would ask an agent for it:
    operator with a Python phase operator from from_callbacks, and check
    that autograd's gradient of ||Ax - y||^2 at zero is -2 A^H y.
 
-.. GENERATED FROM PYTHON SOURCE LINES 389-396
+.. GENERATED FROM PYTHON SOURCE LINES 374-381
 
 References
 ----------
@@ -429,7 +417,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.345 seconds)
+   **Total running time of the script:** (0 minutes 4.399 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_01-operators-and-solvers.py:

@@ -533,20 +533,19 @@
 <dt class="sig sig-object py" id="bartorch.estimate_density">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">estimate_density</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.estimate_density" title="Link to this definition">#</a></dt>
 <dd><p>Pipe-Menon density compensation weights for a trajectory.</p>
-<p>The fixed point <span class="math notranslate nohighlight">\(w \leftarrow w / (C * w)\)</span> of Pipe and Menon <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>
-is iterated from <span class="math notranslate nohighlight">\(w = 1\)</span>, with the convolution <span class="math notranslate nohighlight">\(C * w\)</span>
-evaluated at the samples by the non-uniform transforms of this package
-(<a class="reference internal" href="bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NUFFT</span></code></a>).  The kernel <span class="math notranslate nohighlight">\(C\)</span> is the squared
-Dirichlet kernel of the grid <code class="docutils literal notranslate"><span class="pre">shape</span></code>, the squared point spread function
-of its field of view: a non-negative kernel one grid cell wide.  It is
-applied as a triangle window on a grid of twice <code class="docutils literal notranslate"><span class="pre">shape</span></code>.  The weights
-are then scaled so that the density-compensated adjoint of the transform of
-a uniform image has unit mean modulus.</p>
+<p>The iteration <span class="math notranslate nohighlight">\(w \leftarrow w / (C * w)\)</span> of Pipe and Menon <a class="footnote-reference brackets" href="#id2" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> starts
+from uniform weights <span class="math notranslate nohighlight">\(w = 1\)</span>. Here <span class="math notranslate nohighlight">\(C\)</span> is a non-negative,
+squared Dirichlet kernel determined by the image grid. The convolution at
+the sample locations is implemented with a pair of non-uniform Fourier
+transforms (<a class="reference internal" href="bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.NUFFT</span></code></a>) and a triangular window on a grid
+of twice the image size. The final weights are normalized so that the
+density-compensated adjoint reconstruction of a uniform image has unit mean
+magnitude.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>traj</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Trajectory <code class="docutils literal notranslate"><span class="pre">(*frames,</span> <span class="pre">samples,</span> <span class="pre">ndim)</span></code> in grid units of <code class="docutils literal notranslate"><span class="pre">shape</span></code>, as
-for <a class="reference internal" href="bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><code class="xref py py-func docutils literal notranslate"><span class="pre">nufft()</span></code></a>; each frame gets its own weights.</p></li>
+<li><p><strong>traj</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Trajectory <code class="docutils literal notranslate"><span class="pre">(*frames,</span> <span class="pre">samples,</span> <span class="pre">ndim)</span></code> in grid units relative to
+<code class="docutils literal notranslate"><span class="pre">shape</span></code>. Density is estimated independently for each leading frame.</p></li>
 <li><p><strong>shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Image grid, <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x)</span></code> or <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, relative to which the density
 is estimated.</p></li>
 <li><p><strong>iterations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">20</span></code>) – Fixed-point iterations.</p></li>
@@ -564,8 +563,6 @@ is estimated.</p></li>
     <span class="math notranslate nohighlight">\(\pm n/2\)</span> along an axis.</p>
 </dd>
 </dl>
-<p class="rubric">Notes</p>
-<p><code class="docutils literal notranslate"><span class="pre">traj</span></code>: Each frame is a trajectory of its own and receives its own weights.</p>
 <p class="rubric">References</p>
 <aside class="footnote-list brackets">
 <aside class="footnote brackets" id="id2" role="doc-footnote">
@@ -587,13 +584,13 @@ and an iterative numerical solution. Magn Reson Med 1999;41:179-186.</p>
 
 <section id="examples-using-estimate-density">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">estimate_density</span></code><a class="headerlink" href="#examples-using-estimate-density" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its inverse were all the Fourier transforms you needed. In this lesson you leave the grid. You sample the same brain slice along radial and spiral trajectories, reconstruct it by gridding, and see what each step of that reconstruction does to the image."><img alt="" src="../_images/sphx_glr_01-trajectories-and-transforms_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier transform. In this lesson you compare radial and spiral trajectories, approximate inversion by density-compensated adjoint reconstruction, and evaluate the point spread function."><img alt="" src="../_images/sphx_glr_01-trajectories-and-transforms_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html"><span class="doc">7. Basics of non-Cartesian imaging</span></a></p>
   <div class="sphx-glr-thumbnail-title">7. Basics of non-Cartesian imaging</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the blurring that B_0 off-resonance causes in a spiral image. A spiral readout reaches each k-space radius at its own time, so a spin off resonance by f picks up a phase 2\pi f\, t(k) that grows from the centre of k-space outwards. In a Cartesian scan the same phase is linear along the readout and only shifts the spin; on a spiral it is radial, and it spreads the spin into a ring. With a readout of tens of milliseconds, the field near the sinuses and the ear canals is enough to smear the orbitofrontal and temporal cortex over several voxels."><img alt="" src="../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare multifrequency interpolation (MFI) with model-based time-segmented reconstruction for correcting off-resonance blurring in a simulated interleaved spiral acquisition. A known 3 T field map permits direct comparison with corresponding on-resonance reconstructions."><img alt="" src="../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html"><span class="doc">Off-resonance correction of spiral imaging</span></a></p>
   <div class="sphx-glr-thumbnail-title">Off-resonance correction of spiral imaging</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the rigid head pose from three low-resolution radial navigator planes acquired orthogonally to one another. A simulated motion trajectory provides ground truth for comparing pose estimates before and after Kalman filtering."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html"><span class="doc">Rigid head motion from navigators</span></a></p>
   <div class="sphx-glr-thumbnail-title">Rigid head motion from navigators</div>
 </div></div></section>

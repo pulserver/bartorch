@@ -529,11 +529,10 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.io.read_mrd_stream">
 <span class="sig-prename descclassname"><span class="pre">bartorch.io.</span></span><span class="sig-name descname"><span class="pre">read_mrd_stream</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.io.read_mrd_stream" title="Link to this definition">#</a></dt>
-<dd><p>Read the readouts of one encoding space of an MRD stream, as <a class="reference internal" href="bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_mrd()</span></code></a> reads a file’s.</p>
-<p>A stream is what a scanner sends a reconstruction: the XML header, then
-one acquisition per readout, each with its samples, its trajectory and
-its counters.  The readouts are placed, and the noise readouts set apart,
-exactly as <a class="reference internal" href="bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_mrd()</span></code></a> does for the same readouts in a file.</p>
+<dd><p>Read acquisitions from one encoding space of an MRD stream.</p>
+<p>The stream consists of an XML header followed by acquisitions, each
+containing the samples, trajectory and counters of a readout. Assembly and
+noise handling are identical to <a class="reference internal" href="bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_mrd()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

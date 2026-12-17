@@ -533,16 +533,7 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="learning">
 <h1>Learning<a class="headerlink" href="#learning" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">bartorch.learning</span></code> holds neural networks for complex, high-dimensional images
-and what places them in this package’s iterations: a network for images
-carrying frames or subspace coefficients, patchwise execution on a device of an
-image held on the host, unrolled iterations, the partition of the acquired
-samples for training without a reference, and a voxel-wise uncertainty.  A
-network used as a regularizer is a <a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a>,
-whose <code class="docutils literal notranslate"><span class="pre">sigma</span></code> may be a schedule over the iterations and which with <code class="docutils literal notranslate"><span class="pre">step=True</span></code>
-hands the network the iteration index.  <a class="reference internal" href="../explanations/learned-reconstruction.html"><span class="doc">Learned reconstruction</span></a>
-describes how gradients pass through an unrolled iteration and the memory each
-backward strategy uses.</p>
+<p><code class="docutils literal notranslate"><span class="pre">bartorch.learning</span></code> provides neural networks for complex multi-dimensional images, patchwise computation, unrolled solvers, self-supervised data partitioning and variability-based uncertainty estimates. A denoiser used in a reconstruction is wrapped in <a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a>. Its <code class="docutils literal notranslate"><span class="pre">sigma</span></code> may vary with iteration and <code class="docutils literal notranslate"><span class="pre">step=True</span></code> passes the iteration index to the network. <a class="reference internal" href="../explanations/learned-reconstruction.html"><span class="doc">Learned reconstruction</span></a> describes differentiation and memory requirements.</p>
 <section id="networks">
 <span id="module-bartorch.learning"></span><h2>Networks<a class="headerlink" href="#networks" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -565,10 +556,10 @@ backward strategy uses.</p>
 <td><p>Multi-head attention of each voxel of a 3D feature map over a window around it, with a bias per relative position; linear in the volume</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.neighborhood_attention3d.html#bartorch.learning.neighborhood_attention3d" title="bartorch.learning.neighborhood_attention3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">neighborhood_attention3d</span></code></a></p></td>
-<td><p>The operation itself on queries, keys and values: through this library’s CUDA kernels on a card, in plain torch elsewhere</p></td>
+<td><p>Neighborhood attention on query, key and value tensors, using CUDA kernels on device or PyTorch otherwise</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.group_norm_silu.html#bartorch.learning.group_norm_silu" title="bartorch.learning.group_norm_silu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group_norm_silu</span></code></a></p></td>
-<td><p>A diffusion UNet’s group norm, noise-level scale and shift and SiLU in one pass over memory on a card (float32 statistics), plain torch elsewhere or under autograd</p></td>
+<td><p>Fused group normalization, noise-level modulation and SiLU on CUDA (float32 statistics); PyTorch otherwise or for autograd</p></td>
 </tr>
 </tbody>
 </table>
@@ -665,7 +656,7 @@ backward strategy uses.</p>
 <td><p>Voxel-wise mean and variance of a randomized reconstruction repeated</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calibrate</span></code></a></p></td>
-<td><p>The factor turning a spread into an interval with a stated coverage, by split conformal calibration</p></td>
+<td><p>Empirical quantile-based calibration factor relating reconstruction spread to reference error</p></td>
 </tr>
 </tbody>
 </table>
@@ -692,9 +683,7 @@ backward strategy uses.</p>
 </section>
 <section id="training-stages">
 <h2>Training stages<a class="headerlink" href="#training-stages" title="Link to this heading">#</a></h2>
-<p>These two need <code class="docutils literal notranslate"><span class="pre">lightning</span></code> and <code class="docutils literal notranslate"><span class="pre">torchio</span></code>, which
-<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">bartorch[learning]</span></code> installs; they are imported the first time
-either name is asked for, so <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">bartorch.learning</span></code> imports neither.</p>
+<p>These classes require <code class="docutils literal notranslate"><span class="pre">lightning</span></code> and <code class="docutils literal notranslate"><span class="pre">torchio</span></code> (<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">bartorch[learning]</span></code>); the dependencies are imported lazily when the classes are requested.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>

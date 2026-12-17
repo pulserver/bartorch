@@ -518,14 +518,12 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="command-line">
 <h1>Command line<a class="headerlink" href="#command-line" title="Link to this heading">#</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> command takes the command lines of BART’s <code class="docutils literal notranslate"><span class="pre">bart</span></code> executable and
-operates on CFL files:</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> command accepts BART command-line syntax and operates on CFL files:</p>
 <div class="highlight-sh notranslate"><div class="highlight"><pre><span></span>bartorch<span class="w"> </span>pics<span class="w"> </span>-l1<span class="w"> </span>-r0.01<span class="w"> </span>-i30<span class="w"> </span>kspace<span class="w"> </span>sensitivities<span class="w"> </span>image
 bartorch<span class="w"> </span>--list
 </pre></div>
 </div>
-<p>A script written for <code class="docutils literal notranslate"><span class="pre">bart</span></code> runs with the command name replaced, or with a
-<code class="docutils literal notranslate"><span class="pre">bart</span></code> symbolic link to <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> earlier on the <code class="docutils literal notranslate"><span class="pre">PATH</span></code>. The commands that run
+<p>Existing BART scripts can use <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> in place of <code class="docutils literal notranslate"><span class="pre">bart</span></code>, or resolve <code class="docutils literal notranslate"><span class="pre">bart</span></code> to a symbolic link to the <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> executable earlier in <code class="docutils literal notranslate"><span class="pre">PATH</span></code>. The commands that run
 as <a class="reference internal" href="../api/apps.html#module-bartorch.apps" title="bartorch.apps"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.apps</span></code></a> pipelines are listed in <a class="reference internal" href="../api/cli.html"><span class="doc">Command line</span></a>.</p>
 </section>
 

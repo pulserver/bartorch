@@ -5,15 +5,7 @@
 Parallel imaging
 ----------------
 
-A SENSE reconstruction is only as good as its coil sensitivities. In lesson 3
-you estimate them from the autocalibration region, by direct division and by
-ESPIRiT, and see what a poor estimate does to the image. In lesson 4 the
-calibration region is too small for that, and you estimate the image and the
-sensitivities together by nonlinear inversion. If your channels carry
-correlated noise, whiten them first: the tour
-:doc:`/auto_examples/07-tours/08-noise-prewhitening` shows how.
-:doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` give the
-background.
+Sensitivity-map quality affects SENSE reconstruction. Lesson 3 compares direct calibration, ESPIRiT and nonlinear inversion. Lesson 4 estimates the image and sensitivities jointly when separate calibration is unreliable. Prewhiten correlated receive noise first; see :doc:`/auto_examples/07-tours/08-noise-prewhitening`. :doc:`/explanations/encoding` and :doc:`/explanations/nonlinear` provide the background.
 
 
 .. raw:: html
@@ -29,7 +21,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of 24 central lines and passed them to pics without examining them. SENSE [#sense]_ solves">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction. The SENSE [#sense]_ model is">
 
 .. only:: html
 
@@ -46,7 +38,7 @@ background.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly.">
 
 .. only:: html
 

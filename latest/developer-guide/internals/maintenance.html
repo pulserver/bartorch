@@ -578,7 +578,7 @@ directories.</p>
 <section id="bart-submodule-updates">
 <h2>BART submodule updates<a class="headerlink" href="#bart-submodule-updates" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">external/bart</span></code> pins a revision of the downstream fork <code class="docutils literal notranslate"><span class="pre">pulserver/bart</span></code>
-(<a class="reference internal" href="bart-fork.html"><span class="doc">BART fork</span></a>).  Moving it is a change of its own: sync the fork, update the
+(<a class="reference internal" href="bart-fork.html"><span class="doc">BART fork</span></a>). Update the pin in a dedicated change: sync the fork, update the
 submodule pointer, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/gen_catalogue.py</span></code>, and review the
 resulting API differences.  <code class="docutils literal notranslate"><span class="pre">tests/test_tools.py</span></code> requires every BART command
 to be wrapped by hand, generated into <a class="reference internal" href="../../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a>, or listed as
@@ -586,8 +586,7 @@ private with a reason in <code class="docutils literal notranslate"><span class=
 </section>
 <section id="finufft-submodule-updates">
 <h2>FINUFFT submodule updates<a class="headerlink" href="#finufft-submodule-updates" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">external/finufft</span></code> is upstream FINUFFT at one commit, unmodified.  Moving it is
-a change of its own: choose a commit whose upstream CI passed, update the
+<p><code class="docutils literal notranslate"><span class="pre">external/finufft</span></code> pins an unmodified upstream FINUFFT commit. Update it in a dedicated change: choose a commit whose upstream CI passed, update the
 submodule pointer, record the commit and the reason in the pull request, and
 run the suite on every platform.  <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code> holds the transform
 against explicit discrete Fourier sums and against BART’s gridder.  A change

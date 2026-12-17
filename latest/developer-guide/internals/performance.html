@@ -532,16 +532,10 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="backends-and-timings">
 <h1>Backends and timings<a class="headerlink" href="#backends-and-timings" title="Link to this heading">#</a></h1>
-<p>The details behind <a class="reference internal" href="../../explanations/performance.html"><span class="doc">Performance</span></a>. The code is
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/_backend.py</span></code> (the routine table), <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/fft.cpp</span></code>
-(BART’s FFT), <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code> and <code class="docutils literal notranslate"><span class="pre">src/bartorch/_finufft.py</span></code>
-(FINUFFT’s levels, FFT and settings); the tests are <code class="docutils literal notranslate"><span class="pre">tests/test_core.py</span></code>,
-<code class="docutils literal notranslate"><span class="pre">tests/test_fft.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code>. Measurements of FINUFFT’s
-builds are recorded in <code class="docutils literal notranslate"><span class="pre">docs/developer-guide/internals/design/finufft-embedding.md</span></code>.</p>
+<p>This page describes backend selection and recorded measurements supplementing <a class="reference internal" href="../../explanations/performance.html"><span class="doc">Performance</span></a>. The relevant implementations are <code class="docutils literal notranslate"><span class="pre">src/bartorch/_backend.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/fft.cpp</span></code>, <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code> and <code class="docutils literal notranslate"><span class="pre">src/bartorch/_finufft.py</span></code>; see <code class="docutils literal notranslate"><span class="pre">tests/test_core.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_fft.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code>. Additional FINUFFT measurements are recorded in <code class="docutils literal notranslate"><span class="pre">docs/developer-guide/internals/design/finufft-embedding.md</span></code>.</p>
 <section id="routine-table">
 <h2>Routine table<a class="headerlink" href="#routine-table" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">_backend.install</span></code> asks each source in turn for every routine the library
-declares, and takes the first address found. A source is a shared library
+<p><code class="docutils literal notranslate"><span class="pre">_backend.install</span></code> resolves each required routine from the first source exporting an address. A source is a shared library
 (MKL’s <code class="docutils literal notranslate"><span class="pre">libmkl_rt</span></code>, PyTorch’s <code class="docutils literal notranslate"><span class="pre">libtorch_cpu</span></code>, Accelerate on macOS, and the
 symbols already in the process outside Windows) or SciPy’s Cython capsules,
 which hold the addresses of SciPy’s compiled OpenBLAS routines. The library
@@ -575,8 +569,7 @@ which is why MKL is preferred: it is the only source that covers every routine.<
 <section id="bart-s-fft">
 <h2>BART’s FFT<a class="headerlink" href="#bart-s-fft" title="Link to this heading">#</a></h2>
 <p>BART plans through the FFTW guru interface. <code class="docutils literal notranslate"><span class="pre">fft.cpp</span></code> executes a plan with
-MKL’s DFTI: DFTI takes the transformed axes and the longest loop axis, and the
-remaining loop axes are walked in the library. DFTI is used through MKL’s LP64
+MKL’s DFTI: DFTI takes the transformed axes and the longest loop axis, while the library iterates over the remaining loop axes. DFTI is used through MKL’s LP64
 interface, whose <code class="docutils literal notranslate"><span class="pre">MKL_LONG</span></code> is 32 bits on Windows; a length or stride beyond it
 leaves the loop axis to be walked, or the plan to the compiled-in pocketfft. A
 DFTI transform is limited to one thread (<code class="docutils literal notranslate"><span class="pre">DFTI_THREAD_LIMIT</span></code>), so it runs no
@@ -611,9 +604,7 @@ library and SciPy:</p>
 </tbody>
 </table>
 </div>
-<p>The difference is in <code class="docutils literal notranslate"><span class="pre">ecalib</span></code>, whose per-voxel eigendecompositions are the
-LAPACK-heavy part; <code class="docutils literal notranslate"><span class="pre">pics</span></code> is bound by the FFT. On small arrays MKL is slower,
-because its own OpenMP runtime runs beside BART’s. <code class="docutils literal notranslate"><span class="pre">MKL_THREADING_LAYER=GNU</span></code>
+<p>In these recorded tests the main difference was in the per-voxel eigendecompositions of <code class="docutils literal notranslate"><span class="pre">ecalib</span></code>. <code class="docutils literal notranslate"><span class="pre">pics</span></code> was FFT-bound. MKL can be slower on small arrays due to overhead from concurrent OpenMP runtimes. <code class="docutils literal notranslate"><span class="pre">MKL_THREADING_LAYER=GNU</span></code>
 selects GNU OpenMP for MKL should a duplicate-runtime error appear.</p>
 <p>FINUFFT’s instruction-set levels: at <code class="docutils literal notranslate"><span class="pre">x86-64-v2</span></code> the transform takes 0.5 to 0.8
 of the baseline’s time in 2D and 0.8 to 0.9 in 3D; <code class="docutils literal notranslate"><span class="pre">x86-64-v3</span></code> and <code class="docutils literal notranslate"><span class="pre">x86-64-v4</span></code>
@@ -628,8 +619,7 @@ spreading dominates. At a tolerance of <span class="math notranslate nohighlight
 <p>On an RTX 4060 Laptop GPU with CUDA 12.8, <code class="docutils literal notranslate"><span class="pre">pics</span></code> on a 256 x 256 eight-coil
 radial dataset of 401 spokes takes 0.17 to 0.25 s with the point spread
 function and 0.11 to 0.28 s with the forward and adjoint transforms, against
-2.2 to 2.4 s and 3.1 to 3.8 s on the same machine’s CPU, best of five. One, two
-and four CUDA streams give the same time within the spread of repetitions.</p>
+2.2 to 2.4 s and 3.1 to 3.8 s on the same machine’s CPU, best of five. The measurements with one, two and four CUDA streams were indistinguishable within run-to-run variability.</p>
 </section>
 </section>
 

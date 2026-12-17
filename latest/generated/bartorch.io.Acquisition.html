@@ -529,7 +529,7 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="bartorch.io.Acquisition">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.io.</span></span><span class="sig-name descname"><span class="pre">Acquisition</span></span><a class="headerlink" href="#bartorch.io.Acquisition" title="Link to this definition">#</a></dt>
-<dd><p>What an analysis of an image series needs to know about how it was acquired.</p>
+<dd><p>Acquisition parameters and geometry of an MR image series.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -546,7 +546,7 @@ not state one.</p></li>
 <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, taking the field along the patient’s head-foot axis.</p></li>
 <li><p><strong>field_strength</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>) – In tesla; NaN where not stated.</p></li>
 <li><p><strong>vendor</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – The manufacturer the files name.</p></li>
-<li><p><strong>body_part</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – The body part examined the files name, upper case.</p></li>
+<li><p><strong>body_part</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Body part recorded in the source files, in uppercase.</p></li>
 <li><p><strong>phase_range</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – The span of stored phase values taken to be one turn, mapped to
 <code class="docutils literal notranslate"><span class="pre">[-pi,</span> <span class="pre">pi)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> when the series has no phase.</p></li>
 </ul>

@@ -516,18 +516,11 @@
                   
   <section id="non-cartesian-imaging">
 <span id="sphx-glr-auto-examples-04-non-cartesian"></span><h1>Non-Cartesian imaging<a class="headerlink" href="#non-cartesian-imaging" title="Link to this heading">#</a></h1>
-<p>Radial and spiral trajectories sample k-space off the grid, so the Fourier
-transform becomes a NUFFT. In lesson 7 you meet trajectories, the NUFFT,
-density compensation and the point spread function. In lesson 8 you
-reconstruct an undersampled golden-angle radial scan by non-Cartesian SENSE,
-with coil sensitivities estimated from the radial data themselves. The tour
-<a class="reference internal" href="../08-workflows/01-dynamic-golden-angle.html"><span class="doc">Dynamic golden-angle radial MRI</span></a> extends it to a time
-series. <a class="reference internal" href="../../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a> defines the transform and its
-accuracy.</p>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its inverse were all the Fourier transforms you needed. In this lesson you leave the grid. You sample the same brain slice along radial and spiral trajectories, reconstruct it by gridding, and see what each step of that reconstruction does to the image."><img alt="" src="../../_images/sphx_glr_01-trajectories-and-transforms_thumb.png" />
+<p>Lesson 7 introduces radial and spiral sampling, the non-uniform FFT, density compensation and point spread functions. Lesson 8 reconstructs undersampled golden-angle radial data with sensitivity maps estimated from the acquisition. <a class="reference internal" href="../08-workflows/01-dynamic-golden-angle.html"><span class="doc">Dynamic golden-angle radial MRI</span></a> extends the approach to a dynamic series; <a class="reference internal" href="../../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a> defines the transform and numerical conventions.</p>
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier transform. In this lesson you compare radial and spiral trajectories, approximate inversion by density-compensated adjoint reconstruction, and evaluate the point spread function."><img alt="" src="../../_images/sphx_glr_01-trajectories-and-transforms_thumb.png" />
 <p><a class="reference internal" href="01-trajectories-and-transforms.html"><span class="doc">7. Basics of non-Cartesian imaging</span></a></p>
   <div class="sphx-glr-thumbnail-title">7. Basics of non-Cartesian imaging</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 you computed radial trajectories, the NUFFT, density compensation and the point spread function, and saw that omitting spokes produces streak artefacts. In this lesson you reconstruct an undersampled golden-angle radial scan with eight receive coils: you estimate the coil sensitivities from the radial data, then reconstruct by gridding, by iterative SENSE, and by SENSE with a total-variation penalty."><img alt="" src="../../_images/sphx_glr_02-radial-sense_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here you reconstruct multichannel undersampled golden-angle radial data: estimate the coil sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and TV-regularized SENSE, and verify the corresponding operator-based solution."><img alt="" src="../../_images/sphx_glr_02-radial-sense_thumb.png" />
 <p><a class="reference internal" href="02-radial-sense.html"><span class="doc">8. Radial SENSE</span></a></p>
   <div class="sphx-glr-thumbnail-title">8. Radial SENSE</div>
 </div></div><div class="toctree-wrapper compound">

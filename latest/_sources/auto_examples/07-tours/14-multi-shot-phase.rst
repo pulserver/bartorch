@@ -22,31 +22,16 @@
 Multi-shot phase correction
 =========================================
 
-In this tour you reconstruct a segmented acquisition whose shots each add
-their own smooth phase to the image, as motion during diffusion encoding
-leaves it, by estimating the phases and the image in turn as MUSE
-[#muse]_ does.
-
-Each shot reads every second phase-encoding line. Together the shots sample
-k-space fully, but a phase that differs from shot to shot makes the lines
-inconsistent, and a reconstruction that ignores it shows ghosts half the field
-of view apart. With the phases known, the encoding of shot
-:math:`s` is the SENSE encoding of the image times :math:`e^{i\phi_s}` on
-its lines, and the image is again the solution of one linear problem.
+Estimate relative shot phases and reconstruct a common image from a
+two-shot segmented Cartesian acquisition, as in MUSE [#muse]_.
+Shot-dependent phase variations, such as those caused by motion during
+diffusion encoding, produce inconsistent k-space and ghosting even when
+the combined pattern samples the entire grid.
 
 Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
 
-**Learning objectives**
-
-- Build the encoding of a segmented acquisition with per-shot phases with
-  :func:`bartorch.correct.shot_encoding`.
-- Fit smooth shot phases over :func:`bartorch.correct.shot_phase_basis` with
-  :func:`bartorch.correct.estimate_shot_phases`.
-- Start from one shot's SENSE image and alternate the two to remove the
-  shot-to-shot ghosts.
-
-.. GENERATED FROM PYTHON SOURCE LINES 32-52
+.. GENERATED FROM PYTHON SOURCE LINES 17-37
 
 
 
@@ -55,16 +40,16 @@ and :doc:`../03-regularization/01-operators-and-solvers`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 53-59
+.. GENERATED FROM PYTHON SOURCE LINES 38-44
 
-A two-shot acquisition
-----------------------
+Two-shot acquisition
+--------------------
 
-An analytical phantom under eight simulated coils, read in two
-interleaved shots. Each shot's phase is a random second-order polynomial
-over the field of view, up to about a radian.
+Simulate eight-coil Cartesian data with two interleaved phase-encoding
+patterns. Each shot has a different second-order polynomial phase over
+the FOV.
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-89
+.. GENERATED FROM PYTHON SOURCE LINES 44-74
 
 .. code-block:: Python
 
@@ -72,8 +57,8 @@ over the field of view, up to about a radian.
 
     import bartorch
     import bartorch.tools as bt
-    from bartorch import correct
 
+    from bartorch import correct
     from bartorch import linop, optim
 
     SIZE = 128
@@ -105,19 +90,18 @@ over the field of view, up to about a radian.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-99
+.. GENERATED FROM PYTHON SOURCE LINES 75-83
 
-- ``masks`` holds the lines of each shot, ``(shots, z, y)``, here one
-  partition.
-- ``shot_encoding`` sums the shots: its output is the coil k-space of the
-  whole acquisition.
+Ignoring relative phase
+-----------------------
 
-Ignoring the phases
--------------------
+The shot-specific sampling masks have shape ``(shots, z, y)``
+with one partition here. :func:`bartorch.correct.shot_encoding` models
+the combined data from the image multiplied by each shot's phase and
+sampled by the corresponding mask. First reconstruct with a single
+SENSE operator that omits these phases.
 
-Solved as one fully sampled image, the shots disagree:
-
-.. GENERATED FROM PYTHON SOURCE LINES 99-101
+.. GENERATED FROM PYTHON SOURCE LINES 83-85
 
 .. code-block:: Python
 
@@ -130,19 +114,18 @@ Solved as one fully sampled image, the shots disagree:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 102-111
+.. GENERATED FROM PYTHON SOURCE LINES 86-94
 
-Phases and image in turn
-------------------------
+Alternating phase and image estimation
+--------------------------------------
 
-The first shot alone is a twofold undersampled scan with a single phase,
-so SENSE reconstructs it without ghosts; its phase is the first shot's.
-From that image, :func:`bartorch.correct.estimate_shot_phases` fits each
-shot's phase over the polynomial basis, relative to the first shot, and the
-image is solved again from every shot under
-:func:`bartorch.correct.shot_encoding` with those phases. Three rounds:
+Initialize the image with a SENSE reconstruction of the first shot.
+Estimate the shot phases over the polynomial basis with
+:func:`bartorch.correct.estimate_shot_phases`, then solve for the
+common image using the phase-modulated encoding of every shot. Repeat
+three times, using the first shot as the phase reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-140
+.. GENERATED FROM PYTHON SOURCE LINES 94-123
 
 .. code-block:: Python
 
@@ -180,12 +163,14 @@ image is solved again from every shot under
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 141-152
+.. GENERATED FROM PYTHON SOURCE LINES 124-137
 
-The images are shown at half the phantom's peak to bring out the ghosts.
-Ignoring the phases leaves ghosts half the field of view away. With the
-phases fitted, compare how much of them remains; the image keeps the first
-shot's phase, which no fit can separate from the object's.
+Inspect the half-FOV ghosting in the images and compare the magnitude
+NRMSE. The corrected image retains a common phase that cannot be
+separated from the shot phases without an independent reference. The
+quality of the estimate depends on single-shot parallel-imaging
+conditioning, the chosen phase basis, and the validity of the shared
+magnitude assumption.
 
 References
 ----------
@@ -197,7 +182,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.086 seconds)
+   **Total running time of the script:** (0 minutes 0.719 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_14-multi-shot-phase.py:

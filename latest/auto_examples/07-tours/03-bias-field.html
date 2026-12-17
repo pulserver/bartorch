@@ -517,12 +517,11 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-object">The object</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shaded-image">The shaded image</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#receive-sensitivity-modulation">Receive sensitivity modulation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#n4-correction">N4 correction</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-mask">The mask</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mask-selection">Mask selection</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#residual-bias">Residual bias</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-b-spline-fitting-grid">Exercise: B-spline fitting grid</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#downsampling">Downsampling</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -544,51 +543,42 @@ to download the full example code.</p>
 <span id="sphx-glr-auto-examples-07-tours-03-bias-field-py"></span><h1>Receive bias field<a class="headerlink" href="#receive-bias-field" title="Link to this heading">#</a></h1>
 <a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/latest/_colab/07-tours/03-bias-field.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>When you combine the images of a receive array by root sum of squares, what
-you get is the object weighted by the root sum of squares of the coil
-sensitivities. That weight is smooth, multiplicative and largest near the
-elements, so it shades the image: the same tissue looks brighter near the
-array than far from it. The shading biases segmentation, intensity-based
-registration and any quantitative comparison across the field of view.</p>
-<p>In this tour you shade a T1-weighted head with a head array that has no
-anterior elements, estimate the field with N4 <a class="footnote-reference brackets" href="#tustison" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> through
-<a class="reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.bias_field_correct()</span></code></a>, and compare the corrected image
-and the estimated field with the object and the true field.</p>
+<p>Estimate the receive bias field of a root-sum-of-squares (RSS) MR image
+using N4 <a class="footnote-reference brackets" href="#tustison" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> through
+<a class="reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.correct.bias_field_correct()</span></code></a>. A simulated head image and
+receive array provide a reference image and known bias field for
+measuring the effects of the mask, downsampling and field strength on
+the correction.</p>
 <p>Prerequisites: lesson 1, <a class="reference internal" href="../01-basics/01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Relate the shading of a root-sum-of-squares image to the receive
-sensitivities.</p></li>
-<li><p>Estimate and remove the bias field with N4, and judge the result by the
-uniformity of a tissue class and by the intensity histogram.</p></li>
-<li><p>Choose the mask and the fitting grid of the estimate.</p></li>
-<li><p>Recognise what N4 does not recover: the scale of the field, the steep part
-of a field of large range, and a smooth intensity variation that belongs to
-the object.</p></li>
-</ul>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span></pre></div></div>
 <section id="the-object">
 <h2>The object<a class="headerlink" href="#the-object" title="Link to this heading">#</a></h2>
-<p>Your object is an axial slice of the BrainWeb T1-weighted head <a class="footnote-reference brackets" href="#brainweb" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>
-through the lateral ventricles, 128 x 128 over a 220 mm field of view. The
-BrainWeb tissue model also tells you which voxels are at least 90 % white or
-grey matter, and you measure the uniformity of each class over those.</p>
+<p>The BrainWeb T1-weighted phantom <a class="footnote-reference brackets" href="#brainweb" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> is an axial slice through
+the lateral ventricles on a 128 x 128 grid with a 220 mm FOV.
+Tissue probability maps identify voxels containing at least 90 % white
+or grey matter for evaluating signal uniformity.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">SIZE</span><span class="p">,</span> <span class="n">FOV_MM</span> <span class="o">=</span> <span class="mi">128</span><span class="p">,</span> <span class="mf">220.0</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="the-shaded-image">
-<h2>The shaded image<a class="headerlink" href="#the-shaded-image" title="Link to this heading">#</a></h2>
-<p>The array is BART’s analytical eight-element head coil with its two anterior
-elements removed, as in an open-face head coil: six elements. Each coil
-image is the object weighted by one element’s sensitivity <span class="math notranslate nohighlight">\(S_c\)</span>, plus
-independent complex Gaussian noise. Their root sum of squares is the object
-weighted by the bias field <span class="math notranslate nohighlight">\(B = \sqrt{\sum_c |S_c|^2}\)</span>, and the noise
-adds a Rician floor in the background.</p>
+<section id="receive-sensitivity-modulation">
+<h2>Receive sensitivity modulation<a class="headerlink" href="#receive-sensitivity-modulation" title="Link to this heading">#</a></h2>
+<p>The simulated receive array uses six elements of BART’s eight-element head
+coil; two anterior elements are excluded. For coil sensitivity
+<span class="math notranslate nohighlight">\(S_c\)</span> and noiseless object <span class="math notranslate nohighlight">\(x\)</span>, the RSS coil combination
+is</p>
+<div class="math notranslate nohighlight">
+\[\left(\sum_c |S_c x|^2\right)^{1/2}
+= |x|B,\qquad B = \left(\sum_c |S_c|^2\right)^{1/2}.\]</div>
+<p>The smooth multiplicative field <span class="math notranslate nohighlight">\(B\)</span> makes otherwise similar tissue
+intensities depend on position. Independent complex Gaussian noise in the
+coil images produces a noncentral-chi distribution in the RSS magnitude
+image, including a positive noise floor in the background.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">shaded_image</span><span class="p">(</span><span class="n">elements</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">grid</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.grid.html#bartorch.tools.grid" title="bartorch.tools.grid"><span class="n">bt</span><span class="o">.</span><span class="n">grid</span></a><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span>    <span class="n">sensitivities</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.coils.html#bartorch.tools.coils" title="bartorch.tools.coils"><span class="n">bt</span><span class="o">.</span><span class="n">coils</span></a><span class="p">(</span><span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span> <span class="n">first_channels</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span><span class="p">[</span><span class="n">elements</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
@@ -607,37 +597,31 @@ adds a Rician floor in the background.</p>
 </section>
 <section id="n4-correction">
 <h2>N4 correction<a class="headerlink" href="#n4-correction" title="Link to this heading">#</a></h2>
-<p>N4 works on the logarithm of the image, where the field is no longer a
-factor but an additive term: the log of the object plus a smooth field,
-represented by cubic B-splines. It estimates the field by alternately
-sharpening the histogram of the log intensities and fitting the splines to
-what the sharpening removed, over a hierarchy of control-point grids. It
-knows nothing about the coil; all it needs is an object whose intensities
-form classes.</p>
-<p>The field is fitted on the image shrunk by <code class="docutils literal notranslate"><span class="pre">shrink_factor</span></code>. The default
-of 4 would leave a 32 x 32 grid of this 128 matrix, so you pass 2, which
-keeps 64 x 64. Ask for the field as well as the corrected image:</p>
+<p>N4 estimates a smooth additive field in the log-intensity image by
+iteratively sharpening its intensity histogram and fitting cubic B-splines
+to the estimated log-bias field on successively refined control-point
+grids. No explicit coil sensitivities are required; the method assumes
+a slowly varying field and sufficient intensity structure within the mask.</p>
+<p>Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
+the estimated bias field as well as the corrected image.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">corrected</span><span class="p">,</span> <span class="n">estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">shaded</span><span class="p">,</span><span class="w">
 </span>    <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span><span class="w">
 </span>    <span class="n">return_field</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>You measure the uniformity of a tissue class by its coefficient of
-variation, the standard deviation over the mean. The object has some too,
-from partial volume at the class boundaries, so that is the floor to
-compare with.</p>
+<p>Measure tissue signal uniformity with the coefficient of variation
+(standard deviation divided by the mean). The reference coefficients
+are nonzero because partial-volume voxels contribute to the tissue masks.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>object        coefficient of variation: white matter 0.011, grey matter 0.035; white/grey 1.35
 shaded        coefficient of variation: white matter 0.135, grey matter 0.193; white/grey 1.38
 N4-corrected  coefficient of variation: white matter 0.035, grey matter 0.073; white/grey 1.35
 </pre></div>
 </div>
-<p>The correction takes the white-matter variation from more than ten times
-the object’s to about three times it, and keeps the white/grey contrast of
-the object.</p>
-<p>A multiplicative field is only determined up to a constant factor, and the
-correction leaves that factor in the image. So you compare the estimate with
-the true field after scaling both to unit mean over the brain:</p>
+<p>The tissue-class statistics quantify the improvement in uniformity and
+any change in white/grey contrast. The bias field is only identifiable
+up to a global multiplicative constant, so normalize the true and
+estimated fields to unit brain mean before comparing them.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">estimate</span> <span class="o">=</span> <span class="n">estimate</span> <span class="o">/</span> <span class="n">estimate</span><span class="p">[</span><span class="n">brain</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <ul class="sphx-glr-horizontal">
@@ -649,21 +633,17 @@ the true field after scaling both to unit mean over the brain:</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>estimated / true field over the brain: median 0.997, within 10 % in 93 % of the voxels
 </pre></div>
 </div>
-<p>The images share one window, each scaled to its white-matter mean. In the
-shaded image you see the frontal lobes darker than the occipital lobes.
-Along the dashed line the ratio of the shaded image to the object follows
-the field, and the histogram of the brain has no separate grey- and
-white-matter peaks. After correction the ratio stays close to one except at
-the frontal pole, where the estimated field does not fall as far as the
-true one, and the two peaks separate again. Over the brain the estimated
-field is within 10 % of the true one in more than nine voxels out of ten.</p>
+<p>All images are scaled by their white-matter mean. The frontal region of
+the uncorrected image is darker than the posterior region, and the white
+and grey matter intensity distributions overlap. N4 reduces this variation.
+The profile and normalized field difference show the residual bias at the
+frontal pole.</p>
 </section>
-<section id="the-mask">
-<h2>The mask<a class="headerlink" href="#the-mask" title="Link to this heading">#</a></h2>
-<p>N4 fits the field only over a mask, by default Otsu’s threshold of the
-image. You can give it a mask of the whole head instead, which adds the
-scalp and the skull, or a brain mask such as a skull-stripping tool gives
-you; here the BrainWeb tissue model provides it.</p>
+<section id="mask-selection">
+<h2>Mask selection<a class="headerlink" href="#mask-selection" title="Link to this heading">#</a></h2>
+<p>The bias field is fitted over a mask. By default the mask comes from Otsu
+thresholding. Compare it with a whole-head mask and a brain-only mask
+derived from the synthetic tissue maps.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">masks</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;</span><span class="s2">Otsu</span><span class="s2">&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">head</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">head</span><span class="p">)</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">brain</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">brain</span><span class="p">}</span><span class="w">
 </span><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">mask</span> <span class="ow">in</span> <span class="n">masks</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
@@ -675,15 +655,14 @@ head  mask: white-matter variation 0.063
 brain mask: white-matter variation 0.023
 </pre></div>
 </div>
-<p>N4 sharpens one histogram over the whole mask. The scalp and the skull
-bring intensity classes of their own, so the fit over the head mask is the
-least uniform. The brain mask, which holds only the classes you judge the
-field by, gives the most uniform white matter.</p>
+<p>The skull and scalp introduce additional intensity classes into the
+histogram used for estimating the field. The class-specific statistics
+indicate the effect of mask selection for this example.</p>
 </section>
 <section id="residual-bias">
 <h2>Residual bias<a class="headerlink" href="#residual-bias" title="Link to this heading">#</a></h2>
-<p>The estimate gets worse as the range of the field grows. Keep only the four
-posterior elements, and the field falls steeply towards the frontal pole:</p>
+<p>Retain only the four posterior receive elements to increase the spatial
+range of the receive bias field.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">steep</span><span class="p">,</span> <span class="n">steep_bias</span> <span class="o">=</span> <span class="n">shaded_image</span><span class="p">(</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">steep_corrected</span><span class="p">,</span> <span class="n">steep_estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">steep</span><span class="p">,</span><span class="w">
@@ -695,25 +674,22 @@ posterior elements, and the field falls steeply towards the frontal pole:</p>
 white-matter variation: shaded 0.262, N4-corrected 0.096; estimate within 10 % in 83 % of the voxels
 </pre></div>
 </div>
-<p>N4 overestimates the field at the frontal pole: its estimate does not fall
-as far as the true one, so the corrected frontal cortex stays darker than
-the occipital cortex. A residual like this is why you still compare a
-corrected image across regions with care.</p>
-<p>There is a second limit, and it is not a failure of the fit. N4 removes any
-smooth intensity variation, whatever its origin: a receive field, a transmit
-field in a gradient-echo image, or a genuine slow change of the tissue
-signal. In a SENSE reconstruction the sensitivities are normalized to unit
-root sum of squares, which removes the receive shading inside the
-reconstruction. N4 is for images whose sensitivities you do not have, such
-as a root-sum-of-squares combination, and for the transmit field, which no
-receive calibration measures.</p>
+<p>A rapidly varying or very low sensitivity can leave residual bias; in the
+frontal brain in this configuration the estimated field is too large.</p>
+<p>A smooth spatial variation attributable to anatomy or transmit
+inhomogeneity may also be interpreted as a bias field by N4. SENSE with
+correctly scaled physical receive sensitivities can estimate the
+unmodulated object, but normalizing sensitivity maps to unit RSS
+absorbs the RSS receive field into the reconstructed image. Hence a
+SENSE image with conventionally normalized maps may still require
+bias-field correction. N4 cannot distinguish receive from transmit or
+intrinsic tissue intensity variation.</p>
 </section>
-<section id="exercise-b-spline-fitting-grid">
-<h2>Exercise: B-spline fitting grid<a class="headerlink" href="#exercise-b-spline-fitting-grid" title="Link to this heading">#</a></h2>
-<p>The field is fitted on the shrunk image and evaluated on the full grid. A
-field that is smooth on the scale of the head needs few grid points, and
-each N4 iteration gets cheaper as their number falls. Vary
-<code class="docutils literal notranslate"><span class="pre">shrink_factor</span></code> and watch the white-matter uniformity:</p>
+<section id="downsampling">
+<h2>Downsampling<a class="headerlink" href="#downsampling" title="Link to this heading">#</a></h2>
+<p>Compare N4 fitting-grid resolutions by varying <code class="docutils literal notranslate"><span class="pre">shrink_factor</span></code>.
+Coarser fitting reduces computation but also the number of tissue voxels
+available to determine the field.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">for</span> <span class="n">shrink</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">trial</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.bias_field_correct.html#bartorch.correct.bias_field_correct" title="bartorch.correct.bias_field_correct"><span class="n">correct</span><span class="o">.</span><span class="n">bias_field_correct</span></a><span class="p">(</span><span class="n">shaded</span><span class="p">,</span> <span class="n">shrink_factor</span><span class="o">=</span><span class="n">shrink</span><span class="p">)</span><span class="w">
 </span>    <span class="n">spread</span> <span class="o">=</span> <span class="n">variation</span><span class="p">(</span><span class="n">trial</span><span class="p">,</span> <span class="n">white</span><span class="p">)</span><span class="w">
@@ -725,21 +701,9 @@ shrink_factor 4: white-matter variation 0.036
 shrink_factor 8: white-matter variation 0.056
 </pre></div>
 </div>
-<p>Factors of 1 to 4 do about equally well here. At 8 the shrunk image is 16 x
-16 and holds too few voxels of each tissue class, and the variation rises.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Correct the receive bias field of a 2D root-sum-of-squares magnitude
-image with correct.bias_field_correct (N4), shrink_factor 2, returning the
-field. Compare a mask of None (Otsu), the whole head and the brain.
-Report the coefficient of variation over white and grey matter before
-and after, the white/grey contrast, and the fraction of brain voxels
-where the estimated field, scaled to unit brain mean, is within 10 % of
-the true field.
-</pre></div>
-</div>
+<p>The coarsest fitting grid has only 16 x 16 voxels. Compare the
+white-matter coefficient of variation for each grid rather than assuming
+that additional downsampling is harmless.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -758,7 +722,7 @@ phantom. <em>IEEE Trans Med Imaging</em> 17(3):463-468 (1998).
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.424 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.059 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-03-bias-field-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/bce1b2bc5ed92953167b6926bb450aec/03-bias-field.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-bias-field.ipynb</span></code></a></p>
@@ -822,12 +786,11 @@ phantom. <em>IEEE Trans Med Imaging</em> 17(3):463-468 (1998).
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-object">The object</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-shaded-image">The shaded image</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#receive-sensitivity-modulation">Receive sensitivity modulation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#n4-correction">N4 correction</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-mask">The mask</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mask-selection">Mask selection</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#residual-bias">Residual bias</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-b-spline-fitting-grid">Exercise: B-spline fitting grid</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#downsampling">Downsampling</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

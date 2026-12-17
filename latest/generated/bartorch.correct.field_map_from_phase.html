@@ -536,9 +536,12 @@
 <code class="docutils literal notranslate"><span class="pre">calibration_width</span></code> of k-space.  The images are combined as
 <span class="math notranslate nohighlight">\(m = \sum_c x_c s_c^* / \sum_c |s_c|^2\)</span>, which removes the coil and
 object phase varying as slowly as the sensitivities, the complex result is
-Gaussian-smoothed, and the field is <span class="math notranslate nohighlight">\(f = \arg(m) / (2\pi\,
-\mathrm{TE})\)</span>.  It is unambiguous for <span class="math notranslate nohighlight">\(|f| &lt; 1 / (2\,\mathrm{TE})\)</span>
-and includes the chemical shift of fat.</p>
+Gaussian-smoothed, and the residual frequency is estimated as <span class="math notranslate nohighlight">\(f =
+\arg(m) / (2\pi\,\mathrm{TE})\)</span>. The conversion from phase to frequency is
+unambiguous within <span class="math notranslate nohighlight">\(|f| &lt; 1/(2\,\mathrm{TE})\)</span>. This is a relative
+residual phase estimate, not an absolute field map: low-spatial-frequency
+object phase is also removed and chemical shift contributes to the measured
+phase.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

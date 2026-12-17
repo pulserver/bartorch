@@ -22,39 +22,19 @@
 Networks for complex volumes
 ============================
 
-In lessons 10 and 11 your network denoised one complex 2D slice. The data you
-most need a learned reconstruction for are larger: a 3D volume of several
-contrasts, the subspace coefficients of MR fingerprinting, the frames of a
-cine. In this tour you train a 3D denoiser on patches of a complex,
-multi-contrast brain volume, apply it to the whole volume of another subject
-patch by patch, the way it would run on a scanner GPU too small for the
-volume, and check that the patch boundaries leave no seams.
+Train a 3D denoising network for multi-contrast complex MR volumes.
+Evaluate the trained network on a different simulated subject using
+whole-volume and patchwise inference. Compare the magnitude and spatial
+distribution of residual errors at patch boundaries.
 
-Three things change when you go from a slice to such a volume:
-
-- You denoise the contrasts jointly, as channels of one image, so that the
-  network can use the anatomy they share. Their signal levels differ, so you
-  balance them before the network sees them.
-- The network's activations for the whole volume do not fit in GPU memory, so
-  you train on patches and apply the network patch by patch.
-- A network applied on a fixed grid of patches leaves seams at the patch
-  boundaries. Offsetting the grid at random and averaging a few calls spreads
-  them out.
+Complex contrasts are represented as separate real and imaginary channels.
+The shared spatial anatomy across contrasts can provide a useful
+denoising constraint, while normalization balances their differing
+signal scales.
 
 Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
-**Learning objectives**
-
-- Build a 3D :class:`bartorch.learning.UNet` for complex multi-contrast images
-  with :class:`bartorch.learning.ComplexNet`, and balance the contrasts by
-  whitening.
-- Train it on patches drawn by ``torchio``, with augmentations that preserve
-  the complex MR signal.
-- Apply it to a whole volume with :class:`bartorch.learning.Patchwise`, and
-  average the seams out with :func:`bartorch.learning.moments`.
-- Compare the size of spatial and spatiotemporal networks.
-
-.. GENERATED FROM PYTHON SOURCE LINES 40-167
+.. GENERATED FROM PYTHON SOURCE LINES 20-184
 
 
 
@@ -63,21 +43,23 @@ Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 168-179
+.. GENERATED FROM PYTHON SOURCE LINES 185-198
 
-Multi-contrast complex volume
------------------------------
+Multi-contrast volume
+---------------------
 
-Your data are three spin-echo contrasts of a BrainWeb subject [#brainweb]_
-on a :math:`64^3` grid: :math:`T_1`-weighted (TR 600 ms, TE 12 ms),
-:math:`T_2`-weighted (TR 4000 ms, TE 100 ms) and proton-density-weighted
-(TR 4000 ms, TE 12 ms), each with its own smooth background phase. They come
-as one ``(3, z, y, x)`` complex tensor; how they are simulated is hidden.
-You train on subject 0 and test on subject 4, whose volume you corrupt with
-complex Gaussian noise of 6 per cent of each contrast's peak, an SNR typical
-of a fast high-resolution scan.
+Generate T1-weighted (TR 600 ms, TE 12 ms), T2-weighted
+(TR 4000 ms, TE 100 ms) and proton-density-weighted (TR 4000 ms,
+TE 12 ms) spin-echo contrasts using BrainWeb [#brainweb]_, each with
+a simulated smooth phase. The input volume has shape
+``(3, z, y, x)`` on a 64 x 64 x 64 grid. Train on subject 0 and
+evaluate on subject 4 after adding complex Gaussian noise.
+Each subject uses its own dataset's tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 179-204
+.. GENERATED FROM PYTHON SOURCE LINES 198-223
 
 .. code-block:: Python
 
@@ -117,28 +99,22 @@ of a fast high-resolution scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 205-223
+.. GENERATED FROM PYTHON SOURCE LINES 224-236
 
-An axial slice through the middle of the test volume, clean on top and with
-the noise you will remove below. The three contrasts share the anatomy and
-differ in which tissue is bright, which is what a joint denoiser can use.
+Complex-valued network
+----------------------
 
-The network
------------
+The residual :class:`~bartorch.learning.UNet` initializes its last
+convolution to zero, so the untrained model represents the identity.
+:class:`~bartorch.learning.ComplexNet` converts three complex
+contrasts into six real channels (real parts followed by imaginary
+parts), and restores the complex representation after the network.
+With ``normalize="whiten"``, per-item channel means and covariance
+are used for decorrelation and variance normalization, with
+eigenvalue regularization for nearly singular covariance matrices.
+The inverse transformation is applied to the network's output.
 
-:class:`~bartorch.learning.UNet` is a residual U-Net whose last convolution
-starts at zero, so the untrained network returns its input. A U-Net works on
-real channels, so you wrap it in :class:`~bartorch.learning.ComplexNet`,
-which lays the three complex contrasts out as six real channels -- the real
-parts, then the imaginary parts -- and lays the output back out as complex
-contrasts.
-
-With ``normalize="whiten"``, ``ComplexNet`` subtracts each channel's mean
-and multiplies by the inverse square root of the channels' covariance before
-the call, and undoes both after it. The network then sees uncorrelated
-channels of unit variance, whatever the relative energy of the contrasts.
-
-.. GENERATED FROM PYTHON SOURCE LINES 223-232
+.. GENERATED FROM PYTHON SOURCE LINES 236-245
 
 .. code-block:: Python
 
@@ -165,25 +141,21 @@ channels of unit variance, whatever the relative energy of the contrasts.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 233-248
+.. GENERATED FROM PYTHON SOURCE LINES 246-257
 
-Patches and augmentation
-------------------------
+Patch sampling and augmentation
+-------------------------------
 
-``torchio`` holds the training volume as a :class:`torchio.ScalarImage` of
-real channels (:func:`~bartorch.learning.as_real`) and draws :math:`32^3`
-patches from it through a :class:`torchio.Queue`.
+Store real-valued channels in a :class:`torchio.ScalarImage` and
+sample 32 x 32 x 32 patches. Spatial flips and a common random
+complex gain (:class:`~bartorch.learning.RandomGain`) preserve
+the representation of complex signal. Avoid unrelated nonlinear
+intensity transformations of the real and imaginary components,
+which change the phase and magnitude inconsistently. This training
+uses a restricted phase range; equivariance to arbitrary complex
+phase rotations is not built into the U-Net.
 
-Choose augmentations that turn one MR image into another the acquisition
-could have produced: a flip, and :class:`~bartorch.learning.RandomGain`, a
-receiver gain and global phase shared by the contrasts. An intensity
-transform applied to the real and imaginary channels separately, such as a
-gamma correction, would produce a signal no acquisition can. The global
-phase varies over a limited range here: a network trained over every phase
-has to learn to commute with a rotation of its real and imaginary channels,
-which takes more training than this tour runs.
-
-.. GENERATED FROM PYTHON SOURCE LINES 248-264
+.. GENERATED FROM PYTHON SOURCE LINES 257-273
 
 .. code-block:: Python
 
@@ -210,13 +182,14 @@ which takes more training than this tour runs.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 265-268
+.. GENERATED FROM PYTHON SOURCE LINES 274-278
 
-Each patch becomes a training pair when you add a new draw of noise to it,
-so the network sees a different noise realization at every epoch. The test
-volume serves as the validation pair.
+Generate training pairs by adding random complex Gaussian noise to
+the patches. Subject 4 supplies validation data; its evaluation
+illustrates out-of-training-subject performance for this example,
+not performance on an independent clinical cohort.
 
-.. GENERATED FROM PYTHON SOURCE LINES 268-295
+.. GENERATED FROM PYTHON SOURCE LINES 278-305
 
 .. code-block:: Python
 
@@ -262,30 +235,25 @@ volume serves as the validation pair.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 296-316
+.. GENERATED FROM PYTHON SOURCE LINES 306-321
 
 Patchwise inference
 -------------------
 
-:class:`~bartorch.learning.Patchwise` keeps the volume in host memory, sends
-it to the network's device a few patches at a time, runs the network there
-in mixed precision, and assembles the result on the host. On a GPU only the
-network and one group of ``batch`` patches are resident -- two groups at
-inference, where the copies of one group overlap the computation on the
-other. That is how you denoise a volume larger than the GPU memory, such as
-a whole-brain fingerprinting series on a scanner's 16 GB GPU, with a network
-trained on patches of it. Here, on the host, the whole volume is small
-enough to denoise in one call too, and that is your reference.
+:class:`~bartorch.learning.Patchwise` transfers batches of
+patches from the host to the network device and assembles the
+results back on the host. This limits device activation memory
+to patches rather than the whole volume, and can overlap transfers
+and computation at inference. The whole-volume inference fits in
+memory for this example and provides a numerical reference.
 
-A U-Net is not translation invariant at a patch boundary: its receptive
-field extends past the patch, where it sees zeros rather than the
-neighbouring voxels. On a fixed grid of patches the errors fall along the
-same planes every time. With ``shift=True`` the grid is offset at random at
-every call, and averaging a few calls with
-:func:`~bartorch.learning.moments` spreads the boundary errors across the
-volume.
+Padding at patch boundaries changes the network receptive field
+relative to whole-volume inference. Random grid shifts
+(``shift=True``) distribute boundary errors over different
+locations between calls. Use :func:`~bartorch.learning.moments`
+to average the shifted predictions and quantify their variability.
 
-.. GENERATED FROM PYTHON SOURCE LINES 316-372
+.. GENERATED FROM PYTHON SOURCE LINES 321-377
 
 .. code-block:: Python
 
@@ -329,7 +297,7 @@ volume.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
-         :alt: noisy NRMSE 0.131, denoised, whole NRMSE 0.095
+         :alt: noisy NRMSE 0.169, denoised, whole NRMSE 0.107
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
          :class: sphx-glr-multi-img
 
@@ -345,51 +313,35 @@ volume.
 
  .. code-block:: none
 
-    noisy                  relative error 0.1850
-    whole volume           relative error 0.1125, departure from the whole volume 0.0000
-    fixed grid             relative error 0.1156, departure from the whole volume 0.0321
-    8 random grids         relative error 0.1213, departure from the whole volume 0.0537
+    noisy                  relative error 0.2005
+    whole volume           relative error 0.1138, departure from the whole volume 0.0000
+    fixed grid             relative error 0.1172, departure from the whole volume 0.0323
+    8 random grids         relative error 0.1250, departure from the whole volume 0.0590
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 373-406
+.. GENERATED FROM PYTHON SOURCE LINES 378-395
 
-The network, 0.14 million weights trained on patches of one head, reduces
-the relative error of the other head's volume from about 0.19 to about 0.11,
-and in the sagittal :math:`T_2`-weighted slice the corpus callosum and the
-cortical folding stay sharp. A real training set and a wider network remove
-more.
+The figures compare denoising on subject 4 and its spatial
+difference from the whole-volume prediction. A fixed grid produces
+planar boundary artifacts. Averaging over shifted grids distributes
+these errors spatially without necessarily reducing their overall
+norm. The variance from :func:`~bartorch.learning.moments`
+measures dependence on the patch grid, not reconstruction accuracy
+(see :doc:`05-uncertainty`).
 
-The departure of the fixed grid from the whole-volume result lies on the
-planes between patches -- the seams -- and on the same planes at every call.
-A shifted grid covers the volume with one more patch along each axis and so
-has more boundaries, including ones at the edges of the volume, and in norm
-the average of eight shifted calls departs further from the whole-volume
-result than the fixed grid does. The average has no planes, however: the
-departure is spread over the volume instead of concentrated where it would
-read as an anatomical edge. Inside an iteration, which applies the denoiser
-once per step, one shifted grid per call is enough, because no plane
-receives the boundary error at every step. The variance
-:func:`~bartorch.learning.moments` returns is a map of how much the result
-depends on where the patches fall, one of the spreads of
-:doc:`05-uncertainty`.
+Spatial and temporal networks
+-----------------------------
 
-Size of the network
--------------------
+The parameter count and activation shapes determine the memory
+requirements. For dynamic data, use ``frames=True`` to apply
+spatial and one-dimensional temporal convolutions separately and
+avoid downsampling the temporal axis. ``periodic=True`` uses
+circular temporal padding, appropriate only when the data are
+periodic (for example one complete cardiac cycle).
 
-The weights set the storage footprint and, with the patch size, the memory
-of a call. The default widths of :class:`~bartorch.learning.UNet`,
-``(32, 64, 128, 256)``, give a 3D network of a few million weights.
-
-For a series of frames -- a cine, a functional run -- you pass
-``frames=True``. The network then convolves each frame spatially and the
-frames with a separate one-dimensional convolution, and never downsamples
-the frame axis; ``periodic=True`` pads that axis circularly, which suits a
-cardiac cycle. The factorization costs few weights beyond the spatial
-network.
-
-.. GENERATED FROM PYTHON SOURCE LINES 406-423
+.. GENERATED FROM PYTHON SOURCE LINES 395-412
 
 .. code-block:: Python
 
@@ -420,11 +372,12 @@ network.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 424-425
+.. GENERATED FROM PYTHON SOURCE LINES 413-415
 
-A frame-resolved network takes a ``(n, channels, frames, z, y, x)`` input:
+Frame-resolved input has shape
+``(batch, channels, frames, z, y, x)``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 425-429
+.. GENERATED FROM PYTHON SOURCE LINES 415-419
 
 .. code-block:: Python
 
@@ -445,17 +398,16 @@ A frame-resolved network takes a ``(n, channels, frames, z, y, x)`` input:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 430-437
+.. GENERATED FROM PYTHON SOURCE LINES 420-426
 
-Exercise: random patch grids
-----------------------------
+Sensitivity to patch grids
+--------------------------
 
-Averaging more shifted calls costs one network pass each. How far from the
-whole-volume result is the average of 2, 4, 8 and 16 calls?
-:func:`~bartorch.learning.moments` needs at least two, since it also returns
-a variance. No training is involved:
+Evaluate the departure from the whole-volume prediction when
+averaging 2, 4, 8 and 16 calls with shifted grids. This tests
+inference variability without retraining.
 
-.. GENERATED FROM PYTHON SOURCE LINES 437-461
+.. GENERATED FROM PYTHON SOURCE LINES 426-450
 
 .. code-block:: Python
 
@@ -482,32 +434,14 @@ a variance. No training is involved:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 462-484
+.. GENERATED FROM PYTHON SOURCE LINES 451-455
 
-The departure decreases with the number of calls averaged, slowly, and stays
-above that of the fixed grid at every count tried. What averaging shifted
-grids buys is the distribution of the boundary error, off fixed planes, not
-a result closer to the whole-volume one.
+More shifted calls reduce the Monte Carlo variability of their
+average, but cannot eliminate its systematic difference from the
+whole-volume result. Inspect the distribution of seam artifacts
+and the overall error separately.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Train a 3D denoiser for a complex (3, 64, 64, 64) multi-contrast volume
-   with bartorch.learning: a UNet(6, spatial=3, widths=(8, 16, 32)) inside
-   ComplexNet(spatial=3, channels=1, normalize="whiten"). Draw 32^3
-   patches of the training volume with a torchio Queue (as_real channels,
-   RandomFlip and learning.RandomGain(phase=0.3, log_scale=0.2)), add
-   complex Gaussian noise of 0.06 per patch, and fit 30 epochs of
-   learning.Reconstruction(..., "denoiser", lr=2e-3) with lightning on CPU.
-   Apply it to another subject with learning.Patchwise on a 32^3 grid, fixed
-   and with shift=True averaged over 8 calls by learning.moments, and report
-   each one's departure from the whole-volume result.
-
-.. GENERATED FROM PYTHON SOURCE LINES 486-493
+.. GENERATED FROM PYTHON SOURCE LINES 457-464
 
 References
 ----------
@@ -520,7 +454,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (10 minutes 32.533 seconds)
+   **Total running time of the script:** (4 minutes 57.026 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_01-networks-for-complex-volumes.py:

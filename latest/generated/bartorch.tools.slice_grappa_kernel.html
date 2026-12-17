@@ -530,12 +530,11 @@
 <dt class="sig sig-object py" id="bartorch.tools.slice_grappa_kernel">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">slice_grappa_kernel</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.slice_grappa_kernel" title="Link to this definition">#</a></dt>
 <dd><p>Return split-slice GRAPPA kernels that separate the bands of collapsed multiband k-space.</p>
-<p>Each band is encoded into the collapsed k-space by a weight per line
-(the blipped-CAIPI phase). The kernels are fitted on one training set
-per band, that band’s calibration alone, collapsed: band <code class="docutils literal notranslate"><span class="pre">b</span></code>’s kernel
-reproduces it from its own set and nothing from the others’ sets (the
-split-slice leak block), so it rejects the other bands’ signal rather
-than only fitting the sum.</p>
+<p>Each band contributes to the collapsed k-space with a line-dependent
+encoding weight (e.g. the blipped-CAIPI phase). Calibration uses separate
+training sets for each band. For band <code class="docutils literal notranslate"><span class="pre">b</span></code>, the split-slice
+leakage-blocking objective fits the target signal from band <code class="docutils literal notranslate"><span class="pre">b</span></code> and
+penalizes signal from all other bands.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

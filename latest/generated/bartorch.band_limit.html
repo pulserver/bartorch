@@ -530,10 +530,10 @@
 <dt class="sig sig-object py" id="bartorch.band_limit">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">band_limit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.band_limit" title="Link to this definition">#</a></dt>
 <dd><p>Keep the central <code class="docutils literal notranslate"><span class="pre">keep</span></code> k-space samples of <code class="docutils literal notranslate"><span class="pre">image</span></code> over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, on the same grid.</p>
-<p>The image a scan sampling only the central <code class="docutils literal notranslate"><span class="pre">keep</span></code> lines would give,
-zero-filled back to the grid of <code class="docutils literal notranslate"><span class="pre">image</span></code>: the resolution of a coarser
-voxel, <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">/</span> <span class="pre">keep</span></code> times the voxel along each axis, without resampling.
-Centred unitary FFT; the zero frequency stays at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p>
+<p>Retaining only the central k-space samples reduces the nominal spatial
+resolution by a factor of <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">/</span> <span class="pre">keep</span></code> along each selected axis.
+Zero-filling preserves the original image matrix and voxel spacing. The
+Fourier transform is centred and unitary.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

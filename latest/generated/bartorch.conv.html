@@ -530,8 +530,8 @@
 <dt class="sig sig-object py" id="bartorch.conv">
 <span class="sig-prename descclassname"><span class="pre">bartorch.</span></span><span class="sig-name descname"><span class="pre">conv</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.conv" title="Link to this definition">#</a></dt>
 <dd><p>Cyclic convolution of <code class="docutils literal notranslate"><span class="pre">input</span></code> with <code class="docutils literal notranslate"><span class="pre">kernel</span></code> along <code class="docutils literal notranslate"><span class="pre">axes</span></code>, of the input’s shape.</p>
-<p>Kernel index <code class="docutils literal notranslate"><span class="pre">(k</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">//</span> <span class="pre">2</span></code> sits at zero shift, so an odd kernel is
-centred and an even one leans to the start:
+<p>The zero-shift kernel index is <code class="docutils literal notranslate"><span class="pre">(k</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">//</span> <span class="pre">2</span></code> (the lower central index for
+even kernel lengths):
 <code class="docutils literal notranslate"><span class="pre">out[i]</span> <span class="pre">=</span> <span class="pre">sum_j</span> <span class="pre">kernel[j]</span> <span class="pre">*</span> <span class="pre">input[(i</span> <span class="pre">-</span> <span class="pre">j</span> <span class="pre">+</span> <span class="pre">(k</span> <span class="pre">-</span> <span class="pre">1)</span> <span class="pre">//</span> <span class="pre">2)</span> <span class="pre">%</span> <span class="pre">n]</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

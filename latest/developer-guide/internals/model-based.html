@@ -530,26 +530,15 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="model-based-command-routing">
 <h1>Model-based command routing<a class="headerlink" href="#model-based-command-routing" title="Link to this heading">#</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">moba</span> <span class="pre">...</span></code> and <code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">mobafit</span> <span class="pre">...</span></code> run as the apps
-<a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">moba()</span></code></a> and <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">mobafit()</span></code></a> when the
-command line reads into an app call exactly, and as BART’s command otherwise.
-<code class="docutils literal notranslate"><span class="pre">cli._route</span></code> makes the decision after reading the input arrays; the adapters
-are <code class="docutils literal notranslate"><span class="pre">_moba</span></code> and <code class="docutils literal notranslate"><span class="pre">_mobafit</span></code> in <code class="docutils literal notranslate"><span class="pre">src/bartorch/cli/_apps.py</span></code>. An adapter raises
-<code class="docutils literal notranslate"><span class="pre">Unsupported</span></code> for any argument it does not translate, so an argument is never
-ignored: the whole command line goes to the command.</p>
+<p>The CLI routes <code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">moba</span> <span class="pre">...</span></code> and <code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">mobafit</span> <span class="pre">...</span></code> to <a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">moba()</span></code></a> and <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">mobafit()</span></code></a> when all arguments and input arrays have a compatible app representation. Otherwise it executes the corresponding BART command. <code class="docutils literal notranslate"><span class="pre">cli._route</span></code> selects the implementation after reading the arrays; its adapters <code class="docutils literal notranslate"><span class="pre">_moba</span></code> and <code class="docutils literal notranslate"><span class="pre">_mobafit</span></code> are defined in <code class="docutils literal notranslate"><span class="pre">src/bartorch/cli/_apps.py</span></code>. An adapter raises <code class="docutils literal notranslate"><span class="pre">Unsupported</span></code> when any argument lacks a supported translation, rather than silently ignoring it.</p>
 <section id="agreement-with-the-command">
 <h2>Agreement with the command<a class="headerlink" href="#agreement-with-the-command" title="Link to this heading">#</a></h2>
-<p>The apps fit BlochSim’s models in BlochSim’s bounded parameterisation and
-reach the minimum the command reaches by a different path, so they agree with
-the command to the tolerance of a fit rather than to the bit. The adapters
+<p>The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART’s; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters
 convert the named maps back into BART’s coefficients: rates in 1/s from times
 in ms, the same stacking along <code class="docutils literal notranslate"><span class="pre">COEFF_DIM</span></code>, and the data scaling the command
 applies (<code class="docutils literal notranslate"><span class="pre">--scale_data</span></code>, <code class="docutils literal notranslate"><span class="pre">--normalize_scaling</span></code>, <code class="docutils literal notranslate"><span class="pre">--scale_psf</span></code>; under <code class="docutils literal notranslate"><span class="pre">-G</span></code> the
-coil images scaled to a norm of a hundred). The tolerances are held in
-<code class="docutils literal notranslate"><span class="pre">tests/test_cli.py</span></code>.</p>
-<p>With the coils estimated, only the product of the amplitude and the coils is
-determined by the data; the two routes split it by a smooth factor, so the
-tests compare the product.</p>
+coil images scaled to a norm of a hundred). <code class="docutils literal notranslate"><span class="pre">tests/test_cli.py</span></code> defines the comparison tolerances.</p>
+<p>When the coil sensitivities are estimated jointly, the measurements constrain the product of the image amplitude and coil sensitivities. The individual factors may differ by a smooth spatial function, so the tests compare their product.</p>
 </section>
 <section id="models-routed-to-the-app">
 <h2>Models routed to the app<a class="headerlink" href="#models-routed-to-the-app" title="Link to this heading">#</a></h2>

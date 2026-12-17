@@ -5,14 +5,7 @@
 Learned regularization
 ----------------------
 
-A learned reconstruction keeps the encoding operator and the data consistency
-of an iterative reconstruction, and puts a network where the regularizer was.
-In lesson 10 you take a pretrained denoiser and use it inside BART's ADMM and
-FISTA, with no training at all: plug-and-play. In lesson 11 you train a network
-through BART's ADMM, end to end (MoDL). The learning
-workflows among the :doc:`/examples/tours` go further.
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+Learned reconstruction combines a physical encoding model and data consistency with a trainable prior. Lesson 10 uses a pretrained denoiser in ADMM and FISTA. Lesson 11 trains an unrolled ADMM network end to end. More advanced examples are included in the :doc:`/examples/tours`; :doc:`/explanations/learned-reconstruction` explains the computational framework.
 
 
 .. raw:: html
@@ -28,7 +21,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 9 the prior knowledge was a signal model; in lesson 6 it was an explicit penalty, a wavelet or total-variation term with a weight. In this lesson the prior is a pretrained denoising network, used in place of the penalty inside the same ADMM and FISTA iterations.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Instead of specifying an explicit penalty such as total variation, plug-and-play reconstruction uses a trained image denoiser within an iterative algorithm. In this lesson you compare a pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.">
 
 .. only:: html
 
@@ -45,7 +38,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 the proximal step of ADMM was a denoiser pretrained on photographs, never trained on MR images or on the residual aliasing of an undersampled scan. In this lesson you train the denoiser through the iteration: a fixed number of ADMM steps is unrolled into one network, which is fitted end to end against fully sampled images.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 10 used a pretrained denoiser in an iterative reconstruction. Here you train the denoiser end to end by unrolling a fixed number of ADMM iterations and minimizing reconstruction error against fully sampled images.">
 
 .. only:: html
 
