@@ -623,7 +623,7 @@ _INVERSION_WATER_FAT = {
 
 
 def _inversion_water_fat_model(inversions, echoes, voxels, which: int, field_strength, spectrum):
-    from blochsim.simulators import MultiGradientEchoSimulator
+    from blochsim.simulators import IRMultiGradientEchoSimulator
 
     from bartorch import nlop
 
@@ -637,7 +637,7 @@ def _inversion_water_fat_model(inversions, echoes, voxels, which: int, field_str
         "T2star": _T2STAR,
     }
     scale = {"fat_phase": 90.0, "B0": 50.0}
-    sequence = MultiGradientEchoSimulator(
+    sequence = IRMultiGradientEchoSimulator(
         TI=[1e3 * float(t) for t in inversions],
         TE=[1e3 * float(t) for t in echoes],
         field_strength=field_strength,
