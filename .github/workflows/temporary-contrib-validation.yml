@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      CONTRIB_SHA: 'ff0699c741e2aeef4c595f8eeed9f9ff49fc71f6'
+      CONTRIB_SHA: 'f70674db374e8e1a8b3fb8b854e6dc4c0ac77017'
       BARTORCH_VERSION: '0.0.59'
       PULSERVER_VERSION: '0.4.78'
       PYPULSEQPP_VERSION: '0.0.106'
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: pulserver/pulserver-contrib
-          ref: 'ff0699c741e2aeef4c595f8eeed9f9ff49fc71f6'
+          ref: 'f70674db374e8e1a8b3fb8b854e6dc4c0ac77017'
           path: contrib-candidate
           fetch-depth: 0
           persist-credentials: false
