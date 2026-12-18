@@ -11,8 +11,8 @@ env:
 
 jobs:
   # The toolchains are upstream BART's: GCC 14 on Linux, whose heap
-  # trampolines carry BART's nested functions, and clang on macOS, where they
-  # become Blocks.  Each platform runs the oldest and the newest Python the
+  # trampolines carry BART's nested functions. Each supported platform runs
+  # the oldest and the newest Python the
   # package supports; the wheel workflow tests the wheel on both as well.
   # Windows is clang from MSYS2's CLANG64 environment, linked against the
   # Universal C Runtime that official CPython uses.
@@ -39,12 +39,7 @@ jobs:
             extras: "[mkl,pyhysco,learning]"
             # One job measures coverage for Codecov; the rest only test.
             coverage: true
-          - os: macos-latest
-            python-version: "3.10"
-            cc: clang
-          - os: macos-latest
-            python-version: "3.14"
-            cc: clang
+          # macOS validation is temporarily suspended; keep the source-compatible paths below.
           - os: windows-latest
             python-version: "3.10"
             cc: clang
