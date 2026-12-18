@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      CONTRIB_SHA: 'f70674db374e8e1a8b3fb8b854e6dc4c0ac77017'
+      CONTRIB_SHA: '18e925705f2b24dd739554225fbea9dc8065520c'
       BARTORCH_VERSION: '0.0.59'
       PULSERVER_VERSION: '0.4.78'
       PYPULSEQPP_VERSION: '0.0.106'
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: pulserver/pulserver-contrib
-          ref: 'f70674db374e8e1a8b3fb8b854e6dc4c0ac77017'
+          ref: '18e925705f2b24dd739554225fbea9dc8065520c'
           path: contrib-candidate
           fetch-depth: 0
           persist-credentials: false
@@ -73,113 +73,12 @@ jobs:
           assert importlib.util.find_spec("bartorch.motion") is None
           assert importlib.util.find_spec("bartorch.correct") is None
           assert not torch.cuda.is_available()
+          from packaging.requirements import Requirement
+          requirements = [Requirement(r) for r in md.requires("pulserver-contrib")]
+          assert any(r.name == "pulserver" and str(r.specifier) == ">=0.4.78" for r in requirements)
           print("SimpleITK", md.version("SimpleITK"), "contrib", md.version("pulserver-contrib"))
           PY
           python -m pip check
-
-      - name: Diagnose exact spiral representation lifecycle (read-only probe)
-        working-directory: contrib-candidate
-        run: |
-          PYTHONPATH="$PWD/tests" python - <<'PY'
-          import numpy as np
-          import pypulseqpp as pp
-          from unittest.mock import patch
-          import test_apps_zoo_noncartesian2d as t
-          
-          name = "gre_spiral2D_sequence"
-          prescription = {"te": None}
-          
-          def first_pulse(seq):
-              return next(
-                  i for i in range(1, len(seq.block_events) + 1)
-                  if (b := seq.get_block(i)).rf is not None and b.rf.use == "excitation"
-              )
-          
-          def snapshot(seq, start, stop):
-              rows = []
-              for i in range(start, min(stop, len(seq.block_events) + 1)):
-                  b = seq.get_block(i)
-                  grads = {}
-                  for axis in ("gx", "gy", "gz"):
-                      g = getattr(b, axis)
-                      if g is not None:
-                          traces = (
-                              (np.asarray(g.waveform).copy(), np.asarray(g.tt).copy())
-                              if g.type != "trap" else None
-                          )
-                          grads[axis] = (t.area(g), traces)
-                  rows.append((t.layout(b), grads))
-              return rows
-          
-          def compare(label, left, right, count):
-              left, right = left[:count], right[:count]
-              print(label, "layouts_equal =", [r[0] for r in left] == [r[0] for r in right])
-              for i, (l, r) in enumerate(zip(left, right, strict=True)):
-                  for axis in l[1].keys() & r[1].keys():
-                      la, lt = l[1][axis]
-                      ra, rt = r[1][axis]
-                      extra = ""
-                      if lt is not None and rt is not None:
-                          lg, lx = lt
-                          rg, rx = rt
-                          if lg.shape == rg.shape and lx.shape == rx.shape:
-                              extra = (
-                                  f" waveform_equal={np.array_equal(lg, rg)}"
-                                  f" waveform_max_delta={np.max(np.abs(lg-rg)):.17g}"
-                                  f" time_grid_equal={np.array_equal(lx, rx)}"
-                              )
-                          else:
-                              extra = f" shapes={lg.shape},{rg.shape}; grids={lx.shape},{rx.shape}"
-                      print(
-                          f"  block={i} axis={axis} left={la:.17g} right={ra:.17g}"
-                          f" delta={la-ra:.17g} rounded={round(la,4)},{round(ra,4)}{extra}"
-                      )
-          
-          baseline = t.built(name, n_dummy=0, **prescription)
-          baseline_ro = t.solved_readout(name, baseline, **prescription)
-          n = len(baseline_ro.blocks) - 1
-          baseline_played = snapshot(baseline, first_pulse(baseline)+1, first_pulse(baseline)+1+n)
-          baseline_solved = snapshot(baseline_ro.seq, 2, 2+n)
-          compare("UNINSTRUMENTED original comparison", baseline_played, baseline_solved, n)
-          
-          original = pp.Sequence.remove_duplicates
-          calls = []
-          def traced(self, *args, **kwargs):
-              try:
-                  start = first_pulse(self) + 1
-                  before = snapshot(self, start, start+n)
-              except StopIteration:
-                  return original(self, *args, **kwargs)
-              result = original(self, *args, **kwargs)
-              after = snapshot(self, start, start+n)
-              calls.append((self, before, after))
-              return result
-          
-          with patch.object(pp.Sequence, "remove_duplicates", traced):
-              seq = t.built(name, n_dummy=0, **prescription)
-          ro = t.solved_readout(name, seq, **prescription)
-          start = first_pulse(seq)+1
-          played = snapshot(seq, start, start+n)
-          solved = snapshot(ro.seq, 2, 2+n)
-          compare("Instrumented returned vs baseline", played, baseline_played, n)
-          matches = [entry for entry in calls if entry[0] is seq]
-          print("Prescan remove_duplicates calls on returned sequence:", len(matches))
-          for _, before, after in matches:
-              compare("Played pre-compression vs independently solved", before, solved, n)
-              compare("Played post-compression vs pre-compression", after, before, n)
-              compare("Played post-compression vs independently solved", after, solved, n)
-          ro_encoded = ro.seq.remove_duplicates()
-          solved_after = snapshot(ro.seq, 2, 2+n)
-          compare("Played vs independently solved after same lifecycle", played, solved_after, n)
-          seq_encoded = seq.remove_duplicates()
-          compare(
-              "Both public remove_duplicates returned copies",
-              snapshot(seq_encoded, start, start+n),
-              snapshot(ro_encoded, 2, 2+n),
-              n,
-          )
-          print("Diagnostic only; no source, test, or numeric assertion was modified.")
-          PY
 
       - name: Validate moved PMC API and plugin contracts
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
