@@ -37,7 +37,7 @@ def partial_fourier_range(sampled: torch.Tensor | np.ndarray, axis: int) -> tupl
     >>> from bartorch import apps
     >>> sampled = torch.zeros(16, 16, dtype=torch.bool)
     >>> sampled[:, :10] = True
-    >>> apps.partial_fourier_range(sampled, -1)
+    >>> partial_fourier_range(sampled, -1)
     (0, 9)
     """
     mask = sampled.cpu().numpy() if isinstance(sampled, torch.Tensor) else np.asarray(sampled)
@@ -99,7 +99,7 @@ def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.T
     >>> sampled = torch.zeros(32, 32, dtype=torch.bool)
     >>> sampled[:, :20] = True
     >>> partial = bartorch.ifft(bartorch.fft(image, (-1, -2)) * sampled, (-1, -2))
-    >>> apps.partial_fourier_phase(partial, sampled).shape
+    >>> partial_fourier_phase(partial, sampled).shape
     torch.Size([32, 32])
     """
     if sampled.shape != image.shape:
@@ -264,7 +264,6 @@ def _pocs(image, phase, sampled, maxiter: int) -> torch.Tensor:
     return optim.pocs(image, [along_phase, consistent], x0=image, maxiter=maxiter)
 
 
-
 class PartialFourier:
     """Partial Fourier phase estimation and completion for a fixed sampling mask."""
 
@@ -282,5 +281,6 @@ class PartialFourier:
 
     def complete(self, image, *, method="homodyne", phase=None, maxiter=20):
         """Complete a reconstructed image by homodyne or POCS."""
-        return partial_fourier(image, self.sampling_mask.to(image.device),
-                               method=method, phase=phase, maxiter=maxiter)
+        return partial_fourier(
+            image, self.sampling_mask.to(image.device), method=method, phase=phase, maxiter=maxiter
+        )

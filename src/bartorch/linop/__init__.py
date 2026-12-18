@@ -36,8 +36,8 @@ from bartorch.linop._shape import (
     Sum,
     Transpose,
 )
-from bartorch.linop._signal import Convolve, Gradient, Matrix, Sobolev
 from bartorch.linop._shot_sense import ShotSense
+from bartorch.linop._signal import Convolve, Gradient, Matrix, Sobolev
 from bartorch.linop._spirit import SPIRiT
 from bartorch.linop._wave import WaveCalibration
 

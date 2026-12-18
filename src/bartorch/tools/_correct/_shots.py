@@ -48,10 +48,10 @@ def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor) -> linop.
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> kspace.shape
     torch.Size([2, 1, 8, 8])
@@ -94,7 +94,7 @@ def shot_phase_basis(shape: tuple[int, int, int], order: int) -> torch.Tensor:
     Examples
     --------
     >>> from bartorch import tools
-    >>> tools.shot_phase_basis((1, 8, 8), 1).shape
+    >>> shot_phase_basis((1, 8, 8), 1).shape
     torch.Size([3, 1, 8, 8])
     """
     if order < 0:
@@ -173,12 +173,12 @@ def shot_residual(
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
-    >>> tools.shot_residual(kspace, maps, masks, image, phases) < 1e-5
+    >>> shot_residual(kspace, maps, masks, image, phases) < 1e-5
     True
     """
     model = torch.zeros_like(kspace)
@@ -244,13 +244,13 @@ def estimate_shot_phases(
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> start = torch.zeros_like(phases)
-    >>> fitted = tools.estimate_shot_phases(kspace, maps, masks, image, start, basis)
+    >>> fitted = estimate_shot_phases(kspace, maps, masks, image, start, basis)
     >>> fitted.shape
     torch.Size([2, 1, 8, 8])
     """
@@ -290,7 +290,6 @@ def estimate_shot_phases(
     return (phases - phases[:1]).float()
 
 
-
 class ShotPhaseModel:
     """Shot-dependent phase model for segmented Cartesian acquisitions.
 
@@ -305,10 +304,25 @@ class ShotPhaseModel:
         self.masks = torch.as_tensor(masks, dtype=torch.bool).to(self.maps.device)
         self.basis = shot_phase_basis(tuple(self.maps.shape[1:]), order).to(self.maps.device)
 
+    @classmethod
+    def from_basis(cls, maps, masks, basis, *, device=None):
+        """Use an externally supplied phase basis on the image grid."""
+        obj = cls.__new__(cls)
+        obj.maps = torch.as_tensor(maps)
+        if device is not None:
+            obj.maps = obj.maps.to(device)
+        obj.masks = torch.as_tensor(masks, dtype=torch.bool).to(obj.maps.device)
+        obj.basis = torch.as_tensor(basis).to(obj.maps.device)
+        if tuple(obj.basis.shape[1:]) != tuple(obj.maps.shape[1:]):
+            raise ValueError("basis grid must match the maps")
+        return obj
+
     def estimate(self, kspace, image, initial=None, **options):
         """Estimate shot phase maps in radians against a reference image."""
         if initial is None:
-            initial = torch.zeros((self.masks.shape[0], *self.maps.shape[1:]), device=self.maps.device)
+            initial = torch.zeros(
+                (self.masks.shape[0], *self.maps.shape[1:]), device=self.maps.device
+            )
         return estimate_shot_phases(
             kspace, self.maps, self.masks, image, initial, self.basis, **options
         )

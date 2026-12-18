@@ -9,7 +9,8 @@ import numpy as np
 import pytest
 import torch
 
-from bartorch.tools import ReadoutTiming, deblur, fit_transfer
+from bartorch.tools import ReadoutTiming
+from bartorch.tools._correct._spiral import deblur, fit_transfer
 
 requires_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA device")
 

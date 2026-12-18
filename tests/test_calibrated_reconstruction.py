@@ -66,9 +66,10 @@ def test_displacement_application_matches_the_reference(device):
     image = torch.rand(12, 16, device=device)
     field = torch.zeros(13, 16, device=device)
     model = tools.SusceptibilityCorrection.from_displacement(field, voxel_size=(1.0, 1.0))
-    assert torch.equal(model.apply(image), _susceptibility.apply_susceptibility(
-        image, field, voxel_size=(1.0, 1.0)
-    ))
+    assert torch.equal(
+        model.apply(image),
+        _susceptibility.apply_susceptibility(image, field, voxel_size=(1.0, 1.0)),
+    )
 
 
 def test_shot_sense_binds_both_coil_frames(device):

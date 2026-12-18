@@ -285,8 +285,12 @@ class WaveCalibration:
         self.centred = bool(centred)
         self.scale, self.delay = wave_calibrate(reference, wave, trajectory, fov)
         self.psf = wave_psf(
-            trajectory, self.image_shape, fov,
-            scale=self.scale, delay=self.delay, centred=self.centred,
+            trajectory,
+            self.image_shape,
+            fov,
+            scale=self.scale,
+            delay=self.delay,
+            centred=self.centred,
         )
 
     @classmethod
@@ -298,13 +302,14 @@ class WaveCalibration:
         axes = len(obj.image_shape) - 1
         obj.scale = _per_axis(scale, axes, "scale")
         obj.delay = _per_axis(delay, axes, "delay")
-        obj.psf = wave_psf(trajectory, obj.image_shape, fov, scale=scale,
-                           delay=delay, centred=centred)
+        obj.psf = wave_psf(
+            trajectory, obj.image_shape, fov, scale=scale, delay=delay, centred=centred
+        )
         return obj
 
     def _bind(self, image_shape, readout, centred):
         if (
-            tuple(image_shape)[-len(self.image_shape):] != self.image_shape
+            tuple(image_shape)[-len(self.image_shape) :] != self.image_shape
             or int(readout) != self.psf.shape[-1]
             or bool(centred) != self.centred
         ):

@@ -73,7 +73,8 @@ print(f"{int(acquired.sum())} of {SIZE} lines acquired")
 # GRAPPA
 # ------
 #
-# :class:`bartorch.linop.Grappa` fits and applies kernels for the sampling lattice; replace the interpolated central lines with their measured values.
+# :class:`bartorch.linop.Grappa` fits and applies kernels for the sampling
+# lattice. Replace the interpolated central lines with their measured values.
 calibration = full[:, centre]
 fill = linop.Grappa(calibration, lattice[:, None].expand(SIZE, SIZE), kernel_size=5)
 filled = fill(full * lattice[:, None])

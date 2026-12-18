@@ -1069,7 +1069,8 @@ def WaveSense(  # noqa: N802  (it is a constructor)
         for every frame; see :class:`~bartorch.linop.WaveCalibration`.  Exclusive with
         the wave parameters below.
     calibration : WaveCalibration, default=None
-        Fitted wave PSF for this spatial geometry, exclusive with psf and nominal gradient parameters.
+        Fitted wave PSF for this geometry, exclusive with psf and nominal
+        gradient parameters.
     max_grad : float, default=None
         Maximum gradient amplitude, G/cm.
     max_slew : float, default=None

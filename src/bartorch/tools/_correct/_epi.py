@@ -126,7 +126,7 @@ def epi_ramp_operator(
     >>> from bartorch import tools
     >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 96)) * 0.5
     >>> uniform = torch.arange(-32.0, 32.0) / 64
-    >>> tools.epi_ramp_operator(sampled, uniform, 64).shape
+    >>> epi_ramp_operator(sampled, uniform, 64).shape
     torch.Size([64, 96])
     """
     sample_positions = torch.as_tensor(sample_positions)
@@ -192,7 +192,7 @@ def estimate_epi_phase(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
+    >>> estimate_epi_phase([line, line.flip(-1), line]).shape
     torch.Size([2])
     """
     if len(navigator_lines) < 3:
@@ -263,7 +263,7 @@ def estimate_epi_echo_phase(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    >>> estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
     torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
@@ -325,8 +325,8 @@ def correct_lines(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
-    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
+    >>> phase = estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in correct_lines([(line.flip(-1), True)], phase)]
     [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]
@@ -354,10 +354,18 @@ class EpiPhaseCorrection:
     and corrected by the fitted polynomial in hybrid space.
     """
 
-    def __init__(self, reference_lines, *, reference_kind="navigator", reversed_lines=None,
-                 polynomial_order=1):
+    def __init__(
+        self,
+        reference_lines,
+        *,
+        reference_kind="navigator",
+        reversed_lines=None,
+        polynomial_order=1,
+    ):
         if reference_kind == "navigator":
-            self.coefficients = estimate_epi_phase(reference_lines, polynomial_order=polynomial_order)
+            self.coefficients = estimate_epi_phase(
+                reference_lines, polynomial_order=polynomial_order
+            )
         elif reference_kind == "echo_train":
             if reversed_lines is None:
                 raise ValueError("echo-train correction requires the readout polarities")

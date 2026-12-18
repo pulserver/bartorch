@@ -69,7 +69,7 @@ print("acquired lines along x:", partial.ranges[-1])
 # Homodyne
 # --------
 #
-# :func:`bartorch.apps.partial_fourier_range` detects the truncation
+# :class:`bartorch.apps.PartialFourier` detects the truncation
 # of each axis and returns its inclusive acquired range.
 # :func:`bartorch.apps.partial_fourier`, with the default
 # ``method="homodyne"``, weights the acquired k-space and removes
@@ -83,7 +83,7 @@ homodyne = partial.complete(zero_filled)
 # ``method="pocs"`` alternates the phase constraint and restoration
 # of acquired k-space samples, for the specified number of sweeps.
 # Its default phase is estimated from the symmetric central region by
-# :func:`bartorch.apps.partial_fourier_phase`. Supplying the true
+# :meth:`bartorch.apps.PartialFourier.phase`. Supplying the true
 # phase in this simulation helps isolate error due to phase estimation
 # from noise and finite iteration count; it is not generally available
 # from a low-resolution reference.

@@ -155,7 +155,9 @@ class SpiralTransfer:
     >>> import numpy as np
     >>> from bartorch.tools import SpiralTransfer
     >>> frequencies = np.linspace(-100.0, 100.0, 5)
-    >>> transfer = SpiralTransfer.from_factors(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
+    >>> transfer = SpiralTransfer.from_factors(
+    ...     np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies
+    ... )
     >>> transfer.weights.shape
     (1, 5)
     """
@@ -168,7 +170,12 @@ class SpiralTransfer:
 
     def __init__(self, timing, *, band, terms=None, tolerance=1e-2, frequencies=65, method="mfi"):
         fit = fit_transfer(
-            timing, band=band, terms=terms, tolerance=tolerance, frequencies=frequencies, method=method
+            timing,
+            band=band,
+            terms=terms,
+            tolerance=tolerance,
+            frequencies=frequencies,
+            method=method,
         )
         for name in ("rates", "weights", "frequencies", "demodulation", "timing"):
             object.__setattr__(self, name, getattr(fit, name))
@@ -324,7 +331,7 @@ def fit_transfer(
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import ReadoutTiming, fit_transfer
+    >>> from bartorch.tools import ReadoutTiming
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
@@ -488,7 +495,7 @@ def deblur(
     Examples
     --------
     >>> import numpy as np, torch
-    >>> from bartorch.tools import ReadoutTiming, deblur, fit_transfer
+    >>> from bartorch.tools import ReadoutTiming
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)

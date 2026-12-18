@@ -16,8 +16,17 @@ class ShotSense:
     coils use rotated non-Cartesian coordinates and translation phases.
     """
 
-    def __init__(self, maps, masks, voxel_size, *, coil_frame="scanner",
-                 moving_phase=None, toeplitz=False, device=None):
+    def __init__(
+        self,
+        maps,
+        masks,
+        voxel_size,
+        *,
+        coil_frame="scanner",
+        moving_phase=None,
+        toeplitz=False,
+        device=None,
+    ):
         from bartorch.tools._motion._shots import _lines
 
         if coil_frame not in ("scanner", "object"):
@@ -40,19 +49,28 @@ class ShotSense:
 
     def posed(self, rotations=None, shifts=None, phase=None):
         """Construct an encoding for rotations and translations in (x, y, z) order."""
-        from bartorch.tools._motion._shots import ShotSense as _ScannerShotSense, rigid_encoding
         from bartorch.linop import Diagonal
+        from bartorch.tools._motion._shots import ShotSense as _ScannerShotSense
+        from bartorch.tools._motion._shots import rigid_encoding
 
         if self.coil_frame == "scanner":
             if self._scanner is None:
                 self._scanner = _ScannerShotSense(
-                    self.maps, self.masks, self.voxel_size, device=self.device,
+                    self.maps,
+                    self.masks,
+                    self.voxel_size,
+                    device=self.device,
                     moving_phase=self.moving_phase,
                 )
             return self._scanner.posed(rotations, shifts, phase=phase)
         encoding = rigid_encoding(
-            self.maps, self.masks, self.voxel_size, rotations, shifts,
-            toeplitz=self.toeplitz, device=self.device,
+            self.maps,
+            self.masks,
+            self.voxel_size,
+            rotations,
+            shifts,
+            toeplitz=self.toeplitz,
+            device=self.device,
         )
         if phase is not None:
             encoding = encoding @ Diagonal(phase.to(self.device), tuple(self.maps.shape[1:]))

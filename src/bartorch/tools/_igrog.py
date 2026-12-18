@@ -419,9 +419,9 @@ def igrog(
     >>> g.values.shape[0], g.shape
     (4, (32, 32))
     """
-    return iGROG(calib, sources=sources, lam=lam, spacing=spacing, reach=reach,
-                 upsample=upsample)(kspace, traj, shape, group=group, batch=batch,
-                                    device=device, double=double, also=also)
+    return iGROG(calib, sources=sources, lam=lam, spacing=spacing, reach=reach, upsample=upsample)(
+        kspace, traj, shape, group=group, batch=batch, device=device, double=double, also=also
+    )
 
 
 class iGROG:  # noqa: N801
@@ -435,18 +435,45 @@ class iGROG:  # noqa: N801
         self.sources, self.lam, self.spacing = sources, lam, spacing
         self.reach, self.upsample = reach, upsample
 
-    def __call__(self, kspace, traj, shape, *, group=None, batch=1 << 20,
-                 device=None, double=False, also=()):
+    def __call__(
+        self, kspace, traj, shape, *, group=None, batch=1 << 20, device=None, double=False, also=()
+    ):
         """Grid samples using the fitted correlation tables."""
         return _grid_calibrated(
-            kspace, traj, shape, self.tables, group=group, sources=self.sources,
-            lam=self.lam, spacing=self.spacing, reach=self.reach, upsample=self.upsample,
-            batch=batch, device=device, double=double, also=also,
+            kspace,
+            traj,
+            shape,
+            self.tables,
+            group=group,
+            sources=self.sources,
+            lam=self.lam,
+            spacing=self.spacing,
+            reach=self.reach,
+            upsample=self.upsample,
+            batch=batch,
+            device=device,
+            double=double,
+            also=also,
         )
 
 
-def _grid_calibrated(kspace, traj, shape, tables, *, group, sources, lam, spacing,
-                     reach, upsample, batch, device, double, also):
+def _grid_calibrated(
+    kspace,
+    traj,
+    shape,
+    tables,
+    *,
+    group,
+    sources,
+    lam,
+    spacing,
+    reach,
+    upsample,
+    batch,
+    device,
+    double,
+    also,
+):
     d = traj.shape[-1]
     P = traj.shape[-2]
     tr = traj.reshape(-1, P, d).cpu()

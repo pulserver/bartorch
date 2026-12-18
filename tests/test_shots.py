@@ -5,6 +5,7 @@ import torch
 
 from bartorch import linop, optim, tools
 from bartorch.optim._linear import CG
+from bartorch.tools._correct import _shots as primitives
 
 
 def _segmented(device, planes=1, shots=3, coils=4, rows=24, columns=20, seed=0):
@@ -24,7 +25,7 @@ def _segmented(device, planes=1, shots=3, coils=4, rows=24, columns=20, seed=0):
     masks = torch.zeros(shots, planes, rows, dtype=torch.bool)
     for shot in range(shots):
         masks[shot, :, shot::shots] = True
-    basis = tools.shot_phase_basis((planes, rows, columns), 1)
+    basis = primitives.shot_phase_basis((planes, rows, columns), 1)
     weights = 0.4 * torch.randn(shots, basis.shape[0], generator=generator)
     weights[0] = 0
     phases = torch.einsum("st,tzyx->szyx", weights, basis)
@@ -44,27 +45,27 @@ def _segmented(device, planes=1, shots=3, coils=4, rows=24, columns=20, seed=0):
 def test_shot_phases_fitted_against_the_true_image_are_the_true_phases(device, planes):
     kspace, maps, masks, image, truth, basis, _ = _segmented(device, planes=planes)
     start = torch.zeros_like(truth)
-    fitted = tools.estimate_shot_phases(kspace, maps, masks, image, start, basis, steps=4)
+    fitted = primitives.estimate_shot_phases(kspace, maps, masks, image, start, basis, steps=4)
     inside = image.abs() > 0
     assert float((fitted - truth)[:, inside].abs().max()) < 1e-3
 
 
 def test_the_residual_vanishes_under_the_true_shot_phases(device):
     kspace, maps, masks, image, truth, *_ = _segmented(device)
-    assert tools.shot_residual(kspace, maps, masks, image, truth) < 1e-5
-    assert tools.shot_residual(kspace, maps, masks, image, torch.zeros_like(truth)) > 0.05
+    assert primitives.shot_residual(kspace, maps, masks, image, truth) < 1e-5
+    assert primitives.shot_residual(kspace, maps, masks, image, torch.zeros_like(truth)) > 0.05
 
 
 def test_the_shot_encoding_reproduces_the_segmented_k_space(device):
     kspace, maps, masks, image, truth, _, encoding = _segmented(device)
-    segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * truth))
+    segmented = primitives.shot_encoding(encoding, masks, torch.exp(1j * truth))
     read = segmented(image.reshape(segmented.ishape).to(torch.complex64)).cpu()
     assert torch.allclose(read.reshape(kspace.shape), kspace, atol=1e-5)
 
 
 def test_cg_through_the_shot_encoding_recovers_the_image(device):
     kspace, maps, masks, image, truth, _, encoding = _segmented(device)
-    segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * truth))
+    segmented = primitives.shot_encoding(encoding, masks, torch.exp(1j * truth))
     solved = CG(maxiter=60)(kspace.reshape(segmented.oshape), segmented).cpu()
     error = (solved.reshape(image.shape) - image).norm() / image.norm()
     assert float(error) < 1e-3
@@ -72,4 +73,4 @@ def test_cg_through_the_shot_encoding_recovers_the_image(device):
 
 def test_a_negative_basis_order_is_refused():
     with pytest.raises(ValueError, match="order"):
-        tools.shot_phase_basis((1, 8, 8), -1)
+        primitives.shot_phase_basis((1, 8, 8), -1)

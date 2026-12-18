@@ -69,7 +69,7 @@ def bias_field_correct(
     >>> from bartorch import tools
     >>> image = tools.phantom(32).abs()
     >>> shading = torch.linspace(0.5, 1.5, 32)[None]
-    >>> tools.bias_field_correct(image * shading, iterations=(10,)).shape
+    >>> bias_field_correct(image * shading, iterations=(10,)).shape
     torch.Size([32, 32])
     """
     sitk = _simpleitk()
@@ -110,11 +110,16 @@ def bias_field_correct(
 class BiasFieldCorrection:
     """N4-calibrated multiplicative receive field of a magnitude image."""
 
-    def __init__(self, image, *, mask=None, shrink_factor=4,
-                 iterations=(50, 50, 50, 50), fitting_levels=None):
+    def __init__(
+        self, image, *, mask=None, shrink_factor=4, iterations=(50, 50, 50, 50), fitting_levels=None
+    ):
         self.corrected, self.field = bias_field_correct(
-            image, mask=mask, shrink_factor=shrink_factor, iterations=iterations,
-            fitting_levels=fitting_levels, return_field=True
+            image,
+            mask=mask,
+            shrink_factor=shrink_factor,
+            iterations=iterations,
+            fitting_levels=fitting_levels,
+            return_field=True,
         )
 
     def apply(self, image):

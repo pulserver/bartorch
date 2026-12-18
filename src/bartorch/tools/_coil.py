@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import numpy as np
-
 import torch
 
 from bartorch._fourier import fft
@@ -46,7 +45,9 @@ class NoiseWhitening:
         data = torch.as_tensor(data)
         coils = self.matrix.shape[0]
         if data.shape[0] != coils:
-            raise ValueError(f"a readout of {data.shape[0]} channels cannot be whitened by a matrix of {coils}")
+            raise ValueError(
+                f"a readout of {data.shape[0]} channels cannot be whitened by a matrix of {coils}"
+            )
         scale = math.sqrt(dwell_us / self.dwell_us) if dwell_us and self.dwell_us else 1.0
         matrix = (scale * self.matrix).to(device=data.device, dtype=data.dtype)
         return (matrix @ data.reshape(coils, -1)).reshape(data.shape)
@@ -76,18 +77,29 @@ class CoilCompression:
             matrix = cc(calibration, channels=channels, matrix=True, all_data=True, geometric=True)
             identity = torch.eye(coils, dtype=calibration.dtype, device=calibration.device)
             probes = identity[:, None, :, None].expand(coils, 1, coils, columns).contiguous()
-            applied = ccapply(fft(probes, -1, unitary=True), matrix, channels=channels, geometric=True)
-            self.projection = fft(applied, -1, inverse=True, unitary=True)[:, 0].permute(2, 0, 1).contiguous()
+            applied = ccapply(
+                fft(probes, -1, unitary=True), matrix, channels=channels, geometric=True
+            )
+            self.projection = (
+                fft(applied, -1, inverse=True, unitary=True)[:, 0].permute(2, 0, 1).contiguous()
+            )
             self.bart_matrix = None
         elif method == "svd":
-            matrix = cc(calibration.reshape(coils, -1, 1, 1), channels=channels,
-                        matrix=True, all_data=True, svd=True)
+            matrix = cc(
+                calibration.reshape(coils, -1, 1, 1),
+                channels=channels,
+                matrix=True,
+                all_data=True,
+                svd=True,
+            )
             self.bart_matrix = matrix.reshape(coils, coils)
             self.projection = self.bart_matrix[:channels].conj()
         else:
             # ESPIRiT compression uses BART's position-dependent projection.
             calibration = calibration.reshape(coils, 1, -1, calibration.shape[-1])
-            self.bart_matrix = cc(calibration, channels=channels, matrix=True, all_data=True, espirit=True)
+            self.bart_matrix = cc(
+                calibration, channels=channels, matrix=True, all_data=True, espirit=True
+            )
             self.projection = None
         self._devices = {}
         self._grids = {}
@@ -133,7 +145,9 @@ class CoilCompression:
         if maps.shape[0] != projection.shape[-1]:
             raise ValueError("coil count does not match the compression calibration")
         if projection.ndim == 2:
-            return (projection @ maps.reshape(maps.shape[0], -1)).reshape(self.channels, *maps.shape[1:])
+            return (projection @ maps.reshape(maps.shape[0], -1)).reshape(
+                self.channels, *maps.shape[1:]
+            )
         if maps.shape[-1] != projection.shape[0]:
             raise ValueError("map readout grid does not match the geometric calibration")
         return torch.einsum("xvc,c...x->v...x", projection, maps)
@@ -142,7 +156,9 @@ class CoilCompression:
         """Compress coil-first k-space on its Cartesian readout grid."""
         data = torch.as_tensor(data)
         if self.method == "espirit":
-            return ccapply(data, self.bart_matrix.to(data.device), channels=self.channels, espirit=True)
+            return ccapply(
+                data, self.bart_matrix.to(data.device), channels=self.channels, espirit=True
+            )
         if self.method == "svd":
             return self.apply_maps(data)
         return fft(self.apply_maps(fft(data, -1, inverse=True, unitary=True)), -1, unitary=True)
@@ -162,14 +178,19 @@ class CoilCompression:
         columns = self.projection.shape[0]
         length = data.shape[-1] if matrix is None else matrix.shape[-1]
         if length != columns:
-            raise ValueError(f"a readout of {length} grid points cannot be projected onto a geometric basis of {columns}")
+            raise ValueError(
+                f"a readout of {length} grid points cannot be projected onto "
+                f"a geometric basis of {columns}"
+            )
         key = (id(matrix), bool(reverse), bool(on_grid), data.device, data.dtype)
         held = self._grids.get(key)
         if held is None or held[0] is not matrix:
             if len(self._grids) >= 64:
                 self._grids.clear()
             identity = torch.eye(columns, dtype=torch.complex64)
-            to_image = fft(identity.flip(0) if reverse else identity, -1, inverse=True, unitary=True)
+            to_image = fft(
+                identity.flip(0) if reverse else identity, -1, inverse=True, unitary=True
+            )
             to_kspace = fft(identity, -1, unitary=True)
             if reverse:
                 to_kspace = to_kspace.flip(-1)
@@ -179,7 +200,11 @@ class CoilCompression:
                 if not on_grid:
                     inverse = np.linalg.pinv(m.numpy()).astype(np.complex64)
                     to_kspace = to_kspace @ torch.from_numpy(inverse)
-            held = (matrix, to_image.to(data.device, data.dtype), to_kspace.to(data.device, data.dtype))
+            held = (
+                matrix,
+                to_image.to(data.device, data.dtype),
+                to_kspace.to(data.device, data.dtype),
+            )
             self._grids[key] = held
         _, into, out_of = held
         hybrid = data @ into

@@ -5,8 +5,8 @@ import torch
 
 import bartorch
 from bartorch import linop
-from bartorch.tools import _grappa as tools
 from bartorch.linop._spirit import _spirit_consistency
+from bartorch.tools import _grappa as tools
 
 GRID = (24, 24)
 

@@ -61,8 +61,10 @@ class Grappa(LinearOperator):
         from bartorch.tools._grappa import lattice_cell
 
         mask = torch.as_tensor(sampling_mask, dtype=torch.bool, device="cpu")
-        return tuple(mask.shape) == self.ishape[1:] and bool(mask.any()) and torch.equal(
-            self._cell, lattice_cell(mask)
+        return (
+            tuple(mask.shape) == self.ishape[1:]
+            and bool(mask.any())
+            and torch.equal(self._cell, lattice_cell(mask))
         )
 
     def forward(self, x, out=None):  # noqa: D102
@@ -97,7 +99,8 @@ class SliceGrappa(LinearOperator):
         self.kernels = slice_grappa_kernel(calibration, encoding, kernel_size, lambda_)
         self.size = (
             (kernel_size,) * (calibration.ndim - 2)
-            if isinstance(kernel_size, int) else tuple(kernel_size)
+            if isinstance(kernel_size, int)
+            else tuple(kernel_size)
         )
         self.ishape = tuple(calibration.shape[1:])
         self.oshape = tuple(calibration.shape)

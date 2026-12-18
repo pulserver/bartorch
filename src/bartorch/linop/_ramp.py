@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import torch
-
 from bartorch.linop._base import LinearOperator
 
 __all__ = ["RampResampling"]
@@ -16,13 +14,17 @@ class RampResampling(LinearOperator):
     in pixels. The matrix has shape (targets, samples).
     """
 
-    def __init__(self, sample_positions, target_positions, support, *, delay=0.0,
-                 regularization=1e-6):
+    def __init__(
+        self, sample_positions, target_positions, support, *, delay=0.0, regularization=1e-6
+    ):
         from bartorch.tools._correct._epi import epi_ramp_operator
 
         self.matrix = epi_ramp_operator(
-            sample_positions, target_positions, support,
-            delay=delay, regularization=regularization,
+            sample_positions,
+            target_positions,
+            support,
+            delay=delay,
+            regularization=regularization,
         )
         self.ishape = (self.matrix.shape[1],)
         self.oshape = (self.matrix.shape[0],)

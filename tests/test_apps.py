@@ -1040,14 +1040,14 @@ def test_undersampling_alone_is_not_partial_fourier():
 def test_an_even_axis_without_its_unpaired_first_line_is_not_partial_fourier():
     sampled = np.zeros((32, 4), dtype=bool)
     sampled[1:] = True
-    assert apps.partial_fourier_range(sampled, 0) is None
+    assert apps.PartialFourier(sampled).ranges[0] is None
 
 
 def test_the_partial_fourier_range_is_the_acquired_lines():
     sampled = torch.zeros((4, 32), dtype=torch.bool)
     sampled[:, 8:] = True
-    assert apps.partial_fourier_range(sampled, -1) == (8, 31)
-    assert apps.partial_fourier_range(sampled, 0) is None
+    assert apps.PartialFourier(sampled).ranges[-1] == (8, 31)
+    assert apps.PartialFourier(sampled).ranges[0] is None
 
 
 @pytest.mark.parametrize("keep", [slice(0, 22), slice(10, SIZE)])
@@ -1060,7 +1060,7 @@ def test_the_partial_fourier_phase_is_the_phase_of_a_smoothly_phased_object(keep
     sampled[keep] = True
     kspace = bartorch.fft(image, (-1, -2), unitary=True) * sampled
     zero_filled = bartorch.fft(kspace, (-1, -2), inverse=True, unitary=True)
-    estimate = apps.partial_fourier_phase(zero_filled.reshape(SIZE, SIZE), sampled)
+    estimate = apps.PartialFourier(sampled).phase(zero_filled.reshape(SIZE, SIZE))
     inside = truth.abs() > 0.1 * truth.abs().max()
     error = torch.angle(estimate * phase.conj())[inside]
     assert float(error.abs().median()) < 0.1

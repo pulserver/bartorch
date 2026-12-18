@@ -8,7 +8,7 @@ from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
-__all__ = ["caldir", "ccapply_readout", "ccregrid", "ecalib", "nlinv", "rovir_fov", "whiten"]
+__all__ = ["caldir", "ecalib", "nlinv", "rovir_fov", "whiten"]
 
 
 @curated("ecalib")
@@ -466,7 +466,7 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) 
     >>> kspace = tools.phantom(16, coils=6, kspace=True)
     >>> matrix = tools.cc(kspace, matrix=True, svd=True)
     >>> line = kspace[:, 0, 0]
-    >>> tools.ccapply_readout(line, matrix, channels=4).shape
+    >>> ccapply_readout(line, matrix, channels=4).shape
     torch.Size([4, 16])
     """
     coils = readout.shape[0]
