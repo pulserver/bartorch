@@ -24,7 +24,7 @@ def _autocast_dtype(device: torch.device, dtype):
 class Patchwise(nn.Module):
     """Network applied to an image patch by patch, for volumes larger than device memory.
 
-    The image stays on its device, normally the host, and is cut into
+    The image remains on its original device (typically CPU) and is partitioned into
     non-overlapping patches over its trailing ``len(patch)`` axes.  Groups of
     ``batch`` patches are copied to ``device``, passed through the network
     under automatic mixed precision and copied back into place.  The result is
@@ -32,9 +32,9 @@ class Patchwise(nn.Module):
     and the weights.
 
     ``shift`` offsets the patch grid by a random amount at every call, drawn
-    from PyTorch's generator, so seams fall in a different place at each
-    iteration and :class:`~bartorch.learning.Unrolled` recomputes a
-    checkpointed step exactly.  ``shift=True`` zero-pads the image by the
+    from PyTorch's generator, so patch boundaries vary between iterations.
+    :class:`~bartorch.learning.Unrolled` restores this random state during checkpoint
+    recomputation. ``shift=True`` zero-pads the image by the
     offset in front and to a whole patch behind, which adds a layer of patches
     along every axis (a 256^3 volume in 64^3 patches becomes 125 patches);
     ``shift="circular"`` rolls the image by the offset instead, so a volume of
@@ -57,21 +57,19 @@ class Patchwise(nn.Module):
     patch : sequence of int
         Patch extent along each trailing axis, two or three of them.
     device : torch.device or str, default=None
-        Where the network runs; the first CUDA device when there is one, the
-        host otherwise.
+        Execution device; the first CUDA device when available, otherwise CPU.
     dtype : torch.dtype or None or "auto", default="auto"
         Precision of automatic mixed precision; ``None`` disables it.
-        ``"auto"`` is bfloat16 on a card that supports it, float16 on one that
-        does not (such as a T4), and none on the host.
+        ``"auto"`` selects bfloat16 on supporting CUDA GPUs, float16 on other CUDA GPUs (e.g. T4),
+        and disables mixed precision on CPU.
     batch : int, default=1
         Patches per call of the network.
     shift : bool or "circular", default=True
         Offset the patch grid at random at every call, padding the image
         (``True``) or rolling it (``"circular"``).
     overlap : bool, default=True
-        Without gradient, with the image on the host and the network on a card,
-        copy one group of patches on a second stream while the network computes
-        on another.
+        During inference with CPU-resident images and a CUDA network, overlap patch transfers and
+        computation using separate CUDA streams.
     skip_zero : bool, default=False
         Skip all-zero patches and assign zero to them in the output.
     autotune : bool, default=False

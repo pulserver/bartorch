@@ -3,7 +3,7 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- CG minimizes quadratic objectives; FISTA one proximal term on the image; ADMM and the primal-dual method terms on $Gx$ or several terms.
+- CG solves quadratic problems; FISTA supports a single image-domain proximal term; ADMM and primal-dual methods support transformed or multiple regularizers.
 - {func}`~bartorch.apps.pics` makes this choice from the terms.
 ```
 
@@ -75,7 +75,7 @@ x = bt.optim.cg(kspace, A, maxiter=20)
 ```
 
 - `A` is the encoding of the slice ({doc}`encoding`); `kspace` is `(8, 1, 256, 256)`, coils then a single-slice z axis, zero where `pattern` is zero.
-- {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero start; Early stopping via `maxiter` provides an implicit regularization.
+- {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero initialization. Early stopping via `maxiter` provides an implicit regularization.
 - The result has the shape specified for the encoding, `(1, 256, 256)`. The spatially varying sensitivities help resolve the coherent aliasing of the zero-filled estimate.
 
 ## Choice of solver
@@ -87,13 +87,7 @@ x = bt.optim.cg(kspace, A, maxiter=20)
 | A term on $Gx$ (total variation, Fourier $\ell_1$, Laplace), several terms, or TGV | {func}`~bartorch.optim.admm`[^boyd] or {func}`~bartorch.optim.pridu`[^chambolle] | ADMM: a CG solve with $A^HA + \rho\sum_j G_j^HG_j$; PRIDU: $A$, $G_j$ and their adjoints, no inner solve |
 | A forward model nonlinear in the unknowns | {func}`~bartorch.nlop.irgnm` | a linear solve per Gauss-Newton step |
 
-FISTA applies the proximal operator to the image after each gradient step on the
-data term, so it cannot take a term $g(Gx)$ whose proximal operator is not one
-of the image. BART's `pics` hands its IST and FISTA no transform and would
-threshold the image itself; bartorch raises an error instead. ADMM introduces
-$z_j = G_jx$ and alternates a least-squares update of $x$, a proximal step on
-each $z_j$ and a dual update, which is what lets it take any $G_j$ and any number
-of terms.
+FISTA applies an image-domain proximal operator after each data-gradient step. Terms $g(Gx)$ without an image-domain proximal implementation are therefore unsupported by IST and FISTA. BART `pics` can omit the transform in these configurations; bartorch rejects them explicitly. ADMM introduces a splitting variable $z_j = G_j x$ for each regularizer and alternates a least-squares image update, a proximal update and a dual update. This accommodates multiple regularizers and general transforms $G_j$.
 
 ```{image} ../_static/figures/solvers-convergence.svg
 :class: plot
@@ -101,9 +95,7 @@ of terms.
 :width: 100%
 ```
 
-The figure solves one problem, a $64^2$ phantom from four coils with about a
-third of the phase encodes and a Haar wavelet term, with the step blocks of
-{mod}`bartorch.optim`. On a term FISTA takes, FISTA reaches 1 % of the minimizer
+The figure compares the iteration blocks in {mod}`bartorch.optim` on a $64^2$ phantom with four coils, approximately one third of the phase-encoding lines and Haar wavelet regularization. FISTA reaches 1% relative error with respect to the minimizer
 after 62 applications of $A^HA$; after 120, ADMM is at 1.3 % with $\rho = 0.1$
 and 3.7 % with $\rho = 0.5$, and IST at 7 %. This comparison illustrates a trade-off on this particular problem, not a general speed ranking. ADMM also supports transforms and multiple terms unavailable to FISTA.
 
@@ -115,7 +107,7 @@ import bartorch as bt
 x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet((-1, -2), 0.005))
 ```
 
-- {func}`~bartorch.apps.pics` builds the encoding of the slice and picks FISTA for one wavelet term over the two in-plane axes; it returns the `(256, 256)` image.
+- {func}`~bartorch.apps.pics` builds the encoding of the slice and selects FISTA for one wavelet term over the two in-plane axes; it returns the `(256, 256)` image.
 - The weight $\lambda = 0.005$ applies to data scaled by {func}`~bartorch.optim.data_scaling`, which `pics` does by default.
 - Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.
 

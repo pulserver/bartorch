@@ -48,24 +48,23 @@ def _restored(state, names, values):
 class Unrolled(nn.Module):
     """Unrolled network: an iteration block applied a fixed number of times.
 
-    With every parameter frozen the stack reproduces the corresponding solver
-    bit for bit; ``requires_grad_()`` on a step size, a penalty weight or a
-    denoiser's weights makes it trainable.  One block shared by every iteration
-    shares the weights; a sequence of blocks gives each iteration its own.
+    With frozen parameters, the unrolled network reproduces the corresponding solver bitwise.
+    Enable training of step sizes, penalty weights or network parameters with
+    ``requires_grad_()``. A single shared block uses identical parameters across
+    iterations; a sequence provides iteration-specific parameters.
     MoDL is an :class:`~bartorch.optim.ADMMBlock` whose single term is an
     :class:`~bartorch.priors.ImplicitPrior`.
 
     ``detach`` and ``checkpoint`` select the backward pass without changing the
     value computed:
 
-    * by default the whole stack is recorded, and memory grows with the number
-      of iterations;
+    * by default autograd records all iterations, so activation memory grows with iteration count;
     * ``detach=True`` starts each iteration from a detached state; with a loss
       on each image :meth:`steps` yields, this is greedy per-iteration
       training, with memory independent of the number of iterations;
-    * ``checkpoint=True`` keeps the states between iterations and recomputes
-      each step in the backward pass, giving the end-to-end gradient at the
-      cost of a second application of every block.
+    * ``checkpoint=True`` stores intermediate states and recomputes each block during
+      backpropagation, preserving the end-to-end gradient at the cost of an additional
+      evaluation per block.
 
     :class:`bartorch.optim.FixedPoint` is the alternative without an iteration
     count, differentiated at the fixed point.
@@ -96,8 +95,8 @@ class Unrolled(nn.Module):
     reproduced; a BART term that draws random shifts from BART's generator,
     such as :class:`~bartorch.priors.Wavelet` or
     :class:`~bartorch.priors.LocallyLowRank` with ``randshift=True``, is not,
-    and the gradient then does not belong to the forward pass.  This is not
-    checked.
+    so the resulting gradient may be inconsistent with the forward computation. This condition is
+    not detected automatically.
 
     Examples
     --------

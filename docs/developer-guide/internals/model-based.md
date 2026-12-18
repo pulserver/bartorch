@@ -4,11 +4,12 @@ The CLI routes `bartorch moba ...` and `bartorch mobafit ...` to {func}`~bartorc
 
 ## Agreement with the command
 
-The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART's; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters
-convert the named maps back into BART's coefficients: rates in 1/s from times
-in ms, the same stacking along `COEFF_DIM`, and the data scaling the command
-applies (`--scale_data`, `--normalize_scaling`, `--scale_psf`; under `-G` the
-coil images scaled to a norm of a hundred). `tests/test_cli.py` defines the comparison tolerances.
+The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART's; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters convert named parameter maps to BART's output representation:
+
+- relaxation rates in s⁻¹ from relaxation times in ms;
+- parameter stacking along `COEFF_DIM`;
+- command-specific data scaling (`--scale_data`, `--normalize_scaling`, `--scale_psf`), including normalization of coil images to norm 100 under `-G`.
+ `tests/test_cli.py` defines the comparison tolerances.
 
 When the coil sensitivities are estimated jointly, the measurements constrain the product of the image amplitude and coil sensitivities. The individual factors may differ by a smooth spatial function, so the tests compare their product.
 
@@ -27,16 +28,16 @@ When the coil sensitivities are estimated jointly, the measurements constrain th
 
 | Argument | Reason |
 | --- | --- |
-| `-i` | Counts Gauss-Newton steps over BART's own scaled coefficients; a bounded parameterisation needs more, so the count does not translate into the app's `iterations` |
-| `moba -C` | Counts FISTA iterations, or under `-G` conjugate-gradient steps stopped at a tolerance the app's are not |
-| `moba` without `-l2` (`-l1`, the default) | A wavelet term on the maps, which the app does not carry |
-| `-G -m 2` | Separate water and fat decays, which the bounded fit does not separate |
-| Any other `-m` | A model on another layout, which the app does not have |
-| `moba -G -r` | The proximal iteration `-r` puts around the gradient-echo fit |
-| `mobafit -P`, `--fB0-init`, `-M` without `--init`, a start the bounded model has no image of, `--scale`, a covariance output | No app counterpart, no neutral start, a value outside the bounds, a preconditioning, an output the app does not compute |
-| `--bloch` balanced SSFP, spin or spoke averaging, a slice profile, a held R1 or M0, a B1 map beside a fitted B1 | A train or a held parameter the app does not play; a B1 map beside a held B1 is taken |
+| `-i` | Gauss–Newton iteration count for BART's scaled coefficients is not equivalent to the bounded app's iteration count |
+| `moba -C` | FISTA or (with `-G`) CG iteration count; stopping criteria differ from the app |
+| `moba` without `-l2` (`-l1`, the default) | Wavelet regularization of parameter maps is not implemented by the app |
+| `-G -m 2` | Separate water and fat decay rates are not supported by the bounded fit |
+| Any other `-m` | Model or coefficient layout not supported by the app |
+| `moba -G -r` | Additional proximal iteration around the gradient-echo fit |
+| `mobafit -P`, `--fB0-init`, `-M` without `--init`, initial values outside the model's parameter bounds, `--scale`, a covariance output | Unsupported option, absent default initialization, out-of-bounds initial values, unsupported preconditioning or unavailable covariance output |
+| `--bloch` balanced SSFP, spin or spoke averaging, a slice profile, a held R1 or M0, a B1 map beside a fitted B1 | Unsupported sequence simulation or fixed parameter; a supplied B1 map is supported only when B1 is fixed |
 | A trajectory (`-t`) | The adapters read Cartesian k-space only |
-| An input the reader cannot load, or an array with more dimensions than BART has | The command reports it |
+| An input the reader cannot load, or an array with more dimensions than BART has | Input error is handled by the BART command |
 
 A missing input file is reported before either route runs (`cli._missing`),
-so the message is the same whichever route would have served the command.
+so both execution paths produce the same missing-input diagnostic.

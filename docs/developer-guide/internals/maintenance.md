@@ -2,7 +2,7 @@
 
 ## Generated files
 
-| File | Generator | Test holding it |
+| File | Generator | Regression test |
 | --- | --- | --- |
 | `src/bartorch/_abi.py` | `python scripts/gen_abi.py`, from `src/csrc/include/bartorch.h` | `tests/test_abi.py` |
 | `src/bartorch/_catalogue.py` | `python scripts/gen_catalogue.py`, from BART's command declarations | `tests/test_catalogue.py` |
@@ -17,12 +17,15 @@ documentation's build products, `docs/generated/`, `docs/api_objects.rst`,
 
 ## Published documentation
 
-The docs workflow publishes into the `gh-pages` branch, one directory per
-version: `latest` from `main`, and `vX.Y.Z` from a release tag, which
-`scripts/publish_docs.py` also copies to `stable` when it is the newest
-release.  The site root redirects to `stable`, or to `latest` before the first
-release, and the version switcher reads `versions.json` beside the
-directories.
+The documentation workflow publishes to `gh-pages`.
+
+| Directory | Source |
+| --- | --- |
+| `latest` | Main branch |
+| `vX.Y.Z` | Release tag |
+| `stable` | Most recent release |
+
+`scripts/publish_docs.py` maintains the version directories and `versions.json`. The root redirects to `stable`, or to `latest` before the first release.
 
 ## BART submodule updates
 
@@ -37,6 +40,4 @@ private with a reason in `src/bartorch/_coverage.py`.
 
 `external/finufft` pins an unmodified upstream FINUFFT commit. Update it in a dedicated change: choose a commit whose upstream CI passed, update the
 submodule pointer, record the commit and the reason in the pull request, and
-run the suite on every platform.  `tests/test_finufft.py` holds the transform
-against explicit discrete Fourier sums and against BART's gridder.  A change
-FINUFFT needs goes upstream, not into the checkout.
+run the suite on every platform.  `tests/test_finufft.py` compares the transform with explicit discrete Fourier sums and BART gridding. Submit FINUFFT fixes upstream rather than editing the submodule.

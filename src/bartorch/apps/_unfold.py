@@ -79,9 +79,9 @@ class SenseUnfolding:
 
     Notes
     -----
-    ``pattern``: The lattice is completed over the whole grid, and samples it holds
-    that the pattern omits, such as the lines partial Fourier skips, are taken as
-    zero: the zero-filled solve.
+    ``pattern``: The periodic sampling lattice is extended across the entire grid. Missing lattice
+    samples, including lines omitted by partial Fourier acquisition, are treated as zero. The
+    result is a zero-filled reconstruction.
 
     Examples
     --------

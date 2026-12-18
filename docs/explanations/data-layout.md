@@ -21,11 +21,8 @@ The high-level operators in {mod}`bartorch.linop` omit unused singleton dimensio
 
 ## Trajectory units
 
-A trajectory is in grid units, multiples of $1/\mathrm{FOV}$, so the Nyquist
-interval is one. Its last axis holds `(kx, ky, kz)`, `kx` along the last image
-axis; a `kz` of zero throughout, or two components, makes the transform
-two-dimensional. bartorch provides no conversion function; the rescaling is,
-with $N_i$ the matrix size along component $i$:
+A trajectory is in grid units, multiples of $1/\mathrm{FOV}$, so the Nyquist sampling interval in k-space equals one grid unit. Its last axis holds `(kx, ky, kz)`, `kx` along the last image
+axis; two-component coordinates or identically zero `kz` select a two-dimensional transform. Use the conversions below, where $N_i$ denotes the matrix size along component $i$:
 
 | Trajectory from | To grid units |
 | --- | --- |
@@ -52,8 +49,7 @@ $N$ is the product of the sizes of the transformed axes; NumPy's pair returns $x
 
 ## Image geometry
 
-The readers of {mod}`bartorch.io` return, and its writers take, a `(4, 4)`
-affine from voxel indices `(x, y, z)`, the last three tensor axes reversed, to
+The {mod}`bartorch.io` readers and writers use a `(4, 4)` affine from voxel indices `(x, y, z)`, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and `nibabel` define it. MRD and DICOM state
 positions in LPS, and the readers convert them.
 

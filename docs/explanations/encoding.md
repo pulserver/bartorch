@@ -47,9 +47,7 @@ image = bt.rss(coil_images, axes=0)                          # (1, 256, 256)
 
 The unitary inverse FFT gives an aliased image per coil; {func}`bartorch.rss` combines their magnitudes by root sum of squares.
 
-Omitting three lines in four divides the field of view along the
-phase-encoding direction by four. The phantom folds onto itself four times,
-and the calibration block adds a blurred, unaliased copy on top. The regularly undersampled component contains superposed contributions from voxels separated by a quarter of the field of view. The different spatial sensitivities of the coils supply additional information for separating them.
+Uniform fourfold undersampling reduces the unaliased field of view along the phase-encoding direction by a factor of four. Voxels separated by FOV/4 contribute to the same reconstructed location, while the central autocalibration band restores low spatial frequencies. Spatial variation in receive-coil sensitivities provides information for resolving the aliasing.
 
 ## Signal equation
 
@@ -72,7 +70,7 @@ $$
 y = P F S x + \varepsilon .
 $$
 
-Here $S$ multiplies the image by each coil's map, $F$ transforms every coil image and $P$ selects samples. Omitting lines shortens the scan by roughly the acceleration factor $R$ and aliases the image: voxels a distance $\mathrm{FOV}/R$ apart fold onto one another, and the coil sensitivities differ between them, which is what allows the inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.
+Here $S$ multiplies the image by each coil's map, $F$ transforms every coil image and $P$ selects samples. Omitting lines shortens the scan by roughly the acceleration factor $R$ and aliases the image: voxels a distance $\mathrm{FOV}/R$ apart fold onto one another, and their distinct coil sensitivities can enable inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.
 
 ### Worked example
 
@@ -120,7 +118,7 @@ is one call into the library, and the fused executor can process coil images in 
 
 ## The encoding of the slice
 
-The coil maps of the slice come from its 24 calibration lines:
+ESPIRiT estimates sensitivity maps from the 24 autocalibration lines:
 
 ```python
 maps = bt.tools.ecalib(kspace, maps=1)                       # (8, 1, 256, 256)
@@ -137,9 +135,7 @@ A solver applies $A^H A$ once per iteration. On a grid with a pattern it is
 $\sum_c \overline{S_c} F^H P F S_c$, with a subspace kernel
 $K_{aa'} = \sum_t \overline{\Phi_{at}} \Phi_{a't} P_t$ computed once. Along a
 trajectory the transform's own normal is a convolution with a point spread
-function ({doc}`non-cartesian`). `plan.normal` names which applies:
-`"kernel"`, `"transform"`, or `"applications"`, the forward followed by the
-adjoint.
+function ({doc}`non-cartesian`). `plan.normal` identifies the selected implementation: `"kernel"`, `"transform"`, or `"applications"` (sequential forward and adjoint).
 
 :::{note}
 - {doc}`../api/linop`: every operator and combinator.

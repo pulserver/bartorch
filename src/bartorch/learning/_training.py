@@ -46,11 +46,11 @@ class Reconstruction(lightning.LightningModule):
       ``detach=True``, back-propagating a loss on each iteration's image before
       the next iteration runs; the losses grow geometrically, the last
       ``ratio`` times the first.
-    * ``"end-to-end"`` takes the loss on the last image through the whole
-      stack, which ``checkpoint=True`` makes affordable.
+    * ``"end-to-end"`` backpropagates the final reconstruction loss through all iterations.
+      Activation checkpointing reduces memory requirements.
 
-    Run in this order, each from the weights the previous one left, these are
-    the staged training of Urman et al.
+    Sequential initialization of each stage with parameters learned in the preceding stage
+    implements the staged training of Urman et al.
 
     Items are dictionaries and a batch is a list of them (``collate_fn=list``),
     since operators and k-space vary between subjects:
@@ -61,10 +61,9 @@ class Reconstruction(lightning.LightningModule):
       image ``target``, or the sampling ``pattern`` for self-supervised
       training; optionally ``x0``.
 
-    Any item may carry ``weights``, multiplying the voxel-wise error of the
-    default loss.  Batches are not moved to the trainer's device: a
-    :class:`~bartorch.learning.Patchwise` network or an operator with operands
-    on the host moves what it needs.
+    Items may include ``weights`` for voxelwise weighting of the default loss. Batches remain on
+    their originating device; :class:`~bartorch.learning.Patchwise` and operators handle their own
+    input transfers.
 
     An item without ``target`` is trained self-supervised (SSDU): its
     ``pattern`` is partitioned by :func:`~bartorch.learning.split` at every

@@ -1,29 +1,25 @@
 # Encoding form and lowering
 
-This page specifies the planner, encoding executor, normal operator and distinction between encoding and batch axes for the model introduced in {doc}`../../explanations/encoding`. The form and plan are defined in `src/bartorch/linop/_form.py`; matching and lowering are in `src/bartorch/linop/_plan.py`, execution in `src/csrc/ops/sense.c`. Tests are in `tests/test_plan.py`, `tests/test_sense.py` and `tests/test_linop_mri.py`.
+Implementation of the MRI encoding model described in {doc}`../../explanations/encoding`.
+
+| Component | Source |
+| --- | --- |
+| Encoding form and execution plan | `src/bartorch/linop/_form.py` |
+| Composition analysis and lowering | `src/bartorch/linop/_plan.py` |
+| Native execution | `src/csrc/ops/sense.c` |
+| Numerical and planner tests | `tests/test_plan.py`, `tests/test_sense.py`, `tests/test_linop_mri.py` |
 
 ## Sensitivity encoding
 
-A receive coil measures the transverse magnetization weighted by its
-sensitivity and integrated against the phase of the gradients.  With $x(r)$
-the object, $S_c(r)$ the sensitivity of coil $c$ and $k_j$ the k-space position
-of sample $j$,
+For image $x(r)$, coil sensitivity $S_c(r)$ and sample coordinate $k_j$, the measured signal (excluding noise) is
 
 $$
 y_{c,j} = \int S_c(r)\, x(r)\, e^{-2\pi i\, k_j \cdot r}\, \mathrm{d}r ,
 $$
 
-which on a voxel grid is $A = PFS$: $S$ maps the image to one coil image per
-channel, $F$ is the Fourier transform of each, and $P$ selects the acquired
-samples.  Undersampling a phase-encoding direction by $R$ folds $R$ voxels
-$\mathrm{FOV}/R$ apart onto each other; with $C \ge R$ coils whose
-sensitivities at those voxels are linearly independent the fold is
-invertible, and the SNR of the unfolded image is that of the fully sampled one
-divided by $g\sqrt{R}$, where the g-factor $g \ge 1$ depends on the coil
-geometry voxel by voxel.  {func}`~bartorch.tools.ecalib` estimates the
-sensitivities by ESPIRiT from the ACS region, {func}`~bartorch.tools.nlinv`
-jointly with the image, and {func}`~bartorch.tools.ncalib` from non-Cartesian
-samples.
+The discrete encoding is $A=PFS$, with sensitivity weighting $S$, Fourier transform $F$ and sampling operator $P$. For uniform acceleration $R$, local SENSE inversion requires linearly independent sensitivities across the $R$ aliased voxels. Its SNR penalty is $g\sqrt{R}$ relative to full sampling, where the geometry factor $g$ varies spatially.
+
+Sensitivity estimation is provided by {func}`~bartorch.tools.ecalib` (ESPIRiT), {func}`~bartorch.tools.nlinv` (joint image and coil estimation) and {func}`~bartorch.tools.ncalib` (non-Cartesian calibration).
 
 ## Factors of the form
 
@@ -40,7 +36,7 @@ Composition with `@` and `+` constructs a deferred `_Composition` description an
 
 - A product of {class}`~bartorch.linop.Diagonal` operators around one encoding
   is a `Chain`; a sum of chains is a `Sum`.
-- A sum of chains that share an encoding is lowered to a contraction (`contraction="segments"`). Terms with distinct encodings remain separate operators.
+- A sum of chains with a common encoding is lowered to a contraction (`contraction="segments"`). Terms with distinct encodings remain separate operators.
 - For non-Cartesian trajectories, contractions with sample-dependent k-space weights use subspace encoding (`contraction="subspace"`). The normal operator has one kernel per pair of coefficients.
 - Selecting individual sensitivity-map sets and assigning each a k-space phase produces a slice contraction (`contraction="slices"`). The executor transforms the coil images for each slice separately and sums the slices after application of their k-space factors.
 - Image weights that differ across sensitivity-map sets are applied before summing the sets in the coil loop.
@@ -57,11 +53,11 @@ Composition with `@` and `+` constructs a deferred `_Composition` description an
 | `image`, `kspace` | The element-wise factors on each side of the transform |
 | `contraction`, `terms` | `"subspace"`, `"segments"`, `"slices"`, `"chained"` or `None`, and the number of terms |
 | `normal` | `"kernel"`, `"transform"` or `"applications"` |
-| `coil_batch`, `streamed` | Coils per slab (0 for all coils in a BART operator chain), and the streamed dimension |
-| `executor` | `"slab"` where the executor took the form, `"chain"` where BART's chain of operators runs instead |
+| `coil_batch`, `streamed` | Coils per processing batch (0 for an unfused BART operator chain); streamed dimension |
+| `executor` | `"slab"` for the native coil-batched executor, `"chain"` for BART operator composition |
 | `fused` | `executor == "slab"` and `contraction != "chained"` |
-| `cartesian` | Trajectory axes transformed by FFT because they lie on the image grid; the NUFFT handles remaining axes: `("z",)` for a stack of stars |
-| `items` | Items along encoding axes the trajectory varies along and the image varies along too, each with its own transform and normal kernel |
+| `cartesian` | Cartesian trajectory axes evaluated by FFT; remaining axes use NUFFT. Example: `("z",)` for stack-of-stars. |
+| `items` | Number of independent transforms and normal kernels for encoding axes along which both the trajectory and image vary. |
 | `centring` | For an FFT, `"folded"` where the coil loop applies the centring outside the transform (see below), `"transform"` where the centred transform applies it, `"maps"` for BART's modulated convention; `None` for the other transforms |
 
 ## Normal operator
@@ -81,10 +77,8 @@ Composition with `@` and `+` constructs a deferred `_Composition` description an
   $\sum_c \overline{S_c}\, Q\, S_c$ is not translation invariant and is applied
   coil by coil.  With a subspace basis the kernel of $Q$ is taken over pairs of
   coefficients.
-- **`"transform"`** where there is no k-space factor and the transform's own
-  normal is the whole of it, and **`"applications"`** -- the forward followed
-  by the adjoint -- for a Cartesian or wave contraction over segments or
-  slices, for a wave pattern along the readout, and with `toeplitz=False`.
+- **`"transform"`**: use the transform’s normal directly when no k-space factor is present.
+- **`"applications"`**: sequential forward and adjoint for Cartesian or wave segment/slice contractions, readout-dependent wave masks, or `toeplitz=False`.
 
 ## Centring
 
@@ -98,14 +92,12 @@ For odd-length axes, the executor uses the centred FFT directly. This optimizati
 
 | Axis | Definition | Examples | Cost |
 | --- | --- | --- | --- |
-| Encoding axis | Indexed by the trajectory or the sampling pattern | Frames, echoes, cardiac phases | Joins the samples of one transform when the image does not vary along it; one transform per item, under the one coil loop, when it does (`plan.items`) |
+| Encoding axis | Indexed by the trajectory or the sampling pattern | Frames, echoes, cardiac phases | One transform over all samples if the image is invariant along this axis; otherwise one transform per item, within the coil-batching loop (`plan.items`). |
 | Batch axis | Not indexed by the trajectory; items share it and are encoded independently | Slices with their own sensitivities, averages, repetitions | One transform plan for all items |
 
-Where a basis contracts an encoding axis, the image carries coefficients and
-every sample the trajectory indexes belongs to one point set.  Batch-dependent sensitivities have shape `(batch, 1, coils, y, x)`, a batch axis in
-front of a sets axis, and are included in the operator dimensions rather than processed as separate blocks.
-Under BART's own commands, the NUFFT substitution refuses an image that varies
-along a trajectory axis, with the reason.
+Subspace encoding contracts the encoding axis into coefficient images and combines the corresponding trajectory samples into one point set. Batch-dependent sensitivities have shape `(batch, 1, coils, y, x)`; the batch and sensitivity-set axes are included in the operator dimensions rather than processed as separate blocks.
+
+The NUFFT substitution used by native BART commands raises an error if the image varies along a trajectory axis.
 
 
 ## Shot-resolved rigid motion
@@ -122,7 +114,7 @@ $$
 
 This model evaluates a NUFFT at the rotated sampling coordinates. It approximates a scanner-fixed receive array when the sensitivity changes induced by motion are negligible. Because the translation factor has unit modulus, it cancels in $A^H A$. The normal operator can therefore be expressed using a single NUFFT normal over the combined rotated sampling coordinates, with sensitivity weighting before and after the transform normal.
 
-By default, the normal is evaluated by consecutive forward and adjoint transforms. With `toeplitz=True`, it uses a convolution with the sampling point spread function (PSF). `toeplitz=None` selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between $A^H y$ and the PSF-based normal in iterative solvers (see {doc}`nufft`). The pose-fitting routines use consecutive transform applications rather than the Toeplitz approximation.
+By default, the normal is evaluated by consecutive forward and adjoint transforms. With `toeplitz=True`, it uses a convolution with the sampling point spread function (PSF). `toeplitz=None` selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between $A^H y$ and the PSF-based normal in iterative solvers (see {doc}`nufft`). Pose estimation uses forward and adjoint transform applications rather than the Toeplitz normal.
 
 ### Scanner-fixed sensitivity maps
 

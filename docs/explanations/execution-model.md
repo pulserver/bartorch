@@ -28,16 +28,14 @@ A compatible tensor is passed as a data pointer and a BART dimension vector in r
 ## GPU execution
 
 Operators and solvers work on device memory directly, with cuFFT, cuBLAS and
-cuFINUFFT. A few commands allocate host temporaries and mix them with their
-inputs; those run on host copies and return their results to the CUDA device.
+cuFINUFFT. Commands requiring CPU-only temporary buffers transfer input tensors to the CPU, execute there and copy results back to the originating CUDA device.
 
 (openmp-runtime)=
 
 ## OpenMP runtime
 
 BART and FINUFFT link the OpenMP runtime PyTorch ships, and the wheels carry
-none of their own, because LLVM's runtime ends the process when a second copy
-starts. On Linux this needs PyTorch 2.7.1 or later.
+none of their own, to prevent duplicate OpenMP runtimes from terminating the process. Linux requires PyTorch 2.7.1 or later.
 
 :::{note}
 - {doc}`../api/functions`: threads, input copies and the CUDA settings.

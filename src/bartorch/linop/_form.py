@@ -98,7 +98,7 @@ class Factor:
 
 @dataclass(frozen=True)
 class Plan:
-    """Lowered form of an encoding operator, as reported by ``LinearOperator.plan``.
+    """Execution plan of an encoding operator, as reported by ``LinearOperator.plan``.
 
     Attributes
     ----------
@@ -107,32 +107,28 @@ class Plan:
     image, kspace : tuple of Factor
         The element-wise factors on each side of the transform.
     contraction : str or None
-        What the sum over ``a`` is: ``"subspace"`` where a basis contracts the
-        coefficients, ``"segments"`` where terms are folded into the form's
-        own contraction, ``"slices"`` where each slice takes its own phase in
-        k-space and the slices add up after it, ``"chained"`` where a sum of
-        terms was left as BART's sum of chains because it did not match the
-        form, and ``None`` where there is none.
+        Contraction type: ``"subspace"`` for a temporal basis, ``"segments"`` for fused segment
+        terms, ``"slices"`` for slice-dependent k-space phase modulation, ``"chained"`` for a sum
+        of unfused BART operator chains, or ``None`` without contraction.
     terms : int
-        How many terms the contraction has; one without one.
+        Number of contraction terms; one when no contraction is present.
     normal : str
         ``"kernel"``, ``"transform"`` or ``"applications"``; see
         :attr:`Form.normal`.
     coil_batch : int
         Coils in a slab; 0 is every coil at once, which is BART's own chain.
     streamed : tuple of str
-        What is walked a slab at a time rather than held whole.
+        Dimensions processed in batches rather than materialized in full.
     executor : str
-        ``"slab"`` where the slab loop took the form and ``"chain"`` where it
-        could not and BART's plain chain of operators answers instead.  Read
-        back from the library after the operator is built, so it reports what ran
-        and not what was intended.
+        ``"slab"`` for the native coil-batched executor or ``"chain"`` for a BART operator chain.
+        The value is obtained from the constructed native operator and reflects the selected
+        implementation.
     cartesian : tuple of str
-        Axes of a trajectory found on the image's own grid and transformed by
-        an FFT, the NUFFT then over the rest: ``("z",)`` for a stack.
+        Cartesian trajectory axes evaluated by FFT; remaining axes use NUFFT. For example,
+        ``("z",)`` for stack-of-stars.
     items : int
-        Items along encoding axes the trajectory varies along, each its own
-        transform and normal kernel under the coil loop; one without them.
+        Number of independent transforms and normal kernels along encoding axes with varying
+        trajectories.
     centring : str or None
         Where a Cartesian transform's centring is applied: ``"folded"`` where
         the slab loop modulates the image once per application and the

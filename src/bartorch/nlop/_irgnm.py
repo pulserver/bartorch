@@ -528,9 +528,9 @@ def irgnm(
 
     ``min_u ||DF u - r||^2 + alpha ||u||^2 + R(u)``
 
-    for the residual ``r`` carried to the linearization; ``alpha`` is then
-    decayed towards ``alpha_min`` by ``redu``.  ``R`` is the regularization of
-    the inner solver, and absent for conjugate gradients.  Each step is one
+    where ``r`` is the residual of the linearized problem and ``R`` denotes additional
+    regularization from the inner solver (absent for conjugate gradients). The regularization
+    weight ``alpha`` decays towards ``alpha_min`` by the factor ``redu``. Each iteration uses
     :class:`IRGNMBlock`.
 
     Parameters
@@ -575,9 +575,9 @@ def irgnm(
 
     Notes
     -----
-    The two forms agree in exact arithmetic but not to the bit: without
-    ``inner`` the result matches BART's ``iter4_irgnm``, and with
-    ``inner=optim.cg`` it matches ``iter4_irgnm2``.
+    The two implementations are mathematically equivalent but do not necessarily agree bitwise.
+    Without ``inner`` the result matches BART’s ``iter4_irgnm``; with ``inner=optim.cg`` it
+    matches ``iter4_irgnm2``.
 
     Examples
     --------
@@ -592,7 +592,7 @@ def irgnm(
     >>> round(float(p.real.mean()), 2)
     0.69
 
-    The linearized problem can go to any solver in :mod:`bartorch.optim`:
+    The linearized problem can be solved using any compatible solver in :mod:`bartorch.optim`:
 
     >>> p = nlop.irgnm(y, F, x0=torch.full((8,), 0.1 + 0j), iterations=10, inner=optim.cg)
     >>> round(float(p.real.mean()), 2)
