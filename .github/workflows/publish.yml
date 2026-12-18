@@ -496,6 +496,7 @@ jobs:
     name: Publish bartorch-cuda${{ matrix.cuda }} to PyPI
     runs-on: ubuntu-latest
     needs: [publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     strategy:
       matrix:
         cuda: ["11", "12", "13"]
