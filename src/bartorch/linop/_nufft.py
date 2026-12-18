@@ -28,8 +28,8 @@ class NUFFT(LinearOperator):
     """Non-uniform FFT from images to samples along a trajectory.
 
     Type-2 transform with a negative exponent, scaled by one over the square
-    root of the number of voxels, as BART's ``nufft``; computed by FINUFFT
-    (cuFINUFFT on a card) through BART's ``nufft_create``.
+    root of the number of voxels, as BART's ``nufft``; computed by FINUFFT on CPU and cuFINUFFT on
+    CUDA through BART's ``nufft_create``.
 
     Parameters
     ----------
@@ -41,7 +41,7 @@ class NUFFT(LinearOperator):
         (coils, slices) are transformed independently.
     kspace_shape : tuple of int, default=None
         Sample shape, which must be ``(*batches, *encoding, shots,
-        samples)``; ``None`` takes it.
+        samples)``; inferred when ``None``.
     weights : tensor, default=None
         k-space weighting, broadcast over ``(*encoding, shots, samples)``;
         applied on the forward and conjugated on the adjoint.
@@ -54,13 +54,12 @@ class NUFFT(LinearOperator):
         than as the forward and adjoint transforms.  The point spread function
         includes ``weights`` and ``basis``.
     oversampling : float, default=0.0
-        Upsampling factor of FINUFFT's fine grid; 0 takes the
-        library setting (1.25 by default).  On a card only 2 and 1.25 are
-        accepted.
+        Oversampling factor of FINUFFT’s interpolation grid; zero uses the library setting (1.25 by
+        default). CUDA supports only 2 and 1.25.
     width : float, default=0.0
         Spreading-kernel width in fine-grid points, converted to
-        the FINUFFT tolerance that gives it and clamped at single precision;
-        0 keeps the library tolerance.
+        the corresponding FINUFFT tolerance, limited by single-precision accuracy. Zero uses the
+        library tolerance.
 
     Raises
     ------
@@ -70,9 +69,8 @@ class NUFFT(LinearOperator):
 
     Notes
     -----
-    ``traj``: A ``kz`` that is zero everywhere makes the transform two-dimensional.
-    The encoding axes are any further axes the samples vary along (frames, echoes,
-    cardiac phases).
+    ``traj``: Identically zero ``kz`` selects a two-dimensional transform. Encoding axes index
+    trajectory variation, for example across frames, echoes or cardiac phases.
 
     Examples
     --------

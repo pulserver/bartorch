@@ -2,8 +2,7 @@
 
 The vocabulary used in code, docstrings and documentation.  Definitions and
 derivations are on the explanation pages; this page fixes the terms.
-The readers are MR scientists, so an established MR term is used rather than a
-description of what it denotes: *coil sensitivity maps*, not "the coils'
+Use established MRI terminology instead of paraphrasing definitions: *coil sensitivity maps*, not "the coils'
 weights"; *autocalibration region*, not "the fully sampled middle".
 
 ## Acquisition and reconstruction
@@ -80,7 +79,7 @@ weights"; *autocalibration region*, not "the fully sampled middle".
 | CLI | The `bartorch` console command, which accepts `bart` command lines and runs an app or the command. |
 | Substitution | A component compiled in BART's place: the FINUFFT and cuFINUFFT NUFFT, the point spread function, the FFT and BLAS/LAPACK routing. |
 | Backend | The library that performs a computation for BART: FINUFFT, cuFINUFFT, MKL, the BLAS/LAPACK PyTorch links, SciPy's, cuFFT, cuBLAS. |
-| Decline, refusal | A configuration the substitution cannot serve, reported as an error with its reason rather than computed by another method. |
+| Decline, refusal | An unsupported backend configuration, reported as an error rather than evaluated using an implicit fallback. |
 
 ## Writing conventions
 

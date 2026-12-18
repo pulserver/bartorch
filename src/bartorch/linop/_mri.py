@@ -897,7 +897,7 @@ def CartesianSense(  # noqa: N802  (it is a constructor)
     kernels : bool, default=False
         Read ``sensitivities`` as k-space kernels.
     coil_batch : int, default=1
-        Coils per slab; 0 applies all coils at once.
+        Coils per processing batch; zero processes all coils together.
     modulated : bool, default=False
         Use BART's uncentred sample convention (an ``fftmod`` on the sample
         axes) instead of the centred one :func:`bartorch.fft` produces.
@@ -1038,14 +1038,14 @@ def WaveSense(  # noqa: N802  (it is a constructor)
 ) -> LinearOperator:
     """Wave-CAIPI encoding operator.
 
-    The chain BART's ``wave`` builds (``src/wave.c``)::
+    The operator composition implemented by BART ``wave`` (``src/wave.c``) is::
 
         Sampling . FFT(phase encodes) . Diagonal(psf) . FFT(readout) . Resize . Coils
 
     The point spread function is given as ``psf``, or generated from a sine
     wave along y and, in 3D, a cosine wave along z, as BART's ``wavepsf``.
-    With a temporal basis this is Wave-Shuffling.  Operations after sensitivity
-    weighting are evaluated one coil slab at a time.
+    A temporal basis implements Wave-Shuffling. Operations after sensitivity weighting are
+    evaluated in coil batches.
 
     Parameters
     ----------
@@ -1074,8 +1074,8 @@ def WaveSense(  # noqa: N802  (it is a constructor)
     max_grad : float, default=None
         Maximum gradient amplitude, G/cm.
     max_slew : float, default=None
-        Maximum slew rate, G/cm/s.  The wave amplitude is the largest both
-        limits allow.
+        Maximum slew rate, G/cm/s. The wave amplitude is maximized subject to the gradient
+        amplitude and slew-rate limits.
     cycles : int, default=None
         Sine cycles over the readout.
     adc : float, default=None
@@ -1103,7 +1103,7 @@ def WaveSense(  # noqa: N802  (it is a constructor)
     coil_batch : int, default=1
         Coils per slab; 0 applies all coils at once.
     device : torch.device or str, default=None
-        Device the operator is built and computes on.
+        Operator construction and execution device.
     ndim : int, default=None
         Number of spatial axes (2 or 3) where the sensitivities and the image
         do not determine it, as for a bank of four kernel axes.

@@ -11,15 +11,13 @@ A reconstruction may combine several linear operations: coil sensitivities, Four
 
 ## Composition, sums and adjoints
 
-`A @ B` applies `B` first; `A + B` and `A - B` need equal shapes; `c * A`
-scales by a number, and `*` between two operators is refused. `A.H` is the
+`A @ B` applies `B` first; `A + B` and `A - B` require equal shapes; `c * A`
+scales by a number, and multiplication of two operators with `*` is unsupported. `A.H` is the
 adjoint, `A.T` the adjoint without conjugation, `A.gram()` is $A^H A$ and
-`A.cogram()` is $A A^H$. `A[0]` restricts the output as tensor indexing does.
+`A.cogram()` is $A A^H$. `A[0]` selects output elements using tensor indexing.
 {func}`~bartorch.linop.concatenate` (vertical stacking) applies every operator
 to one input, {func}`~bartorch.linop.hstack` splits the input and adds the
-outputs, and {func}`~bartorch.linop.block_diag` gives each operator its own
-part of both. A user-defined operator defines `forward` and `adjoint`, and each
-application crosses into Python once. For complex-linear operators, verify the adjoint numerically with the dot-product test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
+outputs, and {func}`~bartorch.linop.block_diag` applies each operator to its corresponding input and output block. Custom Python operators implement `forward` and `adjoint`; each application incurs one Python callback. For complex-linear operators, verify the adjoint numerically with the dot-product test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
 
 ```python
 lhs = torch.vdot(A(x).flatten(), y.flatten())
@@ -30,8 +28,7 @@ torch.testing.assert_close(lhs, rhs, rtol=1e-4, atol=1e-5)
 For real-linear operators on complex arrays (for example, complex conjugation), compare the real parts of these inner products.
 
 A product of diagonals around one encoding, or a sum of such products sharing
-the encoding, is lowered into the form when the operator is first applied,
-solved, or asked for `.plan`. Other compositions are evaluated as an operator chain, which may require more intermediate storage or work; `plan.contraction` is then
+the encoding, is lowered into the form on first application, solver construction or access to `.plan`. Other compositions are evaluated as an operator chain, which may require more intermediate storage or work; `plan.contraction` is then
 `"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
 field of the plan are in {doc}`../developer-guide/internals/encoding`.
 

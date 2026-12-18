@@ -264,9 +264,9 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
         Number of probes to average. Additional probes reduce sampling
         variability, which depends on the spectrum of the normal operator.
     seed : int, default=0
-        Seed of the generator the probes are drawn from.
+        Random-number generator seed.
     device : torch.device or str, default=None
-        Where the probes are drawn and applied; the host when omitted.
+        Device for probe generation and evaluation; CPU by default.
 
     Returns
     -------
@@ -275,10 +275,9 @@ def mean_diagonal(A, *, probes: int = 1, seed: int = 0, device=None) -> float:
 
     Notes
     -----
-    ``device``: On the card the operator was built on, a volume's probe never
-    crosses the bus; the generator is the card's, so the estimate differs from the
-    host's by the probe's spread. An operator built elsewhere is applied where it
-    was built.
+    ``device``: When probes and the operator are on the same CUDA device, probe evaluation
+    requires no CPU–GPU transfer. CPU and CUDA random-number generators can produce different
+    estimates within the sampling variability. Operators execute on their construction device.
 
     Examples
     --------
@@ -1165,7 +1164,7 @@ class ADMM(_Solver):
         The terms :math:`g_j`, with any transform :math:`G_j`, including terms
         with auxiliary variables.
     maxiter : int, default=30
-        Budget of conjugate-gradient iterations over the whole run, not of
+        Total budget of conjugate-gradient iterations rather than a count of
         outer iterations: the run stops once the inner iterations spent exceed
         it, as BART's ``admm`` does.
     rho : float, default=0.5

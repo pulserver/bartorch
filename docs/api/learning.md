@@ -11,16 +11,16 @@
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.learning.UNet` | Residual UNet on 2D or 3D real channels, optionally over a frame axis, conditioned on the iteration index, the noise level and a class |
-| {obj}`~bartorch.learning.ComplexNet` | A real network applied to complex images, their leading axes and real and imaginary parts as its channels, normalized by the peak or whitened |
+| {obj}`~bartorch.learning.UNet` | Residual U-Net for 2D or 3D real-valued channels, with optional frame dimension and conditioning on iteration, noise level and class. |
+| {obj}`~bartorch.learning.ComplexNet` | Real-valued network applied to complex images, with leading dimensions and real/imaginary components represented as channels; peak normalization or whitening. |
 | {obj}`~bartorch.learning.Patchwise` | Patchwise network evaluation with optional grid shifts, empty-patch skipping and mixed precision |
-| {obj}`~bartorch.learning.NeighborhoodAttention3d` | Multi-head attention of each voxel of a 3D feature map over a window around it, with a bias per relative position; linear in the volume |
+| {obj}`~bartorch.learning.NeighborhoodAttention3d` | Local multi-head attention on 3D feature maps with relative-position bias; complexity linear in the number of voxels for fixed window size. |
 
 | Precision on the device | `Patchwise(dtype="auto")` |
 | --- | --- |
-| Card with bfloat16 (Ampere and later: A40, RTX 4000 Ada) | bfloat16 |
-| Card without it (Turing: T4) | float16 |
-| Host | single precision, no mixed precision |
+| CUDA GPU supporting bfloat16 (Ampere or later) | bfloat16 |
+| CUDA GPU without bfloat16 support (e.g. Turing) | float16 |
+| CPU | float32; no mixed precision |
 
 ## Low-level neural network operations
 
@@ -29,7 +29,7 @@
 | {obj}`~bartorch.learning.neighborhood_attention3d` | Neighborhood attention on query, key and value tensors, using CUDA kernels when available, otherwise PyTorch |
 | {obj}`~bartorch.learning.group_norm_silu` | Fused group normalization, noise-level modulation and SiLU on CUDA (float32 statistics); PyTorch fallback and autograd implementation |
 
-## Iterations as networks
+## Unrolled reconstruction
 
 | Object | Description |
 | --- | --- |
@@ -37,15 +37,15 @@
 
 | `Unrolled` setting | Graph recorded | Memory | Gradient |
 | --- | --- | --- | --- |
-| default | The whole stack | Iterations × one step | End to end |
-| `detach=True` | One iteration at a time | One step | Of each step alone (greedy training with {meth}`Unrolled.steps`) |
+| default | All iterations | Iterations × one step | End to end |
+| `detach=True` | One iteration at a time | One step | Within each iteration (greedy training with {meth}`Unrolled.steps`) |
 | `checkpoint=True` | The states between iterations | States + one step | End to end; each step is computed twice |
 
-## Training without a reference
+## Self-supervised training
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.learning.split` | Partition of the acquired samples into a set reconstructed from and a set held out, for self-supervised training |
+| {obj}`~bartorch.learning.split` | Partition acquired samples into a reconstruction subset and a held-out loss subset. |
 
 ## Uncertainty
 
@@ -67,8 +67,8 @@ These classes require `lightning` and `torchio` (`pip install bartorch[learning]
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.learning.Reconstruction` | A `LightningModule` training a denoiser, an unrolled network greedily, or an unrolled network end to end, supervised or self-supervised, keeping the batch on the CPU |
-| {obj}`~bartorch.learning.RandomGain` | A `torchio` transform multiplying every image of a subject by one random complex gain |
+| {obj}`~bartorch.learning.Reconstruction` | A `LightningModule` training a denoiser, an unrolled network greedily, or an unrolled network end to end, supervised or self-supervised, with CPU-resident batches |
+| {obj}`~bartorch.learning.RandomGain` | A `torchio` transform applying the same random complex gain to every image of a subject |
 
 Lessons 10 and 11 of the {doc}`Course <../examples/course>` and the learning
 workflows of the {doc}`Tours <../examples/tours>` train networks built from

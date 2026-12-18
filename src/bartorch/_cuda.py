@@ -83,7 +83,7 @@ def use_memcache(enable: bool) -> None:
 
 
 def empty_memcache() -> None:
-    """Hand the device memory BART keeps for its own reuse back to the driver."""
+    """Release cached BART device allocations to the CUDA driver."""
     library().bartorch_cuda_memcache_clear_all()
 
 

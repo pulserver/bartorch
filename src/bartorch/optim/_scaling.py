@@ -28,31 +28,28 @@ def data_scaling(
     Parameters
     ----------
     y : torch.Tensor
-        Data as the solve takes it; for a Cartesian encoding, after the pattern
-        and ``fftmod(..., inverse=True)``.
+        Input data to the solver. For Cartesian encoding, apply the sampling pattern and
+        ``fftmod(..., inverse=True)`` first.
     A : LinearOperator, default=None
         Encoding operator.  With one, the estimate is taken from ``|A^H y|``,
         as for a non-Cartesian acquisition; without one, from the k-space
         centre, as BART's ``estscaling`` does.
     percentile : float, default=None
-        Percentile of the sorted magnitudes to take in place of BART's rule.
+        Percentile of magnitudes used instead of the default BART estimator.
     compat : bool, default=False
-        Take the median, BART's legacy estimate.  Only with ``A``.
+        Use the legacy BART median estimator. Requires ``A``.
     adjoint : torch.Tensor, default=None
-        ``A^H y`` when the caller has it already, as a solve's start does;
-        ``A`` is then not applied again.  Only with ``A``.
+        Precomputed ``A^H y``, avoiding a redundant adjoint application. Requires ``A``.
 
     Returns
     -------
     float
-        The scaling.  Zero when the estimate failed, which ``pics`` replaces
-        by one.
+        Normalization factor. Returns zero if estimation fails; ``pics`` replaces zero with one.
 
     Notes
     -----
-    The order statistics are found by selection (``torch.kthvalue``), on the
-    operator's card when it has one, rather than by BART's sort of the whole
-    image on the host; they are the same values.
+    Order statistics are computed using ``torch.kthvalue`` on the operator’s device, avoiding the
+    full CPU sort used by BART. Both methods return the same order statistics.
 
     Without ``A`` the estimate is BART's ``estimate_scaling``: the
     root-sum-of-squares image of the fully sampled central region of k-space,
@@ -62,13 +59,12 @@ def data_scaling(
     between the 90th percentile and the median.  With ``A`` the same rule is
     applied to the magnitudes of ``A^H y``.
 
-    A solve on the divided data returns the image divided by the same factor;
-    multiplying by the scaling restores the data's units, as ``pics -S`` and
-    :func:`bartorch.apps.pics` do.
+    Reconstruction of normalized data produces a normalized image. Multiplication by the
+    normalization factor restores the original data scale, as in BART ``pics -S`` and
+    :func:`bartorch.apps.pics`.
 
-    ``y``: Without ``A`` the coils are on their own axis in BART's layout, not
-    squeezed as an operator takes them, since the estimate is read from the k-space
-    centre.
+    ``y``: Without ``A``, use the BART k-space layout with a separate coil dimension because
+    normalization is estimated from central k-space.
 
     Examples
     --------

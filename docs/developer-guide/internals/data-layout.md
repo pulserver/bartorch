@@ -6,8 +6,7 @@ This page specifies the array conventions used by command wrappers, compact oper
 
 Command wrappers preserve BART dimension roles in reversed tensor order. The coil axis is fourth from last and sets of sensitivity maps fifth from last. Singleton axes are retained where required by these conventions:
 {func}`bartorch.tools.phantom` returns coil k-space of shape `(coils, 1, y, x)`
-for a two-dimensional acquisition. A returned shape is the one BART produces,
-with its trailing singleton dimensions, the leading tensor axes, removed.
+for a two-dimensional acquisition. Output shapes follow BART with trailing BART singleton dimensions (leading tensor axes) removed.
 
 | Data | Tensor shape | BART dimensions |
 | --- | --- | --- |
@@ -19,9 +18,7 @@ A radial acquisition places the readout samples on BART's dimension 1 and the
 spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.
 
-A command reads the fourth axis from last as coils whatever the tensor holds:
-`(coils, y, x)` without the singleton `z` is read as `coils` slices of a
-one-coil acquisition.
+The fourth-to-last axis is always the coil axis for command wrappers. Therefore `(coils, y, x)` without a singleton `z` is interpreted as a single-coil acquisition with `coils` partitions.
 
 ### Calibration outputs
 
@@ -34,7 +31,7 @@ one-coil acquisition.
 | `apps.nlinv_maps(kspace)` | the shape of `kspace`; with `traj`, `(coils, *shape)` |
 
 The singleton `z` and the leading `sets` axis are BART's dimensions 2 and 4,
-kept so that the result goes back into a command unchanged.
+retained to preserve compatibility with subsequent BART commands.
 
 ### Sensitivities in the apps
 
@@ -52,15 +49,13 @@ Array inputs are converted to contiguous `complex64`. A command copies each inpu
 ## Axis arguments
 
 An axis argument is converted to BART's bitmask or dimension number at the
-boundary. An axis argument whose array is not an argument of the call counts
-from the last axis and accepts negative indices only, because the number of
-leading axes is not known. A set of indices that are not axes, such as coil
+boundary. When the array is not supplied to the same call, only negative axis indices are accepted because the number of leading dimensions is unknown. A set of indices that are not axes, such as coil
 channels or parameter maps, is a tuple and is not reversed.
 
 ## Operators
 
 The MRI operators of {mod}`bartorch.linop` use a compact layout: batch axes
-first, then coils, then encoding axes, then the axes a transform reads.
+first, then coils, then encoding axes, then the transformed axes.
 
 | Array | Shape |
 | --- | --- |
@@ -88,9 +83,7 @@ BART dimension roles put coils before encoding axes, whereas compact tensors pla
 
 ## Arrays from MATLAB and CFL files
 
-An array stored column-major in BART's axis order, as MATLAB writes k-space of
-shape `(x, y, coils)`, is a tensor after a transpose, with the singleton `z`
-restored for a command:
+For MATLAB k-space of shape `(x, y, coils)`, transpose the array and insert the singleton spatial dimension required by command wrappers:
 
 ```python
 kspace = torch.from_numpy(ksp.T.copy()).to(torch.complex64)[:, None]  # (coils, 1, y, x)
