@@ -40,24 +40,12 @@ Composition with `@` and `+` constructs a deferred `_Composition` description an
 
 - A product of {class}`~bartorch.linop.Diagonal` operators around one encoding
   is a `Chain`; a sum of chains is a `Sum`.
-- A sum whose terms share one encoding is a contraction, and is lowered into
-  the form's own sum over terms (`contraction="segments"`).  Terms on two
-  different encodings are not a contraction, and stay a sum.
-- Along a trajectory, a contraction whose k-space weights vary along the
-  samples is lowered into a subspace over the samples
-  (`contraction="subspace"`), which has a normal kernel per pair of terms.
-- A term that picks one set of sensitivities whole, with a phase per set in
-  k-space, is a slice (`contraction="slices"`): the coil images keep the sets,
-  the transform runs once per slice, and the slices are added after the
-  k-space factor.
-- An image weight that differs between sets of sensitivities is applied to
-  each set before the sensitivities sum them, inside the coil loop.
-- Weights that vary along the coils cannot be cut into coil slabs, so such a
-  sum is built as BART's sum of chains (`contraction="chained"`).
-- Anything that is not element-wise on either side of one of the three
-  transforms has no description and is built as it stands.  An operator around
-  the encoding that is not a diagonal is chained to the lowered encoding, and
-  the plan reported is the encoding's.
+- A sum of chains that share an encoding is lowered to a contraction (`contraction="segments"`). Terms with distinct encodings remain separate operators.
+- For non-Cartesian trajectories, contractions with sample-dependent k-space weights use subspace encoding (`contraction="subspace"`). The normal operator has one kernel per pair of coefficients.
+- Selecting individual sensitivity-map sets and assigning each a k-space phase produces a slice contraction (`contraction="slices"`). The executor transforms the coil images for each slice separately and sums the slices after application of their k-space factors.
+- Image weights that differ across sensitivity-map sets are applied before summing the sets in the coil loop.
+- Coil-dependent factors prevent coil batching of a sum of chains. The planner uses BART's operator composition instead (`contraction="chained"`).
+- Non-diagonal operations outside a supported transform remain separate operators. When such an operation surrounds a lowered MRI encoding, the reported plan describes the encoding.
 
 ## Plan fields
 
@@ -100,20 +88,11 @@ Composition with `@` and `+` constructs a deferred `_Composition` description an
 
 ## Centring
 
-BART's centred unitary transform is $s\,MFM$: $F$ its plain transform, $M$
-the modulation `fftmod` applies and $s$ one over the square root of the
-transformed size.  $M$ is diagonal, so it commutes with the sensitivities on
-the image side and with the basis and the pattern on the k-space side.  Where
-every transformed axis has an even length and nothing but the pattern and the
-basis surrounds the transform, the coil loop applies $M$ to the image once
-before the slabs of the forward and $\overline{M}$ to the answer once after
-those of the adjoint, and the pattern is built as $s\,MP$.  A slab is then
-$F$ run out of place and one multiply, where the centred transform is two
-modulation passes, a copy, the transform and the pattern; samples the slab
-lays out as the whole does are read and written where they lie
-(`bartorch_grid_fold` in `grid.c`, `plan.centring == "folded"`).  An odd axis
-keeps the centred transform.  The normal is not folded: on a card its
-callbacks apply the centring as they read and write, at no pass of its own.
+Let $F$ denote the uncentred FFT, $M$ the diagonal modulation applied by {func}`bartorch.fftmod`, and $s = 1/\sqrt{N}$ the unitary normalization for $N$ transformed voxels. BART's centred unitary transform is $sMFM$. The modulation commutes with the image-domain coil sensitivities and the k-space-domain basis and sampling pattern.
+
+For even-length transformed dimensions with only a sampling pattern and basis surrounding the transform, the executor applies $M$ to the input image once before processing coil batches. The adjoint applies $\overline M$ after accumulating the coil contributions. The k-space factor incorporates $sMP$. Each coil batch therefore requires an out-of-place uncentred FFT and a multiplication, avoiding two separate modulation passes and a copy per batch. This path is implemented by `bartorch_grid_fold` in `grid.c` and reported as `plan.centring == "folded"`.
+
+For odd-length axes, the executor uses the centred FFT directly. This optimization does not apply to the normal operator; CUDA normal callbacks incorporate the centring modulation into their memory reads and writes.
 
 ## Encoding and batch axes
 
@@ -127,3 +106,37 @@ every sample the trajectory indexes belongs to one point set.  Batch-dependent s
 front of a sets axis, and are included in the operator dimensions rather than processed as separate blocks.
 Under BART's own commands, the NUFFT substitution refuses an image that varies
 along a trajectory axis, with the reason.
+
+
+## Shot-resolved rigid motion
+
+Consider segmented 3D Cartesian data in which each shot $s$ acquires a disjoint set of phase-encoding lines. Let $M_s$ be the corresponding sampling mask, $R_s$ the rotation about the image-grid centre and $d_s$ the translation. Two models are implemented in {doc}`../../api/motion`.
+
+### Object-fixed sensitivity maps
+
+{func}`~bartorch.tools.rigid_encoding` assumes that the coil sensitivity map $S_c$ and object $x$ undergo the same rigid transformation. If $k$ denotes the k-space coordinate in scanner coordinates, the predicted sample in coil $c$ is
+
+$$
+y_{c,s}(k) = e^{-2\pi i k \cdot d_s}\,\mathcal F[S_c x](R_s^T k).
+$$
+
+This model evaluates a NUFFT at the rotated sampling coordinates. It approximates a scanner-fixed receive array when the sensitivity changes induced by motion are negligible. Because the translation factor has unit modulus, it cancels in $A^H A$. The normal operator can therefore be expressed using a single NUFFT normal over the combined rotated sampling coordinates, with sensitivity weighting before and after the transform normal.
+
+By default, the normal is evaluated by consecutive forward and adjoint transforms. With `toeplitz=True`, it uses a convolution with the sampling point spread function (PSF). `toeplitz=None` selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between $A^H y$ and the PSF-based normal in iterative solvers (see {doc}`nufft`). The pose-fitting routines use consecutive transform applications rather than the Toeplitz approximation.
+
+### Scanner-fixed sensitivity maps
+
+{class}`~bartorch.tools.ShotSense` applies rigid motion to the object before sensitivity weighting:
+
+$$
+A_s x = M_s F S T_s x,\qquad
+(T_s x)(r)=x(R_s^T(r-d_s)).
+$$
+
+Here $S$ denotes the stationary receive maps, $F$ the Cartesian Fourier transform and $T_s$ the rigid transformation implemented using Fourier shears. The model also supports an object-fixed phase factor extracted from the sensitivity maps. At zero motion it reduces to ordinary SENSE; with spatially constant sensitivities the two motion models yield the same measurements, within numerical transform accuracy.
+
+`ShotSense` precomputes the sensitivity maps, sampled partitions and partial Fourier transforms shared across volumes. `ShotSense.posed` constructs the encoding for a new set of poses. Each shot computes the y-direction Fourier transform only for its acquired rows, while the z direction is transformed in full. The readout Fourier transform cancels in the normal operator. Supported CUDA backends fuse coil weighting, transforms and summation to avoid materializing the full coil-image array.
+
+### Pose estimation
+
+`estimate_rigid_motion` estimates the reference image and relative shot poses jointly by Gauss–Newton iterations, using conjugate gradients to solve each linearized system. The first shot defines the reference frame. Joint estimation can be poorly conditioned for strongly undersampled shots. `estimate_shot_poses` instead fits individual shot poses and complex gains against a fixed reference image; each shot has six pose parameters and two real gain parameters. Both routines can use the scanner-fixed model via `fixed_coils=True`.

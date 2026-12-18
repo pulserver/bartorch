@@ -31,12 +31,30 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.WaveSense` | Wave-encoded FFT | Wave-CAIPI and Wave-Shuffling encoding |
 | {obj}`~bartorch.linop.FieldCorrected` | Any of the above | Off-resonance correction by time segmentation, $\sum_l \operatorname{diag}(b_l)\,E\,\operatorname{diag}(c_l)$ |
 
+## Parallel imaging operators
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA interpolation using calibrated kernels |
+| {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA separation of collapsed multiband k-space |
+| {obj}`~bartorch.linop.spirit_consistency` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
+
+See {doc}`tools-parallel-imaging` for kernel calibration.
+
+## Motion operator
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.linop.RigidTransform` | Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries |
+
+See {doc}`motion` for shot-specific encodings and pose estimation.
+
 ## Wave calibration
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.linop.wave_psf` | The wave point-spread function `WaveSense` takes, from the wave's phase-encode trajectory |
-| {obj}`~bartorch.linop.wave_calibrate` | Gradient amplitude and delay of the wave, fitted to a wave-free calibration region |
+| {obj}`~bartorch.linop.wave_psf` | Construct the WaveSense point spread function from the wave-encoding trajectory |
+| {obj}`~bartorch.linop.wave_calibrate` | Estimate wave gradient amplitude and delay from a wave-free calibration region |
 
 ## Operator class
 
@@ -66,10 +84,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.Matrix` | Multiplication by a matrix along one axis |
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
-| {obj}`~bartorch.linop.Sobolev` | A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and `moba` fit coils and field maps |
-| {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA interpolation using calibrated kernels |
-| {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA separation of collapsed multiband k-space |
-| {obj}`~bartorch.linop.spirit_consistency` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
+| {obj}`~bartorch.linop.Sobolev` | Map Sobolev-weighted k-space coefficients to smooth images, such as coil sensitivities or field maps |
 
 ## Stacking and block composition
 
@@ -81,9 +96,9 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.block_diag` | Block-diagonal operator |
 | {obj}`~bartorch.linop.block` | Block matrix of operators |
 
-## Operator algebra
+## Tensor layout and reductions
 
-Operators that rearrange, select or reduce the elements of an array.
+Operators for tensor rearrangement, indexing and reduction.
 
 | Object | Description |
 | --- | --- |
@@ -92,7 +107,6 @@ Operators that rearrange, select or reduce the elements of an array.
 | {obj}`~bartorch.linop.Permute` | Permutation of the axes |
 | {obj}`~bartorch.linop.Flip` | Reversal along axes |
 | {obj}`~bartorch.linop.Roll` | Cyclic shift along one axis |
-| {obj}`~bartorch.linop.RigidTransform` | Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries |
 | {obj}`~bartorch.linop.Pad` | Zero padding |
 | {obj}`~bartorch.linop.Resize` | Centred cropping or zero filling |
 | {obj}`~bartorch.linop.Extract` | Extraction of a block |

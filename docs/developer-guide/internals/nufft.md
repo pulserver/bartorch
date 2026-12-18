@@ -17,7 +17,7 @@ n_s = \left\lceil \frac{\ln(t_f / \varepsilon)}{\pi \sqrt{1 - 1/\sigma}} + 1 \ri
 $$
 
 for a type-1 or type-2 transform in $d$ dimensions, so bartorch maps a kernel width to tolerance by inverting this relation, subject to a precision floor for the transform size.  cuFINUFFT accepts $\sigma = 2$ and
-$\sigma = 1.25$; any other oversampling plans on the host and fails on a card.
+$\sigma = 1.25$; other oversampling factors can be planned on the CPU but are not supported on CUDA.
 
 ## Adjoint, density compensation and reconstruction
 
@@ -51,44 +51,19 @@ gridding:
 | `real-psf` | The real part |
 | `compress-psf` | The entries within the trajectory's footprint, and their indices |
 
-The mask of a compressed function is found by spreading the trajectory with
-FINUFFT's own kernel (`spreadinterponly`), one set of frequencies at a time, at
-the tolerance and oversampling the operator was planned with; the width it
-spreads with is measured by spreading one sample, not computed from the
-formula above.  The Toeplitz normal applies no roll-off: the deapodization is
-inside the function FINUFFT computed.
+For compressed PSFs, the support mask is computed using FINUFFT spreading (`spreadinterponly`) one frequency set at a time, with the same tolerance and oversampling factor as the planned operator. The implementation measures the effective kernel width by spreading a single sample. The Toeplitz normal requires no additional deapodization because the computed PSF already includes this correction.
 
-On a card the decomposed function is moved to the host and its sets are
-convolved one at a time; the pair kernels (`src/csrc/ops/paired.cu`) take two
-at a time on a cubic grid of a size in `BARTORCH_PAIRED_SIZES`.  Where they do
-not, the octet kernels (`src/csrc/ops/octet.cu`) take a real scalar function
-kept whole on a grid of any shape: each axis is zero-filled to the shortest
-length in `BARTORCH_OCTET_SIZES` of at least twice its own less one, and a
-coil is transformed along z, then y, then along x with the multiplication by
-the function and the transform back in one kernel, then back along y and z.
-The function lives on the card at those lengths and nothing is streamed.  It is
-made once: where the operator has its trajectory and no basis, by a cuFINUFFT
-type 1 transform in double precision from the positions in radians and
-$\lvert w_j \rvert^2$ (`bartorch_finufft_spread_double`), otherwise from the
-eight sets put back together on the doubled grid.  In the first case BART's
-sets are never made: `toeplitz_for` decides before building them that the
-octet kernels will serve (`octet_serves`), so the operator costs the function
-alone.  The last function made from samples is kept, keyed by a hash of the
-positions and strengths, the grid, the device and the upsampling, and an
-operator over the same samples takes it over instead of making it again;
-encodings over the same poses with other coil sensitivities share one.  The
-cache holds a reference of its own, so the function stays on the card after
-its operators are freed until another replaces it or `_finufft.drop_octet`
-frees it.  A new trajectory (`nufft_update_traj`) lets the old function go.
-`_finufft.octet_kernels` turns the kernels off for operators built afterwards,
-`_finufft.octets_convolved` counts the coil slabs they convolved and
-`_finufft.octets_kept` the functions taken over.
+### CUDA convolution implementations
 
-`_finufft.planned_at(tolerance)` plans the transforms of the operators built
-inside it at another tolerance, as the calibrating tools and a Toeplitz
-{func}`~bartorch.tools.rigid_encoding` do.  The tolerance is read when an
-operator is built; the library's first use sets it to bartorch's defaults,
-which `planned_at` triggers before setting its own.
+On CUDA, the standard decomposed implementation transfers the PSF to CPU memory and convolves one frequency set at a time. Pair kernels (`src/csrc/ops/paired.cu`) process two sets simultaneously for cubic grids with a compiled size in `BARTORCH_PAIRED_SIZES`.
+
+The octet kernels (`src/csrc/ops/octet.cu`) instead store a single real-valued scalar transfer function on a padded grid. Each spatial dimension of length $N$ is padded to the smallest compiled length in `BARTORCH_OCTET_SIZES` that is at least $2N-1$. The convolution performs transforms along z and y, then a fused x-direction transform, transfer-function multiplication and inverse transform, followed by inverse transforms along y and z. The entire transfer function remains in GPU memory.
+
+For an encoding without a basis, the scalar PSF is constructed directly from the trajectory using a double-precision cuFINUFFT type-1 transform with squared sample weights $\lvert w_j\rvert^2$ (`bartorch_finufft_spread_double`). Other scalar PSFs can be assembled from the decomposed frequency sets. `toeplitz_for` checks `octet_serves` before allocating these sets, avoiding the redundant construction when the direct path is available.
+
+The most recently computed PSF is cached with a key derived from trajectory coordinates, sample weights, grid dimensions, device and upsampling factor. Encodings that differ only in coil maps can reuse this PSF. Its GPU allocation persists until replacement or `_finufft.drop_octet`; changing the trajectory through `nufft_update_traj` releases the old operator reference. For diagnostics, `_finufft.octet_kernels` controls use of the octet backend for subsequent operators; `_finufft.octets_convolved` and `_finufft.octets_kept` count convolution and cache-reuse operations, respectively.
+
+`_finufft.planned_at(tolerance)` overrides the transform tolerance for operators constructed within the context. Calibration and Toeplitz {func}`~bartorch.tools.rigid_encoding` use this mechanism. On entering the context, the library is initialized before the override is installed.
 
 ## Backends
 
@@ -100,29 +75,14 @@ which `planned_at` triggers before setting its own.
 | Multiplication by a whole scalar function, and its making | cuFFTDx octet kernels in a build with MathDx; the function by cuFINUFFT in double precision | CUDA |
 | A configuration the substitution cannot serve | None: {class}`~bartorch.BartError` naming the reason, for example an image that varies along an axis the trajectory indexes in a BART command | Either |
 
-Which backend serves a transform is decided by where its arguments are, not by
-where the trajectory is: BART hands one operator memory on either side, so an
-operator holds a pair of plans per side and builds each the first time a
-transform is asked for there.  `_finufft.operators_built()` and
-`_finufft.normals_built()` count which of FINUFFT and BART built each operator
-and normal.  BART's gridder is reachable only through
-`_finufft.barts_own_gridder()`, which the tests use for comparison.
+The tensor device determines the execution backend independently of the trajectory's storage location. Each operator can hold separate CPU and CUDA plans, initialized lazily on the first application to the corresponding device. `_finufft.operators_built()` and `_finufft.normals_built()` count operator constructions by backend. The test suite accesses BART's original gridding implementation through `_finufft.barts_own_gridder()` for numerical comparisons.
 
 ## Octet kernels and the accuracy of the normal
 
-On a card, in a build with MathDx, a scalar function kept whole on a grid the
-pair kernels do not take, unequal axes included, is convolved whole by the
-octet kernels: each axis is zero-filled to the shortest compiled length of at
-least twice its own less one, and $h$ is computed there once, in double
-precision, from the samples. Computed in single precision, from positions
-rounded to floats, a function a few hundred points along an axis comes no
-closer to $h$ than $10^{-4}$ however small the tolerance; in double precision
-the normal is within a few $10^{-7}$ of the double-precision one, the rounding
-of its single-precision convolution. Other functions are convolved one set of
-frequencies at a time, or two at a time by the pair kernels on a cubic grid.
+When MathDx is available, the octet backend supports scalar PSFs on both cubic and anisotropic grids. The padded-grid PSF is generated in double precision before conversion to the working precision. Recorded tests on grids hundreds of voxels across found an error floor near $10^{-4}$ when the sample positions and PSF computation used single precision, irrespective of the NUFFT tolerance. Double-precision PSF construction reduced the normal-operator discrepancy to a few $10^{-7}$, consistent with the precision of the convolution. These are configuration-specific numerical observations, not universal accuracy guarantees.
+
+For example, the recorded rigid-motion benchmark used a 36 × 440 × 440 volume with 12 coils on an NVIDIA A40. The octet normal took approximately half the time of consecutive transforms and agreed with the double-precision reference within approximately $10^{-6}$; the transform-based normal at default tolerance differed by a few $10^{-3}$. In the same benchmark, the decomposed convolution without the octet kernels took almost three times as long as the transform-based normal. These measurements do not establish a general break-even iteration count.
 
 A computed normal that uses a different effective transform accuracy may be inconsistent with the forward-adjoint pair used to evaluate a solve's right-hand side $A^H y$. Ill-conditioning can amplify the resulting discrepancy during conjugate gradients: a posed rigid encoding solved through the octet normal
-with its transforms at the default tolerance lands more than an order of
-magnitude further from the accurate solve than the same solve through the
-transforms' own normal. {func}`~bartorch.tools.rigid_encoding` therefore plans
+with forward and adjoint transforms at the default tolerance produced a solution more than an order of magnitude farther from the high-accuracy reference than a solve using consistently approximated forward and adjoint transforms. {func}`~bartorch.tools.rigid_encoding` therefore plans
 its transforms at `TOEPLITZ_TOLERANCE` when the octet kernels apply its normal.

@@ -152,7 +152,7 @@ def estimate_epi_phase(
     *,
     polynomial_order: int = 1,
 ) -> torch.Tensor:
-    r"""Odd/even phase of an EPI readout, fitted to a three-line navigator.
+    r"""Estimate odd–even EPI readout phase differences from a three-line navigator.
 
     The navigator is three blip-nulled readouts of alternating polarity.  In
     hybrid space (the centred inverse transform along the readout), the phase
@@ -224,7 +224,7 @@ def estimate_epi_echo_phase(
     *,
     polynomial_order: int = 1,
 ) -> torch.Tensor:
-    r"""Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train.
+    r"""Estimate echo-dependent odd–even EPI phase differences from a blip-free reference.
 
     The reference train uses the imaging readout gradient and echo timing, with
     the phase-encoding blips disabled. The phase difference between each
@@ -301,7 +301,7 @@ def estimate_epi_echo_phase(
 def correct_lines(
     lines: list[tuple[torch.Tensor, bool]], phase: torch.Tensor | None = None
 ) -> list[torch.Tensor]:
-    """Flip reversed EPI lines into forward readout order and remove their phase.
+    """Reorder reversed EPI readouts and correct their odd–even phase differences.
 
     A reversed line is flipped along the readout and, in hybrid space,
     multiplied by :math:`e^{i p(u)}`, the polynomial ``phase`` over

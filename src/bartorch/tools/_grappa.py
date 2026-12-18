@@ -44,7 +44,7 @@ def _ridge(sources: torch.Tensor, targets: torch.Tensor, lambda_: float) -> torc
 def spirit_kernel(
     calibration: torch.Tensor, size: int | tuple[int, ...] = 5, lambda_: float = 1e-3
 ) -> torch.Tensor:
-    """Return the SPIRiT kernel: each sample predicted from its neighbourhood in every coil.
+    """Calibrate SPIRiT self-consistency kernels from fully sampled k-space.
 
     Fitted by regularised least squares on every whole block of the
     calibration region: coil ``c``'s sample at a block's centre from all
@@ -98,7 +98,7 @@ def spirit_kernel(
 
 
 def spirit_weights(kernel: torch.Tensor, grid: tuple[int, ...]) -> torch.Tensor:
-    """Return the image-domain form of a SPIRiT kernel on a grid: the coil mixing at every voxel.
+    """Convert SPIRiT convolution kernels to voxelwise coil mixing matrices.
 
     Applying the kernel to centred, unitary k-space of shape
     ``(coils, *grid)`` equals transforming to the image, mixing the coils at
@@ -139,7 +139,7 @@ def slice_grappa_kernel(
     size: int | tuple[int, ...] = (3, 5),
     lambda_: float = 1e-3,
 ) -> torch.Tensor:
-    """Return split-slice GRAPPA kernels that separate the bands of collapsed multiband k-space.
+    """Calibrate split-slice GRAPPA kernels for simultaneous multislice data.
 
     Each band contributes to the collapsed k-space with a line-dependent
     encoding weight (e.g. the blipped-CAIPI phase). Calibration uses separate
@@ -202,7 +202,7 @@ def slice_grappa_kernel(
 def slice_grappa(
     collapsed: torch.Tensor, kernels: torch.Tensor, size: int | tuple[int, ...] = (3, 5)
 ) -> torch.Tensor:
-    """Return each band's k-space separated from collapsed multiband k-space by split-slice GRAPPA.
+    """Separate slices of collapsed multiband k-space by split-slice GRAPPA.
 
     Parameters
     ----------
@@ -356,7 +356,7 @@ def grappa_kernel(
 
 
 def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
-    """Return the cell of one lattice period of a sampling pattern, from grid index 0.
+    """Infer the periodic sampling cell of a Cartesian mask, anchored at grid index zero.
 
     Each axis takes the smallest period with which the pattern repeats over
     its acquired range, whether or not it divides the axis, so lines a
@@ -423,7 +423,7 @@ def grappa(
     cell: torch.Tensor,
     origin: tuple[int, ...] | None = None,
 ) -> torch.Tensor:
-    """Return ``(coils, *grid)`` k-space with the samples its lattice skips filled by GRAPPA.
+    """Interpolate missing Cartesian k-space samples using calibrated GRAPPA kernels.
 
     The acquired samples are returned unchanged; a source beyond the grid
     edge counts as zero.

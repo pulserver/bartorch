@@ -317,7 +317,7 @@ def rovir_fov(
     iterations: int = 15,
     return_energy: bool = False,
 ) -> torch.Tensor | tuple[torch.Tensor, tuple[float, ...]]:
-    r"""ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.
+    r"""Region-optimized virtual coil compression for non-Cartesian data.
 
     Gridding onto the nominal field of view without oversampling may fold
     exterior signal into the image. Region-optimized virtual coils (ROVir, Kim
@@ -432,7 +432,7 @@ def rovir_fov(
 
 
 def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) -> torch.Tensor:
-    """Virtual channels of one readout under an SVD compression, as ``ccapply -S`` gives them.
+    """Apply an SVD coil-compression matrix to a single readout.
 
     An SVD compression is one matrix for all of k-space, so a readout streamed
     on its own is projected by it directly, without a call into BART: the
@@ -482,7 +482,7 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) 
 
 
 def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> torch.Tensor:
-    """A geometric compression estimated on one readout grid, at the positions of another.
+    """Interpolate geometric coil-compression matrices onto a new readout grid.
 
     A geometric (GCC) compression holds one projection per readout position
     in image space. The projection at each position of a grid of ``columns``

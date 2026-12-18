@@ -565,7 +565,7 @@ class RigidMotionEKF:
 
 
 class NavigatorMotionTracker:
-    """Six-degree-of-freedom rigid pose from a navigator's 2D planes, filtered over time.
+    """Estimate and temporally filter six-degree-of-freedom rigid motion from 2D navigator planes.
 
     Each plane is registered in two dimensions to the corresponding plane of the
     first navigator. Under a small-motion approximation, the rotation about the

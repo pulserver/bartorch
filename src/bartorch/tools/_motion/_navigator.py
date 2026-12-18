@@ -14,7 +14,7 @@ def reconstruct_navigator(
     *,
     density: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Magnitude images of a navigator's planes by density-compensated adjoint NUFFT.
+    """Reconstruct navigator magnitude images by density-compensated adjoint NUFFT.
 
     Each plane is reconstructed as :math:`|A^H (w \\odot y)|` over its own
     trajectory, with :math:`A` the non-uniform transform of
