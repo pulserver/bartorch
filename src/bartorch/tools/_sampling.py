@@ -92,7 +92,6 @@ _DERIVED = (
     "ssa",
     "trajcor",
     "upat",
-    "wavepsf",
 )
 
 #: The Examples section of each derived wrapper's docstring.
@@ -213,7 +212,7 @@ tensor([1., 0., 1., 1., 1., 1., 1., 0.])
 """,
     "wavepsf": """
 >>> from bartorch import tools
->>> psf = tools.wavepsf(readout_points=64, phase_points=16, cycles=4)
+>>> psf = wavepsf(readout_points=64, phase_points=16, cycles=4)
 >>> psf.shape
 torch.Size([16, 64])
 >>> round(float(psf.abs().min()), 3), round(float(psf.abs().max()), 3)   # phase only
@@ -221,7 +220,9 @@ torch.Size([16, 64])
 """,
 }
 
-for _name in _DERIVED:
+_PRIVATE_DERIVED = ("wavepsf",)
+
+for _name in (*_DERIVED, *_PRIVATE_DERIVED):
     globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 

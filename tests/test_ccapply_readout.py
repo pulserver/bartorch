@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from bartorch import tools
+from bartorch.tools import _calib
 from bartorch.tools import _calib as calibration_primitives
 
 
@@ -17,8 +18,8 @@ def _scan(channels=12, lines=24, samples=40):
 
 def test_each_readout_projects_as_ccapply_projects_the_whole_scan(device):
     kspace = _scan()
-    matrix = tools.cc(kspace[:, None], matrix=True, svd=True)
-    whole = tools.ccapply(kspace[:, None], matrix, channels=4, svd=True)[:, 0]
+    matrix = _calib.cc(kspace[:, None], matrix=True, svd=True)
+    whole = _calib.ccapply(kspace[:, None], matrix, channels=4, svd=True)[:, 0]
 
     lines = [
         calibration_primitives.ccapply_readout(kspace[:, line].to(device), matrix, channels=4)

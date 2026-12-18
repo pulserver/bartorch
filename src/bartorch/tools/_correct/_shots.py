@@ -338,3 +338,28 @@ class ShotPhaseModel:
         if encoding is None:
             encoding = linop.CartesianSense(self.maps, tuple(self.maps.shape[1:]))
         return shot_encoding(encoding, self.masks, torch.exp(1j * phases))
+
+    @staticmethod
+    def correct_coil_kspace(kspace, masks, phasors, *, iterations=20):
+        """Remove shot-dependent phase from each coil before coil combination.
+
+        Input k-space has shape (coils, z, y, x), masks select the
+        acquired phase-encode rows of each shot, and phasors are
+        unit-magnitude complex image-domain phase factors. The solution
+        minimizes the multi-shot least-squares residual independently for
+        each coil, returning phase-corrected k-space on the original grid.
+        """
+        from bartorch import linop, optim
+
+        shape = tuple(kspace.shape)
+        axes = (-1, -2, -3) if shape[1] > 1 else (-1, -2)
+        transform = linop.FFT(shape, axes)
+        shots = []
+        for mask, phase in zip(masks, phasors, strict=True):
+            select = linop.Diagonal(mask.to(kspace.dtype)[None, ..., None].contiguous(), shape)
+            rotate = linop.Diagonal(phase[None].to(kspace.dtype).contiguous(), shape)
+            shots.append(select @ transform @ rotate)
+        data = torch.stack([kspace * mask.to(kspace.dtype)[..., None] for mask in masks])
+        images = transform.H(kspace.contiguous())
+        solved = optim.cg(data.contiguous(), linop.stack(shots), x0=images, maxiter=int(iterations))
+        return transform(solved.reshape(shape).contiguous()).reshape(shape)

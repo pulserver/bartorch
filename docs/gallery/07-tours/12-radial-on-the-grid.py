@@ -73,7 +73,7 @@ calibration = cartesian[:, centre, centre]
 # iGROG
 # -----
 #
-# :func:`bartorch.tools.igrog` takes radial samples of shape
+# :class:`bartorch.tools.iGROG` takes radial samples of shape
 # ``(coils, *shots, samples)``, trajectory coordinates in grid units
 # in ``(kx, ky)`` order, and Cartesian calibration data of shape
 # ``(coils, y, x)``. Its result contains individual shifted samples

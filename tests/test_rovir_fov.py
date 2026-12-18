@@ -4,6 +4,7 @@ import numpy as np
 import torch
 
 from bartorch import tools
+from bartorch.tools import _calib
 
 
 def _samples(seed: int = 0):
@@ -31,7 +32,7 @@ def _samples(seed: int = 0):
 
 def test_a_source_past_the_field_of_view_is_rejected_and_one_inside_kept():
     y, k, c_in, c_out = _samples()
-    matrix, (kept, ratio) = tools.rovir_fov(y, k, coils=2, keep=4, return_energy=True)
+    matrix, (kept, ratio) = _calib.rovir_fov(y, k, coils=2, keep=4, return_energy=True)
     w = matrix.reshape(8, 8)[:2]
     # Noise stays white.
     assert torch.allclose(w @ w.conj().mT, torch.eye(2, dtype=w.dtype), atol=1e-4)
@@ -43,7 +44,7 @@ def test_a_source_past_the_field_of_view_is_rejected_and_one_inside_kept():
 
 def test_ccapply_takes_the_matrix_as_its_virtual_coils():
     y, k, *_ = _samples()
-    matrix = tools.rovir_fov(y, k, coils=2, keep=4)
+    matrix = _calib.rovir_fov(y, k, coils=2, keep=4)
     w = matrix.reshape(8, 8)[:2]
-    virtual = tools.ccapply(y[..., None].contiguous(), matrix, channels=2)[..., 0]
+    virtual = _calib.ccapply(y[..., None].contiguous(), matrix, channels=2)[..., 0]
     assert torch.allclose(virtual, torch.einsum("jc,c...->j...", w.conj(), y), atol=1e-4)

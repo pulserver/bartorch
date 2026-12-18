@@ -30,10 +30,8 @@ For differentiable reconstruction pipelines and operators, see {mod}`bartorch.ap
 | {obj}`~bartorch.tools.raga` | Indices of a RAGA (rational approximation of the golden angle) radial ordering |
 | {obj}`~bartorch.tools.grog` | Radial data gridded onto a Cartesian grid by GROG |
 | {obj}`~bartorch.tools.iGROG` | Calibrated non-Cartesian GRAPPA interpolation |
-| {obj}`~bartorch.tools.igrog` | Non-Cartesian samples moved onto the grid by closed-form GRAPPA kernels (iGROG) |
-| {obj}`~bartorch.tools.GriddedSamples` | What `igrog` returns: the moved samples, their grid indices and sources, and their noise gains |
+| {obj}`~bartorch.tools.GriddedSamples` | Result of iGROG: the moved samples, their grid indices and sources, and their noise gains |
 | {obj}`~bartorch.tools.psf` | Point spread function of a trajectory |
-| {obj}`~bartorch.tools.wavepsf` | Wave-CAIPI point spread function in hybrid space |
 | {obj}`~bartorch.tools.estdims` | Image dimensions implied by a non-Cartesian trajectory |
 | {obj}`~bartorch.tools.estdelay` | Gradient-delay estimation from radial data |
 | {obj}`~bartorch.tools.trajcor` | Gradient-delay correction of a trajectory |
@@ -62,18 +60,12 @@ For differentiable reconstruction pipelines and operators, see {mod}`bartorch.ap
 | {obj}`~bartorch.tools.CoilCompression` | Calibrated SVD, ESPIRiT and geometric virtual coils |
 | {obj}`~bartorch.tools.NoiseWhitening` | Calibrated noise covariance transform |
 | {obj}`~bartorch.tools.ROViR` | Region-optimized virtual coils |
-| {obj}`~bartorch.tools.cc` | Coil compression matrix (SVD, geometric or ESPIRiT) |
-| {obj}`~bartorch.tools.ccapply` | Application of a coil compression matrix |
-| {obj}`~bartorch.tools.rovir` | Coil compression by region-optimized virtual coils (ROViR) |
-| {obj}`~bartorch.tools.rovir_fov` | ROViR from non-Cartesian samples, rejecting what lies outside the field of view, then SVD to the virtual coils |
-| {obj}`~bartorch.tools.whiten` | Noise prewhitening from a noise measurement, optionally returning the whitening matrix and the noise covariance (wrapped) |
 
 ## Preprocessing, registration and metrics
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.tools.fovshift` | Field-of-view shift of k-space by a linear phase (wrapped) |
-| {obj}`~bartorch.tools.homodyne` | Homodyne partial-Fourier reconstruction of asymmetrically sampled k-space |
 | {obj}`~bartorch.tools.morphop` | Erosion, dilation, opening, closing, skeleton or labelling of a binary mask |
 | {obj}`~bartorch.tools.affine_transform` | Resampling on an affinely mapped grid (wrapped) |
 | {obj}`~bartorch.tools.warp` | Resampling through a displacement field (wrapped) |

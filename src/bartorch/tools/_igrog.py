@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import torch
 
-__all__ = ["GriddedSamples", "igrog", "iGROG"]
+__all__ = ["GriddedSamples", "iGROG"]
 
 
 @dataclass
@@ -24,7 +24,7 @@ class _Correlation:
 
 @dataclass
 class GriddedSamples:
-    """Non-Cartesian samples moved onto their nearest grid points, from :func:`igrog`.
+    """Non-Cartesian samples moved onto their nearest grid points, from :class:`iGROG`.
 
     Parameters
     ----------
@@ -415,7 +415,7 @@ def igrog(
     >>> traj = torch.stack([s * torch.cos(angles)[:, None], s * torch.sin(angles)[:, None]], -1)
     >>> c = torch.arange(-8.0, 8.0)
     >>> calib = sample(torch.stack(torch.meshgrid(c, c, indexing="xy"), -1))
-    >>> g = tools.igrog(sample(traj), traj, (32, 32), calib)
+    >>> g = tools.iGROG(calib)(sample(traj), traj, (32, 32))
     >>> g.values.shape[0], g.shape
     (4, (32, 32))
     """

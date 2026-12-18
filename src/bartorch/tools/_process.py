@@ -690,7 +690,7 @@ def roi_stat(
 
 
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
-_DERIVED = ("homodyne", "morphop")
+_DERIVED = ("morphop",)
 
 #: The Examples section of each derived wrapper's docstring.
 _EXAMPLES = {
@@ -699,7 +699,7 @@ _EXAMPLES = {
 >>> from bartorch import tools
 >>> kspace = tools.phantom(32, kspace=True)
 >>> kspace[..., :10, :] = 0
->>> image = tools.homodyne(-2, 0.7, kspace)
+>>> image = homodyne(-2, 0.7, kspace)
 >>> image.shape
 torch.Size([32, 32])
 >>> float(image.imag.abs().max())   # the phase is removed: the image is real
@@ -715,7 +715,9 @@ torch.Size([32, 32])
 """,
 }
 
-for _name in _DERIVED:
+_PRIVATE_DERIVED = ("homodyne",)
+
+for _name in (*_DERIVED, *_PRIVATE_DERIVED):
     globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 

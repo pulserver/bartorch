@@ -8,7 +8,7 @@ from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
 
-__all__ = ["caldir", "ecalib", "nlinv", "rovir_fov", "whiten"]
+__all__ = ["caldir", "ecalib", "nlinv"]
 
 
 @curated("ecalib")
@@ -289,7 +289,7 @@ def whiten(
     >>> from bartorch import tools
     >>> mixing = torch.tensor([[1.0, 0.0], [0.8, 0.6]], dtype=torch.complex64)
     >>> noise = (mixing @ torch.randn(2, 4096, dtype=torch.complex64)).reshape(2, 1, 1, 4096)
-    >>> white = tools.whiten(noise, noise)
+    >>> white = whiten(noise, noise)
     >>> covariance = white.reshape(2, -1) @ white.reshape(2, -1).mH / 4096
     >>> torch.allclose(covariance, torch.eye(2, dtype=torch.complex64), atol=0.1)
     True
@@ -387,12 +387,11 @@ def rovir_fov(
     >>> blob = torch.exp(-2 * (2 * torch.pi / 16) ** 2 * (k * k).sum(-1))
     >>> kspace = (torch.randn(6, 1, 1) * blob).to(torch.complex64)
     >>> kspace = kspace + 0.01 * torch.randn(kspace.shape, dtype=torch.complex64)
-    >>> tools.rovir_fov(kspace, k, coils=4).shape
+    >>> rovir_fov(kspace, k, coils=4).shape
     torch.Size([6, 6, 1, 1, 1])
     """
     from bartorch._fourier import estimate_density
     from bartorch.linop import NUFFT
-    from bartorch.tools import rovir  # built from the catalogue below
 
     channels, ndim = kspace.shape[0], traj.shape[-1]
     k = traj.to(torch.float32) * extent  # cycles per field of view -> per the larger one
@@ -414,6 +413,8 @@ def rovir_fov(
     lo = (size - inner) // 2
     wanted = torch.zeros(grid, dtype=torch.bool)
     wanted[(slice(lo, lo + inner),) * ndim] = True
+    from bartorch.tools._calib import rovir
+
     transform = rovir((images * wanted).contiguous(), (images * ~wanted).contiguous())
     # ccapply's virtual coil j is sum_c conj(transform[j, c]) x_c: its rows, as columns here.
     q = transform.reshape(channels, channels).mT.to(torch.complex128)[:, : keep or coils]
@@ -464,7 +465,7 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) 
     >>> import torch
     >>> from bartorch import tools
     >>> kspace = tools.phantom(16, coils=6, kspace=True)
-    >>> matrix = tools.cc(kspace, matrix=True, svd=True)
+    >>> matrix = cc(kspace, matrix=True, svd=True)
     >>> line = kspace[:, 0, 0]
     >>> ccapply_readout(line, matrix, channels=4).shape
     torch.Size([4, 16])
@@ -517,7 +518,7 @@ def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> t
     >>> import torch
     >>> from bartorch import tools
     >>> q = torch.linalg.qr(torch.randn(16, 4, 4, dtype=torch.complex64)).Q
-    >>> tools.ccregrid(q.mH.contiguous(), 0.24, 20, 0.2).shape
+    >>> ccregrid(q.mH.contiguous(), 0.24, 20, 0.2).shape
     torch.Size([20, 4, 4])
     """
     from bartorch._interp import interpolate
@@ -538,13 +539,10 @@ def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> t
 #: Commands in this section without a hand-written wrapper, built from the catalogue.
 _DERIVED = (
     "calmat",
-    "cc",
-    "ccapply",
     "ecaltwo",
     "estvar",
     "ncalib",
     "phasepole",
-    "rovir",
     "walsh",
 )
 
@@ -563,16 +561,16 @@ True
     "cc": """
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=8, kspace=True)
->>> tools.cc(kspace, channels=4, svd=True).shape
+>>> cc(kspace, channels=4, svd=True).shape
 torch.Size([4, 1, 24, 24])
->>> tools.cc(kspace, channels=4, matrix=True, geometric=True).shape
+>>> cc(kspace, channels=4, matrix=True, geometric=True).shape
 torch.Size([8, 8, 1, 1, 24])
 """,
     "ccapply": """
 >>> from bartorch import tools
 >>> kspace = tools.phantom(24, coils=8, kspace=True)
->>> matrix = tools.cc(kspace, matrix=True, svd=True)
->>> compressed = tools.ccapply(kspace, matrix, channels=4, svd=True)
+>>> matrix = cc(kspace, matrix=True, svd=True)
+>>> compressed = ccapply(kspace, matrix, channels=4, svd=True)
 >>> compressed.shape
 torch.Size([4, 1, 24, 24])
 >>> round(float(compressed.norm() / kspace.norm()), 2)   # energy kept in 4 of 8 virtual coils
@@ -618,7 +616,7 @@ torch.Size([2, 3])
 >>> image = tools.phantom(24, coils=4)
 >>> inside, outside = image.clone(), image.clone()
 >>> inside[..., :6], outside[..., 6:] = 0, 0
->>> tools.rovir(inside, outside).shape
+>>> rovir(inside, outside).shape
 torch.Size([4, 4, 1, 1, 1])
 """,
     "walsh": """
@@ -629,7 +627,9 @@ torch.Size([10, 1, 24, 24])
 """,
 }
 
-for _name in _DERIVED:
+_PRIVATE_DERIVED = ("cc", "ccapply", "rovir")
+
+for _name in (*_DERIVED, *_PRIVATE_DERIVED):
     globals()[_name] = _call.build(_name, __name__, examples=_EXAMPLES[_name])
 del _name
 

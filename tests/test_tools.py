@@ -168,7 +168,13 @@ def _reachable_arguments():
             if option.kind in _INTEGERS or "<T>" in option.arg:
                 yield command.name, option.flag, f"{option.arg} {option.help}"
 
-    for name in sorted(_coverage.derived_names()):
+    # Private command wrappers still translate BART dimensions for their callers.
+    private_derived = {
+        name
+        for module_name in _coverage.TOOLS_MODULES
+        for name in getattr(import_module(module_name), "_PRIVATE_DERIVED", ())
+    }
+    for name in sorted(_coverage.derived_names() | private_derived):
         command = catalogue.COMMANDS[name]
         for argument in command.arguments:
             if argument.kind in _INTEGERS:

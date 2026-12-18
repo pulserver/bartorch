@@ -24,7 +24,7 @@ PROSE: dict[str, dict[str, str]] = {
     },
     "ccapply": {
         "kspace": "Multi-coil k-space to compress, or compressed k-space to expand when ``inverse=True``.",
-        "cc_matrix": "Compression matrix from :func:`~bartorch.tools.cc`.",
+        "cc_matrix": "Compression matrix from the coil calibration command.",
         "returns": "K-space with the compression applied.",
     },
     "coils": {

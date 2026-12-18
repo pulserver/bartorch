@@ -21,7 +21,7 @@ model.
 **Learning objectives**
 
 - Recognise the aliasing of an undersampled Cartesian scan.
-- Compress the channels with :func:`bartorch.tools.cc` and estimate their
+- Compress the channels with :class:`bartorch.tools.CoilCompression` and estimate their
   sensitivities with :func:`bartorch.tools.ecalib` (ESPIRiT).
 - Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
   it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
@@ -244,15 +244,19 @@ plt.show()
 # ----------------
 #
 # Overlapping receive sensitivities correlate the coil images, allowing
-# compression into a smaller number of virtual channels. :func:`bartorch.tools.cc` finds the
-# dominant linear combinations of the receive channels [#huangcc]_ and
-# :func:`bartorch.tools.ccapply` projects the data onto them. Six virtual
+# compression into a smaller number of virtual channels.
+# :class:`bartorch.tools.CoilCompression` finds the dominant linear
+# combinations of the receive channels [#huangcc]_. Calling the
+# calibrated object projects the data onto them. Six virtual
 # channels lose almost nothing, and every later step works on six channels
 # instead of eight.
 VIRTUAL = 6
 
-matrix = bt.cc(measured, channels=VIRTUAL, matrix=True, calib_size=CALIBRATION)
-compressed = bt.ccapply(measured, matrix, channels=VIRTUAL)
+centre = SIZE // 2
+half = CALIBRATION // 2
+calibration = measured[..., centre - half : centre + half, centre - half : centre + half]
+compression = bt.CoilCompression(calibration, VIRTUAL)
+compressed = compression(measured)
 print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 
 # %%
@@ -382,7 +386,7 @@ accelerations = (2, 3, 4, 5, 6)
 scores = {"SENSE": [], "wavelet CS": []}
 for R in accelerations:
     acquired = kspace[:, None] * simulate(R, CALIBRATION)
-    data = bt.ccapply(acquired, matrix, channels=VIRTUAL)
+    data = compression(acquired)
     maps_R = bt.ecalib(data, maps=1, calib_size=CALIBRATION, crop=0.8)
     sense_R = apps.pics(data, maps_R, l2=0.001, maxiter=60)
     wavelet_R = apps.pics(
@@ -419,7 +423,7 @@ plt.show()
 #
 #    Reconstruct a 2D Cartesian multichannel k-space of shape (coils, 1, y, x),
 #    undersampled along y with a fully sampled 24-line ACS block, with bartorch.
-#    Compress to 6 virtual channels with bt.cc and bt.ccapply, estimate one set
+#    Compress to 6 virtual channels with bt.CoilCompression, estimate one set
 #    of ESPIRiT maps with bt.ecalib (crop 0.8), then reconstruct with
 #    apps.pics twice: SENSE (l2=0.001, 60 CG iterations) and wavelet
 #    compressed sensing (priors.Wavelet over the last two axes, weight 0.004,

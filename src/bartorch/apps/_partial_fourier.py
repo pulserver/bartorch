@@ -6,7 +6,8 @@ import numpy as np
 import torch
 
 import bartorch
-from bartorch import optim, tools
+from bartorch import optim
+from bartorch.tools._process import homodyne
 
 __all__ = ["partial_fourier", "partial_fourier_phase", "partial_fourier_range"]
 
@@ -218,7 +219,7 @@ def partial_fourier(
         # bart homodyne takes the acquired side at the low indices.
         if high:
             image = torch.flip(image, (axis,))
-        image = tools.homodyne(
+        image = homodyne(
             axis, acquired, image.contiguous(), image_domain=True, clear_unacquired=True
         ).reshape(image.shape)
         if high:
