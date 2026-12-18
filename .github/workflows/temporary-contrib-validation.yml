@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 40
     env:
       PULSERVER_SHA: 'a05973da4a8fc396ee9dff6460151ff344dd0a65'
-      CONTRIB_SHA: '37c7c229089d33f9bad56d1f7c24f8863d6770ed'
+      CONTRIB_SHA: '3f1c96ad3a489a6d010e92a53f3c80ab2b6c2147'
       BARTORCH_SHA: '117fa68febeb6ddcc8d6299510728539be0654ca'
       CANDIDATE_RUN: '50247177478'
       ARTIFACT_ID: '17204913105'
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: pulserver/pulserver-contrib
-          ref: '37c7c229089d33f9bad56d1f7c24f8863d6770ed'
+          ref: '3f1c96ad3a489a6d010e92a53f3c80ab2b6c2147'
           path: contrib-candidate
           fetch-depth: 0
           persist-credentials: false
@@ -190,4 +190,4 @@ jobs:
 
       - name: Validate other contributed sequence and reconstruction plugins
         working-directory: contrib-candidate
-        run: pytest -q -ra -n 2 --maxfail=1 --ignore=tests/test_pmc.py --ignore=tests/test_plugins.py
+        run: pytest -q -ra -n 2 --ignore=tests/test_pmc.py --ignore=tests/test_plugins.py
