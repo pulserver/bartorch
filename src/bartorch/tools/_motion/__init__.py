@@ -5,14 +5,14 @@ Registration is SimpleITK's, imported when a registration runs.
 
 from __future__ import annotations
 
-from bartorch.motion._navigator import reconstruct_navigator
-from bartorch.motion._registration import (
+from bartorch.tools._motion._navigator import reconstruct_navigator
+from bartorch.tools._motion._registration import (
     NavigatorMotionTracker,
     RigidMotionEKF,
     RigidMotionEstimate,
     RigidRegistration,
 )
-from bartorch.motion._shots import (
+from bartorch.tools._motion._shots import (
     RigidMotionFit,
     ShotPoseFit,
     ShotSense,

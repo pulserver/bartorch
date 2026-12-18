@@ -5,9 +5,7 @@ Public API parameters, defaults, array layouts, physical units, conventions and 
 | Page | Module | Contents |
 | --- | --- | --- |
 | {doc}`functions` | `bartorch` | Fourier and non-uniform Fourier transforms, density compensation, k-space windows, wavelet transforms, thresholding, array functions, runtime settings |
-| {doc}`tools` | `bartorch.tools` | BART commands as functions: simulation, sampling, calibration, preprocessing, registration, metrics, low-rank completion |
-| {doc}`correct` | `bartorch.correct` | Corrections outside the reconstruction: EPI, shot phase, bias field, gradient nonlinearity, field maps, unwrapping, spiral deblurring, susceptibility |
-| {doc}`motion` | `bartorch.motion` | Rigid motion from navigators and between shots |
+| {doc}`tools` | `bartorch.tools` | Simulation, sampling, calibration, preprocessing, corrections, registration, rigid motion, metrics, low-rank completion |
 | {doc}`linop` | `bartorch.linop` | Linear operators, operator algebra and MRI encoding operators |
 | {doc}`nlop` | `bartorch.nlop` | Nonlinear operators, MRI and signal models, Gauss-Newton methods |
 | {doc}`optim` | `bartorch.optim` | Iterative solvers, iteration blocks and data scaling |
@@ -43,8 +41,6 @@ BART's `fft` is unnormalised unless `-u`; `linop.FFT` is unitary.
 
 functions
 tools
-correct
-motion
 linop
 nlop
 optim

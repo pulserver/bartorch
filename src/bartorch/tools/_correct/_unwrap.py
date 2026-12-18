@@ -295,10 +295,10 @@ def laplacian_unwrap(
     Examples
     --------
     >>> import math, torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
     >>> wrapped = torch.angle(torch.exp(1j * ramp))
-    >>> correct.laplacian_unwrap(wrapped).shape
+    >>> tools.laplacian_unwrap(wrapped).shape
     torch.Size([32, 32])
     """
     if ndim not in (2, 3):
@@ -371,10 +371,10 @@ def romeo_unwrap(
     Examples
     --------
     >>> import math, torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
     >>> wrapped = torch.angle(torch.exp(1j * ramp))
-    >>> unwrapped = correct.romeo_unwrap(wrapped[None])  # (z, y, x)
+    >>> unwrapped = tools.romeo_unwrap(wrapped[None])  # (z, y, x)
     >>> round(float((unwrapped[0] - unwrapped[0, 0, 0] - ramp).abs().max()), 3)
     0.0
     """

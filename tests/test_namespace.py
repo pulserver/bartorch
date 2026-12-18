@@ -13,12 +13,10 @@ import bartorch
 NAMESPACES = (
     "apps",
     "cli",
-    "correct",
     "interop",
     "io",
     "learning",
     "linop",
-    "motion",
     "nlop",
     "optim",
     "priors",
@@ -46,6 +44,7 @@ def test_bartorch_exposes_no_public_module_but_its_namespaces():
         info.name for info in _python_modules(bartorch.__path__) if not info.name.startswith("_")
     }
     assert public == set(NAMESPACES)
+    assert not {"correct", "motion"} & set(bartorch.__all__)
 
 
 @pytest.mark.parametrize("name", SUBPACKAGES)
@@ -76,3 +75,9 @@ def test_importing_learning_imports_no_training_library():
         [sys.executable, "-c", script], capture_output=True, text=True, check=True
     ).stdout.strip()
     assert loaded == "[]"
+
+
+@pytest.mark.parametrize("legacy", ("correct", "motion"))
+def test_removed_namespaces_are_not_importable(legacy):
+    with pytest.raises(ModuleNotFoundError):
+        import_module(f"bartorch.{legacy}")

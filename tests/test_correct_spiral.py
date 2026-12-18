@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 import torch
 
-from bartorch.correct import ReadoutTiming, deblur, fit_transfer
+from bartorch.tools import ReadoutTiming, deblur, fit_transfer
 
 requires_cuda = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA device")
 
@@ -268,14 +268,14 @@ def test_an_unknown_method_is_refused(timing: ReadoutTiming) -> None:
 
 
 def test_a_transfer_names_one_basis() -> None:
-    from bartorch.correct import SpiralTransfer
+    from bartorch.tools import SpiralTransfer
 
     with pytest.raises(ValueError, match="either rates"):
         SpiralTransfer(None, np.ones((1, 3)), np.linspace(-1, 1, 3))
 
 
 def test_the_term_weights_interpolate_the_table_and_clamp_at_its_ends() -> None:
-    from bartorch.correct._spiral import SpiralTransfer, _term_weights
+    from bartorch.tools._correct._spiral import SpiralTransfer, _term_weights
 
     frequencies = np.linspace(-100.0, 100.0, 5)
     table = np.array([1.0, 2.0 - 1.0j, 3.0, 4.0 + 2.0j, 5.0 + 1.0j])
@@ -337,7 +337,7 @@ _kernel_device = "cuda" if torch.cuda.is_available() and not _interpreted else "
 
 @requires_triton
 def test_the_separable_convolution_is_the_k_space_factor_to_its_truncation() -> None:
-    from bartorch.correct._triton_spiral import separable_convolve
+    from bartorch.tools._correct._triton_spiral import separable_convolve
 
     torch.manual_seed(0)
     image = torch.randn(3, 40, 64, dtype=torch.complex64, device=_kernel_device)
@@ -355,7 +355,7 @@ def test_the_separable_convolution_is_the_k_space_factor_to_its_truncation() -> 
 
 @requires_triton
 def test_a_one_dimensional_image_is_convolved_along_its_only_axis() -> None:
-    from bartorch.correct._triton_spiral import separable_convolve
+    from bartorch.tools._correct._triton_spiral import separable_convolve
 
     torch.manual_seed(0)
     line = torch.randn(64, dtype=torch.complex64, device=_kernel_device)
@@ -368,7 +368,7 @@ def test_a_one_dimensional_image_is_convolved_along_its_only_axis() -> None:
 
 @requires_triton
 def test_a_kernel_that_does_not_fit_inside_its_axis_is_refused() -> None:
-    from bartorch.correct._triton_spiral import separable_convolve
+    from bartorch.tools._correct._triton_spiral import separable_convolve
 
     image = torch.ones(8, 8, dtype=torch.complex64, device=_kernel_device)
     with pytest.raises(ValueError, match="use backend='fft'"):
@@ -379,7 +379,7 @@ def test_a_kernel_that_does_not_fit_inside_its_axis_is_refused() -> None:
 
 @requires_triton
 def test_the_fused_accumulation_adds_the_interpolated_weight_times_the_term() -> None:
-    from bartorch.correct._triton_spiral import accumulate_weighted
+    from bartorch.tools._correct._triton_spiral import accumulate_weighted
 
     torch.manual_seed(0)
     frequencies = np.linspace(-100.0, 100.0, 9)

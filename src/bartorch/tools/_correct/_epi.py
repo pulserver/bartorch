@@ -123,10 +123,10 @@ def epi_ramp_operator(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 96)) * 0.5
     >>> uniform = torch.arange(-32.0, 32.0) / 64
-    >>> correct.epi_ramp_operator(sampled, uniform, 64).shape
+    >>> tools.epi_ramp_operator(sampled, uniform, 64).shape
     torch.Size([64, 96])
     """
     sample_positions = torch.as_tensor(sample_positions)
@@ -190,9 +190,9 @@ def estimate_epi_phase(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> correct.estimate_epi_phase([line, line.flip(-1), line]).shape
+    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
     torch.Size([2])
     """
     if len(navigator_lines) < 3:
@@ -261,9 +261,9 @@ def estimate_epi_echo_phase(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> correct.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
     torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
@@ -323,10 +323,10 @@ def correct_lines(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct
+    >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> phase = correct.estimate_epi_phase([line, line.flip(-1), line])
-    >>> [x.shape for x in correct.correct_lines([(line.flip(-1), True)], phase)]
+    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
     [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]

@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from bartorch.motion import RigidMotionEKF, RigidMotionEstimate
+from bartorch.tools import RigidMotionEKF, RigidMotionEstimate
 
 
 class RecordingRegistration:

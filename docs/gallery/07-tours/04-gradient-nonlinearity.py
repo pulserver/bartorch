@@ -43,13 +43,13 @@ def displacement_at(displacement_mm, offset_mm, r):
 import numpy as np
 import torch
 
-from bartorch import correct
+from bartorch import tools
 
 # %%
 # Gradient coefficients
 # ---------------------
 #
-# :class:`~bartorch.correct.GradientCoefficients` represents each gradient
+# :class:`~bartorch.tools.GradientCoefficients` represents each gradient
 # field's deviation from linearity with cosine and sine spherical-harmonic
 # coefficients :math:`\alpha_{nm}` and :math:`\beta_{nm}`, normalized over
 # the reference radius :math:`R_0` in the Siemens convention. Positions
@@ -67,7 +67,7 @@ beta = np.zeros_like(alpha)
 alpha[0, 3, 1] = -0.04  # x gradient
 beta[1, 3, 1] = -0.04  # y gradient
 alpha[2, 3, 0] = -0.06  # z gradient
-coil = correct.GradientCoefficients(
+coil = tools.GradientCoefficients(
     basis="normalized", alpha=alpha, beta=beta, reference_radius_mm=250.0
 )
 
@@ -83,7 +83,7 @@ coil = correct.GradientCoefficients(
 SIZE, FOV_MM = 256, 450.0
 VOXEL_MM = FOV_MM / SIZE
 coronal = np.array([[0.0, 1.0], [0.0, 0.0], [-1.0, 0.0]])
-unwarp = correct.Gradunwarp(
+unwarp = tools.Gradunwarp(
     coil,
     shape=(SIZE, SIZE),
     fov_mm=(FOV_MM, FOV_MM),
@@ -91,7 +91,7 @@ unwarp = correct.Gradunwarp(
 )
 
 # %%
-# :class:`~bartorch.correct.Gradunwarp` evaluates the gradient field on
+# :class:`~bartorch.tools.Gradunwarp` evaluates the gradient field on
 # the corrected voxel grid. Its ``source_grid`` gives the corresponding
 # interpolation coordinates in the distorted acquisition. Subtract the
 # regular voxel indices to obtain the displacement.
@@ -203,14 +203,14 @@ plt.show()
 # Geometric and intensity correction
 # ----------------------------------
 #
-# :class:`~bartorch.correct.Gradunwarp` interpolates the distorted image
+# :class:`~bartorch.tools.Gradunwarp` interpolates the distorted image
 # on its source grid using cubic B-splines and applies the Jacobian
 # determinant. The ``jacobian=False`` variant isolates geometric
 # correction.
 image = torch.as_tensor(acquired, dtype=torch.float32)
 corrected = unwarp(image).numpy()
 
-geometry = correct.Gradunwarp(
+geometry = tools.Gradunwarp(
     coil,
     shape=(SIZE, SIZE),
     fov_mm=(FOV_MM, FOV_MM),
@@ -288,9 +288,9 @@ plt.show()
 # Jacobian correction is also applied. Remaining error includes
 # interpolation and loss of spatial resolution in compressed regions.
 #
-# For scanner data, :meth:`~bartorch.correct.GradientCoefficients.from_file`
-# reads the coefficient table, and :meth:`~bartorch.correct.Gradunwarp.from_mrd`
-# or :meth:`~bartorch.correct.Gradunwarp.from_affine` obtains image geometry.
+# For scanner data, :meth:`~bartorch.tools.GradientCoefficients.from_file`
+# reads the coefficient table, and :meth:`~bartorch.tools.Gradunwarp.from_mrd`
+# or :meth:`~bartorch.tools.Gradunwarp.from_affine` obtains image geometry.
 # An in-plane correction does not account for through-plane displacement;
 # volume correction requires appropriate volumetric data.
 #
@@ -302,8 +302,8 @@ plt.show()
 for term in (-0.03, -0.06, -0.12):
     stronger = alpha.copy()
     stronger[2, 3, 0] = term
-    trial = correct.Gradunwarp(
-        correct.GradientCoefficients(
+    trial = tools.Gradunwarp(
+        tools.GradientCoefficients(
             basis="normalized",
             alpha=stronger,
             beta=beta,

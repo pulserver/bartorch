@@ -9,7 +9,7 @@ import pytest
 import torch
 
 import bartorch
-from bartorch.motion import RigidRegistration, reconstruct_navigator
+from bartorch.tools import RigidRegistration, reconstruct_navigator
 
 GRID = 64
 SPOKES = 64

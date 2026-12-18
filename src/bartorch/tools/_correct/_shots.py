@@ -43,15 +43,15 @@ def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor) -> linop.
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct, linop, tools
+    >>> from bartorch import linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> kspace.shape
     torch.Size([2, 1, 8, 8])
@@ -93,8 +93,8 @@ def shot_phase_basis(shape: tuple[int, int, int], order: int) -> torch.Tensor:
 
     Examples
     --------
-    >>> from bartorch import correct
-    >>> correct.shot_phase_basis((1, 8, 8), 1).shape
+    >>> from bartorch import tools
+    >>> tools.shot_phase_basis((1, 8, 8), 1).shape
     torch.Size([3, 1, 8, 8])
     """
     if order < 0:
@@ -168,17 +168,17 @@ def shot_residual(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct, linop, tools
+    >>> from bartorch import linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
-    >>> correct.shot_residual(kspace, maps, masks, image, phases) < 1e-5
+    >>> tools.shot_residual(kspace, maps, masks, image, phases) < 1e-5
     True
     """
     model = torch.zeros_like(kspace)
@@ -239,18 +239,18 @@ def estimate_shot_phases(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import correct, linop, tools
+    >>> from bartorch import linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> start = torch.zeros_like(phases)
-    >>> fitted = correct.estimate_shot_phases(kspace, maps, masks, image, start, basis)
+    >>> fitted = tools.estimate_shot_phases(kspace, maps, masks, image, start, basis)
     >>> fitted.shape
     torch.Size([2, 1, 8, 8])
     """
