@@ -49,8 +49,9 @@ class Unrolled(nn.Module):
     """Unrolled network: an iteration block applied a fixed number of times.
 
     With frozen parameters, the unrolled network reproduces the corresponding solver bitwise.
-    Enable training of step sizes, penalty weights or network parameters with ``requires_grad_()``. A single shared block uses identical parameters across iterations; a sequence provides
-    iteration-specific parameters.
+    Enable training of step sizes, penalty weights or network parameters with
+    ``requires_grad_()``. A single shared block uses identical parameters across
+    iterations; a sequence provides iteration-specific parameters.
     MoDL is an :class:`~bartorch.optim.ADMMBlock` whose single term is an
     :class:`~bartorch.priors.ImplicitPrior`.
 
@@ -62,8 +63,8 @@ class Unrolled(nn.Module):
       on each image :meth:`steps` yields, this is greedy per-iteration
       training, with memory independent of the number of iterations;
     * ``checkpoint=True`` stores intermediate states and recomputes each block during
-      backpropagation, preserving the end-to-end gradient at the cost of an additional evaluation per
-      block.
+      backpropagation, preserving the end-to-end gradient at the cost of an additional
+      evaluation per block.
 
     :class:`bartorch.optim.FixedPoint` is the alternative without an iteration
     count, differentiated at the fixed point.
