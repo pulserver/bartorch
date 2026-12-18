@@ -14,22 +14,14 @@ Learned reconstruction integrates a trained prior with the MRI forward model. A 
 :alt: Memory held for the backward pass against the number of iterations of a proximal-gradient iteration with a U-Net prior: linear end to end, constant with detach, with checkpointing and for the fixed point
 ```
 
-Memory autograd holds once the forward pass has returned, for
+Memory retained by autograd after the forward pass of
 {class}`~bartorch.optim.ISTBlock` with a U-Net in its proximal step
-(`scripts/figures/learned.py`). End to end it grows with the iteration count;
-`detach=True` truncates gradients between iterations and keeps one iteration, `checkpoint=True` keeps the states between
-iterations and recomputes one step during the backward pass, and
-{class}`~bartorch.optim.FixedPoint` keeps one step at the fixed point.
+(`scripts/figures/learned.py`). End-to-end differentiation requires memory proportional to the iteration count. `detach=True` truncates gradients between iterations and retains a single iteration graph; `checkpoint=True` stores intermediate states and recomputes iterations during backpropagation, while
+{class}`~bartorch.optim.FixedPoint` retains a single iteration graph at the fixed point.
 
 ## Networks in a reconstruction
 
-A regularizer in a proximal iteration acts as a denoiser: the proximal operator
-of a penalty maps a noisy image to a cleaner one. A trained network can take
-that place, so the prior is learned from images instead of written as a
-formula, while the encoding and the data-consistency step stay those of the
-physics. Learning through the reconstruction needs gradients of the image with
-respect to the network's weights, which PyTorch computes if every operator and
-solver in the chain is differentiable.
+A trained denoiser can replace a conventional proximal operator, providing an image-derived prior while retaining the MRI forward model and data-consistency update. End-to-end training requires differentiation of the reconstructed image with respect to the network parameters; PyTorch provides these gradients when all operators and solver steps support differentiation.
 
 ## Backward pass
 
@@ -46,18 +38,15 @@ $w = J^H w + g$, where $\Phi$ is one iteration, $z^\star$ its fixed point, $J$ t
 
 A plug-and-play denoiser can be trained separately on image pairs and incorporated into reconstructions with different sampling patterns. The stability and convergence of the resulting iteration depend on the denoiser and algorithm; a generic trained network is not necessarily a proximal operator.[^pnp] An unrolled
 network, such as MoDL,[^modl] is trained through a fixed number of iterations
-on the artefacts of one encoding; the three training stages, each starting
-from the weights the previous one left, reduce the memory required for training.[^urman] Without fully sampled references, the acquired samples
-$\Omega$ are split into $\Theta$, reconstructed from, and $\Lambda$, scored on,
-with a new split at every step.[^ssdu]
+for a specified encoding and associated undersampling artefacts. Staged training initializes each stage with the parameters learned at the previous stage to reduce memory requirements.[^urman] Without fully sampled references, the acquired samples
+$\Omega$ are partitioned into a reconstruction subset $\Theta$ and a held-out loss subset $\Lambda$, resampled at each training step.[^ssdu]
 
 ## Uncertainty calibration
 
 The spread $s$ of repeated reconstructions, with dropout active, random sample
 subsets or a random patch grid, measures one source of variability and is not
 the error. On held-out images with references, $q$ is the empirical quantile
-of $|x - x_\mathrm{ref}| / s$ at the requested coverage, and $q\,s$ contains the
-error at an empirically calibrated rate on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.[^conformal]
+of $|x - x_\mathrm{ref}| / s$ at the requested coverage, and $q\,s$ provides an empirically calibrated error bound on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.[^conformal]
 
 :::{note}
 - {doc}`../api/learning`, {doc}`../api/priors` and {doc}`../api/interop`: the networks, the implicit prior and the deepinv adapter.

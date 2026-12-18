@@ -229,7 +229,7 @@ to mean signal inside it, using masks from the unaffected reference.
 
       delay-free: ghost-to-signal  1.38 %, NRMSE 0.0e+00
     flipped only: ghost-to-signal 25.55 %, NRMSE 4.9e-01
-       corrected: ghost-to-signal  1.38 %, NRMSE 1.1e-07
+       corrected: ghost-to-signal  1.38 %, NRMSE 1.3e-07
 
 
 
@@ -420,7 +420,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.543 seconds)
+   **Total running time of the script:** (0 minutes 1.563 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_02-epi-ghost-and-ramp-sampling.py:

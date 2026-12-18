@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/api/nlop.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -593,7 +592,7 @@ Gauss-Newton steps enter autograd.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.nlop.CoilSense.html#bartorch.nlop.CoilSense" title="bartorch.nlop.CoilSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilSense</span></code></a></p></td>
 <td><p>Image, sensitivities</p></td>
-<td><p>Product of image and unweighted sensitivities in front of any linear encoding</p></td>
+<td><p>Image–sensitivity multiplication followed by a linear encoding</p></td>
 </tr>
 </tbody>
 </table>
@@ -617,8 +616,8 @@ to one image per contrast.</p>
 <td><p>A signal model over parameter maps, such as <code class="docutils literal notranslate"><span class="pre">blochsim.ModelOperator</span></code>, as a nonlinear operator</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BlochSignalModel</span></code></a></p></td>
-<td><p>Any property of a BlochSim simulator</p></td>
-<td><p>Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train</p></td>
+<td><p>Parameters of a BlochSim simulator</p></td>
+<td><p>Analytical or simulated signal, such as multi-echo decay, inversion recovery or fast spin echo</p></td>
 </tr>
 </tbody>
 </table>
@@ -643,7 +642,7 @@ to one image per contrast.</p>
 <td><p><span class="math notranslate nohighlight">\(a x + b z\)</span> of two inputs</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.nlop.Constant.html#bartorch.nlop.Constant" title="bartorch.nlop.Constant"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Constant</span></code></a></p></td>
-<td><p>Operator of no inputs returning a fixed tensor</p></td>
+<td><p>Constant tensor with no inputs</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.nlop.Exp.html#bartorch.nlop.Exp" title="bartorch.nlop.Exp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Exp</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(e^x\)</span></p></td>

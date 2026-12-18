@@ -20,7 +20,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | `A.adjoint(y)`, `A.H(y)` | $A^H y$ |
 | `A.normal(x)`, `A.gram()` | $A^H A x$, and $A^H A$ as an operator |
 | `A.cogram()` | $A A^H$ as an operator |
-| `A.plan` | The encoding form an MRI operator was lowered into, or `None` |
+| `A.plan` | Selected encoding execution plan, or `None` |
 
 ## MRI encoding operators
 

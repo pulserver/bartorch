@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.linop.NUFFT.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -541,8 +540,8 @@
 <dd><p>Bases: <a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a></p>
 <p>Non-uniform FFT from images to samples along a trajectory.</p>
 <p>Type-2 transform with a negative exponent, scaled by one over the square
-root of the number of voxels, as BART’s <code class="docutils literal notranslate"><span class="pre">nufft</span></code>; computed by FINUFFT
-(cuFINUFFT on a card) through BART’s <code class="docutils literal notranslate"><span class="pre">nufft_create</span></code>.</p>
+root of the number of voxels, as BART’s <code class="docutils literal notranslate"><span class="pre">nufft</span></code>; computed by FINUFFT on CPU and cuFINUFFT on
+CUDA through BART’s <code class="docutils literal notranslate"><span class="pre">nufft_create</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -551,7 +550,7 @@ root of the number of voxels, as BART’s <code class="docutils literal notransl
 <li><p><strong>image_shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Image shape <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">*encoding,</span> <span class="pre">[z,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code>.  Leading batch axes
 (coils, slices) are transformed independently.</p></li>
 <li><p><strong>kspace_shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Sample shape, which must be <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span>
-<span class="pre">samples)</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> takes it.</p></li>
+<span class="pre">samples)</span></code>; inferred when <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>weights</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – k-space weighting, broadcast over <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>;
 applied on the forward and conjugated on the adjoint.</p></li>
 <li><p><strong>basis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Temporal subspace basis <code class="docutils literal notranslate"><span class="pre">(coeffs,</span> <span class="pre">frames)</span></code> over the last encoding
@@ -560,12 +559,11 @@ k-space.</p></li>
 <li><p><strong>toeplitz</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Apply the normal as a convolution with a point spread function rather
 than as the forward and adjoint transforms.  The point spread function
 includes <code class="docutils literal notranslate"><span class="pre">weights</span></code> and <code class="docutils literal notranslate"><span class="pre">basis</span></code>.</p></li>
-<li><p><strong>oversampling</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Upsampling factor of FINUFFT’s fine grid; 0 takes the
-library setting (1.25 by default).  On a card only 2 and 1.25 are
-accepted.</p></li>
+<li><p><strong>oversampling</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Oversampling factor of FINUFFT’s interpolation grid; zero uses the library setting (1.25 by
+default). CUDA supports only 2 and 1.25.</p></li>
 <li><p><strong>width</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Spreading-kernel width in fine-grid points, converted to
-the FINUFFT tolerance that gives it and clamped at single precision;
-0 keeps the library tolerance.</p></li>
+the corresponding FINUFFT tolerance, limited by single-precision accuracy. Zero uses the
+library tolerance.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -574,9 +572,8 @@ the FINUFFT tolerance that gives it and clamped at single precision;
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p><code class="docutils literal notranslate"><span class="pre">traj</span></code>: A <code class="docutils literal notranslate"><span class="pre">kz</span></code> that is zero everywhere makes the transform two-dimensional.
-The encoding axes are any further axes the samples vary along (frames, echoes,
-cardiac phases).</p>
+<p><code class="docutils literal notranslate"><span class="pre">traj</span></code>: Identically zero <code class="docutils literal notranslate"><span class="pre">kz</span></code> selects a two-dimensional transform. Encoding axes index
+trajectory variation, for example across frames, echoes or cardiac phases.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span>

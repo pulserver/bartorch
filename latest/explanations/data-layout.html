@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/explanations/data-layout.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -554,11 +553,8 @@
 <p>The high-level operators in <a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> omit unused singleton dimensions and distinguish batch and encoding axes. Non-Cartesian k-space thus has shape <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>; see <a class="reference internal" href="../developer-guide/internals/data-layout.html"><span class="doc">Array layouts and file conventions</span></a> for the individual layouts. BART commands retain the spatial singleton axes: for 2D data, <a class="reference internal" href="../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> returns <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for one set of maps and <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for multiple sets. <a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> accepts both and reconstructs one image per set.</p>
 <section id="trajectory-units">
 <h2>Trajectory units<a class="headerlink" href="#trajectory-units" title="Link to this heading">#</a></h2>
-<p>A trajectory is in grid units, multiples of <span class="math notranslate nohighlight">\(1/\mathrm{FOV}\)</span>, so the Nyquist
-interval is one. Its last axis holds <code class="docutils literal notranslate"><span class="pre">(kx,</span> <span class="pre">ky,</span> <span class="pre">kz)</span></code>, <code class="docutils literal notranslate"><span class="pre">kx</span></code> along the last image
-axis; a <code class="docutils literal notranslate"><span class="pre">kz</span></code> of zero throughout, or two components, makes the transform
-two-dimensional. bartorch provides no conversion function; the rescaling is,
-with <span class="math notranslate nohighlight">\(N_i\)</span> the matrix size along component <span class="math notranslate nohighlight">\(i\)</span>:</p>
+<p>A trajectory is in grid units, multiples of <span class="math notranslate nohighlight">\(1/\mathrm{FOV}\)</span>, so the Nyquist sampling interval in k-space equals one grid unit. Its last axis holds <code class="docutils literal notranslate"><span class="pre">(kx,</span> <span class="pre">ky,</span> <span class="pre">kz)</span></code>, <code class="docutils literal notranslate"><span class="pre">kx</span></code> along the last image
+axis; two-component coordinates or identically zero <code class="docutils literal notranslate"><span class="pre">kz</span></code> select a two-dimensional transform. Use the conversions below, where <span class="math notranslate nohighlight">\(N_i\)</span> denotes the matrix size along component <span class="math notranslate nohighlight">\(i\)</span>:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Trajectory from</p></th>
@@ -616,8 +612,7 @@ axes, so <code class="docutils literal notranslate"><span class="pre">bartorch.i
 </section>
 <section id="image-geometry">
 <h2>Image geometry<a class="headerlink" href="#image-geometry" title="Link to this heading">#</a></h2>
-<p>The readers of <a class="reference internal" href="../api/io.html#module-bartorch.io" title="bartorch.io"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.io</span></code></a> return, and its writers take, a <code class="docutils literal notranslate"><span class="pre">(4,</span> <span class="pre">4)</span></code>
-affine from voxel indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code>, the last three tensor axes reversed, to
+<p>The <a class="reference internal" href="../api/io.html#module-bartorch.io" title="bartorch.io"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.io</span></code></a> readers and writers use a <code class="docutils literal notranslate"><span class="pre">(4,</span> <span class="pre">4)</span></code> affine from voxel indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code>, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and <code class="docutils literal notranslate"><span class="pre">nibabel</span></code> define it. MRD and DICOM state
 positions in LPS, and the readers convert them.</p>
 <div class="admonition note">

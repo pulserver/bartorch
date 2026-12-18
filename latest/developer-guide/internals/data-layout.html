@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/data-layout.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -551,8 +550,7 @@
 <h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>
 <p>Command wrappers preserve BART dimension roles in reversed tensor order. The coil axis is fourth from last and sets of sensitivity maps fifth from last. Singleton axes are retained where required by these conventions:
 <a class="reference internal" href="../../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.phantom()</span></code></a> returns coil k-space of shape <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>
-for a two-dimensional acquisition. A returned shape is the one BART produces,
-with its trailing singleton dimensions, the leading tensor axes, removed.</p>
+for a two-dimensional acquisition. Output shapes follow BART with trailing BART singleton dimensions (leading tensor axes) removed.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Data</p></th>
@@ -579,9 +577,7 @@ with its trailing singleton dimensions, the leading tensor axes, removed.</p>
 <p>A radial acquisition places the readout samples on BART’s dimension 1 and the
 spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.</p>
-<p>A command reads the fourth axis from last as coils whatever the tensor holds:
-<code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> without the singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> is read as <code class="docutils literal notranslate"><span class="pre">coils</span></code> slices of a
-one-coil acquisition.</p>
+<p>The fourth-to-last axis is always the coil axis for command wrappers. Therefore <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> without a singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> is interpreted as a single-coil acquisition with <code class="docutils literal notranslate"><span class="pre">coils</span></code> partitions.</p>
 <section id="calibration-outputs">
 <h3>Calibration outputs<a class="headerlink" href="#calibration-outputs" title="Link to this heading">#</a></h3>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -610,7 +606,7 @@ one-coil acquisition.</p>
 </table>
 </div>
 <p>The singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> and the leading <code class="docutils literal notranslate"><span class="pre">sets</span></code> axis are BART’s dimensions 2 and 4,
-kept so that the result goes back into a command unchanged.</p>
+retained to preserve compatibility with subsequent BART commands.</p>
 </section>
 <section id="sensitivities-in-the-apps">
 <h3>Sensitivities in the apps<a class="headerlink" href="#sensitivities-in-the-apps" title="Link to this heading">#</a></h3>
@@ -628,15 +624,13 @@ contrast axis of the trajectory sits behind the coils, is internal.</p>
 <section id="axis-arguments">
 <h2>Axis arguments<a class="headerlink" href="#axis-arguments" title="Link to this heading">#</a></h2>
 <p>An axis argument is converted to BART’s bitmask or dimension number at the
-boundary. An axis argument whose array is not an argument of the call counts
-from the last axis and accepts negative indices only, because the number of
-leading axes is not known. A set of indices that are not axes, such as coil
+boundary. When the array is not supplied to the same call, only negative axis indices are accepted because the number of leading dimensions is unknown. A set of indices that are not axes, such as coil
 channels or parameter maps, is a tuple and is not reversed.</p>
 </section>
 <section id="operators">
 <h2>Operators<a class="headerlink" href="#operators" title="Link to this heading">#</a></h2>
 <p>The MRI operators of <a class="reference internal" href="../../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> use a compact layout: batch axes
-first, then coils, then encoding axes, then the axes a transform reads.</p>
+first, then coils, then encoding axes, then the transformed axes.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Array</p></th>
@@ -685,9 +679,7 @@ every coil, readout sample and batch item.</p>
 </section>
 <section id="arrays-from-matlab-and-cfl-files">
 <h2>Arrays from MATLAB and CFL files<a class="headerlink" href="#arrays-from-matlab-and-cfl-files" title="Link to this heading">#</a></h2>
-<p>An array stored column-major in BART’s axis order, as MATLAB writes k-space of
-shape <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">coils)</span></code>, is a tensor after a transpose, with the singleton <code class="docutils literal notranslate"><span class="pre">z</span></code>
-restored for a command:</p>
+<p>For MATLAB k-space of shape <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">coils)</span></code>, transpose the array and insert the singleton spatial dimension required by command wrappers:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">kspace</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">from_numpy</span><span class="p">(</span><span class="n">ksp</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>  <span class="c1"># (coils, 1, y, x)</span>
 </pre></div>
 </div>

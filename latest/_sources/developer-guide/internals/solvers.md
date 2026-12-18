@@ -12,9 +12,7 @@ This page supplements {doc}`../../explanations/solvers` and {doc}`../../explanat
 | Total variation | $\sum_r \lVert (\nabla x)_r \rVert_2$ | Piecewise-constant images[^rof] |
 | Locally low rank | $\sum_b \lVert B_b x \rVert_*$ | Image blocks, as matrices over a contrast or coefficient axis, of low rank |
 
-The quadratic functionals keep the problem linear least squares, which
-{func}`~bartorch.optim.cg` solves with {class}`~bartorch.optim.Tikhonov`
-terms stacked beneath the encoding.  The others are not differentiable.
+Quadratic regularization preserves a linear least-squares objective. {func}`~bartorch.optim.cg` includes {class}`~bartorch.optim.Tikhonov` terms as additional linear residuals. The sparsity, TV and nuclear-norm penalties are nonsmooth.
 
 ## Proximal operators
 
@@ -26,11 +24,7 @@ $$
 \operatorname{prox}_{\tau g}(v) = \arg\min_u \; \tfrac12 \lVert u - v \rVert_2^2 + \tau g(u),
 $$
 
-defined for proper, closed, convex $g$ and $\tau > 0$.  For the $\ell_1$ norm
-of a complex array it is soft thresholding of the modulus with the phase kept,
-zero where $v_i = 0$; thresholding a group jointly (the gradient components of
-isotropic total variation, or a term's `joint_axes`) replaces $\lvert v_i\rvert$
-by the group's $\ell_2$ norm.  For the indicator function of a convex set it is
+defined for proper, closed, convex $g$ and $\tau > 0$.  For complex $\ell_1$ regularization, the proximal operator soft-thresholds the magnitude while preserving phase and maps zero to zero. Joint thresholding (e.g. isotropic TV or `joint_axes`) uses the group's $\ell_2$ norm in place of $\lvert v_i\rvert$.  For the indicator function of a convex set it is
 the projection onto the set.
 
 A term of {mod}`bartorch.priors` is $g(Gx)$.  For unitary $G$,
@@ -42,7 +36,7 @@ and CDF 4/4 transforms in symmetric extension produce more coefficients than
 samples and are not orthogonal (`test_synthesis_is_not_the_adjoint_of_a_redundant_transform`
 in `tests/test_wavelet_thresh.py`); with them, with overlapping blocks, and with
 the random shifts both terms draw by default, the step approximates that
-proximal operator.  For a general $G$ the solver has to apply $G$ separately.
+proximal operator.  A general nonunitary transform $G$ must be applied explicitly by the solver.
 
 ## Iterations
 
@@ -55,22 +49,14 @@ proximal operator.  For a general $G$ the solver has to apply $G$ separately.
 | Primal-dual (Chambolle–Pock) | Saddle-point form with a dual variable per $g_j(G_jx)$ | Any | $A$, $G_j$, their adjoints and proximal operators; no inner solve | Convex terms, $\sigma\tau\lVert K\rVert^2 < 1$ for the stacked operator $K$[^chambolle] |
 | POCS | Repeated projection onto convex sets | Inside the projections | One projection per set | Closed convex sets with nonempty intersection |
 
-IST, FISTA and the primal-dual iteration take BART's default step of 0.95,
-not divided by the estimated largest eigenvalue unless `eigen=True` (or `eigen_step=True` in `apps.pics`).  ADMM's `maxiter` is BART's budget of
-inner conjugate-gradient iterations over the whole run, not a count of outer
-steps.  `apps.pics` chooses the iteration as BART's `italgo_choose` does: CG
-without terms or with an $\ell_2$ term only, ADMM when a total-variation-type
-or imaginary-part term appears, and otherwise FISTA for a first term and ADMM
-once there is a second.  BART's hard-thresholding terms (`-R H`, `-R N`) and
-their iteration, `niht`, are not offered: `niht` applies the normal operator in
-place (`iter/niht.c`), which the `lsqr2` operator asserts against
-(`iter/lsqr.c`), so every NIHT solve ends in that assertion.  `apps.pics`
-refuses `solver="niht"` and the command line refuses `pics -R H` and `-R N`.
+### Iteration parameters and automatic selection
 
-The primal-dual iteration takes `step_ratio` $= \sigma / \tau$.  BART's
-`sigma_tau_ratio` is the square root of that ratio (`grecon/italgo.c`
-multiplies $\sigma$ and divides $\tau$ by it), so `pics`, which sets it to
-the data scaling $s$, passes `step_ratio` $= s^2$.
+- **Step size:** IST, FISTA and primal-dual use the BART default of 0.95. Eigenvalue normalization requires `eigen=True` (or `eigen_step=True` in `apps.pics`).
+- **ADMM iteration budget:** `maxiter` counts inner CG iterations across the complete solve. It is not the number of outer ADMM updates.
+- **Automatic selection:** `apps.pics` follows BART's `italgo_choose`: CG without regularization or with only an $\ell_2$ penalty; ADMM for total-variation-type or imaginary-part terms; otherwise FISTA for a single term and ADMM for multiple terms.
+- **Unsupported algorithms:** BART's NIHT performs an in-place normal application (`iter/niht.c`), whereas its `lsqr2` operator prohibits this (`iter/lsqr.c`). `apps.pics` therefore rejects `solver="niht"`; the CLI rejects `-R H` and `-R N`.
+
+The primal-dual API defines `step_ratio` as $\sigma/\tau$. BART's `sigma_tau_ratio` instead denotes its square root: `grecon/italgo.c` multiplies $\sigma$ and divides $\tau$ by that value. Since `pics` uses the data scale $s$ for BART's parameter, the Python app passes `step_ratio` $=s^2$.
 
 ## References
 

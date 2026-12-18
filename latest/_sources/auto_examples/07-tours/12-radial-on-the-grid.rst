@@ -168,10 +168,10 @@ the shifted data with :func:`bartorch.linop.CartesianSense` using
 
  .. code-block:: none
 
-    iGROG + CartesianSense: 0.09 s
-    NoncartesianSense:      0.25 s
+    iGROG + CartesianSense: 0.08 s
+    NoncartesianSense:      0.13 s
     iGROG: NRMSE 0.149
-    NUFFT: NRMSE 0.124
+    NUFFT: NRMSE 0.125
 
 
 
@@ -198,7 +198,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.763 seconds)
+   **Total running time of the script:** (0 minutes 0.516 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_12-radial-on-the-grid.py:

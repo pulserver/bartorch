@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.optim.data_scaling.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -544,29 +543,26 @@ input intensity.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>y</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Data as the solve takes it; for a Cartesian encoding, after the pattern
-and <code class="docutils literal notranslate"><span class="pre">fftmod(...,</span> <span class="pre">inverse=True)</span></code>.</p></li>
+<li><p><strong>y</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Input data to the solver. For Cartesian encoding, apply the sampling pattern and
+<code class="docutils literal notranslate"><span class="pre">fftmod(...,</span> <span class="pre">inverse=True)</span></code> first.</p></li>
 <li><p><strong>A</strong> (<a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.LinearOperator</span></code></a>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Encoding operator.  With one, the estimate is taken from <code class="docutils literal notranslate"><span class="pre">|A^H</span> <span class="pre">y|</span></code>,
 as for a non-Cartesian acquisition; without one, from the k-space
 centre, as BART’s <code class="docutils literal notranslate"><span class="pre">estscaling</span></code> does.</p></li>
-<li><p><strong>percentile</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Percentile of the sorted magnitudes to take in place of BART’s rule.</p></li>
-<li><p><strong>compat</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Take the median, BART’s legacy estimate.  Only with <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
-<li><p><strong>adjoint</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">A^H</span> <span class="pre">y</span></code> when the caller has it already, as a solve’s start does;
-<code class="docutils literal notranslate"><span class="pre">A</span></code> is then not applied again.  Only with <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><strong>percentile</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Percentile of magnitudes used instead of the default BART estimator.</p></li>
+<li><p><strong>compat</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Use the legacy BART median estimator. Requires <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
+<li><p><strong>adjoint</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Precomputed <code class="docutils literal notranslate"><span class="pre">A^H</span> <span class="pre">y</span></code>, avoiding a redundant adjoint application. Requires <code class="docutils literal notranslate"><span class="pre">A</span></code>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The scaling.  Zero when the estimate failed, which <code class="docutils literal notranslate"><span class="pre">pics</span></code> replaces
-by one.</p>
+<dd class="field-even"><p>Normalization factor. Returns zero if estimation fails; <code class="docutils literal notranslate"><span class="pre">pics</span></code> replaces zero with one.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></p>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>The order statistics are found by selection (<code class="docutils literal notranslate"><span class="pre">torch.kthvalue</span></code>), on the
-operator’s card when it has one, rather than by BART’s sort of the whole
-image on the host; they are the same values.</p>
+<p>Order statistics are computed using <code class="docutils literal notranslate"><span class="pre">torch.kthvalue</span></code> on the operator’s device, avoiding the
+full CPU sort used by BART. Both methods return the same order statistics.</p>
 <p>Without <code class="docutils literal notranslate"><span class="pre">A</span></code> the estimate is BART’s <code class="docutils literal notranslate"><span class="pre">estimate_scaling</span></code>: the
 root-sum-of-squares image of the fully sampled central region of k-space,
 at most 32 samples along each axis, corrected for the region’s size, and the
@@ -574,12 +570,11 @@ at most 32 samples along each axis, corrected for the region’s size, and the
 maximum exceeds the 90th percentile by at least twice the difference
 between the 90th percentile and the median.  With <code class="docutils literal notranslate"><span class="pre">A</span></code> the same rule is
 applied to the magnitudes of <code class="docutils literal notranslate"><span class="pre">A^H</span> <span class="pre">y</span></code>.</p>
-<p>A solve on the divided data returns the image divided by the same factor;
-multiplying by the scaling restores the data’s units, as <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code> and
-<a class="reference internal" href="bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> do.</p>
-<p><code class="docutils literal notranslate"><span class="pre">y</span></code>: Without <code class="docutils literal notranslate"><span class="pre">A</span></code> the coils are on their own axis in BART’s layout, not
-squeezed as an operator takes them, since the estimate is read from the k-space
-centre.</p>
+<p>Reconstruction of normalized data produces a normalized image. Multiplication by the
+normalization factor restores the original data scale, as in BART <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code> and
+<a class="reference internal" href="bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">y</span></code>: Without <code class="docutils literal notranslate"><span class="pre">A</span></code>, use the BART k-space layout with a separate coil dimension because
+normalization is estimated from central k-space.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">optim</span><span class="p">,</span> <span class="n">tools</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">kspace</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

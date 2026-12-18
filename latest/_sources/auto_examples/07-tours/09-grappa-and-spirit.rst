@@ -258,7 +258,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.702 seconds)
+   **Total running time of the script:** (0 minutes 1.726 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_09-grappa-and-spirit.py:

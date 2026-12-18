@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/api_objects.html" />
     <link rel="icon" href="_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
@@ -970,35 +969,41 @@ the same objects in tables; this page generates the page of each.</p>
 <h2>bartorch.priors<a class="headerlink" href="#bartorch-priors" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Regularizer</span></code></a></p></td>
+<td><p>Regularization functional <span class="math notranslate nohighlight">\(g(Gx)\)</span> implemented by BART.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a></p></td>
+<td><p>Denoiser in place of a regularization term's proximal operator (plug-and-play).</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.L1.html#bartorch.priors.L1" title="bartorch.priors.L1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">L1</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of the image, <span class="math notranslate nohighlight">\(\lambda \| x \|_1\)</span> (BART's <code class="docutils literal notranslate"><span class="pre">I</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Wavelet</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of the wavelet coefficients (BART's <code class="docutils literal notranslate"><span class="pre">W</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.LocallyLowRank.html#bartorch.priors.LocallyLowRank" title="bartorch.priors.LocallyLowRank"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LocallyLowRank</span></code></a></p></td>
-<td><p>Locally low-rank penalty, the nuclear norm of image blocks (BART's <code class="docutils literal notranslate"><span class="pre">L</span></code>).</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.L2.html#bartorch.priors.L2" title="bartorch.priors.L2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">L2</span></code></a></p></td>
-<td><p>Squared <span class="math notranslate nohighlight">\(\ell_2\)</span> norm of the image (BART's <code class="docutils literal notranslate"><span class="pre">Q</span></code>).</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NonNegative</span></code></a></p></td>
-<td><p>Projection onto images whose real and imaginary parts are non-negative (BART's <code class="docutils literal notranslate"><span class="pre">S</span></code>).</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.FourierL1.html#bartorch.priors.FourierL1" title="bartorch.priors.FourierL1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FourierL1</span></code></a></p></td>
+<td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of the Fourier coefficients, <span class="math notranslate nohighlight">\(\lambda \| F x \|_1\)</span> (BART's <code class="docutils literal notranslate"><span class="pre">F</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.TotalVariation.html#bartorch.priors.TotalVariation" title="bartorch.priors.TotalVariation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TotalVariation</span></code></a></p></td>
 <td><p>Isotropic total variation, <span class="math notranslate nohighlight">\(\lambda \sum_r \| (\nabla x)_r \|_2\)</span> (BART's <code class="docutils literal notranslate"><span class="pre">T</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.FourierL1.html#bartorch.priors.FourierL1" title="bartorch.priors.FourierL1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FourierL1</span></code></a></p></td>
-<td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of the Fourier coefficients, <span class="math notranslate nohighlight">\(\lambda \| F x \|_1\)</span> (BART's <code class="docutils literal notranslate"><span class="pre">F</span></code>).</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.Laplace.html#bartorch.priors.Laplace" title="bartorch.priors.Laplace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Laplace</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.Laplace.html#bartorch.priors.Laplace" title="bartorch.priors.Laplace"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Laplace</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of a Laplacian-filtered image (BART's <code class="docutils literal notranslate"><span class="pre">P</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.ImaginaryL1.html#bartorch.priors.ImaginaryL1" title="bartorch.priors.ImaginaryL1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImaginaryL1</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.ImaginaryL1.html#bartorch.priors.ImaginaryL1" title="bartorch.priors.ImaginaryL1"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImaginaryL1</span></code></a></p></td>
 <td><p><span class="math notranslate nohighlight">\(\ell_1\)</span> norm of the imaginary part (BART's <code class="docutils literal notranslate"><span class="pre">R1</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.L2.html#bartorch.priors.L2" title="bartorch.priors.L2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">L2</span></code></a></p></td>
+<td><p>Squared <span class="math notranslate nohighlight">\(\ell_2\)</span> norm of the image (BART's <code class="docutils literal notranslate"><span class="pre">Q</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.ImaginaryL2.html#bartorch.priors.ImaginaryL2" title="bartorch.priors.ImaginaryL2"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImaginaryL2</span></code></a></p></td>
 <td><p>Squared <span class="math notranslate nohighlight">\(\ell_2\)</span> norm of the imaginary part (BART's <code class="docutils literal notranslate"><span class="pre">R2</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.LocallyLowRank.html#bartorch.priors.LocallyLowRank" title="bartorch.priors.LocallyLowRank"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LocallyLowRank</span></code></a></p></td>
+<td><p>Locally low-rank penalty, the nuclear norm of image blocks (BART's <code class="docutils literal notranslate"><span class="pre">L</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NonNegative</span></code></a></p></td>
+<td><p>Projection onto images whose real and imaginary parts are non-negative (BART's <code class="docutils literal notranslate"><span class="pre">S</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.TotalGeneralizedVariation.html#bartorch.priors.TotalGeneralizedVariation" title="bartorch.priors.TotalGeneralizedVariation"><code class="xref py py-obj docutils literal notranslate"><span class="pre">TotalGeneralizedVariation</span></code></a></p></td>
 <td><p>Second-order total generalized variation over <code class="docutils literal notranslate"><span class="pre">axes</span></code> (BART's <code class="docutils literal notranslate"><span class="pre">G</span></code>).</p></td>
@@ -1008,12 +1013,6 @@ the same objects in tables; this page generates the page of each.</p>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.InfimalConvolutionTGV.html#bartorch.priors.InfimalConvolutionTGV" title="bartorch.priors.InfimalConvolutionTGV"><code class="xref py py-obj docutils literal notranslate"><span class="pre">InfimalConvolutionTGV</span></code></a></p></td>
 <td><p>Infimal convolution of total generalized variation over <code class="docutils literal notranslate"><span class="pre">axes</span></code> (BART's <code class="docutils literal notranslate"><span class="pre">V</span></code>).</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Regularizer</span></code></a></p></td>
-<td><p>Regularization functional <span class="math notranslate nohighlight">\(g(Gx)\)</span> implemented by BART.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a></p></td>
-<td><p>Denoiser in place of a regularization term's proximal operator (plug-and-play).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.priors.rof.html#bartorch.priors.rof" title="bartorch.priors.rof"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rof</span></code></a></p></td>
 <td><p>Total-variation (Rudin-Osher-Fatemi) denoising along <code class="docutils literal notranslate"><span class="pre">axes</span></code>, BART's <code class="docutils literal notranslate"><span class="pre">rof</span></code>.</p></td>
@@ -1091,17 +1090,17 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="bartorch.apps.nlinv_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv_maps</span></code></a></p></td>
 <td><p>Coil sensitivity maps fitted to the low-resolution centre of k-space.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier" title="bartorch.apps.PartialFourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartialFourier</span></code></a></p></td>
-<td><p>Partial Fourier phase estimation and completion for a fixed sampling mask.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
-<td><p>Complete an image reconstructed from partial-Fourier k-space.</p></td>
-</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
 <td><p>POCSENSE reconstruction by projections onto convex sets.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
 <td><p>Tikhonov-regularised Cartesian SENSE, solved exactly on a periodic sampling lattice.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier" title="bartorch.apps.PartialFourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartialFourier</span></code></a></p></td>
+<td><p>Partial Fourier phase estimation and completion for a fixed sampling mask.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
+<td><p>Complete an image reconstructed from partial-Fourier k-space.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
 <td><p>Fit a signal model to reconstructed contrast images, voxel by voxel.</p></td>

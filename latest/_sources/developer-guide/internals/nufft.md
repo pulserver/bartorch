@@ -1,47 +1,51 @@
 # NUFFT substitution
 
-This page documents the numerical settings and implementation of the transforms introduced in {doc}`../../explanations/non-cartesian`. FINUFFT and cuFINUFFT plans are implemented in `src/csrc/substitute/finufft.c`, the replacement BART NUFFT in `nufft_finufft.c`, the normal kernel in `psf.c`, and the Python settings in `src/bartorch/_finufft.py`. See `tests/test_finufft.py` and `tests/test_density.py`.
+Numerical settings and implementation of the nonuniform Fourier transform ({doc}`../../explanations/non-cartesian`).
+
+| Component | Source |
+| --- | --- |
+| CPU and CUDA transform plans | `src/csrc/substitute/finufft.c` |
+| BART NUFFT integration | `src/csrc/substitute/nufft_finufft.c` |
+| Toeplitz normal kernel | `src/csrc/substitute/psf.c` |
+| Python configuration | `src/bartorch/_finufft.py` |
+| Numerical tests | `tests/test_finufft.py`, `tests/test_density.py` |
 
 ## Tolerance and oversampling
 
 | Setting | Default | Set by |
 | --- | --- | --- |
-| Tolerance $\varepsilon$ | $10^{-3}$; $10^{-6}$ for `ncalib` and `nlinv` (`_CALIBRATES` in `_dispatch.py`) | `width` of {class}`~bartorch.linop.NUFFT`, BART's `-w`, converted to the tolerance that gives that width |
+| Tolerance $\varepsilon$ | $10^{-3}$; $10^{-6}$ for `ncalib` and `nlinv` (`_CALIBRATES` in `_dispatch.py`) | `width` of {class}`~bartorch.linop.NUFFT`, BART's `-w`, mapped to the corresponding FINUFFT tolerance |
 | Oversampling $\sigma$ | 1.25; 2 for `ncalib` and `nlinv` | `oversampling` of {class}`~bartorch.linop.NUFFT`, BART's `-o` wherever it is not BART's default of 2 |
 
-FINUFFT has no width parameter.  It sizes its kernel from the tolerance,
+FINUFFT determines kernel width from the requested tolerance and oversampling factor:
 
 $$
 n_s = \left\lceil \frac{\ln(t_f / \varepsilon)}{\pi \sqrt{1 - 1/\sigma}} + 1 \right\rceil,
 \qquad t_f = 0.18 \cdot 1.4^{\,d-1},
 $$
 
-for a type-1 or type-2 transform in $d$ dimensions, so bartorch maps a kernel width to tolerance by inverting this relation, subject to a precision floor for the transform size.  cuFINUFFT accepts $\sigma = 2$ and
+This relation applies to type-1 and type-2 transforms in $d$ dimensions. bartorch inverts it to convert the requested kernel width into a tolerance, subject to the precision limit of the transform size.  cuFINUFFT accepts $\sigma = 2$ and
 $\sigma = 1.25$; other oversampling factors can be planned on the CPU but are not supported on CUDA.
 
 ## Adjoint, density compensation and reconstruction
 
 | Estimate | Definition | Property |
 | --- | --- | --- |
-| Adjoint | $\mathrm{NUFFT}^H y$ | Each sample is added onto the grid; for radial sampling the image is weighted in k-space by the sampling density, approximately $1/\lvert k \rvert$, and blurred |
-| Density-compensated adjoint (gridding reconstruction) | $\mathrm{NUFFT}^H D y$, $d_j \approx 1/\rho(k_j)$ | Approximately equalizes the sampling density; unsampled k-space stays missing, and undersampling appears as streaks |
+| Adjoint | $\mathrm{NUFFT}^H y$ | Weights densely sampled regions more heavily; radial sampling density is approximately $1/\lvert k \rvert$. |
+| Density-compensated adjoint (gridding reconstruction) | $\mathrm{NUFFT}^H D y$, $d_j \approx 1/\rho(k_j)$ | Compensates for nonuniform sampling density; does not recover unmeasured samples. |
 | Reconstruction | Solution of the least-squares or regularized problem with $A$ | Minimizes data discrepancy, optionally regularized; density compensation is not required by the forward model and may instead motivate data weights or initialization |
 
 {func}`~bartorch.estimate_density` iterates $w \leftarrow w / (C * w)$ from
 $w = 1$, with $C$ the squared Dirichlet kernel of the grid applied through the
 non-uniform transforms.  Weights given to an operator are applied on the
 forward pass and conjugated on the adjoint, so $w_j = \sqrt{d_j}$ gives
-$W^H W = D$. Weighted least squares then also requires the same $W$ on the measured data.  Weights whose shape does not broadcast onto the samples of one
-block are refused.
+$W^H W = D$. Weighted least squares then also requires the same $W$ on the measured data.  Sample weights must broadcast to one block of samples.
 
 ## Point spread function storage
 
 `nufft.c` is compiled with `nufft_create`, `nufft_create2`, `nufft_get_psf*`,
 `nufft_update_*` and `compute_psf*` renamed, so the original names resolve to
-the substitution.  The normal operator sets BART's `conf.nopsf`, computes the
-function with `compute_psf2` (whose transform is FINUFFT's), and stores it as
-BART's operator expects.  Every storage form BART offers is served without a
-gridding:
+the substitution.  The replacement sets BART's `conf.nopsf` flag and computes the PSF with `compute_psf2` using FINUFFT. It retains BART's supported transfer-function storage formats without constructing the PSF using the original gridding implementation.
 
 | BART `--nufft-conf` | Storage of the transfer function |
 | --- | --- |
@@ -71,9 +75,9 @@ The most recently computed PSF is cached with a key derived from trajectory coor
 | --- | --- | --- |
 | Forward and adjoint transform, point spread function | FINUFFT, compiled into every build | CPU |
 | Forward and adjoint transform, point spread function | cuFINUFFT, compiled into the CUDA build | CUDA |
-| Multiplication by the transfer function | BART, with MKL or pocketfft on the host and cuFFT on a card | Either |
-| Multiplication by a whole scalar function, and its making | cuFFTDx octet kernels in a build with MathDx; the function by cuFINUFFT in double precision | CUDA |
-| A configuration the substitution cannot serve | None: {class}`~bartorch.BartError` naming the reason, for example an image that varies along an axis the trajectory indexes in a BART command | Either |
+| Transfer-function multiplication | BART with MKL or pocketfft on CPU, cuFFT on CUDA | Either |
+| Scalar PSF construction and convolution | Double-precision cuFINUFFT; cuFFTDx octet kernels when built with MathDx | CUDA |
+| Unsupported configuration | {class}`~bartorch.BartError` with a diagnostic (e.g. image variation along a trajectory axis in a BART command) | Either |
 
 The tensor device determines the execution backend independently of the trajectory's storage location. Each operator can hold separate CPU and CUDA plans, initialized lazily on the first application to the corresponding device. `_finufft.operators_built()` and `_finufft.normals_built()` count operator constructions by backend. The test suite accesses BART's original gridding implementation through `_finufft.barts_own_gridder()` for numerical comparisons.
 
@@ -83,6 +87,4 @@ When MathDx is available, the octet backend supports scalar PSFs on both cubic a
 
 For example, the recorded rigid-motion benchmark used a 36 × 440 × 440 volume with 12 coils on an NVIDIA A40. The octet normal took approximately half the time of consecutive transforms and agreed with the double-precision reference within approximately $10^{-6}$; the transform-based normal at default tolerance differed by a few $10^{-3}$. In the same benchmark, the decomposed convolution without the octet kernels took almost three times as long as the transform-based normal. These measurements do not establish a general break-even iteration count.
 
-A computed normal that uses a different effective transform accuracy may be inconsistent with the forward-adjoint pair used to evaluate a solve's right-hand side $A^H y$. Ill-conditioning can amplify the resulting discrepancy during conjugate gradients: a posed rigid encoding solved through the octet normal
-with forward and adjoint transforms at the default tolerance produced a solution more than an order of magnitude farther from the high-accuracy reference than a solve using consistently approximated forward and adjoint transforms. {class}`~bartorch.linop.ShotSense` in the object-fixed coil frame therefore plans
-its transforms at `TOEPLITZ_TOLERANCE` when the octet kernels apply its normal.
+The normal operator and the evaluation of $A^H y$ must use compatible numerical approximations. A mismatch can be amplified by ill-conditioning during conjugate gradients. In the recorded rigid-motion comparison, an octet normal combined with default-tolerance forward and adjoint transforms produced a solution error more than an order of magnitude larger than the consistently approximated transform pair. Consequently, {class}`~bartorch.linop.ShotSense` uses `TOEPLITZ_TOLERANCE` for the object-fixed forward and adjoint transforms when the octet normal is enabled.

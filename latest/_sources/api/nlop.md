@@ -28,7 +28,7 @@ Gauss-Newton steps enter autograd.
 | {obj}`~bartorch.nlop.NonlinearSense` | Image, Sobolev-weighted coil coefficients | BART's `noir` model, $y_c = PF(S_c x)$ with sensitivities $S_c$ estimated jointly |
 | {obj}`~bartorch.nlop.CartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` on a Cartesian grid |
 | {obj}`~bartorch.nlop.NoncartesianNlinv` | Image, coil coefficients | {obj}`~bartorch.nlop.NonlinearSense` along a trajectory |
-| {obj}`~bartorch.nlop.CoilSense` | Image, sensitivities | Product of image and unweighted sensitivities in front of any linear encoding |
+| {obj}`~bartorch.nlop.CoilSense` | Image, sensitivities | Image–sensitivity multiplication followed by a linear encoding |
 
 ## Signal models
 
@@ -39,7 +39,7 @@ to one image per contrast.
 | Object | Unknowns | Signal |
 | --- | --- | --- |
 | {obj}`~bartorch.nlop.SignalModel` | Any signal model's parameters | A signal model over parameter maps, such as `blochsim.ModelOperator`, as a nonlinear operator |
-| {obj}`~bartorch.nlop.BlochSignalModel` | Any property of a BlochSim simulator | Any BlochSim simulator, closed-form or simulated: a multi-echo decay, an inversion recovery, a fast spin-echo train |
+| {obj}`~bartorch.nlop.BlochSignalModel` | Parameters of a BlochSim simulator | Analytical or simulated signal, such as multi-echo decay, inversion recovery or fast spin echo |
 
 ## Elementary operators
 
@@ -48,7 +48,7 @@ to one image per contrast.
 | {obj}`~bartorch.nlop.Multiply` | Pointwise product of two inputs, with broadcasting |
 | {obj}`~bartorch.nlop.Divide` | Pointwise quotient of two inputs |
 | {obj}`~bartorch.nlop.LinearCombination` | $a x + b z$ of two inputs |
-| {obj}`~bartorch.nlop.Constant` | Operator of no inputs returning a fixed tensor |
+| {obj}`~bartorch.nlop.Constant` | Constant tensor with no inputs |
 | {obj}`~bartorch.nlop.Exp` | $e^x$ |
 | {obj}`~bartorch.nlop.Log` | $\log x$ |
 | {obj}`~bartorch.nlop.Sqrt` | $\sqrt{x}$ |

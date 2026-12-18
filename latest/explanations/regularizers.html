@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/explanations/regularizers.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -545,7 +544,7 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>A reconstruction minimizes <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)\)</span>; the penalty <span class="math notranslate nohighlight">\(g\)</span> and its transform <span class="math notranslate nohighlight">\(G\)</span> carry the prior.</p></li>
+<li><p>A reconstruction minimizes <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)\)</span>; the penalty <span class="math notranslate nohighlight">\(g\)</span> and its transform <span class="math notranslate nohighlight">\(G\)</span> specify the prior.</p></li>
 <li><p>Proximal algorithms use the penalty’s proximal operator; for <span class="math notranslate nohighlight">\(\ell_1\)</span> it is soft thresholding.</p></li>
 </ul>
 </div>
@@ -570,7 +569,7 @@
 it is soft thresholding,
 <span class="math notranslate nohighlight">\(\operatorname{prox}(v)_i = \frac{v_i}{\lvert v_i\rvert}\max(\lvert v_i\rvert - \tau\lambda, 0)\)</span>:
 entries with modulus below <span class="math notranslate nohighlight">\(\tau\lambda\)</span> are set to zero, the others are shrunk
-by <span class="math notranslate nohighlight">\(\tau\lambda\)</span>, and the phase is kept. With <span class="math notranslate nohighlight">\(\tau\lambda = 1\)</span>, the entries <span class="math notranslate nohighlight">\((0.4,\,-2.5,\,3\mathrm{i})\)</span> become <span class="math notranslate nohighlight">\((0,\,-1.5,\,2\mathrm{i})\)</span>. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.</p>
+by <span class="math notranslate nohighlight">\(\tau\lambda\)</span>, and the complex phase is preserved. With <span class="math notranslate nohighlight">\(\tau\lambda = 1\)</span>, the entries <span class="math notranslate nohighlight">\((0.4,\,-2.5,\,3\mathrm{i})\)</span> become <span class="math notranslate nohighlight">\((0,\,-1.5,\,2\mathrm{i})\)</span>. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.</p>
 <a class="plot reference internal image-reference" href="../_images/reg-proximal-operator.svg"><img alt="Top left, soft thresholding as a function of its input for thresholds 0.5, 1 and 2, zero within the threshold and parallel to the identity outside it. Top right, the Haar coefficients of a noisy piecewise-constant signal, with the 33 that survive a threshold of 0.3 marked. Bottom, the noisy signal and the output of the wavelet term's proximal operator, which follows the noiseless steps." class="plot" src="../_images/reg-proximal-operator.svg" style="width: 100%;" />
 </a>
 <p>The figure is computed with <a class="reference internal" href="../generated/bartorch.soft_thresh.html#bartorch.soft_thresh" title="bartorch.soft_thresh"><code class="xref py py-func docutils literal notranslate"><span class="pre">soft_thresh()</span></code></a>,
@@ -585,7 +584,7 @@ proximal operator is the scaling <span class="math notranslate nohighlight">\(v/
 thresholds the finite differences jointly, the components of each voxel’s
 gradient by their Euclidean norm (isotropic TV). The locally low-rank term
 soft-thresholds the singular values of image blocks, and
-<a class="reference internal" href="../generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonNegative</span></code></a> projects onto the set it names.
+<a class="reference internal" href="../generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonNegative</span></code></a> projects onto the nonnegative real and imaginary orthants.
 <code class="docutils literal notranslate"><span class="pre">joint_axes</span></code> makes any thresholding term shrink a group of entries by its norm,
 for example across coils or contrasts. The wavelet term transforms, thresholds
 and transforms back.</p>
@@ -598,17 +597,14 @@ transform inside the proximal operator and report <span class="math notranslate 
 for the Haar wavelet on even lengths and non-overlapping blocks without random
 shifts, and an approximation with the redundant Daubechies and CDF wavelets,
 overlapping blocks or cycle spinning. For a general non-unitary <span class="math notranslate nohighlight">\(G\)</span>, such as finite differences for TV, the proximal operator of <span class="math notranslate nohighlight">\(g\circ G\)</span> cannot in general be evaluated by transform, threshold and inverse transform. bartorch also represents <a class="reference internal" href="../generated/bartorch.priors.FourierL1.html#bartorch.priors.FourierL1" title="bartorch.priors.FourierL1"><code class="xref py py-class docutils literal notranslate"><span class="pre">FourierL1</span></code></a> and <a class="reference internal" href="../generated/bartorch.priors.Laplace.html#bartorch.priors.Laplace" title="bartorch.priors.Laplace"><code class="xref py py-class docutils literal notranslate"><span class="pre">Laplace</span></code></a> using an explicit transform. Terms with an explicit <span class="math notranslate nohighlight">\(G\)</span> require ADMM or the primal-dual method in this API, rather than IST or FISTA. Total generalized variation and the two
-infimal convolutions also add auxiliary variables to <span class="math notranslate nohighlight">\(x\)</span> and go to the same
-two solvers. The table in <a class="reference internal" href="../api/priors.html"><span class="doc">Regularization and denoising</span></a> lists <span class="math notranslate nohighlight">\(G\)</span> for every term, and
-<a class="reference internal" href="solvers.html"><span class="doc">Solvers</span></a> turns it into the choice of solver.</p>
+infimal convolutions introduce auxiliary variables and also require ADMM or a primal-dual solver. The tables in <a class="reference internal" href="../api/priors.html"><span class="doc">Regularization and denoising</span></a> document the transforms and compatible solvers; see <a class="reference internal" href="solvers.html"><span class="doc">Solvers</span></a> for algorithm selection.</p>
 </section>
 <section id="implicit-priors">
 <h2>Implicit priors<a class="headerlink" href="#implicit-priors" title="Link to this heading">#</a></h2>
 <p>Plug-and-play reconstruction replaces <span class="math notranslate nohighlight">\(\operatorname{prox}_{\tau\lambda g}\)</span> with
 a denoiser <span class="math notranslate nohighlight">\(D_\sigma\)</span>, called as <code class="docutils literal notranslate"><span class="pre">denoiser(x,</span> <span class="pre">sigma)</span></code> with no explicit <span class="math notranslate nohighlight">\(g\)</span>.
 <a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> is accepted wherever a proximal term is; with
-<code class="docutils literal notranslate"><span class="pre">spatial=</span></code> it hands the network real planes of order unity and converts the
-result back, and with <code class="docutils literal notranslate"><span class="pre">transform=</span></code> it is applied to <span class="math notranslate nohighlight">\(Gx\)</span>, for a network trained
+<code class="docutils literal notranslate"><span class="pre">spatial=</span></code> converts complex images to normalized real-valued network inputs and converts the network output back to complex images, and with <code class="docutils literal notranslate"><span class="pre">transform=</span></code> it is applied to <span class="math notranslate nohighlight">\(Gx\)</span>, for a network trained
 on contrast-weighted images while the solver works on subspace coefficients.
 When the denoiser and any transformations support differentiation, a solve containing this prior can be trained end to end (<a class="reference internal" href="learned-reconstruction.html"><span class="doc">Learned reconstruction</span></a>).</p>
 </section>

@@ -3,20 +3,18 @@
 BART is developed at [codeberg.org/mrirecon/bart](https://codeberg.org/mrirecon/bart),
 which is the canonical upstream; the GitHub repository `mrirecon/bart` is an
 archived mirror and is not used.  bartorch builds BART from
-[pulserver/bart](https://github.com/pulserver/bart), a downstream integration
-fork: the upstream history, branches and tags unchanged, and a small stack of
-downstream patches on top.  The submodule `external/bart` pins a revision of
+[pulserver/bart](https://github.com/pulserver/bart), an integration fork that preserves upstream history, branches and tags, with a separate downstream patch series.  The submodule `external/bart` pins a revision of
 that fork.
 
 ## Branches
 
 | Branch | Contents |
 | --- | --- |
-| `master` | Codeberg's `master`, fast-forwarded weekly by the fork's workflow and never committed to |
+| `master` | Upstream `master`, fast-forwarded weekly; no downstream commits |
 | `downstream` | `master` plus the patch stack; the default branch, and the branch the submodule follows |
 | Other upstream branches | Copied from Codeberg as they are, for reference |
 
-Codeberg's tags are carried unchanged.  Two kinds of tag are the fork's own:
+Upstream tags are copied without modification. The fork also maintains two tag types:
 `downstream-YYYYMMDD`, the patch stack as it stood before a sync, and
 `github-mirror-final`, the last commit of the archived GitHub mirror, which is
 Codeberg's `v1.0.00` with a README change and exists only there.
@@ -32,12 +30,8 @@ git fetch upstream --tags
 
 ## Patch scope
 
-A downstream patch is a generic change to BART: a portability fix, or a hook
-that lets BART be embedded in or extended by another program.  Each patch is
-one commit, or a short series, that is understandable on its own and carries
-its reason in its message.  Where practical, such a change is also proposed
-upstream on Codeberg; once upstream carries it, the downstream patch is
-dropped at the next sync.
+A downstream patch is a generic change to BART: a portability fix, or an integration hook for embedding or extending BART. Each patch consists of one self-contained commit or a short commit series with an explicit rationale.  Where practical, such a change is also proposed
+upstream on Codeberg; remove the downstream patch at synchronization once upstream includes the fix.
 
 bartorch's own implementation stays in this repository: the C ABI, the
 FINUFFT, cuFINUFFT and cuFFTDx substitutions, the FFT and BLAS/LAPACK tables,
@@ -47,8 +41,7 @@ of BART's translation units, as `AGENTS.md` lists, not written into the fork.
 ## Synchronisation with Codeberg
 
 The fork's *Upstream sync* workflow fast-forwards `master` to Codeberg's
-`master` every week and carries over Codeberg's new tags; it forces no ref and
-never touches `downstream`.  When `downstream` no longer contains `master`, it
+`master` every week and carries over Codeberg's new tags; without force-updating refs or modifying `downstream`.  When `downstream` no longer contains `master`, it
 opens one issue in the fork, *Sync downstream with current Codeberg master*,
 and closes it once the patch stack has been rebased.
 
@@ -60,5 +53,4 @@ made redundant is dropped, and a `downstream-YYYYMMDD` tag keeps the previous
 stack, and with it every revision an earlier bartorch pinned, reachable after
 `downstream` is rewritten.
 
-The submodule pins an exact `downstream` commit, so neither the workflow nor a
-rebase changes what bartorch builds; Update the submodule separately using the procedure in {doc}`maintenance`.
+Because the submodule references a specific commit, upstream synchronization and downstream rebases do not alter bartorch builds. Update the submodule separately using the procedure in {doc}`maintenance`.

@@ -342,7 +342,7 @@ command does; with only ``l2`` it is the same conjugate-gradient SENSE:
 
  .. code-block:: none
 
-    relative difference to pics: 8.6e-05
+    relative difference to pics: 8.7e-05
 
 
 
@@ -535,7 +535,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.788 seconds)
+   **Total running time of the script:** (0 minutes 4.608 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_02-from-kspace-to-image.py:

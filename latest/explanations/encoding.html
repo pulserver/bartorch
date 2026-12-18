@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/explanations/encoding.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -589,9 +588,7 @@ sorted onto the grid does.</p></li>
 </pre></div>
 </div>
 <p>The unitary inverse FFT gives an aliased image per coil; <a class="reference internal" href="../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> combines their magnitudes by root sum of squares.</p>
-<p>Omitting three lines in four divides the field of view along the
-phase-encoding direction by four. The phantom folds onto itself four times,
-and the calibration block adds a blurred, unaliased copy on top. The regularly undersampled component contains superposed contributions from voxels separated by a quarter of the field of view. The different spatial sensitivities of the coils supply additional information for separating them.</p>
+<p>Uniform fourfold undersampling reduces the unaliased field of view along the phase-encoding direction by a factor of four. Voxels separated by FOV/4 contribute to the same reconstructed location, while the central autocalibration band restores low spatial frequencies. Spatial variation in receive-coil sensitivities provides information for resolving the aliasing.</p>
 </section>
 <section id="signal-equation">
 <h2>Signal equation<a class="headerlink" href="#signal-equation" title="Link to this heading">#</a></h2>
@@ -612,7 +609,7 @@ y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_
 \[
 y = P F S x + \varepsilon .
 \]</div>
-<p>Here <span class="math notranslate nohighlight">\(S\)</span> multiplies the image by each coil’s map, <span class="math notranslate nohighlight">\(F\)</span> transforms every coil image and <span class="math notranslate nohighlight">\(P\)</span> selects samples. Omitting lines shortens the scan by roughly the acceleration factor <span class="math notranslate nohighlight">\(R\)</span> and aliases the image: voxels a distance <span class="math notranslate nohighlight">\(\mathrm{FOV}/R\)</span> apart fold onto one another, and the coil sensitivities differ between them, which is what allows the inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.</p>
+<p>Here <span class="math notranslate nohighlight">\(S\)</span> multiplies the image by each coil’s map, <span class="math notranslate nohighlight">\(F\)</span> transforms every coil image and <span class="math notranslate nohighlight">\(P\)</span> selects samples. Omitting lines shortens the scan by roughly the acceleration factor <span class="math notranslate nohighlight">\(R\)</span> and aliases the image: voxels a distance <span class="math notranslate nohighlight">\(\mathrm{FOV}/R\)</span> apart fold onto one another, and their distinct coil sensitivities can enable inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.</p>
 <section id="worked-example">
 <h3>Worked example<a class="headerlink" href="#worked-example" title="Link to this heading">#</a></h3>
 <p>Two coils and <span class="math notranslate nohighlight">\(R=2\)</span> in one dimension, with four voxels <span class="math notranslate nohighlight">\(x = (x_1,x_2,x_3,x_4)\)</span>. Keeping every second line folds <span class="math notranslate nohighlight">\(x_1\)</span> onto <span class="math notranslate nohighlight">\(x_3\)</span> and <span class="math notranslate nohighlight">\(x_2\)</span> onto <span class="math notranslate nohighlight">\(x_4\)</span>. For the aliased pair <span class="math notranslate nohighlight">\((x_1, x_3)\)</span>, denote by <span class="math notranslate nohighlight">\(y_1,y_2\)</span> the aliased coil-image values after removing the common Fourier normalization factor:</p>
@@ -650,7 +647,7 @@ is one call into the library, and the fused executor can process coil images in 
 </section>
 <section id="the-encoding-of-the-slice">
 <h2>The encoding of the slice<a class="headerlink" href="#the-encoding-of-the-slice" title="Link to this heading">#</a></h2>
-<p>The coil maps of the slice come from its 24 calibration lines:</p>
+<p>ESPIRiT estimates sensitivity maps from the 24 autocalibration lines:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">maps</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">ecalib</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>                       <span class="c1"># (8, 1, 256, 256)</span>
 <span class="n">A</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="n">pattern</span><span class="p">)</span>
 <span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>                          <span class="c1"># initial prediction from RSS</span>
@@ -667,9 +664,7 @@ is one call into the library, and the fused executor can process coil images in 
 <span class="math notranslate nohighlight">\(\sum_c \overline{S_c} F^H P F S_c\)</span>, with a subspace kernel
 <span class="math notranslate nohighlight">\(K_{aa'} = \sum_t \overline{\Phi_{at}} \Phi_{a't} P_t\)</span> computed once. Along a
 trajectory the transform’s own normal is a convolution with a point spread
-function (<a class="reference internal" href="non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>). <code class="docutils literal notranslate"><span class="pre">plan.normal</span></code> names which applies:
-<code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code>, the forward followed by the
-adjoint.</p>
+function (<a class="reference internal" href="non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>). <code class="docutils literal notranslate"><span class="pre">plan.normal</span></code> identifies the selected implementation: <code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code> (sequential forward and adjoint).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

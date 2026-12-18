@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:33.902** total execution time for 14 files **from auto_examples/07-tours**:
+**00:22.949** total execution time for 14 files **from auto_examples/07-tours**:
 
 .. container::
 
@@ -33,44 +33,44 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_07-tours_06-navigator-motion.py` (``06-navigator-motion.py``)
-     - 00:05.517
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_08-noise-prewhitening.py` (``08-noise-prewhitening.py``)
-     - 00:04.761
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_03-bias-field.py` (``03-bias-field.py``)
-     - 00:04.533
+     - 00:04.026
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_05-spiral-deblurring.py` (``05-spiral-deblurring.py``)
-     - 00:04.034
+     - 00:03.305
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_07-tours_08-noise-prewhitening.py` (``08-noise-prewhitening.py``)
+     - 00:03.152
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_07-tours_03-bias-field.py` (``03-bias-field.py``)
+     - 00:02.907
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_07-epi-susceptibility-distortion.py` (``07-epi-susceptibility-distortion.py``)
-     - 00:03.710
+     - 00:02.298
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_09-grappa-and-spirit.py` (``09-grappa-and-spirit.py``)
-     - 00:02.702
+     - 00:01.726
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_02-epi-ghost-and-ramp-sampling.py` (``02-epi-ghost-and-ramp-sampling.py``)
-     - 00:02.543
+     - 00:01.563
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_04-gradient-nonlinearity.py` (``04-gradient-nonlinearity.py``)
-     - 00:01.507
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_07-tours_01-readout-oversampling-and-apodization.py` (``01-readout-oversampling-and-apodization.py``)
-     - 00:01.126
+     - 00:01.029
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_13-wave-encoding.py` (``13-wave-encoding.py``)
-     - 00:01.120
+     - 00:00.704
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_07-tours_01-readout-oversampling-and-apodization.py` (``01-readout-oversampling-and-apodization.py``)
+     - 00:00.702
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_14-multi-shot-phase.py` (``14-multi-shot-phase.py``)
-     - 00:01.078
+     - 00:00.692
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_12-radial-on-the-grid.py` (``12-radial-on-the-grid.py``)
-     - 00:00.763
+     - 00:00.516
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_10-partial-fourier.py` (``10-partial-fourier.py``)
-     - 00:00.349
+     - 00:00.226
      - 0.0
    * - :ref:`sphx_glr_auto_examples_07-tours_11-phase-unwrapping.py` (``11-phase-unwrapping.py``)
-     - 00:00.159
+     - 00:00.103
      - 0.0

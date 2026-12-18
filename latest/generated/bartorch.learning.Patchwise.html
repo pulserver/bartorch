@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.learning.Patchwise.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -544,16 +543,16 @@
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.learning.</span></span><span class="sig-name descname"><span class="pre">Patchwise</span></span><a class="headerlink" href="#bartorch.learning.Patchwise" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Module</span></code></p>
 <p>Network applied to an image patch by patch, for volumes larger than device memory.</p>
-<p>The image stays on its device, normally the host, and is cut into
+<p>The image remains on its original device (typically CPU) and is partitioned into
 non-overlapping patches over its trailing <code class="docutils literal notranslate"><span class="pre">len(patch)</span></code> axes.  Groups of
 <code class="docutils literal notranslate"><span class="pre">batch</span></code> patches are copied to <code class="docutils literal notranslate"><span class="pre">device</span></code>, passed through the network
 under automatic mixed precision and copied back into place.  The result is
 float32 on the input’s device and differentiable with respect to the input
 and the weights.</p>
 <p><code class="docutils literal notranslate"><span class="pre">shift</span></code> offsets the patch grid by a random amount at every call, drawn
-from PyTorch’s generator, so seams fall in a different place at each
-iteration and <a class="reference internal" href="bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><code class="xref py py-class docutils literal notranslate"><span class="pre">Unrolled</span></code></a> recomputes a
-checkpointed step exactly.  <code class="docutils literal notranslate"><span class="pre">shift=True</span></code> zero-pads the image by the
+from PyTorch’s generator, so patch boundaries vary between iterations.
+<a class="reference internal" href="bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><code class="xref py py-class docutils literal notranslate"><span class="pre">Unrolled</span></code></a> restores this random state during checkpoint
+recomputation. <code class="docutils literal notranslate"><span class="pre">shift=True</span></code> zero-pads the image by the
 offset in front and to a whole patch behind, which adds a layer of patches
 along every axis (a 256^3 volume in 64^3 patches becomes 125 patches);
 <code class="docutils literal notranslate"><span class="pre">shift=&quot;circular&quot;</span></code> rolls the image by the offset instead, so a volume of
@@ -571,17 +570,15 @@ parameters remain the same objects.</p>
 <li><p><strong>net</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.nn.Module</span></code>) – Called on <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">channels,</span> <span class="pre">[frames,]</span> <span class="pre">*patch)</span></code> as <code class="docutils literal notranslate"><span class="pre">net(x)</span></code> or
 <code class="docutils literal notranslate"><span class="pre">net(x,</span> <span class="pre">sigma)</span></code>, with the keywords this module is called with.</p></li>
 <li><p><strong>patch</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Patch extent along each trailing axis, two or three of them.</p></li>
-<li><p><strong>device</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.device</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Where the network runs; the first CUDA device when there is one, the
-host otherwise.</p></li>
+<li><p><strong>device</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.device</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Execution device; the first CUDA device when available, otherwise CPU.</p></li>
 <li><p><strong>dtype</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.dtype</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>) – Precision of automatic mixed precision; <code class="docutils literal notranslate"><span class="pre">None</span></code> disables it.
-<code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> is bfloat16 on a card that supports it, float16 on one that
-does not (such as a T4), and none on the host.</p></li>
+<code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> selects bfloat16 on supporting CUDA GPUs, float16 on other CUDA GPUs (e.g. T4),
+and disables mixed precision on CPU.</p></li>
 <li><p><strong>batch</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1</span></code>) – Patches per call of the network.</p></li>
 <li><p><strong>shift</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;circular&quot;</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Offset the patch grid at random at every call, padding the image
 (<code class="docutils literal notranslate"><span class="pre">True</span></code>) or rolling it (<code class="docutils literal notranslate"><span class="pre">&quot;circular&quot;</span></code>).</p></li>
-<li><p><strong>overlap</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Without gradient, with the image on the host and the network on a card,
-copy one group of patches on a second stream while the network computes
-on another.</p></li>
+<li><p><strong>overlap</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – During inference with CPU-resident images and a CUDA network, overlap patch transfers and
+computation using separate CUDA streams.</p></li>
 <li><p><strong>skip_zero</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Skip all-zero patches and assign zero to them in the output.</p></li>
 <li><p><strong>autotune</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Enable <code class="docutils literal notranslate"><span class="pre">torch.backends.cudnn.benchmark</span></code> for the length of each call.</p></li>
 </ul>

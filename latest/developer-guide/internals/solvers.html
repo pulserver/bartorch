@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/solvers.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -526,7 +525,10 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#regularization-functionals">Regularization functionals</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#proximal-operators">Proximal operators</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations">Iterations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations">Iterations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#iteration-parameters-and-automatic-selection">Iteration parameters and automatic selection</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -575,9 +577,7 @@
 </tbody>
 </table>
 </div>
-<p>The quadratic functionals keep the problem linear least squares, which
-<a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a> solves with <a class="reference internal" href="../../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tikhonov</span></code></a>
-terms stacked beneath the encoding.  The others are not differentiable.</p>
+<p>Quadratic regularization preserves a linear least-squares objective. <a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a> includes <a class="reference internal" href="../../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tikhonov</span></code></a> terms as additional linear residuals. The sparsity, TV and nuclear-norm penalties are nonsmooth.</p>
 </section>
 <section id="proximal-operators">
 <h2>Proximal operators<a class="headerlink" href="#proximal-operators" title="Link to this heading">#</a></h2>
@@ -588,11 +588,7 @@ through</p>
 \[
 \operatorname{prox}_{\tau g}(v) = \arg\min_u \; \tfrac12 \lVert u - v \rVert_2^2 + \tau g(u),
 \]</div>
-<p>defined for proper, closed, convex <span class="math notranslate nohighlight">\(g\)</span> and <span class="math notranslate nohighlight">\(\tau &gt; 0\)</span>.  For the <span class="math notranslate nohighlight">\(\ell_1\)</span> norm
-of a complex array it is soft thresholding of the modulus with the phase kept,
-zero where <span class="math notranslate nohighlight">\(v_i = 0\)</span>; thresholding a group jointly (the gradient components of
-isotropic total variation, or a term’s <code class="docutils literal notranslate"><span class="pre">joint_axes</span></code>) replaces <span class="math notranslate nohighlight">\(\lvert v_i\rvert\)</span>
-by the group’s <span class="math notranslate nohighlight">\(\ell_2\)</span> norm.  For the indicator function of a convex set it is
+<p>defined for proper, closed, convex <span class="math notranslate nohighlight">\(g\)</span> and <span class="math notranslate nohighlight">\(\tau &gt; 0\)</span>.  For complex <span class="math notranslate nohighlight">\(\ell_1\)</span> regularization, the proximal operator soft-thresholds the magnitude while preserving phase and maps zero to zero. Joint thresholding (e.g. isotropic TV or <code class="docutils literal notranslate"><span class="pre">joint_axes</span></code>) uses the group’s <span class="math notranslate nohighlight">\(\ell_2\)</span> norm in place of <span class="math notranslate nohighlight">\(\lvert v_i\rvert\)</span>.  For the indicator function of a convex set it is
 the projection onto the set.</p>
 <p>A term of <a class="reference internal" href="../../api/priors.html#module-bartorch.priors" title="bartorch.priors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.priors</span></code></a> is <span class="math notranslate nohighlight">\(g(Gx)\)</span>.  For unitary <span class="math notranslate nohighlight">\(G\)</span>,
 <span class="math notranslate nohighlight">\(\operatorname{prox}_{\tau g\circ G}(v) = G^H\operatorname{prox}_{\tau g}(Gv)\)</span>,
@@ -603,7 +599,7 @@ and CDF 4/4 transforms in symmetric extension produce more coefficients than
 samples and are not orthogonal (<code class="docutils literal notranslate"><span class="pre">test_synthesis_is_not_the_adjoint_of_a_redundant_transform</span></code>
 in <code class="docutils literal notranslate"><span class="pre">tests/test_wavelet_thresh.py</span></code>); with them, with overlapping blocks, and with
 the random shifts both terms draw by default, the step approximates that
-proximal operator.  For a general <span class="math notranslate nohighlight">\(G\)</span> the solver has to apply <span class="math notranslate nohighlight">\(G\)</span> separately.</p>
+proximal operator.  A general nonunitary transform <span class="math notranslate nohighlight">\(G\)</span> must be applied explicitly by the solver.</p>
 </section>
 <section id="iterations">
 <h2>Iterations<a class="headerlink" href="#iterations" title="Link to this heading">#</a></h2>
@@ -656,21 +652,16 @@ proximal operator.  For a general <span class="math notranslate nohighlight">\(G
 </tbody>
 </table>
 </div>
-<p>IST, FISTA and the primal-dual iteration take BART’s default step of 0.95,
-not divided by the estimated largest eigenvalue unless <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>).  ADMM’s <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> is BART’s budget of
-inner conjugate-gradient iterations over the whole run, not a count of outer
-steps.  <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> chooses the iteration as BART’s <code class="docutils literal notranslate"><span class="pre">italgo_choose</span></code> does: CG
-without terms or with an <span class="math notranslate nohighlight">\(\ell_2\)</span> term only, ADMM when a total-variation-type
-or imaginary-part term appears, and otherwise FISTA for a first term and ADMM
-once there is a second.  BART’s hard-thresholding terms (<code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">H</span></code>, <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>) and
-their iteration, <code class="docutils literal notranslate"><span class="pre">niht</span></code>, are not offered: <code class="docutils literal notranslate"><span class="pre">niht</span></code> applies the normal operator in
-place (<code class="docutils literal notranslate"><span class="pre">iter/niht.c</span></code>), which the <code class="docutils literal notranslate"><span class="pre">lsqr2</span></code> operator asserts against
-(<code class="docutils literal notranslate"><span class="pre">iter/lsqr.c</span></code>), so every NIHT solve ends in that assertion.  <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>
-refuses <code class="docutils literal notranslate"><span class="pre">solver=&quot;niht&quot;</span></code> and the command line refuses <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-R</span> <span class="pre">H</span></code> and <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>.</p>
-<p>The primal-dual iteration takes <code class="docutils literal notranslate"><span class="pre">step_ratio</span></code> <span class="math notranslate nohighlight">\(= \sigma / \tau\)</span>.  BART’s
-<code class="docutils literal notranslate"><span class="pre">sigma_tau_ratio</span></code> is the square root of that ratio (<code class="docutils literal notranslate"><span class="pre">grecon/italgo.c</span></code>
-multiplies <span class="math notranslate nohighlight">\(\sigma\)</span> and divides <span class="math notranslate nohighlight">\(\tau\)</span> by it), so <code class="docutils literal notranslate"><span class="pre">pics</span></code>, which sets it to
-the data scaling <span class="math notranslate nohighlight">\(s\)</span>, passes <code class="docutils literal notranslate"><span class="pre">step_ratio</span></code> <span class="math notranslate nohighlight">\(= s^2\)</span>.</p>
+<section id="iteration-parameters-and-automatic-selection">
+<h3>Iteration parameters and automatic selection<a class="headerlink" href="#iteration-parameters-and-automatic-selection" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Step size:</strong> IST, FISTA and primal-dual use the BART default of 0.95. Eigenvalue normalization requires <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>).</p></li>
+<li><p><strong>ADMM iteration budget:</strong> <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> counts inner CG iterations across the complete solve. It is not the number of outer ADMM updates.</p></li>
+<li><p><strong>Automatic selection:</strong> <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> follows BART’s <code class="docutils literal notranslate"><span class="pre">italgo_choose</span></code>: CG without regularization or with only an <span class="math notranslate nohighlight">\(\ell_2\)</span> penalty; ADMM for total-variation-type or imaginary-part terms; otherwise FISTA for a single term and ADMM for multiple terms.</p></li>
+<li><p><strong>Unsupported algorithms:</strong> BART’s NIHT performs an in-place normal application (<code class="docutils literal notranslate"><span class="pre">iter/niht.c</span></code>), whereas its <code class="docutils literal notranslate"><span class="pre">lsqr2</span></code> operator prohibits this (<code class="docutils literal notranslate"><span class="pre">iter/lsqr.c</span></code>). <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> therefore rejects <code class="docutils literal notranslate"><span class="pre">solver=&quot;niht&quot;</span></code>; the CLI rejects <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">H</span></code> and <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>.</p></li>
+</ul>
+<p>The primal-dual API defines <code class="docutils literal notranslate"><span class="pre">step_ratio</span></code> as <span class="math notranslate nohighlight">\(\sigma/\tau\)</span>. BART’s <code class="docutils literal notranslate"><span class="pre">sigma_tau_ratio</span></code> instead denotes its square root: <code class="docutils literal notranslate"><span class="pre">grecon/italgo.c</span></code> multiplies <span class="math notranslate nohighlight">\(\sigma\)</span> and divides <span class="math notranslate nohighlight">\(\tau\)</span> by that value. Since <code class="docutils literal notranslate"><span class="pre">pics</span></code> uses the data scale <span class="math notranslate nohighlight">\(s\)</span> for BART’s parameter, the Python app passes <code class="docutils literal notranslate"><span class="pre">step_ratio</span></code> <span class="math notranslate nohighlight">\(=s^2\)</span>.</p>
+</section>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -749,7 +740,10 @@ the data scaling <span class="math notranslate nohighlight">\(s\)</span>, passes
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#regularization-functionals">Regularization functionals</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#proximal-operators">Proximal operators</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations">Iterations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations">Iterations</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#iteration-parameters-and-automatic-selection">Iteration parameters and automatic selection</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

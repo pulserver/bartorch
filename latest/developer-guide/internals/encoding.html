@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/encoding.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -550,28 +549,38 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="encoding-form-and-lowering">
 <h1>Encoding form and lowering<a class="headerlink" href="#encoding-form-and-lowering" title="Link to this heading">#</a></h1>
-<p>This page specifies the planner, encoding executor, normal operator and distinction between encoding and batch axes for the model introduced in <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a>. The form and plan are defined in <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_form.py</span></code>; matching and lowering are in <code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_plan.py</span></code>, execution in <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code>. Tests are in <code class="docutils literal notranslate"><span class="pre">tests/test_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_sense.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_linop_mri.py</span></code>.</p>
+<p>Implementation of the MRI encoding model described in <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Component</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Encoding form and execution plan</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_form.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Composition analysis and lowering</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_plan.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Native execution</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Numerical and planner tests</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_sense.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_linop_mri.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
 <section id="sensitivity-encoding">
 <h2>Sensitivity encoding<a class="headerlink" href="#sensitivity-encoding" title="Link to this heading">#</a></h2>
-<p>A receive coil measures the transverse magnetization weighted by its
-sensitivity and integrated against the phase of the gradients.  With <span class="math notranslate nohighlight">\(x(r)\)</span>
-the object, <span class="math notranslate nohighlight">\(S_c(r)\)</span> the sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span> and <span class="math notranslate nohighlight">\(k_j\)</span> the k-space position
-of sample <span class="math notranslate nohighlight">\(j\)</span>,</p>
+<p>For image <span class="math notranslate nohighlight">\(x(r)\)</span>, coil sensitivity <span class="math notranslate nohighlight">\(S_c(r)\)</span> and sample coordinate <span class="math notranslate nohighlight">\(k_j\)</span>, the measured signal (excluding noise) is</p>
 <div class="math notranslate nohighlight">
 \[
 y_{c,j} = \int S_c(r)\, x(r)\, e^{-2\pi i\, k_j \cdot r}\, \mathrm{d}r ,
 \]</div>
-<p>which on a voxel grid is <span class="math notranslate nohighlight">\(A = PFS\)</span>: <span class="math notranslate nohighlight">\(S\)</span> maps the image to one coil image per
-channel, <span class="math notranslate nohighlight">\(F\)</span> is the Fourier transform of each, and <span class="math notranslate nohighlight">\(P\)</span> selects the acquired
-samples.  Undersampling a phase-encoding direction by <span class="math notranslate nohighlight">\(R\)</span> folds <span class="math notranslate nohighlight">\(R\)</span> voxels
-<span class="math notranslate nohighlight">\(\mathrm{FOV}/R\)</span> apart onto each other; with <span class="math notranslate nohighlight">\(C \ge R\)</span> coils whose
-sensitivities at those voxels are linearly independent the fold is
-invertible, and the SNR of the unfolded image is that of the fully sampled one
-divided by <span class="math notranslate nohighlight">\(g\sqrt{R}\)</span>, where the g-factor <span class="math notranslate nohighlight">\(g \ge 1\)</span> depends on the coil
-geometry voxel by voxel.  <a class="reference internal" href="../../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> estimates the
-sensitivities by ESPIRiT from the ACS region, <a class="reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">nlinv()</span></code></a>
-jointly with the image, and <a class="reference internal" href="../../generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ncalib()</span></code></a> from non-Cartesian
-samples.</p>
+<p>The discrete encoding is <span class="math notranslate nohighlight">\(A=PFS\)</span>, with sensitivity weighting <span class="math notranslate nohighlight">\(S\)</span>, Fourier transform <span class="math notranslate nohighlight">\(F\)</span> and sampling operator <span class="math notranslate nohighlight">\(P\)</span>. For uniform acceleration <span class="math notranslate nohighlight">\(R\)</span>, local SENSE inversion requires linearly independent sensitivities across the <span class="math notranslate nohighlight">\(R\)</span> aliased voxels. Its SNR penalty is <span class="math notranslate nohighlight">\(g\sqrt{R}\)</span> relative to full sampling, where the geometry factor <span class="math notranslate nohighlight">\(g\)</span> varies spatially.</p>
+<p>Sensitivity estimation is provided by <a class="reference internal" href="../../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> (ESPIRiT), <a class="reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">nlinv()</span></code></a> (joint image and coil estimation) and <a class="reference internal" href="../../generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ncalib()</span></code></a> (non-Cartesian calibration).</p>
 </section>
 <section id="factors-of-the-form">
 <h2>Factors of the form<a class="headerlink" href="#factors-of-the-form" title="Link to this heading">#</a></h2>
@@ -609,7 +618,7 @@ samples.</p>
 <ul class="simple">
 <li><p>A product of <a class="reference internal" href="../../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Diagonal</span></code></a> operators around one encoding
 is a <code class="docutils literal notranslate"><span class="pre">Chain</span></code>; a sum of chains is a <code class="docutils literal notranslate"><span class="pre">Sum</span></code>.</p></li>
-<li><p>A sum of chains that share an encoding is lowered to a contraction (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;segments&quot;</span></code>). Terms with distinct encodings remain separate operators.</p></li>
+<li><p>A sum of chains with a common encoding is lowered to a contraction (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;segments&quot;</span></code>). Terms with distinct encodings remain separate operators.</p></li>
 <li><p>For non-Cartesian trajectories, contractions with sample-dependent k-space weights use subspace encoding (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;subspace&quot;</span></code>). The normal operator has one kernel per pair of coefficients.</p></li>
 <li><p>Selecting individual sensitivity-map sets and assigning each a k-space phase produces a slice contraction (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;slices&quot;</span></code>). The executor transforms the coil images for each slice separately and sums the slices after application of their k-space factors.</p></li>
 <li><p>Image weights that differ across sensitivity-map sets are applied before summing the sets in the coil loop.</p></li>
@@ -640,19 +649,19 @@ is a <code class="docutils literal notranslate"><span class="pre">Chain</span></
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coil_batch</span></code>, <code class="docutils literal notranslate"><span class="pre">streamed</span></code></p></td>
-<td><p>Coils per slab (0 for all coils in a BART operator chain), and the streamed dimension</p></td>
+<td><p>Coils per processing batch (0 for an unfused BART operator chain); streamed dimension</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">executor</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;slab&quot;</span></code> where the executor took the form, <code class="docutils literal notranslate"><span class="pre">&quot;chain&quot;</span></code> where BART’s chain of operators runs instead</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;slab&quot;</span></code> for the native coil-batched executor, <code class="docutils literal notranslate"><span class="pre">&quot;chain&quot;</span></code> for BART operator composition</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fused</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">executor</span> <span class="pre">==</span> <span class="pre">&quot;slab&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">contraction</span> <span class="pre">!=</span> <span class="pre">&quot;chained&quot;</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cartesian</span></code></p></td>
-<td><p>Trajectory axes transformed by FFT because they lie on the image grid; the NUFFT handles remaining axes: <code class="docutils literal notranslate"><span class="pre">(&quot;z&quot;,)</span></code> for a stack of stars</p></td>
+<td><p>Cartesian trajectory axes evaluated by FFT; remaining axes use NUFFT. Example: <code class="docutils literal notranslate"><span class="pre">(&quot;z&quot;,)</span></code> for stack-of-stars.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">items</span></code></p></td>
-<td><p>Items along encoding axes the trajectory varies along and the image varies along too, each with its own transform and normal kernel</p></td>
+<td><p>Number of independent transforms and normal kernels for encoding axes along which both the trajectory and image vary.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">centring</span></code></p></td>
 <td><p>For an FFT, <code class="docutils literal notranslate"><span class="pre">&quot;folded&quot;</span></code> where the coil loop applies the centring outside the transform (see below), <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code> where the centred transform applies it, <code class="docutils literal notranslate"><span class="pre">&quot;maps&quot;</span></code> for BART’s modulated convention; <code class="docutils literal notranslate"><span class="pre">None</span></code> for the other transforms</p></td>
@@ -678,10 +687,8 @@ spread function (<a class="reference internal" href="nufft.html"><span class="do
 <span class="math notranslate nohighlight">\(\sum_c \overline{S_c}\, Q\, S_c\)</span> is not translation invariant and is applied
 coil by coil.  With a subspace basis the kernel of <span class="math notranslate nohighlight">\(Q\)</span> is taken over pairs of
 coefficients.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code></strong> where there is no k-space factor and the transform’s own
-normal is the whole of it, and <strong><code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></strong> – the forward followed
-by the adjoint – for a Cartesian or wave contraction over segments or
-slices, for a wave pattern along the readout, and with <code class="docutils literal notranslate"><span class="pre">toeplitz=False</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code></strong>: use the transform’s normal directly when no k-space factor is present.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></strong>: sequential forward and adjoint for Cartesian or wave segment/slice contractions, readout-dependent wave masks, or <code class="docutils literal notranslate"><span class="pre">toeplitz=False</span></code>.</p></li>
 </ul>
 </section>
 <section id="centring">
@@ -704,7 +711,7 @@ slices, for a wave pattern along the readout, and with <code class="docutils lit
 <tr class="row-even"><td><p>Encoding axis</p></td>
 <td><p>Indexed by the trajectory or the sampling pattern</p></td>
 <td><p>Frames, echoes, cardiac phases</p></td>
-<td><p>Joins the samples of one transform when the image does not vary along it; one transform per item, under the one coil loop, when it does (<code class="docutils literal notranslate"><span class="pre">plan.items</span></code>)</p></td>
+<td><p>One transform over all samples if the image is invariant along this axis; otherwise one transform per item, within the coil-batching loop (<code class="docutils literal notranslate"><span class="pre">plan.items</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p>Batch axis</p></td>
 <td><p>Not indexed by the trajectory; items share it and are encoded independently</p></td>
@@ -714,11 +721,8 @@ slices, for a wave pattern along the readout, and with <code class="docutils lit
 </tbody>
 </table>
 </div>
-<p>Where a basis contracts an encoding axis, the image carries coefficients and
-every sample the trajectory indexes belongs to one point set.  Batch-dependent sensitivities have shape <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">1,</span> <span class="pre">coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, a batch axis in
-front of a sets axis, and are included in the operator dimensions rather than processed as separate blocks.
-Under BART’s own commands, the NUFFT substitution refuses an image that varies
-along a trajectory axis, with the reason.</p>
+<p>Subspace encoding contracts the encoding axis into coefficient images and combines the corresponding trajectory samples into one point set. Batch-dependent sensitivities have shape <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">1,</span> <span class="pre">coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>; the batch and sensitivity-set axes are included in the operator dimensions rather than processed as separate blocks.</p>
+<p>The NUFFT substitution used by native BART commands raises an error if the image varies along a trajectory axis.</p>
 </section>
 <section id="shot-resolved-rigid-motion">
 <h2>Shot-resolved rigid motion<a class="headerlink" href="#shot-resolved-rigid-motion" title="Link to this heading">#</a></h2>
@@ -731,7 +735,7 @@ along a trajectory axis, with the reason.</p>
 y_{c,s}(k) = e^{-2\pi i k \cdot d_s}\,\mathcal F[S_c x](R_s^T k).
 \]</div>
 <p>This model evaluates a NUFFT at the rotated sampling coordinates. It approximates a scanner-fixed receive array when the sensitivity changes induced by motion are negligible. Because the translation factor has unit modulus, it cancels in <span class="math notranslate nohighlight">\(A^H A\)</span>. The normal operator can therefore be expressed using a single NUFFT normal over the combined rotated sampling coordinates, with sensitivity weighting before and after the transform normal.</p>
-<p>By default, the normal is evaluated by consecutive forward and adjoint transforms. With <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code>, it uses a convolution with the sampling point spread function (PSF). <code class="docutils literal notranslate"><span class="pre">toeplitz=None</span></code> selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between <span class="math notranslate nohighlight">\(A^H y\)</span> and the PSF-based normal in iterative solvers (see <a class="reference internal" href="nufft.html"><span class="doc">NUFFT substitution</span></a>). The pose-fitting routines use consecutive transform applications rather than the Toeplitz approximation.</p>
+<p>By default, the normal is evaluated by consecutive forward and adjoint transforms. With <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code>, it uses a convolution with the sampling point spread function (PSF). <code class="docutils literal notranslate"><span class="pre">toeplitz=None</span></code> selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between <span class="math notranslate nohighlight">\(A^H y\)</span> and the PSF-based normal in iterative solvers (see <a class="reference internal" href="nufft.html"><span class="doc">NUFFT substitution</span></a>). Pose estimation uses forward and adjoint transform applications rather than the Toeplitz normal.</p>
 </section>
 <section id="scanner-fixed-sensitivity-maps">
 <h3>Scanner-fixed sensitivity maps<a class="headerlink" href="#scanner-fixed-sensitivity-maps" title="Link to this heading">#</a></h3>

@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/auto_examples/08-workflows/03-maps-from-scanner-images.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -649,7 +648,7 @@ units required by the intended consuming system.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><span class="n">io</span><span class="o">.</span><span class="n">write_nifti</span></a><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">t2-map.nii.gz</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">t2</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmpne9hh_5j/t2-map.nii.gz')
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmpl7ekn9e6/t2-map.nii.gz')
 </pre></div>
 </div>
 <p>Verify that the exported DICOM can be read and that patient, study,
@@ -675,7 +674,7 @@ largest affine difference 2.0e-06 mm
 <p>Compare the fitted T2 map in ms with the simulated values. Long
 T2 estimates are more sensitive to noise here because the last
 echo at 80 ms is still early in their decay.</p>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.057 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.704 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-03-maps-from-scanner-images-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/a50c923f9e8fccb92222d789dea34336/03-maps-from-scanner-images.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-maps-from-scanner-images.ipynb</span></code></a></p>

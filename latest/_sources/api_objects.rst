@@ -183,21 +183,21 @@ bartorch.priors
    :toctree: generated
    :nosignatures:
 
+   Regularizer
+   ImplicitPrior
    L1
    Wavelet
-   LocallyLowRank
-   L2
-   NonNegative
-   TotalVariation
    FourierL1
+   TotalVariation
    Laplace
    ImaginaryL1
+   L2
    ImaginaryL2
+   LocallyLowRank
+   NonNegative
    TotalGeneralizedVariation
    InfimalConvolutionTV
    InfimalConvolutionTGV
-   Regularizer
-   ImplicitPrior
    rof
    tgv
    nlmeans
@@ -238,10 +238,10 @@ bartorch.apps
    pics
    nlinv_pics
    nlinv_maps
-   PartialFourier
-   partial_fourier
    pocsense
    SenseUnfolding
+   PartialFourier
+   partial_fourier
    mobafit
    moba
 

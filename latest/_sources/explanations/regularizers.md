@@ -3,7 +3,7 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- A reconstruction minimizes $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)$; the penalty $g$ and its transform $G$ carry the prior.
+- A reconstruction minimizes $\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)$; the penalty $g$ and its transform $G$ specify the prior.
 - Proximal algorithms use the penalty's proximal operator; for $\ell_1$ it is soft thresholding.
 ```
 
@@ -32,7 +32,7 @@ It balances proximity to $v$ against the penalty $g$. Here $\tau > 0$ is the sol
 it is soft thresholding,
 $\operatorname{prox}(v)_i = \frac{v_i}{\lvert v_i\rvert}\max(\lvert v_i\rvert - \tau\lambda, 0)$:
 entries with modulus below $\tau\lambda$ are set to zero, the others are shrunk
-by $\tau\lambda$, and the phase is kept. With $\tau\lambda = 1$, the entries $(0.4,\,-2.5,\,3\mathrm{i})$ become $(0,\,-1.5,\,2\mathrm{i})$. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.
+by $\tau\lambda$, and the complex phase is preserved. With $\tau\lambda = 1$, the entries $(0.4,\,-2.5,\,3\mathrm{i})$ become $(0,\,-1.5,\,2\mathrm{i})$. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.
 
 ```{image} ../_static/figures/reg-proximal-operator.svg
 :class: plot
@@ -53,7 +53,7 @@ proximal operator is the scaling $v/(1+\tau\lambda)$. Total variation
 thresholds the finite differences jointly, the components of each voxel's
 gradient by their Euclidean norm (isotropic TV). The locally low-rank term
 soft-thresholds the singular values of image blocks, and
-{class}`~bartorch.priors.NonNegative` projects onto the set it names.
+{class}`~bartorch.priors.NonNegative` projects onto the nonnegative real and imaginary orthants.
 `joint_axes` makes any thresholding term shrink a group of entries by its norm,
 for example across coils or contrasts. The wavelet term transforms, thresholds
 and transforms back.
@@ -66,17 +66,14 @@ transform inside the proximal operator and report $G = I$. The step is exact
 for the Haar wavelet on even lengths and non-overlapping blocks without random
 shifts, and an approximation with the redundant Daubechies and CDF wavelets,
 overlapping blocks or cycle spinning. For a general non-unitary $G$, such as finite differences for TV, the proximal operator of $g\circ G$ cannot in general be evaluated by transform, threshold and inverse transform. bartorch also represents {class}`~bartorch.priors.FourierL1` and {class}`~bartorch.priors.Laplace` using an explicit transform. Terms with an explicit $G$ require ADMM or the primal-dual method in this API, rather than IST or FISTA. Total generalized variation and the two
-infimal convolutions also add auxiliary variables to $x$ and go to the same
-two solvers. The table in {doc}`../api/priors` lists $G$ for every term, and
-{doc}`solvers` turns it into the choice of solver.
+infimal convolutions introduce auxiliary variables and also require ADMM or a primal-dual solver. The tables in {doc}`../api/priors` document the transforms and compatible solvers; see {doc}`solvers` for algorithm selection.
 
 ## Implicit priors
 
 Plug-and-play reconstruction replaces $\operatorname{prox}_{\tau\lambda g}$ with
 a denoiser $D_\sigma$, called as `denoiser(x, sigma)` with no explicit $g$.
 {class}`~bartorch.priors.ImplicitPrior` is accepted wherever a proximal term is; with
-`spatial=` it hands the network real planes of order unity and converts the
-result back, and with `transform=` it is applied to $Gx$, for a network trained
+`spatial=` converts complex images to normalized real-valued network inputs and converts the network output back to complex images, and with `transform=` it is applied to $Gx$, for a network trained
 on contrast-weighted images while the solver works on subspace coefficients.
 When the denoiser and any transformations support differentiation, a solve containing this prior can be trained end to end ({doc}`learned-reconstruction`).
 

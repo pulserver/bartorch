@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/source-builds.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -557,7 +556,7 @@
 <td><p>3.25 or later</p></td>
 </tr>
 <tr class="row-even"><td><p>Git and network access</p></td>
-<td><p>FINUFFT’s build fetches the xsimd, POET and DUCC0 versions it pins, and CCCL for a CUDA build; <code class="docutils literal notranslate"><span class="pre">CPM_SOURCE_CACHE</span></code> names a directory that keeps them between builds</p></td>
+<td><p>FINUFFT fetches pinned xsimd, POET and DUCC0 dependencies, plus CCCL for CUDA builds. <code class="docutils literal notranslate"><span class="pre">CPM_SOURCE_CACHE</span></code> specifies a persistent dependency cache.</p></td>
 </tr>
 <tr class="row-odd"><td><p>OpenMP</p></td>
 <td><p>Linux: the compiler’s runtime, for example <code class="docutils literal notranslate"><span class="pre">libomp-dev</span></code> with clang on Debian and Ubuntu; without it the library is built single-threaded (<code class="docutils literal notranslate"><span class="pre">openmp=FALSE</span></code> in <a class="reference internal" href="../../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a>).  macOS: <code class="docutils literal notranslate"><span class="pre">omp.h</span></code> from Homebrew’s <code class="docutils literal notranslate"><span class="pre">libomp</span></code>, or a directory named by <code class="docutils literal notranslate"><span class="pre">BARTORCH_OMP_INCLUDE_DIR</span></code>.  Windows: MSYS2’s <code class="docutils literal notranslate"><span class="pre">llvm-openmp</span></code>.  On macOS and Windows only the header is used: the library links against PyTorch’s runtime</p></td>
@@ -613,22 +612,14 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </section>
 <section id="finufft-backends">
 <h2>FINUFFT backends<a class="headerlink" href="#finufft-backends" title="Link to this heading">#</a></h2>
-<p>FINUFFT implements non-uniform Fourier transforms; its default CPU FFT backend is DUCC0.  On x86-64 Linux and Windows the library carries that transform
-compiled for any x86-64 processor and, in modules beside it, for the
-x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512) levels;
-the highest instruction-set level supported by the processor is selected.  The environment variable
+<p>The default FINUFFT CPU FFT backend is DUCC0. On x86-64 Linux and Windows, the build includes a baseline x86-64 implementation and separate SIMD modules for x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512). Runtime dispatch selects the highest level supported by the processor.  The environment variable
 <code class="docutils literal notranslate"><span class="pre">BARTORCH_FINUFFT_SIMD</span></code> selects another level, <code class="docutils literal notranslate"><span class="pre">x86-64</span></code> for the baseline;
 <code class="docutils literal notranslate"><span class="pre">finufft_simd</span></code> in <a class="reference internal" href="../../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a> lists the levels built.</p>
-<p>On x86-64 Linux each level is also built on oneMKL’s FFT, and that module
-replaces the DUCC0 one when oneMKL is installed (the <code class="docutils literal notranslate"><span class="pre">mkl</span></code> extra).
-<code class="docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code> names, under <code class="docutils literal notranslate"><span class="pre">finufft_fft</span></code>, the FFT in use.</p>
+<p>On x86-64 Linux, each SIMD level can also be compiled against the oneMKL FFT interface. If the matching MKL module and runtime are available, it takes precedence over DUCC0. The <code class="docutils literal notranslate"><span class="pre">finufft_fft</span></code> entry in <code class="docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code> identifies the selected backend.</p>
 </section>
 <section id="toolchain">
 <h2>Toolchain<a class="headerlink" href="#toolchain" title="Link to this heading">#</a></h2>
-<p>A checkout is built with the toolchain of a source build, listed with the
-build’s CMake options under <em>Source builds</em> above, and with Git, for the
-submodules <code class="docutils literal notranslate"><span class="pre">external/bart</span></code> and <code class="docutils literal notranslate"><span class="pre">external/finufft</span></code>.  A CUDA build has two
-further requirements:</p>
+<p>Building from a Git checkout requires the toolchain listed above and initialized BART and FINUFFT submodules. CUDA builds additionally require:</p>
 <ul class="simple">
 <li><p>a host compiler <code class="docutils literal notranslate"><span class="pre">nvcc</span></code> accepts, named by <code class="docutils literal notranslate"><span class="pre">CUDAHOSTCXX</span></code> when the compiler that
 builds BART is newer (CUDA 12.6 accepts GCC 13 at the newest; BART needs
@@ -661,7 +652,7 @@ carry: <code class="docutils literal notranslate"><span class="pre">pip</span> <
 <td><p>Configure with <code class="docutils literal notranslate"><span class="pre">-DBARTORCH_CUDA=ON</span></code>; implies <code class="docutils literal notranslate"><span class="pre">--rebuild</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">--no-build</span></code></p></td>
-<td><p>Run against the library as it stands</p></td>
+<td><p>Run tests using the existing native library</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--no-generate</span></code></p></td>
 <td><p>Skip regenerating <code class="docutils literal notranslate"><span class="pre">_abi.py</span></code> and <code class="docutils literal notranslate"><span class="pre">_catalogue.py</span></code></p></td>
@@ -679,8 +670,7 @@ cmake<span class="w"> </span>--build<span class="w"> </span>build/local<span cla
 <p>The library is <code class="docutils literal notranslate"><span class="pre">libbartorch.dylib</span></code> on macOS and <code class="docutils literal notranslate"><span class="pre">libbartorch.dll</span></code> on Windows;
 <code class="docutils literal notranslate"><span class="pre">run_tests.sh</span></code> handles Linux and macOS.  Keep builds with different compilers
 or CUDA settings in separate build directories.  The CUDA tests skip without a
-device; on a machine with one, <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/check_device.py</span></code> checks the
-device path in dependency order.</p>
+device; on a machine with one, <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/check_device.py</span></code> validates CUDA components in dependency order.</p>
 </section>
 </section>
 

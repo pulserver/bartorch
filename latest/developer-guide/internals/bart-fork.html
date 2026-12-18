@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/bart-fork.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -541,9 +540,7 @@
 <p>BART is developed at <a class="reference external" href="https://codeberg.org/mrirecon/bart">codeberg.org/mrirecon/bart</a>,
 which is the canonical upstream; the GitHub repository <code class="docutils literal notranslate"><span class="pre">mrirecon/bart</span></code> is an
 archived mirror and is not used.  bartorch builds BART from
-<a class="reference external" href="https://github.com/pulserver/bart">pulserver/bart</a>, a downstream integration
-fork: the upstream history, branches and tags unchanged, and a small stack of
-downstream patches on top.  The submodule <code class="docutils literal notranslate"><span class="pre">external/bart</span></code> pins a revision of
+<a class="reference external" href="https://github.com/pulserver/bart">pulserver/bart</a>, an integration fork that preserves upstream history, branches and tags, with a separate downstream patch series.  The submodule <code class="docutils literal notranslate"><span class="pre">external/bart</span></code> pins a revision of
 that fork.</p>
 <section id="branches">
 <h2>Branches<a class="headerlink" href="#branches" title="Link to this heading">#</a></h2>
@@ -555,7 +552,7 @@ that fork.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">master</span></code></p></td>
-<td><p>Codeberg’s <code class="docutils literal notranslate"><span class="pre">master</span></code>, fast-forwarded weekly by the fork’s workflow and never committed to</p></td>
+<td><p>Upstream <code class="docutils literal notranslate"><span class="pre">master</span></code>, fast-forwarded weekly; no downstream commits</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">downstream</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">master</span></code> plus the patch stack; the default branch, and the branch the submodule follows</p></td>
@@ -566,7 +563,7 @@ that fork.</p>
 </tbody>
 </table>
 </div>
-<p>Codeberg’s tags are carried unchanged.  Two kinds of tag are the fork’s own:
+<p>Upstream tags are copied without modification. The fork also maintains two tag types:
 <code class="docutils literal notranslate"><span class="pre">downstream-YYYYMMDD</span></code>, the patch stack as it stood before a sync, and
 <code class="docutils literal notranslate"><span class="pre">github-mirror-final</span></code>, the last commit of the archived GitHub mirror, which is
 Codeberg’s <code class="docutils literal notranslate"><span class="pre">v1.0.00</span></code> with a README change and exists only there.</p>
@@ -580,12 +577,8 @@ git<span class="w"> </span>fetch<span class="w"> </span>upstream<span class="w">
 </section>
 <section id="patch-scope">
 <h2>Patch scope<a class="headerlink" href="#patch-scope" title="Link to this heading">#</a></h2>
-<p>A downstream patch is a generic change to BART: a portability fix, or a hook
-that lets BART be embedded in or extended by another program.  Each patch is
-one commit, or a short series, that is understandable on its own and carries
-its reason in its message.  Where practical, such a change is also proposed
-upstream on Codeberg; once upstream carries it, the downstream patch is
-dropped at the next sync.</p>
+<p>A downstream patch is a generic change to BART: a portability fix, or an integration hook for embedding or extending BART. Each patch consists of one self-contained commit or a short commit series with an explicit rationale.  Where practical, such a change is also proposed
+upstream on Codeberg; remove the downstream patch at synchronization once upstream includes the fix.</p>
 <p>bartorch’s own implementation stays in this repository: the C ABI, the
 FINUFFT, cuFINUFFT and cuFFTDx substitutions, the FFT and BLAS/LAPACK tables,
 and everything that refers to PyTorch or Python.  These are compiled in place
@@ -594,8 +587,7 @@ of BART’s translation units, as <code class="docutils literal notranslate"><sp
 <section id="synchronisation-with-codeberg">
 <h2>Synchronisation with Codeberg<a class="headerlink" href="#synchronisation-with-codeberg" title="Link to this heading">#</a></h2>
 <p>The fork’s <em>Upstream sync</em> workflow fast-forwards <code class="docutils literal notranslate"><span class="pre">master</span></code> to Codeberg’s
-<code class="docutils literal notranslate"><span class="pre">master</span></code> every week and carries over Codeberg’s new tags; it forces no ref and
-never touches <code class="docutils literal notranslate"><span class="pre">downstream</span></code>.  When <code class="docutils literal notranslate"><span class="pre">downstream</span></code> no longer contains <code class="docutils literal notranslate"><span class="pre">master</span></code>, it
+<code class="docutils literal notranslate"><span class="pre">master</span></code> every week and carries over Codeberg’s new tags; without force-updating refs or modifying <code class="docutils literal notranslate"><span class="pre">downstream</span></code>.  When <code class="docutils literal notranslate"><span class="pre">downstream</span></code> no longer contains <code class="docutils literal notranslate"><span class="pre">master</span></code>, it
 opens one issue in the fork, <em>Sync downstream with current Codeberg master</em>,
 and closes it once the patch stack has been rebased.</p>
 <p>Rebase <code class="docutils literal notranslate"><span class="pre">downstream</span></code> manually onto <code class="docutils literal notranslate"><span class="pre">master</span></code> to keep the patches on top of unmodified upstream history rather than accumulating merge commits.  The
@@ -605,8 +597,7 @@ Every conflict in the rebase is resolved explicitly, a patch that upstream has
 made redundant is dropped, and a <code class="docutils literal notranslate"><span class="pre">downstream-YYYYMMDD</span></code> tag keeps the previous
 stack, and with it every revision an earlier bartorch pinned, reachable after
 <code class="docutils literal notranslate"><span class="pre">downstream</span></code> is rewritten.</p>
-<p>The submodule pins an exact <code class="docutils literal notranslate"><span class="pre">downstream</span></code> commit, so neither the workflow nor a
-rebase changes what bartorch builds; Update the submodule separately using the procedure in <a class="reference internal" href="maintenance.html"><span class="doc">Maintenance</span></a>.</p>
+<p>Because the submodule references a specific commit, upstream synchronization and downstream rebases do not alter bartorch builds. Update the submodule separately using the procedure in <a class="reference internal" href="maintenance.html"><span class="doc">Maintenance</span></a>.</p>
 </section>
 </section>
 

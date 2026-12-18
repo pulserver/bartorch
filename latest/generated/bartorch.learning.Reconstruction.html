@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/generated/bartorch.learning.Reconstruction.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -556,11 +555,11 @@ its reference.</p></li>
 <code class="docutils literal notranslate"><span class="pre">detach=True</span></code>, back-propagating a loss on each iteration’s image before
 the next iteration runs; the losses grow geometrically, the last
 <code class="docutils literal notranslate"><span class="pre">ratio</span></code> times the first.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;end-to-end&quot;</span></code> takes the loss on the last image through the whole
-stack, which <code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> makes affordable.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;end-to-end&quot;</span></code> backpropagates the final reconstruction loss through all iterations.
+Activation checkpointing reduces memory requirements.</p></li>
 </ul>
-<p>Run in this order, each from the weights the previous one left, these are
-the staged training of Urman et al.</p>
+<p>Sequential initialization of each stage with parameters learned in the preceding stage
+implements the staged training of Urman et al.</p>
 <p>Items are dictionaries and a batch is a list of them (<code class="docutils literal notranslate"><span class="pre">collate_fn=list</span></code>),
 since operators and k-space vary between subjects:</p>
 <ul class="simple">
@@ -570,10 +569,9 @@ since operators and k-space vary between subjects:</p>
 image <code class="docutils literal notranslate"><span class="pre">target</span></code>, or the sampling <code class="docutils literal notranslate"><span class="pre">pattern</span></code> for self-supervised
 training; optionally <code class="docutils literal notranslate"><span class="pre">x0</span></code>.</p></li>
 </ul>
-<p>Any item may carry <code class="docutils literal notranslate"><span class="pre">weights</span></code>, multiplying the voxel-wise error of the
-default loss.  Batches are not moved to the trainer’s device: a
-<a class="reference internal" href="bartorch.learning.Patchwise.html#bartorch.learning.Patchwise" title="bartorch.learning.Patchwise"><code class="xref py py-class docutils literal notranslate"><span class="pre">Patchwise</span></code></a> network or an operator with operands
-on the host moves what it needs.</p>
+<p>Items may include <code class="docutils literal notranslate"><span class="pre">weights</span></code> for voxelwise weighting of the default loss. Batches remain on
+their originating device; <a class="reference internal" href="bartorch.learning.Patchwise.html#bartorch.learning.Patchwise" title="bartorch.learning.Patchwise"><code class="xref py py-class docutils literal notranslate"><span class="pre">Patchwise</span></code></a> and operators handle their own
+input transfers.</p>
 <p>An item without <code class="docutils literal notranslate"><span class="pre">target</span></code> is trained self-supervised (SSDU): its
 <code class="docutils literal notranslate"><span class="pre">pattern</span></code> is partitioned by <a class="reference internal" href="bartorch.learning.split.html#bartorch.learning.split" title="bartorch.learning.split"><code class="xref py py-func docutils literal notranslate"><span class="pre">split()</span></code></a> at every
 step, the network reconstructs from one part, and the loss is the

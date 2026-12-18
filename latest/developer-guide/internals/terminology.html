@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -63,7 +63,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/terminology.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -546,8 +545,7 @@
 <h1>Terminology and conventions<a class="headerlink" href="#terminology-and-conventions" title="Link to this heading">#</a></h1>
 <p>The vocabulary used in code, docstrings and documentation.  Definitions and
 derivations are on the explanation pages; this page fixes the terms.
-The readers are MR scientists, so an established MR term is used rather than a
-description of what it denotes: <em>coil sensitivity maps</em>, not “the coils’
+Use established MRI terminology instead of paraphrasing definitions: <em>coil sensitivity maps</em>, not “the coils’
 weights”; <em>autocalibration region</em>, not “the fully sampled middle”.</p>
 <section id="acquisition-and-reconstruction">
 <h2>Acquisition and reconstruction<a class="headerlink" href="#acquisition-and-reconstruction" title="Link to this heading">#</a></h2>
@@ -759,7 +757,7 @@ weights”; <em>autocalibration region</em>, not “the fully sampled middle”.
 <td><p>The library that performs a computation for BART: FINUFFT, cuFINUFFT, MKL, the BLAS/LAPACK PyTorch links, SciPy’s, cuFFT, cuBLAS.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Decline, refusal</p></td>
-<td><p>A configuration the substitution cannot serve, reported as an error with its reason rather than computed by another method.</p></td>
+<td><p>An unsupported backend configuration, reported as an error rather than evaluated using an implicit fallback.</p></td>
 </tr>
 </tbody>
 </table>

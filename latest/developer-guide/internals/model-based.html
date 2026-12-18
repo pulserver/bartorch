@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=d3b3c364" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -61,7 +61,6 @@
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/latest/developer-guide/internals/model-based.html" />
     <link rel="icon" href="../../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
@@ -541,11 +540,13 @@
 <p>The CLI routes <code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">moba</span> <span class="pre">...</span></code> and <code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">mobafit</span> <span class="pre">...</span></code> to <a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">moba()</span></code></a> and <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">mobafit()</span></code></a> when all arguments and input arrays have a compatible app representation. Otherwise it executes the corresponding BART command. <code class="docutils literal notranslate"><span class="pre">cli._route</span></code> selects the implementation after reading the arrays; its adapters <code class="docutils literal notranslate"><span class="pre">_moba</span></code> and <code class="docutils literal notranslate"><span class="pre">_mobafit</span></code> are defined in <code class="docutils literal notranslate"><span class="pre">src/bartorch/cli/_apps.py</span></code>. An adapter raises <code class="docutils literal notranslate"><span class="pre">Unsupported</span></code> when any argument lacks a supported translation, rather than silently ignoring it.</p>
 <section id="agreement-with-the-command">
 <h2>Agreement with the command<a class="headerlink" href="#agreement-with-the-command" title="Link to this heading">#</a></h2>
-<p>The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART’s; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters
-convert the named maps back into BART’s coefficients: rates in 1/s from times
-in ms, the same stacking along <code class="docutils literal notranslate"><span class="pre">COEFF_DIM</span></code>, and the data scaling the command
-applies (<code class="docutils literal notranslate"><span class="pre">--scale_data</span></code>, <code class="docutils literal notranslate"><span class="pre">--normalize_scaling</span></code>, <code class="docutils literal notranslate"><span class="pre">--scale_psf</span></code>; under <code class="docutils literal notranslate"><span class="pre">-G</span></code> the
-coil images scaled to a norm of a hundred). <code class="docutils literal notranslate"><span class="pre">tests/test_cli.py</span></code> defines the comparison tolerances.</p>
+<p>The apps use BlochSim signal models and bounded parameterizations. Their optimization differs from BART’s; numerical agreement is evaluated to fitting tolerances rather than bitwise equality. The adapters convert named parameter maps to BART’s output representation:</p>
+<ul class="simple">
+<li><p>relaxation rates in s⁻¹ from relaxation times in ms;</p></li>
+<li><p>parameter stacking along <code class="docutils literal notranslate"><span class="pre">COEFF_DIM</span></code>;</p></li>
+<li><p>command-specific data scaling (<code class="docutils literal notranslate"><span class="pre">--scale_data</span></code>, <code class="docutils literal notranslate"><span class="pre">--normalize_scaling</span></code>, <code class="docutils literal notranslate"><span class="pre">--scale_psf</span></code>), including normalization of coil images to norm 100 under <code class="docutils literal notranslate"><span class="pre">-G</span></code>.
+<code class="docutils literal notranslate"><span class="pre">tests/test_cli.py</span></code> defines the comparison tolerances.</p></li>
+</ul>
 <p>When the coil sensitivities are estimated jointly, the measurements constrain the product of the image amplitude and coil sensitivities. The individual factors may differ by a smooth spatial function, so the tests compare their product.</p>
 </section>
 <section id="models-routed-to-the-app">
@@ -596,40 +597,40 @@ coil images scaled to a norm of a hundred). <code class="docutils literal notran
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-i</span></code></p></td>
-<td><p>Counts Gauss-Newton steps over BART’s own scaled coefficients; a bounded parameterisation needs more, so the count does not translate into the app’s <code class="docutils literal notranslate"><span class="pre">iterations</span></code></p></td>
+<td><p>Gauss–Newton iteration count for BART’s scaled coefficients is not equivalent to the bounded app’s iteration count</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">moba</span> <span class="pre">-C</span></code></p></td>
-<td><p>Counts FISTA iterations, or under <code class="docutils literal notranslate"><span class="pre">-G</span></code> conjugate-gradient steps stopped at a tolerance the app’s are not</p></td>
+<td><p>FISTA or (with <code class="docutils literal notranslate"><span class="pre">-G</span></code>) CG iteration count; stopping criteria differ from the app</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">moba</span></code> without <code class="docutils literal notranslate"><span class="pre">-l2</span></code> (<code class="docutils literal notranslate"><span class="pre">-l1</span></code>, the default)</p></td>
-<td><p>A wavelet term on the maps, which the app does not carry</p></td>
+<td><p>Wavelet regularization of parameter maps is not implemented by the app</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-G</span> <span class="pre">-m</span> <span class="pre">2</span></code></p></td>
-<td><p>Separate water and fat decays, which the bounded fit does not separate</p></td>
+<td><p>Separate water and fat decay rates are not supported by the bounded fit</p></td>
 </tr>
 <tr class="row-even"><td><p>Any other <code class="docutils literal notranslate"><span class="pre">-m</span></code></p></td>
-<td><p>A model on another layout, which the app does not have</p></td>
+<td><p>Model or coefficient layout not supported by the app</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">moba</span> <span class="pre">-G</span> <span class="pre">-r</span></code></p></td>
-<td><p>The proximal iteration <code class="docutils literal notranslate"><span class="pre">-r</span></code> puts around the gradient-echo fit</p></td>
+<td><p>Additional proximal iteration around the gradient-echo fit</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mobafit</span> <span class="pre">-P</span></code>, <code class="docutils literal notranslate"><span class="pre">--fB0-init</span></code>, <code class="docutils literal notranslate"><span class="pre">-M</span></code> without <code class="docutils literal notranslate"><span class="pre">--init</span></code>, a start the bounded model has no image of, <code class="docutils literal notranslate"><span class="pre">--scale</span></code>, a covariance output</p></td>
-<td><p>No app counterpart, no neutral start, a value outside the bounds, a preconditioning, an output the app does not compute</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">mobafit</span> <span class="pre">-P</span></code>, <code class="docutils literal notranslate"><span class="pre">--fB0-init</span></code>, <code class="docutils literal notranslate"><span class="pre">-M</span></code> without <code class="docutils literal notranslate"><span class="pre">--init</span></code>, initial values outside the model’s parameter bounds, <code class="docutils literal notranslate"><span class="pre">--scale</span></code>, a covariance output</p></td>
+<td><p>Unsupported option, absent default initialization, out-of-bounds initial values, unsupported preconditioning or unavailable covariance output</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">--bloch</span></code> balanced SSFP, spin or spoke averaging, a slice profile, a held R1 or M0, a B1 map beside a fitted B1</p></td>
-<td><p>A train or a held parameter the app does not play; a B1 map beside a held B1 is taken</p></td>
+<td><p>Unsupported sequence simulation or fixed parameter; a supplied B1 map is supported only when B1 is fixed</p></td>
 </tr>
 <tr class="row-even"><td><p>A trajectory (<code class="docutils literal notranslate"><span class="pre">-t</span></code>)</p></td>
 <td><p>The adapters read Cartesian k-space only</p></td>
 </tr>
 <tr class="row-odd"><td><p>An input the reader cannot load, or an array with more dimensions than BART has</p></td>
-<td><p>The command reports it</p></td>
+<td><p>Input error is handled by the BART command</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>A missing input file is reported before either route runs (<code class="docutils literal notranslate"><span class="pre">cli._missing</span></code>),
-so the message is the same whichever route would have served the command.</p>
+so both execution paths produce the same missing-input diagnostic.</p>
 </section>
 </section>
 
