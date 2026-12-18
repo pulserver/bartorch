@@ -20,7 +20,7 @@ Backend = Literal["auto", "fft", "conv"]
 
 @dataclass(frozen=True)
 class ReadoutTiming:
-    """Readout time of a spiral arm as a function of the squared k-space radius.
+    """Spiral readout timing parameterized by squared k-space radius.
 
     Parameters
     ----------
@@ -111,7 +111,7 @@ class ReadoutTiming:
 
 @dataclass(frozen=True, init=False)
 class SpiralTransfer:
-    r"""Low-rank factorization of the off-resonance transfer of a spiral readout.
+    r"""Low-rank off-resonance transfer model for spiral readouts.
 
     .. math:: e^{-2\pi i f t(k)} \approx \sum_m a_m(f)\, h_m(k)
 

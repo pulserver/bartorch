@@ -9,30 +9,46 @@ CFL readers and writers use NumPy arrays in BART's dimension order; `array.T` re
 .. currentmodule:: bartorch.io
 ```
 
+## Raw MRI data (ISMRMRD)
+
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.io.read_mrd` | Read one encoding space of an ISMRMRD file into k-space placed by its counters, with the mask, trajectory, noise readouts and affine |
-| {obj}`~bartorch.io.MrdRaw` | What `read_mrd` and `read_mrd_stream` return: k-space, its masks, trajectory, noise, axis names, affine, header and readout table |
-| {obj}`~bartorch.io.read_mrd_stream` | Read one encoding space of an MRD stream -- the XML header and the acquisitions a scanner sends -- as `read_mrd` reads a file's |
-| {obj}`~bartorch.io.read_dicom` | Read a DICOM MR series, or several as one, into images sorted by contrast and slice, with their timings and affine |
-| {obj}`~bartorch.io.Images` | What `read_dicom` and `read_nifti` return: image, affine, timings per contrast and header |
-| {obj}`~bartorch.io.to_dicom` | Convert a real image and its affine to the datasets of one DICOM MR series |
-| {obj}`~bartorch.io.write_dicom` | Write a real image and its affine as a DICOM MR series |
-| {obj}`~bartorch.io.read_nifti` | Read NIfTI files and their BIDS sidecars into images, timings and affine |
-| {obj}`~bartorch.io.write_nifti` | Write an image and its affine as NIfTI, and its timings as a BIDS sidecar |
-| {obj}`~bartorch.io.read_series` | Read a DICOM or NIfTI series with its magnitude and phase, or real and imaginary, images paired into one complex image, phase in radians, and its acquisition |
-| {obj}`~bartorch.io.Series` | What `read_series` returns: the image, its affine, its acquisition and a header to write from |
-| {obj}`~bartorch.io.Acquisition` | Timings per contrast, voxel size, main-field direction in voxel axes, field strength, vendor, body part and the phase scaling used |
+| {obj}`~bartorch.io.read_mrd` | Read an encoding space from an ISMRMRD file, including k-space, sampling, trajectory, noise and affine |
+| {obj}`~bartorch.io.read_mrd_stream` | Read an encoding space from an ISMRMRD acquisition stream |
+
+### Result type
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.io.MrdRaw` | Raw data and metadata: masks, trajectory, noise, axis names, affine, header and readout table |
+
+## DICOM and NIfTI images
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.io.read_dicom` | Read DICOM MR series into images sorted by contrast and slice, with timings and affine |
+| {obj}`~bartorch.io.read_nifti` | Read NIfTI images and BIDS sidecars, including timings and affine |
+| {obj}`~bartorch.io.read_series` | Read a DICOM or NIfTI series as a complex image from magnitude/phase or real/imaginary data |
+| {obj}`~bartorch.io.to_dicom` | Convert a real image and affine to DICOM MR datasets |
+| {obj}`~bartorch.io.write_dicom` | Write a real image and affine as a DICOM MR series |
+| {obj}`~bartorch.io.write_nifti` | Write an image and affine to NIfTI, with timings in a BIDS sidecar |
+
+### Result and metadata types
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.io.Images` | Image, affine, contrast timings and header |
+| {obj}`~bartorch.io.Series` | Complex image, affine, acquisition metadata and source header |
+| {obj}`~bartorch.io.Acquisition` | Acquisition timings, voxel size, main-field direction in voxel coordinates, field strength, vendor, body part and phase scaling |
+
+## BART CFL files
+
+| Object | Description |
+| --- | --- |
 | {obj}`~bartorch.io.readcfl` | Read `name.hdr` and `name.cfl` into a NumPy array in BART's dimension order |
 | {obj}`~bartorch.io.writecfl` | Write a NumPy array in BART's dimension order as `name.hdr` and `name.cfl` |
 
-How a series stores the parts of a complex image differs by vendor: Siemens
-writes magnitude and phase as two series, GE and Philips write them into one,
-and an enhanced (multi-frame) dataset tags each frame.  `read_series` finds
-each image's part from the standard and private tags, and scales phase from
-the span of stored values that stands for one turn.  A reconstruction of one's
-own may store phase in any span, so `phase_range=` states it, and a warning
-says when the values do not fill the span used.
+DICOM vendors differ in how they store the real and imaginary components or the magnitude and phase of a complex image. Siemens commonly uses separate magnitude and phase series; GE and Philips may store them in the same series. Enhanced multiframe objects can identify the component of each frame. `read_series` identifies components from standard and private DICOM tags and converts stored phase values to radians. For images with a custom phase scaling, specify `phase_range=`; a warning is emitted if the observed values do not span the specified range.
 
 {doc}`../auto_examples/08-workflows/03-maps-from-scanner-images` reads a
 multi-echo series from DICOM, fits a $T_2$ map to it and writes the map back.

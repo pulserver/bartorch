@@ -5,7 +5,7 @@ Public API parameters, defaults, array layouts, physical units, conventions and 
 | Page | Module | Contents |
 | --- | --- | --- |
 | {doc}`functions` | `bartorch` | Fourier and non-uniform Fourier transforms, density compensation, k-space windows, wavelet transforms, thresholding, array functions, runtime settings |
-| {doc}`tools` | `bartorch.tools` | Simulation, sampling, calibration, preprocessing, corrections, registration, rigid motion, metrics, low-rank completion |
+| {doc}`tools` | `bartorch.tools` | Coil calibration, parallel imaging, trajectory processing, motion and artifact correction |
 | {doc}`linop` | `bartorch.linop` | Linear operators, operator algebra and MRI encoding operators |
 | {doc}`nlop` | `bartorch.nlop` | Nonlinear operators, MRI and signal models, Gauss-Newton methods |
 | {doc}`optim` | `bartorch.optim` | Iterative solvers, iteration blocks and data scaling |
@@ -18,14 +18,14 @@ Public API parameters, defaults, array layouts, physical units, conventions and 
 
 ## BART correspondence
 
-The `bartorch` command uses BART command-line syntax ({doc}`cli`).  In Python, arrays are
+The `bartorch` CLI supports BART command-line syntax ({doc}`cli`). Python is a separate, reconstruction-oriented interface: not every CLI command needs a public Python wrapper. In Python, arrays are
 C-order tensors with BART dimensions in reverse order. For conventional Cartesian coil k-space,
 `(coils, z, y, x)` ({doc}`../explanations/data-layout`), and axes are indices,
 never bitmasks.
 
 | BART | bartorch |
 | --- | --- |
-| `bart <command> ...` | `bartorch <command> ...`, or `bartorch.tools.<command>(...)` |
+| `bart <command> ...` | `bartorch <command> ...` |
 | `bart fft -u -i 7` | `bartorch.ifft(x, (-3, -2, -1), unitary=True)` |
 | `bart nufft` | `bartorch.nufft`, `linop.NUFFT` |
 | `bart pics -R W:...` | `apps.pics(..., regularizers=priors.Wavelet(...))` |

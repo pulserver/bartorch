@@ -18,7 +18,7 @@ __all__ = [
 
 
 def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor) -> linop.LinearOperator:
-    r"""Encoding of a segmented acquisition whose shots each multiply the image by their own phase.
+    r"""Construct a segmented MRI encoding with shot-specific phase maps.
 
     :math:`\sum_s \mathrm{diag}(M_s)\, E\, \mathrm{diag}(c_s)`, built as
     :class:`~bartorch.linop.FieldCorrected` with its coefficients given: shot
@@ -200,7 +200,7 @@ def estimate_shot_phases(
     damping: float = 1e-3,
     terms_at_once: int = 28,
 ) -> torch.Tensor:
-    r"""Phase each shot of a segmented acquisition adds to ``image``, relative to the first shot's.
+    r"""Estimate shot-dependent phase maps relative to the first shot.
 
     Shot :math:`s` reads ``kspace`` on the lines ``masks[s]`` of ``image``
     times :math:`e^{i\phi_s}`, through the SENSE encoding of ``maps``.

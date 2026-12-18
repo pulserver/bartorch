@@ -11,7 +11,7 @@ which hold the addresses of SciPy's compiled OpenBLAS routines. The library
 carries reference BLAS for a few level-1 and level-2 routines and no LAPACK, so
 a LAPACK routine that no source exports is reported as `missing`.
 
-What each order serves, from {func}`bartorch.show_config` on Linux x86-64
+The table reports backend selection from {func}`bartorch.show_config` on Linux x86-64
 with the `mkl` extra installed (MKL 2026.1.0), counting the 30 BLAS and LAPACK
 routines and the two FFT entries:
 
@@ -26,13 +26,7 @@ which is why MKL is preferred: it is the only source that covers every routine.
 
 ## BART's FFT
 
-BART plans through the FFTW guru interface. `fft.cpp` executes a plan with
-MKL's DFTI: DFTI takes the transformed axes and the longest loop axis, while the library iterates over the remaining loop axes. DFTI is used through MKL's LP64
-interface, whose `MKL_LONG` is 32 bits on Windows; a length or stride beyond it
-leaves the loop axis to be walked, or the plan to the compiled-in pocketfft. A
-DFTI transform is limited to one thread (`DFTI_THREAD_LIMIT`), so it runs no
-thread team beside BART's. Where no source has DFTI, as on macOS, the
-compiled-in transform serves every plan.
+BART uses the FFTW guru interface to specify transforms. When MKL DFTI is available, `fft.cpp` passes the transformed axes and the largest batch axis to DFTI and iterates explicitly over the other batch axes. The LP64 interface uses 32-bit `MKL_LONG` on Windows; if a batch stride or length exceeds this range, the implementation iterates over that axis explicitly or falls back to the compiled pocketfft backend when the plan itself cannot be represented. Each DFTI transform runs single-threaded (`DFTI_THREAD_LIMIT`) to avoid nested parallelism inside BART's OpenMP loops. If DFTI is unavailable, the compiled FFT backend handles all plans.
 
 ## Recorded timings
 

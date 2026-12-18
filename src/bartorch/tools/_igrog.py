@@ -24,7 +24,7 @@ class _Correlation:
 
 @dataclass
 class GriddedSamples:
-    """Non-Cartesian samples moved onto their nearest grid points, from :class:`iGROG`.
+    """Gridded non-Cartesian samples and interpolation metadata from :class:`iGROG`.
 
     Parameters
     ----------

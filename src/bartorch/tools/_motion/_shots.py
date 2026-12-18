@@ -1,4 +1,4 @@
-"""Rigid motion between the shots of a segmented 3D acquisition: its encoding and its pose fit."""
+"""Shot-resolved rigid-motion encoding and estimation for segmented 3D acquisitions."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ TOEPLITZ_TOLERANCE = 1e-5
 
 
 class RigidMotionFit(NamedTuple):
-    """Shot poses and the image fitted with them, from :func:`estimate_rigid_motion`.
+    """Joint image and shot-pose estimates from :func:`estimate_rigid_motion`.
 
     Parameters
     ----------
@@ -63,7 +63,7 @@ class RigidMotionFit(NamedTuple):
 
 
 class ShotPoseFit(NamedTuple):
-    """Shot poses fitted against a fixed image, from :func:`estimate_shot_poses`.
+    """Shot-pose estimates from :func:`estimate_shot_poses` with a fixed reference image.
 
     Parameters
     ----------
@@ -168,47 +168,53 @@ def rigid_encoding(
     toeplitz: bool | None = False,
     device=None,
 ) -> linop.LinearOperator:
-    r"""SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.
+    r"""NUFFT-based SENSE encoding with object-fixed coil sensitivity maps.
 
-    Shot :math:`s` reads, on its lines, the object turned by :math:`R_s`
-    about the centre of the grid and then shifted by :math:`d_s`:
-    :math:`y_s(k) = e^{-2\pi i\, k \cdot d_s}\, \mathcal{F}[S x](R_s^{T} k)`,
-    with :math:`k` the wavenumber of the sample in the scanner frame. The model
-    assumes that coil sensitivities move rigidly with the object. This is an
-    approximation for scanner-fixed receive arrays; :class:`ShotSense` instead
-    models stationary coil sensitivities. Samples rotated off the Cartesian grid
-    are evaluated by
-    :class:`~bartorch.linop.NoncartesianSense`; at rest the
-    operator is :func:`~bartorch.linop.CartesianSense` over the placed lines,
-    to the accuracy of the non-uniform transform.
+    Each shot :math:`s` acquires a disjoint set of Cartesian k-space lines
+    while the object is rotated by :math:`R_s` about the grid centre and
+    translated by :math:`d_s`. For a sample at scanner-frame coordinate
+    :math:`k`, the forward model is
 
-    The normal :math:`A^H A`, which the solvers of :mod:`bartorch.optim`
-    apply, is the normal of that :class:`~bartorch.linop.NoncartesianSense`
-    over every shot's samples: placing the samples on their lines and taking
-    them back is the identity, and a shift is a phase of modulus one, so it
-    cancels. With ``toeplitz`` it is the convolution with the samples' point
-    spread function, made once when the encoding is built; otherwise it is
-    the forward transform followed by the adjoint.
+    .. math::
+
+        y_s(k) = e^{-2\pi i k \cdot d_s} \mathcal{F}[S x](R_s^T k).
+
+    Here :math:`x` is the reference image and :math:`S` the coil
+    sensitivity map. This model assumes that coil sensitivities move rigidly
+    with the object. For scanner-fixed receive arrays this is an approximation;
+    :class:`ShotSense` instead applies motion before sensitivity weighting.
+
+    Rotated samples are evaluated with :class:`~bartorch.linop.NoncartesianSense`.
+    At zero motion the operator is equivalent to :func:`~bartorch.linop.CartesianSense`
+    evaluated on the acquired lines, within the accuracy of the NUFFT.
+
+    The translation phase has unit magnitude and cancels in the normal
+    operator :math:`A^H A`. The normal is therefore the sensitivity-weighted
+    NUFFT normal over the combined rotated sample coordinates. It can be
+    evaluated by forward and adjoint transforms or, optionally, by a Toeplitz
+    convolution.
 
     Parameters
     ----------
     maps : torch.Tensor
         ``(coils, z, y, x)`` coil sensitivities.
     masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed; a line belongs
-        to one shot at most.
+        ``(shots, z, y)`` Boolean array indicating the phase-encoding lines acquired by each
+        shot. A line belongs to at most one shot.
     voxel_size : tuple of float
         ``(z, y, x)`` voxel size, in the length unit of ``shifts``.
     rotations : torch.Tensor, default=None
         ``(shots, 3, 3)`` rotation matrices acting on ``(x, y, z)`` column
-        vectors; ``None`` is the identity for every shot.
+        vectors; ``None`` uses the identity rotation for every shot.
     shifts : torch.Tensor, default=None
-        ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` is zero.
+        ``(shots, 3)`` displacements ``(x, y, z)``; ``None`` uses zero translation.
     toeplitz : bool or None, default=False
-        Apply the normal as a convolution with the posed samples' point spread
-        function; ``None`` where fast kernels exist.
+        Use a Toeplitz convolution with the point spread function (PSF) of
+        the rotated samples. ``False`` uses consecutive forward and adjoint
+        transforms. ``None`` enables Toeplitz when the CUDA octet backend is
+        available.
     device : torch.device or str, default=None
-        Where the transform runs.
+        Device used for transform evaluation.
 
     Returns
     -------
@@ -223,17 +229,14 @@ def rigid_encoding(
 
     Notes
     -----
-    ``toeplitz``: Only a solve that iterates the normal gains: the function is made
-    when the encoding is built, which a forward or an adjoint alone pays for
-    nothing. With the kernels the function is made in double precision from the
-    samples, once for a set of poses -- an encoding over the same poses with other
-    maps takes it over -- and convolved whole: on a 36 x 440 x 440 slab of twelve
-    coils on an A40 the normal takes half the transforms' time and is within 1e-6 of
-    the double-precision normal, where the transforms' is within a few 1e-3. The
-    encoding's transforms are then planned at ``TOEPLITZ_TOLERANCE``, so that a
-    solve's right-hand side is the adjoint of the operator whose normal it applies.
-    Without the kernels the function's eight sets are convolved one at a time, which
-    takes almost three times the transforms' time.
+    The Toeplitz method incurs an initial PSF construction cost and is most
+    useful for iterative reconstruction with fixed shot poses. On the CUDA
+    octet backend the PSF is computed in double precision and can be reused
+    when only the coil maps change. The forward and adjoint transforms use
+    ``TOEPLITZ_TOLERANCE`` on this backend to limit inconsistency between
+    the normal operator and the right-hand side of the normal equations.
+    Without the optimized backend, the decomposed PSF convolution may be
+    slower than applying the forward and adjoint transforms.
 
     Examples
     --------
@@ -337,52 +340,63 @@ def _centred(values: torch.Tensor, dims: tuple[int, ...], inverse: bool = False)
 
 
 class ShotSense:
-    r"""SENSE encoding of a segmented 3D acquisition, built once at rest and posed per volume.
+    r"""Shot-resolved Cartesian SENSE encoding with scanner-fixed coil sensitivity maps.
 
-    Shot :math:`s` reads its lines of the image moved into its pose,
-    :math:`A_s = M_s F S\, T_s`, with :math:`T_s` the rigid transform of
-    :func:`~bartorch.linop.RigidTransform`: the object turned by
-    :math:`R_s` about the centre of the grid and shifted by :math:`d_s`,
-    :math:`(T_s x)(r) = x(R_s^T (r - d_s))`. The coil sensitivities
-    :math:`S` stay where they are, as a receive array fixed to the scanner
-    does; :func:`rigid_encoding` instead moves them with the object. The
-    poses are those of :func:`rigid_encoding`, and with sensitivities that do
-    not vary the two encodings read the same samples.
+    For shot :math:`s`, the encoding is :math:`A_s = M_s F S T_s`,
+    where :math:`M_s` selects the acquired phase-encoding lines, :math:`F`
+    is the Cartesian Fourier transform, :math:`S` denotes stationary coil
+    sensitivity maps and :math:`T_s` is the rigid transform implemented by
+    :func:`~bartorch.linop.RigidTransform`. The object is rotated about the
+    grid centre and translated according to
 
-    Sensitivities estimated from the data carry a phase common to the coils,
-    which may belong to the object, as the phase of the field it sets up
-    does. ``moving_phase`` names a phase that moves with the object instead:
-    it is taken out of the sensitivities and applied to the image before the
-    turn, :math:`A_s x = M_s F (S e^{-i\phi})\, T_s (e^{i\phi} x)`, which at
-    rest is the encoding of ``maps`` as given. ``maps[0]`` moves the phase of
-    the first coil.
+    .. math::
 
-    Volume-independent components are precomputed, including the sensitivity
-    maps and each shot's partial phase-encoding transform and sampled
-    partitions. :meth:`posed` uses these components and adds the rigid
-    transformations and phase ramps for the current volume.
-    A shot's transform along :math:`y` is onto its own rows
-    only, a product with a ``(rows, y)`` matrix; the readout is never
-    transformed in the normal, and :math:`z` is transformed in full, the
-    shot's partitions differing from row to row. On a supported CUDA device,
-    coil weighting, transforms and summation are fused without materializing the
-    full coil-image array.
+        (T_s x)(r) = x(R_s^T (r - d_s)).
+
+    Unlike :func:`rigid_encoding`, this model applies motion to the object
+    before weighting it by the scanner-fixed receive sensitivities. The pose
+    conventions are identical in both models. With spatially constant coil
+    sensitivities they predict the same samples within numerical transform
+    accuracy.
+
+    Sensitivity estimates may contain a phase component common to all channels
+    that originates from the object. The optional ``moving_phase``
+    separates this component so that it transforms with the image rather
+    than the stationary coil maps:
+
+    .. math::
+
+        A_s x = M_s F (S e^{-i\phi}) T_s(e^{i\phi}x).
+
+    At zero motion this is equivalent to the encoding with the original maps.
+    For example, passing ``maps[0]`` assigns the first coil's phase to
+    the moving object.
+
+    Coil maps and partial phase-encoding transforms are precomputed.
+    :meth:`posed` constructs the encoding for a particular volume using
+    these shared components. For each shot, a partial Fourier transform along
+    :math:`y` evaluates only the acquired rows; the transform along
+    :math:`z` is evaluated in full. The readout Fourier transform cancels
+    in the normal operator. Supported CUDA implementations fuse the coil
+    weighting, transforms and summation without materializing the full
+    coil-image array.
 
     Parameters
     ----------
     maps : torch.Tensor
         ``(coils, z, y, x)`` coil sensitivities.
     masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed; a line belongs
-        to one shot at most.
+        ``(shots, z, y)`` Boolean array indicating the phase-encoding lines acquired by each
+        shot. A line belongs to at most one shot.
     voxel_size : tuple of float
         ``(z, y, x)`` voxel size, in the length unit of the shifts.
     device : torch.device or str, default=None
-        Where the encoding is kept and runs; ``None`` takes the maps'.
+        Device for storing and applying the encoding. ``None`` uses the device of
+        ``maps``.
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase :math:`\phi` moves with the
-        object rather than with the coils; ``None`` keeps the sensitivities
-        whole. Where it is zero, nothing moves.
+        object rather than with the coils; ``None`` leaves the sensitivity maps unchanged. Zero-valued voxels
+        do not contribute a phase factor.
 
     Raises
     ------
@@ -437,7 +451,7 @@ class ShotSense:
         ]
 
     def posed(self, rotations=None, shifts=None, phase=None):
-        r"""The encoding with each shot in its pose, sharing what this one holds.
+        r"""Construct the encoding for the specified shot poses using the precomputed components.
 
         Parameters
         ----------
@@ -762,7 +776,7 @@ def estimate_rigid_motion(
     moving_phase: torch.Tensor | None = None,
     device=None,
 ) -> RigidMotionFit:
-    r"""Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.
+    r"""Joint estimation of a reference image and shot poses relative to the first shot.
 
     Each of ``steps`` Gauss-Newton steps linearises the encoding of
     :func:`rigid_encoding` about the current poses and image and solves for
@@ -777,22 +791,19 @@ def estimate_rigid_motion(
     derivative along it is :math:`2\pi i\, k' \times \mathcal{F}[S x\, r]`,
     which one transform of the image weighted by its position :math:`r` gives
     for every shot at once; a shift multiplies a sample by
-    :math:`-2\pi i\, k`. The normal chains the transforms rather than
-    applying the encoding's Toeplitz normal, whose gridding error biases the
-    poses of a thin slab by a few hundredths of a voxel. The first shot stays
-    at rest. Data are scaled to a
-    peak of one for the solve. With ``centre`` below one, the fit runs on the
+    :math:`-2\pi i\, k`. The normal is evaluated with consecutive forward and adjoint transforms to
+    avoid discrepancies between the Toeplitz approximation and the derivative.
+    The first shot defines the reference frame and its pose remains fixed.
+    Data are normalized to unit peak magnitude before fitting. With ``centre`` below one, the fit runs on the
     central fraction of k-space along each axis, on the coarser grid of the
     same field of view, the maps and the starting image resampled onto it.
     The steps stop early once two successive steps each move no voxel of the
     grid by more than ``tolerance`` voxels.
 
-    With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
-    head turning inside sensitivities that stay where they are, and the
-    Jacobian is that of :func:`estimate_shot_poses` with fixed coils: the
-    image and the per-shot poses of the first shot's frame estimated
-    together on data consistency, as motion-compensated SENSE of segmented
-    3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).
+    With ``fixed_coils=True``, the fit uses :class:`ShotSense` and the
+    Jacobian of the rigidly transformed image under stationary coil
+    sensitivities, as in motion-compensated SENSE for segmented 3D EPI
+    (Chen, Wu and Chiew, Magn Reson Med 2024).
 
     At high acceleration, the joint system may require many conjugate-gradient
     iterations per Gauss-Newton step for adequate convergence. A small fixed
@@ -805,7 +816,7 @@ def estimate_rigid_motion(
     kspace, maps : torch.Tensor
         ``(coils, z, y, x)`` centred k-space and coil maps.
     masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed.
+        ``(shots, z, y)`` booleans, the phase-encoding lines acquired by each shot.
     image : torch.Tensor
         ``(z, y, x)`` complex starting image, in the first shot's pose.
     voxel_size : tuple of float
@@ -835,7 +846,7 @@ def estimate_rigid_motion(
         than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``. The starting and returned images exclude it.
     device : torch.device or str, default=None
-        Where the transforms run.
+        Device used for transform evaluation.
 
     Returns
     -------
@@ -985,7 +996,7 @@ def estimate_shot_poses(
     moving_phase: torch.Tensor | None = None,
     device=None,
 ) -> ShotPoseFit:
-    r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
+    r"""Estimate individual shot poses relative to a fixed reference image.
 
     Each shot's lines are fitted, under :func:`rigid_encoding`, as the
     ``template`` in that shot's pose times a complex gain of the shot, by
@@ -1006,10 +1017,8 @@ def estimate_shot_poses(
     steps stop early once no shot's step moves any voxel of the grid by
     more than ``tolerance`` voxels.
 
-    With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
-    head turning inside sensitivities that stay where they are, as in a
-    receive array fixed to the scanner, and the Jacobian is that of the
-    turned image read through them. Assuming that scanner-fixed coil
+    With ``fixed_coils=True``, the fit uses :class:`ShotSense` and the
+    Jacobian of the rigidly transformed image under stationary coil maps. Assuming that scanner-fixed coil
     sensitivities move with the object can bias the estimated motion where coil
     profiles vary spatially.
 
@@ -1018,7 +1027,7 @@ def estimate_shot_poses(
     kspace, maps : torch.Tensor
         ``(coils, z, y, x)`` centred k-space and coil maps.
     masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed.
+        ``(shots, z, y)`` booleans, the phase-encoding lines acquired by each shot.
     template : torch.Tensor
         ``(z, y, x)`` complex reference image.
     voxel_size : tuple of float
@@ -1044,7 +1053,7 @@ def estimate_shot_poses(
         than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``.
     device : torch.device or str, default=None
-        Where the transforms run.
+        Device used for transform evaluation.
 
     Returns
     -------

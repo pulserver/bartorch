@@ -129,8 +129,8 @@ print(f"bias field over the brain: {float(low):.2f} to {float(high):.2f} (2nd to
 #
 # Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
 # the estimated bias field as well as the corrected image.
-bias = bt.BiasFieldCorrection(shaded, shrink_factor=2)
-corrected, estimate = bias.corrected, bias.field
+correction = bt.BiasFieldCorrection(shaded, shrink_factor=2)
+corrected, estimate = correction.corrected, correction.field
 
 # %%
 # Measure tissue signal uniformity with the coefficient of variation

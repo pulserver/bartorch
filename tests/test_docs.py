@@ -86,6 +86,23 @@ def test_the_object_index_generates_a_page_for_every_listed_object():
             assert f"\n   {name}\n" in text, f"{module}.{name} has no stub"
 
 
+def test_tools_reference_is_organized_by_reconstruction_task():
+    """The Tools index contains topic links rather than a flat object catalogue."""
+    index = API / "tools.md"
+    topics = [
+        "tools-coils", "tools-parallel-imaging", "tools-sampling",
+        "correct", "motion", "tools-image", "tools-test-data", "tools-compatibility",
+    ]
+    assert _toctree(index) == topics
+    assert not _api_objects()._OBJECT.search(index.read_text(encoding="utf-8"))
+    seen = []
+    for topic in topics:
+        text = (API / f"{topic}.md").read_text(encoding="utf-8")
+        seen.extend(_api_objects()._OBJECT.findall(text))
+    assert len(seen) == len(set(seen))
+    assert set(seen) == {f"bartorch.tools.{name}" for name in _public("bartorch.tools")}
+
+
 def test_api_pages_carry_no_visible_autosummary():
     """Object lists are human-written tables; autosummary runs on the hidden holder page."""
     for page in API.glob("*.md"):
