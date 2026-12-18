@@ -68,7 +68,7 @@ field map.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.correct.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.tools.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction.">
 
 .. only:: html
 

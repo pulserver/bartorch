@@ -53,7 +53,7 @@ Laplacian unwrapping, and measure the fraction of voxels whose
 unwrapped error exceeds half a turn after removing a common
 integer multiple of :math:`2\pi`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-99
+.. GENERATED FROM PYTHON SOURCE LINES 48-98
 
 .. code-block:: Python
 
@@ -63,7 +63,6 @@ integer multiple of :math:`2\pi`.
 
     import bartorch.tools as bt
 
-    from bartorch import correct
 
     SIZE = 128
     LONG_ECHO = 20e-3  # s
@@ -75,8 +74,8 @@ integer multiple of :math:`2\pi`.
     magnitude = bt.phantom(SIZE).abs()
     wrapped = torch.angle(torch.exp(1j * truth))
 
-    laplacian = correct.laplacian_unwrap(wrapped, weight=support.float())
-    romeo = correct.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
+    laplacian = bt.laplacian_unwrap(wrapped, weight=support.float())
+    romeo = bt.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
 
 
     def turns_off(unwrapped):
@@ -109,7 +108,7 @@ integer multiple of :math:`2\pi`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 100-115
+.. GENERATED FROM PYTHON SOURCE LINES 99-114
 
 A spatial unwrapping cannot resolve the global integer-cycle
 ambiguity without a phase reference. The Laplacian approach estimates
@@ -130,7 +129,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.124 seconds)
+   **Total running time of the script:** (0 minutes 0.108 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_11-phase-unwrapping.py:

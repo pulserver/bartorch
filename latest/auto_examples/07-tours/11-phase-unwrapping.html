@@ -280,9 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -560,7 +558,6 @@ integer multiple of <span class="math notranslate nohighlight">\(2\pi\)</span>.<
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
 </span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
 </span><span class="w">
 </span><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">128</span><span class="w">
 </span><span class="n">LONG_ECHO</span> <span class="o">=</span> <span class="mf">20e-3</span>  <span class="c1"># s</span><span class="w">
@@ -572,8 +569,8 @@ integer multiple of <span class="math notranslate nohighlight">\(2\pi\)</span>.<
 </span><span class="n">magnitude</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><span class="n">bt</span><span class="o">.</span><span class="n">phantom</span></a><span class="p">(</span><span class="n">SIZE</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">wrapped</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">angle</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">truth</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
-</span><span class="n">laplacian</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.laplacian_unwrap.html#bartorch.correct.laplacian_unwrap" title="bartorch.correct.laplacian_unwrap"><span class="n">correct</span><span class="o">.</span><span class="n">laplacian_unwrap</span></a><span class="p">(</span><span class="n">wrapped</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">support</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
-</span><span class="n">romeo</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.romeo_unwrap.html#bartorch.correct.romeo_unwrap" title="bartorch.correct.romeo_unwrap"><span class="n">correct</span><span class="o">.</span><span class="n">romeo_unwrap</span></a><span class="p">(</span><span class="n">wrapped</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">support</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
+</span><span class="n">laplacian</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.laplacian_unwrap.html#bartorch.tools.laplacian_unwrap" title="bartorch.tools.laplacian_unwrap"><span class="n">bt</span><span class="o">.</span><span class="n">laplacian_unwrap</span></a><span class="p">(</span><span class="n">wrapped</span><span class="p">,</span> <span class="n">weight</span><span class="o">=</span><span class="n">support</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="n">romeo</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.romeo_unwrap.html#bartorch.tools.romeo_unwrap" title="bartorch.tools.romeo_unwrap"><span class="n">bt</span><span class="o">.</span><span class="n">romeo_unwrap</span></a><span class="p">(</span><span class="n">wrapped</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">magnitude</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">support</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
 </span><span class="w">
 </span><span class="w">
 </span><span class="k">def</span><span class="w"> </span><span class="nf">turns_off</span><span class="p">(</span><span class="n">unwrapped</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -612,7 +609,7 @@ a rapid opensource minimum spanning tree algorithm (ROMEO). <em>Magn Reson
 Med</em> 85(4):2294-2308 (2021).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.124 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.108 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-11-phase-unwrapping-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ca592704292dac9abc07a7b991131643/11-phase-unwrapping.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">11-phase-unwrapping.ipynb</span></code></a></p>

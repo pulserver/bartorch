@@ -280,9 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/correct.html">Corrections</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/motion.html">Rigid motion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -621,7 +619,7 @@ field map.</p>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost caused by phase differences between lines acquired with opposite readout polarity, and the nonuniform readout sampling produced by sampling along the gradient ramps. The first example estimates a phase correction from a simulated three-line navigator; the second constructs a resampling operator for a known readout trajectory."><img alt="" src="../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_thumb.png" />
 <p><a class="reference internal" href="07-tours/02-epi-ghost-and-ramp-sampling.html"><span class="doc">EPI Nyquist ghost and ramp sampling</span></a></p>
   <div class="sphx-glr-thumbnail-title">EPI Nyquist ghost and ramp sampling</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.correct.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction."><img alt="" src="../_images/sphx_glr_03-bias-field_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.tools.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction."><img alt="" src="../_images/sphx_glr_03-bias-field_thumb.png" />
 <p><a class="reference internal" href="07-tours/03-bias-field.html"><span class="doc">Receive bias field</span></a></p>
   <div class="sphx-glr-thumbnail-title">Receive bias field</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Correct the geometric warping and intensity modulation produced by nonlinear gradient fields. The example uses a synthetic spherical-harmonic description of a gradient coil [#janke]_ and a coronal grid phantom acquired over a 450 mm FOV; no proprietary gradient coefficients are required."><img alt="" src="../_images/sphx_glr_04-gradient-nonlinearity_thumb.png" />

@@ -49,7 +49,7 @@ Simulate eight-coil Cartesian data with two interleaved phase-encoding
 patterns. Each shot has a different second-order polynomial phase over
 the FOV.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-74
+.. GENERATED FROM PYTHON SOURCE LINES 44-73
 
 .. code-block:: Python
 
@@ -58,7 +58,6 @@ the FOV.
     import bartorch
     import bartorch.tools as bt
 
-    from bartorch import correct
     from bartorch import linop, optim
 
     SIZE = 128
@@ -74,13 +73,13 @@ the FOV.
     for shot in range(SHOTS):
         masks[shot, :, shot::SHOTS] = True
 
-    basis = correct.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
+    basis = bt.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
     generator = torch.Generator().manual_seed(4)
     coefficients = 0.4 * torch.randn(SHOTS, basis.shape[0], generator=generator)
     true_phases = torch.einsum("st,tzyx->szyx", coefficients, basis)
 
     encoding = linop.CartesianSense(sensitivities, (SIZE, SIZE))
-    acquired = correct.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
+    acquired = bt.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
     kspace = bt.noise(acquired(image), variance=1e-4, seed=5)  # (coils, y, x)
 
 
@@ -90,18 +89,18 @@ the FOV.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 75-83
+.. GENERATED FROM PYTHON SOURCE LINES 74-82
 
 Ignoring relative phase
 -----------------------
 
 The shot-specific sampling masks have shape ``(shots, z, y)``
-with one partition here. :func:`bartorch.correct.shot_encoding` models
+with one partition here. :func:`bartorch.tools.shot_encoding` models
 the combined data from the image multiplied by each shot's phase and
 sampled by the corresponding mask. First reconstruct with a single
 SENSE operator that omits these phases.
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-85
+.. GENERATED FROM PYTHON SOURCE LINES 82-84
 
 .. code-block:: Python
 
@@ -114,18 +113,18 @@ SENSE operator that omits these phases.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-94
+.. GENERATED FROM PYTHON SOURCE LINES 85-93
 
 Alternating phase and image estimation
 --------------------------------------
 
 Initialize the image with a SENSE reconstruction of the first shot.
 Estimate the shot phases over the polynomial basis with
-:func:`bartorch.correct.estimate_shot_phases`, then solve for the
+:func:`bartorch.tools.estimate_shot_phases`, then solve for the
 common image using the phase-modulated encoding of every shot. Repeat
 three times, using the first shot as the phase reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 94-123
+.. GENERATED FROM PYTHON SOURCE LINES 93-122
 
 .. code-block:: Python
 
@@ -134,10 +133,10 @@ three times, using the first shot as the phase reference.
     corrected = optim.cg(kspace * first, single, lambda_=1e-3, maxiter=30)
     phases = torch.zeros(SHOTS, 1, SIZE, SIZE)
     for _ in range(3):
-        phases = correct.estimate_shot_phases(
+        phases = bt.estimate_shot_phases(
             kspace[:, None], sensitivities[:, None], masks, corrected[None], phases, basis
         )
-        model = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
+        model = bt.shot_encoding(encoding, masks, torch.exp(1j * phases))
         corrected = optim.cg(kspace, model, lambda_=1e-3, maxiter=30)
 
     for name, result in {"phases ignored": ignored, "phases fitted": corrected}.items():
@@ -163,7 +162,7 @@ three times, using the first shot as the phase reference.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-137
+.. GENERATED FROM PYTHON SOURCE LINES 123-136
 
 Inspect the half-FOV ghosting in the images and compare the magnitude
 NRMSE. The corrected image retains a common phase that cannot be
@@ -182,7 +181,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.874 seconds)
+   **Total running time of the script:** (0 minutes 0.712 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_14-multi-shot-phase.py:

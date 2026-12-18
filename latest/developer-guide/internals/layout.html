@@ -278,9 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -623,33 +621,30 @@ describes.</p>
 <td><p>The DeepInverse adapter</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tools/</span></code></p></td>
-<td><p>BART commands in five sections</p></td>
+<td><p>BART commands, MRI data and image corrections (<code class="docutils literal notranslate"><span class="pre">_correct/</span></code>), and rigid-motion estimation and encoding (<code class="docutils literal notranslate"><span class="pre">_motion/</span></code>)</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">correct/</span></code>, <code class="docutils literal notranslate"><span class="pre">motion/</span></code></p></td>
-<td><p>MRI data and image corrections, and rigid-motion estimation and encoding, respectively</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cli/</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cli/</span></code></p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> command line: <code class="docutils literal notranslate"><span class="pre">_argv.py</span></code> reads a <code class="docutils literal notranslate"><span class="pre">bart</span></code> command line, <code class="docutils literal notranslate"><span class="pre">_apps.py</span></code> routes it to an app</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">io/</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">io/</span></code></p></td>
 <td><p>CFL files, ISMRMRD raw data, DICOM and NIfTI images</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_abi.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_lib.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_marshal.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_buffer.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_abi.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_lib.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_marshal.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_buffer.py</span></code></p></td>
 <td><p>The ctypes signatures, loading the library, the form of an ABI argument, and a tensor over one of BART’s buffers</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_operator.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_grid.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_operator.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_grid.py</span></code></p></td>
 <td><p>Running a command on tensors, what every operator shares, and what the operations on a grid share</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_flags.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_layout.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_flags.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_layout.py</span></code></p></td>
 <td><p>Axis indices to BART dimensions and bitmasks, and the PyTorch layout of an MRI operator against BART’s dimensions</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_backend.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_finufft.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_cuda.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_backend.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_finufft.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_cuda.py</span></code></p></td>
 <td><p>The BLAS, LAPACK and FFT sources, and the controls of the NUFFT substitution and of the device</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_catalogue.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_options.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_call.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_coverage.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_catalogue.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_options.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_call.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_coverage.py</span></code></p></td>
 <td><p>BART’s command declarations, the name of each option, the wrappers built from them, and where each command is exposed or why it is not</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">_reference.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">_reference.py</span></code></p></td>
 <td><p>BART’s reconstruction commands, private, against which the apps are tested</p></td>
 </tr>
 </tbody>

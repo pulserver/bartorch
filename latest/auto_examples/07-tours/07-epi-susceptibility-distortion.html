@@ -280,9 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/correct.html">Corrections</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/motion.html">Rigid motion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -562,7 +560,7 @@ noise. <a class="reference internal" href="../../generated/bartorch.io.read_nift
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">correct</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">io</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.io.read_nifti.html#bartorch.io.read_nifti" title="bartorch.io.read_nifti"><span class="n">read_nifti</span></a><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">nibabel</span><span class="nn">.</span><span class="nn">orientations</span><span class="w"> </span><span class="kn">import</span> <span class="n">aff2axcodes</span><span class="w">
@@ -665,16 +663,16 @@ offers a first-order adjustment of the form
 depends on the validity of that approximation; the correction below uses
 the default unweighted Jacobian. Applying a field to another acquisition
 requires a Jacobian model appropriate to that acquisition.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.correct.SusceptibilityCorrection.html#bartorch.correct.SusceptibilityCorrection" title="bartorch.correct.SusceptibilityCorrection"><span class="n">result</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.correct.correct_susceptibility.html#bartorch.correct.correct_susceptibility" title="bartorch.correct.correct_susceptibility"><span class="n">correct</span><span class="o">.</span><span class="n">correct_susceptibility</span></a><span class="p">(</span><span class="w">
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><span class="n">result</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><span class="n">tools</span><span class="o">.</span><span class="n">correct_susceptibility</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">up</span><span class="p">,</span><span class="w">
 </span>    <span class="n">down</span><span class="p">,</span><span class="w">
 </span>    <span class="n">voxel_size</span><span class="o">=</span><span class="n">voxel_mm</span><span class="p">,</span><span class="w">
 </span>    <span class="n">phase_encoding_axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
-</span><span class="n">faces</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.correct.SusceptibilityCorrection.html#bartorch.correct.SusceptibilityCorrection" title="bartorch.correct.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">field_map</span><span class="w">
+</span><span class="n">faces</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">field_map</span><span class="w">
 </span><span class="n">estimated_mm</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">faces</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">1</span><span class="p">:</span><span class="p">]</span> <span class="o">+</span> <span class="n">faces</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="p">)</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
-</span><span class="n">corrected_up</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.correct.SusceptibilityCorrection.html#bartorch.correct.SusceptibilityCorrection" title="bartorch.correct.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">blip_up</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
-</span><span class="n">corrected_down</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-correct sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.correct.SusceptibilityCorrection.html#bartorch.correct.SusceptibilityCorrection" title="bartorch.correct.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">blip_down</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="n">corrected_up</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">blip_up</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
+</span><span class="n">corrected_down</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><span class="n">result</span></a><span class="o">.</span><span class="n">blip_down</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
 <section id="corrected-image-comparison">
@@ -754,7 +752,7 @@ OpenNeuro, accession ds001600. <a class="reference external" href="https://openn
 Licensed under CC-BY-SA.</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.490 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 2.393 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-07-epi-susceptibility-distortion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/0fab285c8eb755f9fa83ffeffac3370a/07-epi-susceptibility-distortion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">07-epi-susceptibility-distortion.ipynb</span></code></a></p>

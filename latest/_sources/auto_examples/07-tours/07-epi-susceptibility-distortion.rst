@@ -60,7 +60,7 @@ noise. :func:`~bartorch.io.read_nifti` returns the volumes in
 
     import torch
 
-    from bartorch import correct
+    from bartorch import tools
 
     from bartorch.io import read_nifti
     from nibabel.orientations import aff2axcodes
@@ -222,7 +222,7 @@ requires a Jacobian model appropriate to that acquisition.
 
 .. code-block:: Python
 
-    result = correct.correct_susceptibility(
+    result = tools.correct_susceptibility(
         up,
         down,
         voxel_size=voxel_mm,
@@ -397,7 +397,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.490 seconds)
+   **Total running time of the script:** (0 minutes 2.393 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_07-epi-susceptibility-distortion.py:

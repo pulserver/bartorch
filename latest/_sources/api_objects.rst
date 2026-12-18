@@ -313,16 +313,6 @@ bartorch.tools
    roi_stat
    sake
    lrmatrix
-
-bartorch.correct
-----------------
-
-.. currentmodule:: bartorch.correct
-
-.. autosummary::
-   :toctree: generated
-   :nosignatures:
-
    epi_ramp_operator
    estimate_epi_phase
    estimate_epi_echo_phase
@@ -346,16 +336,6 @@ bartorch.correct
    correct_susceptibility
    apply_susceptibility
    SusceptibilityCorrection
-
-bartorch.motion
----------------
-
-.. currentmodule:: bartorch.motion
-
-.. autosummary::
-   :toctree: generated
-   :nosignatures:
-
    reconstruct_navigator
    RigidRegistration
    RigidMotionEstimate

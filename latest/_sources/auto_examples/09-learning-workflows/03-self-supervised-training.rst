@@ -295,8 +295,8 @@ subject with PSNR and SSIM and compare with CG-SENSE.
 
  .. code-block:: none
 
-                  supervised   PSNR 29.02 dB   SSIM 0.887
-             self-supervised   PSNR 26.39 dB   SSIM 0.580
+                  supervised   PSNR 29.10 dB   SSIM 0.894
+             self-supervised   PSNR 26.38 dB   SSIM 0.580
      CG SENSE, 20 iterations   PSNR 23.87 dB   SSIM 0.491
 
 
@@ -335,7 +335,7 @@ difference for the particular simulation and amount of training.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
-         :alt: CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.151
+         :alt: CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.152
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
          :class: sphx-glr-multi-img
 
@@ -378,8 +378,8 @@ sampling similar to that seen during SSDU training.
 
  .. code-block:: none
 
-          supervised: PSNR 29.02 dB from Omega, 27.59 dB from Theta
-     self-supervised: PSNR 26.39 dB from Omega, 26.16 dB from Theta
+          supervised: PSNR 29.10 dB from Omega, 27.66 dB from Theta
+     self-supervised: PSNR 26.38 dB from Omega, 26.16 dB from Theta
 
 
 
@@ -413,7 +413,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (3 minutes 4.230 seconds)
+   **Total running time of the script:** (2 minutes 26.306 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_03-self-supervised-training.py:

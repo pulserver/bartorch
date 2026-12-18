@@ -61,7 +61,7 @@ Three orthogonal central planes (axial, coronal and sagittal) are
 sampled along 96 golden-angle radial spokes of 56 samples each. The
 trajectories are in grid units of the 56 x 56 navigator matrix; the
 resulting resolution is 4 mm over the same FOV.
-:func:`~bartorch.motion.reconstruct_navigator` computes a
+:func:`~bartorch.tools.reconstruct_navigator` computes a
 density-compensated adjoint NUFFT with Pipe-Menon weights.
 
 .. GENERATED FROM PYTHON SOURCE LINES 84-100
@@ -72,7 +72,7 @@ density-compensated adjoint NUFFT with Pipe-Menon weights.
     import torch
 
     import bartorch
-    from bartorch import motion
+    from bartorch import tools
 
     from scipy.spatial.transform import Rotation
 
@@ -123,7 +123,7 @@ relationship between the in-plane registrations and the 3D pose fit.
                     dtype=torch.complex64,
                     generator=generator,
                 )
-            nav = motion.reconstruct_navigator(
+            nav = tools.reconstruct_navigator(
                 samples,
                 trajectory[None],
                 (NAV, NAV),
@@ -153,9 +153,9 @@ relationship between the in-plane registrations and the 3D pose fit.
 Pose estimation
 ---------------
 
-:class:`~bartorch.motion.NavigatorMotionTracker` uses the first navigator
+:class:`~bartorch.tools.NavigatorMotionTracker` uses the first navigator
 as reference. Each plane is registered in 2D with
-:class:`~bartorch.motion.RigidRegistration` to estimate two in-plane
+:class:`~bartorch.tools.RigidRegistration` to estimate two in-plane
 translations and rotation about its normal. A least-squares fit combines
 the estimates from all three planes into a 3D rigid pose. Motion outside
 the plane changes its anatomy as well as its apparent pose, so these
@@ -168,7 +168,7 @@ measurements need not be exactly consistent with a 3D rigid transformation.
     rotvec = np.array([0.02, -0.03, 0.05])  # rad
     translation = np.array([3.0, -2.0, 4.0])  # mm
 
-    tracker = motion.NavigatorMotionTracker(measurement_noise=1e-3)
+    tracker = tools.NavigatorMotionTracker(measurement_noise=1e-3)
     tracker.track(reference, AXES, spacing=SPACING_MM)
     moved = navigator(move(rotvec, translation))
     pose = tracker.track(moved, AXES, spacing=SPACING_MM)
@@ -187,8 +187,8 @@ measurements need not be exactly consistent with a 3D rigid transformation.
  .. code-block:: none
 
                      truth  measured
-    rotation   S/I   1.15°     1.41°
-    rotation   A/P  -1.72°    -1.44°
+    rotation   S/I   1.15°     1.46°
+    rotation   A/P  -1.72°    -1.45°
     rotation   L/R   2.86°     2.51°
     shift      S/I   3.0 mm   3.37 mm
     shift      A/P  -2.0 mm  -2.66 mm
@@ -226,7 +226,7 @@ supply an independent motion ground truth.
 
        axial: NRMSE against the moved navigator, reference 0.335, measured pose 0.051
      coronal: NRMSE against the moved navigator, reference 0.332, measured pose 0.049
-    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.066
+    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.067
 
 
 
@@ -283,7 +283,7 @@ variance (rad² or mm²). Compare three process-noise settings.
 
 
     def track(process_noise):
-        tracker = motion.NavigatorMotionTracker(
+        tracker = tools.NavigatorMotionTracker(
             process_noise=process_noise,
             measurement_noise=1e-4,
         )
@@ -310,9 +310,9 @@ variance (rad² or mm²). Compare three process-noise settings.
 
  .. code-block:: none
 
-    process_noise 100    rms error: rotation S/I 0.48°, A/P 0.36°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
-    process_noise 0.001  rms error: rotation S/I 0.44°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
-    process_noise 0.0001 rms error: rotation S/I 0.41°, A/P 0.24°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
+    process_noise 100    rms error: rotation S/I 0.47°, A/P 0.37°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
+    process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
+    process_noise 0.0001 rms error: rotation S/I 0.42°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
 
 
 
@@ -348,7 +348,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.207 seconds)
+   **Total running time of the script:** (0 minutes 4.013 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_06-navigator-motion.py:

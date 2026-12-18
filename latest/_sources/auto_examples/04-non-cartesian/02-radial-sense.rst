@@ -343,7 +343,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 0.80 s
+    pics: 0.58 s
 
 
 
@@ -375,8 +375,8 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:
  .. code-block:: none
 
         gridding: NRMSE 0.324, SSIM 0.418
-        CG-SENSE: NRMSE 0.087, SSIM 0.566
-      SENSE + TV: NRMSE 0.083, SSIM 0.868
+        CG-SENSE: NRMSE 0.087, SSIM 0.567
+      SENSE + TV: NRMSE 0.084, SSIM 0.861
 
 
 
@@ -424,7 +424,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.78 s
+    operator and solver: 0.53 s
     relative difference from pics: 0.0e+00
 
 
@@ -474,7 +474,7 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
 
  .. code-block:: none
 
-    without the Toeplitz normal: 0.35 s
+    without the Toeplitz normal: 0.34 s
     relative difference 3.0e-02
 
 
@@ -594,7 +594,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 6.906 seconds)
+   **Total running time of the script:** (0 minutes 5.233 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:

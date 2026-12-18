@@ -114,7 +114,7 @@ import json
 
 import torch
 
-from bartorch import correct
+from bartorch import tools
 
 from bartorch.io import read_nifti
 from nibabel.orientations import aff2axcodes
@@ -249,7 +249,7 @@ print(
 # depends on the validity of that approximation; the correction below uses
 # the default unweighted Jacobian. Applying a field to another acquisition
 # requires a Jacobian model appropriate to that acquisition.
-result = correct.correct_susceptibility(
+result = tools.correct_susceptibility(
     up,
     down,
     voxel_size=voxel_mm,
