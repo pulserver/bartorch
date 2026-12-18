@@ -262,3 +262,25 @@ def _pocs(image, phase, sampled, maxiter: int) -> torch.Tensor:
         return _merge(image, x, sampled)
 
     return optim.pocs(image, [along_phase, consistent], x0=image, maxiter=maxiter)
+
+
+
+class PartialFourier:
+    """Partial Fourier phase estimation and completion for a fixed sampling mask."""
+
+    def __init__(self, sampling_mask):
+        self.sampling_mask = torch.as_tensor(sampling_mask, dtype=torch.bool).clone()
+        self.ranges = tuple(
+            partial_fourier_range(self.sampling_mask, axis)
+            for axis in range(self.sampling_mask.ndim)
+        )
+        self.axes = tuple(axis for axis, bounds in enumerate(self.ranges) if bounds is not None)
+
+    def phase(self, image):
+        """Estimate complex phase from the conjugate-symmetric sampled region."""
+        return partial_fourier_phase(image, self.sampling_mask.to(image.device))
+
+    def complete(self, image, *, method="homodyne", phase=None, maxiter=20):
+        """Complete a reconstructed image by homodyne or POCS."""
+        return partial_fourier(image, self.sampling_mask.to(image.device),
+                               method=method, phase=phase, maxiter=maxiter)

@@ -109,7 +109,7 @@ class ReadoutTiming:
         return cls(grid, times, np.maximum(density, 1e-6), float(duration))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class SpiralTransfer:
     r"""Low-rank factorization of the off-resonance transfer of a spiral readout.
 
@@ -132,26 +132,18 @@ class SpiralTransfer:
 
     Parameters
     ----------
-    rates : numpy.ndarray or None
-        Complex rates :math:`\alpha_m` of the separable basis, ``(terms,)``;
-        ``None`` for MFI.
-    weights : numpy.ndarray
-        Weights :math:`a_m(f)` at the tabulated frequencies,
-        ``(terms, frequencies)``.
-    frequencies : numpy.ndarray
-        Uniformly spaced off-resonance frequencies, in Hz; a frequency outside
-        them is clamped to the nearest end.
-    demodulation : numpy.ndarray, default=None
-        MFI demodulation frequencies :math:`f_m`, in Hz, ``(terms,)``.
-    timing : ReadoutTiming, default=None
-        The time map :math:`t(k)` the demodulation is evaluated on; required
-        with ``demodulation``.
-
-    Raises
-    ------
-    ValueError
-        If neither or both of ``rates`` and ``demodulation`` are given, or
-        ``demodulation`` is given without ``timing``.
+    timing : ReadoutTiming
+        Readout time map.
+    band : float
+        Maximum absolute off-resonance frequency in Hz.
+    terms : int, default=None
+        Number of terms, or fit to the requested tolerance.
+    tolerance : float, default=1e-2
+        Relative density-weighted RMS error target.
+    frequencies : int, default=65
+        Number of tabulated off-resonance frequencies.
+    method : str, default="mfi"
+        Multifrequency interpolation or "separable" basis.
 
     References
     ----------
@@ -163,7 +155,7 @@ class SpiralTransfer:
     >>> import numpy as np
     >>> from bartorch.tools import SpiralTransfer
     >>> frequencies = np.linspace(-100.0, 100.0, 5)
-    >>> transfer = SpiralTransfer(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
+    >>> transfer = SpiralTransfer.from_factors(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
     >>> transfer.weights.shape
     (1, 5)
     """
@@ -173,6 +165,29 @@ class SpiralTransfer:
     frequencies: np.ndarray
     demodulation: np.ndarray | None = None
     timing: ReadoutTiming | None = None
+
+    def __init__(self, timing, *, band, terms=None, tolerance=1e-2, frequencies=65, method="mfi"):
+        fit = fit_transfer(
+            timing, band=band, terms=terms, tolerance=tolerance, frequencies=frequencies, method=method
+        )
+        for name in ("rates", "weights", "frequencies", "demodulation", "timing"):
+            object.__setattr__(self, name, getattr(fit, name))
+
+    @classmethod
+    def from_factors(cls, rates, weights, frequencies, *, demodulation=None, timing=None):
+        """Restore a fitted separable or multifrequency transfer factorization."""
+        obj = cls.__new__(cls)
+        for name, value in zip(
+            ("rates", "weights", "frequencies", "demodulation", "timing"),
+            (rates, weights, frequencies, demodulation, timing),
+        ):
+            object.__setattr__(obj, name, value)
+        obj.__post_init__()
+        return obj
+
+    def apply(self, image, field_map, *, backend="auto"):
+        """Deblur a reconstructed image using its off-resonance field map in Hz."""
+        return deblur(image, field_map, self, backend=backend)
 
     def __post_init__(self):
         if (self.rates is None) == (self.demodulation is None):
@@ -348,7 +363,7 @@ def _fit(timing: ReadoutTiming, band: float, terms: int, frequencies: int, metho
         basis = np.exp(np.outer(grid, rates))
     root = np.sqrt(timing.density)[:, None]
     weights = np.linalg.lstsq(root * basis, root * exact, rcond=None)[0]
-    return SpiralTransfer(
+    return SpiralTransfer.from_factors(
         rates,
         weights,
         tabulated,

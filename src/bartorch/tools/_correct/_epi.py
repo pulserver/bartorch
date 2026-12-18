@@ -345,3 +345,57 @@ def correct_lines(
         for i, row in zip(indices, batch, strict=True):
             corrected[i] = row
     return corrected
+
+
+class EpiPhaseCorrection:
+    """Odd/even phase correction fitted from a navigator or echo train.
+
+    Forward lines retain their readout order. Reversed lines are flipped
+    and corrected by the fitted polynomial in hybrid space.
+    """
+
+    def __init__(self, reference_lines, *, reference_kind="navigator", reversed_lines=None,
+                 polynomial_order=1):
+        if reference_kind == "navigator":
+            self.coefficients = estimate_epi_phase(reference_lines, polynomial_order=polynomial_order)
+        elif reference_kind == "echo_train":
+            if reversed_lines is None:
+                raise ValueError("echo-train correction requires the readout polarities")
+            self.coefficients = estimate_epi_echo_phase(
+                reference_lines, reversed_lines, polynomial_order=polynomial_order
+            )
+        else:
+            raise ValueError("reference_kind must be navigator or echo_train")
+        self._matrices = {}
+
+    @classmethod
+    def from_coefficients(cls, coefficients=None):
+        """Restore fitted polynomial coefficients, or flip without phase correction."""
+        obj = cls.__new__(cls)
+        obj.coefficients = None if coefficients is None else torch.as_tensor(coefficients).clone()
+        obj._matrices = {}
+        return obj
+
+    def _phase(self, echo):
+        if self.coefficients is not None and self.coefficients.ndim == 2:
+            if echo is None:
+                raise ValueError("echo index is required for echo-dependent coefficients")
+            return self.coefficients[echo]
+        return self.coefficients
+
+    def __call__(self, line, *, reversed=False, echo=None):
+        """Correct a single readout on its input device."""
+        if not reversed:
+            return torch.as_tensor(line).to(torch.complex64)
+        return correct_lines([(torch.as_tensor(line), True)], self._phase(echo))[0]
+
+    def matrix(self, samples, *, reversed=True, echo=None, device=None):
+        """Return the right-multiplication matrix (samples, samples)."""
+        device = torch.device(device or "cpu")
+        key = (samples, bool(reversed), echo, device)
+        if key not in self._matrices:
+            if len(self._matrices) >= 16:
+                self._matrices.clear()
+            identity = torch.eye(samples, dtype=torch.complex64, device=device)
+            self._matrices[key] = self(identity, reversed=reversed, echo=echo)
+        return self._matrices[key]

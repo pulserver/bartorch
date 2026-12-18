@@ -105,3 +105,22 @@ def bias_field_correct(
     if not return_field:
         return corrected
     return corrected, torch.as_tensor(field, device=image.device).to(image.dtype)
+
+
+class BiasFieldCorrection:
+    """N4-calibrated multiplicative receive field of a magnitude image."""
+
+    def __init__(self, image, *, mask=None, shrink_factor=4,
+                 iterations=(50, 50, 50, 50), fitting_levels=None):
+        self.corrected, self.field = bias_field_correct(
+            image, mask=mask, shrink_factor=shrink_factor, iterations=iterations,
+            fitting_levels=fitting_levels, return_field=True
+        )
+
+    def apply(self, image):
+        """Divide a same-grid image by the fitted multiplicative field."""
+        image = torch.as_tensor(image)
+        if image.shape != self.field.shape:
+            raise ValueError("image grid does not match the bias field")
+        field = self.field.to(image.device)
+        return torch.where(field != 0, image / field, torch.zeros_like(image))

@@ -249,7 +249,7 @@ print(
 # depends on the validity of that approximation; the correction below uses
 # the default unweighted Jacobian. Applying a field to another acquisition
 # requires a Jacobian model appropriate to that acquisition.
-result = tools.correct_susceptibility(
+result = tools.SusceptibilityCorrection(
     up,
     down,
     voxel_size=voxel_mm,

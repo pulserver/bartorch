@@ -271,7 +271,7 @@ def test_a_transfer_names_one_basis() -> None:
     from bartorch.tools import SpiralTransfer
 
     with pytest.raises(ValueError, match="either rates"):
-        SpiralTransfer(None, np.ones((1, 3)), np.linspace(-1, 1, 3))
+        SpiralTransfer.from_factors(None, np.ones((1, 3)), np.linspace(-1, 1, 3))
 
 
 def test_the_term_weights_interpolate_the_table_and_clamp_at_its_ends() -> None:
@@ -279,7 +279,7 @@ def test_the_term_weights_interpolate_the_table_and_clamp_at_its_ends() -> None:
 
     frequencies = np.linspace(-100.0, 100.0, 5)
     table = np.array([1.0, 2.0 - 1.0j, 3.0, 4.0 + 2.0j, 5.0 + 1.0j])
-    transfer = SpiralTransfer(np.zeros(1, dtype=complex), table[None], frequencies)
+    transfer = SpiralTransfer.from_factors(np.zeros(1, dtype=complex), table[None], frequencies)
     field = np.array([-150.0, -100.0, -30.0, 0.0, 70.0, 99.0, 100.0, 150.0])
 
     weights = _term_weights(transfer, 0, torch.as_tensor(field)).numpy()

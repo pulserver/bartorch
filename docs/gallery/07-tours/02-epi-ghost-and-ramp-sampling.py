@@ -106,7 +106,8 @@ navigator = [
     acquire(centre, 1),
 ]
 
-fit = bt.estimate_epi_phase(navigator)
+phase_correction = bt.EpiPhaseCorrection(navigator)
+fit = phase_correction.coefficients
 constant, slope = float(fit[0]), float(fit[1])
 print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
 print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
@@ -122,8 +123,9 @@ print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
 # lines and applies the estimated phase difference to them. The phase
 # common to all corrected lines does not affect the magnitude image.
 # Omitting the fit provides a comparison with sample reordering alone.
-ghosted_lines = bt.correct_lines(train)
-corrected_lines = bt.correct_lines(train, fit)
+reorder = bt.EpiPhaseCorrection.from_coefficients()
+ghosted_lines = [reorder(line, reversed=reverse) for line, reverse in train]
+corrected_lines = [phase_correction(line, reversed=reverse) for line, reverse in train]
 
 
 def reconstruct(lines):
@@ -255,7 +257,7 @@ plt.show()
 # data and can therefore be reused across a train with the same trajectory.
 measured, truth = encode(sampled_at), encode(uniform_at)
 
-operator = bt.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
+operator = bartorch.linop.RampResampling(sampled_at, uniform_at, SUPPORT).matrix
 resampled = measured.to(torch.complex64) @ operator.T
 
 # %%

@@ -154,12 +154,13 @@ def channel_noise(shape):
 
 # %%
 # Generate a zero-mean noise-only acquisition using the same channel
-# covariance. :func:`bartorch.tools.whiten` estimates that covariance
+# covariance. :class:`bartorch.tools.NoiseWhitening` estimates that covariance
 # from the noise data and multiplies channel vectors by the whitening
 # matrix. Applying it to the noise-only acquisition itself checks
 # the estimated covariance transformation.
 noise_scan = channel_noise((SIZE, SIZE))[:, None]  # (coils, 1, y, x)
-whitened_scan = bt.whiten(noise_scan, noise_scan)
+whitening = bt.NoiseWhitening(noise_scan)
+whitened_scan = whitening(noise_scan)
 
 # sphinx_gallery_start_ignore
 measured = channel_covariance(noise_scan)
@@ -220,7 +221,7 @@ def acquire():
 first = acquire()
 maps_measured = bt.ecalib(first, maps=1, calib_size=CALIBRATION, crop=0.8)
 maps_whitened = bt.ecalib(
-    bt.whiten(first, noise_scan),
+    whitening(first),
     maps=1,
     calib_size=CALIBRATION,
     crop=0.8,
@@ -239,7 +240,7 @@ plain, prewhitened = [], []
 for _ in range(REPLICAS):
     data = acquire()
     plain.append(apps.pics(data, maps_measured, l2=1e-3, maxiter=30))
-    data = bt.whiten(data, noise_scan)
+    data = whitening(data)
     prewhitened.append(apps.pics(data, maps_whitened, l2=1e-3, maxiter=30))
 
 plain, prewhitened = torch.stack(plain), torch.stack(prewhitened)

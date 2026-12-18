@@ -15,10 +15,8 @@ from bartorch.tools._motion._registration import (
 from bartorch.tools._motion._shots import (
     RigidMotionFit,
     ShotPoseFit,
-    ShotSense,
-    estimate_rigid_motion,
-    estimate_shot_poses,
-    rigid_encoding,
+    estimate_rigid_motion as _estimate_rigid_motion,
+    estimate_shot_poses as _estimate_shot_poses,
 )
 
 __all__ = [
@@ -28,9 +26,25 @@ __all__ = [
     "RigidMotionFit",
     "RigidRegistration",
     "ShotPoseFit",
-    "ShotSense",
     "estimate_rigid_motion",
     "estimate_shot_poses",
     "reconstruct_navigator",
-    "rigid_encoding",
 ]
+
+
+def estimate_rigid_motion(kspace, model, image, rotations=None, shifts=None, **options):
+    """Jointly fit the reference image and relative shot poses using a ShotSense model."""
+    return _estimate_rigid_motion(
+        kspace, model.maps, model.masks, image, model.voxel_size, rotations, shifts,
+        fixed_coils=model.coil_frame == "scanner", moving_phase=model.moving_phase,
+        device=model.device, **options
+    )
+
+
+def estimate_shot_poses(kspace, model, reference, rotations=None, shifts=None, **options):
+    """Fit relative shot poses against a fixed reference using a ShotSense model."""
+    return _estimate_shot_poses(
+        kspace, model.maps, model.masks, reference, model.voxel_size, rotations, shifts,
+        fixed_coils=model.coil_frame == "scanner", moving_phase=model.moving_phase,
+        device=model.device, **options
+    )

@@ -9,15 +9,7 @@ import torch
 from bartorch._fourier import fft
 from bartorch._util import casorati
 
-__all__ = [
-    "grappa",
-    "grappa_kernel",
-    "lattice_cell",
-    "slice_grappa",
-    "slice_grappa_kernel",
-    "spirit_kernel",
-    "spirit_weights",
-]
+__all__ = []
 
 
 def _patches(kspace: torch.Tensor, size: tuple[int, ...]) -> torch.Tensor:
@@ -74,8 +66,9 @@ def spirit_kernel(
     Examples
     --------
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
-    >>> tools.spirit_kernel(kspace[:, 6:18, 6:18], 5).shape
+    >>> kernels_tools.spirit_kernel(kspace[:, 6:18, 6:18], 5).shape
     torch.Size([4, 4, 5, 5])
     """
     ndim = calibration.ndim - 1
@@ -119,9 +112,10 @@ def spirit_weights(kernel: torch.Tensor, grid: tuple[int, ...]) -> torch.Tensor:
     Examples
     --------
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
-    >>> kernel = tools.spirit_kernel(kspace[:, 6:18, 6:18], 5)
-    >>> tools.spirit_weights(kernel, (24, 24)).shape
+    >>> kernel = kernels_tools.spirit_kernel(kspace[:, 6:18, 6:18], 5)
+    >>> kernels_tools.spirit_weights(kernel, (24, 24)).shape
     torch.Size([4, 4, 24, 24])
     """
     size = tuple(kernel.shape[2:])
@@ -172,10 +166,11 @@ def slice_grappa_kernel(
 
     >>> import torch
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> bands = torch.stack([tools.phantom(24, coils=4, kspace=True)[:, 0]] * 2)
     >>> encoding = torch.ones(2, 24, dtype=torch.complex64)
     >>> encoding[1, 1::2] = -1
-    >>> tools.slice_grappa_kernel(bands, encoding, (3, 3)).shape
+    >>> kernels_tools.slice_grappa_kernel(bands, encoding, (3, 3)).shape
     torch.Size([2, 4, 36])
     """
     count, coils = bands.shape[:2]
@@ -223,12 +218,13 @@ def slice_grappa(
     --------
     >>> import torch
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> bands = torch.stack([tools.phantom(24, coils=4, kspace=True)[:, 0]] * 2)
     >>> encoding = torch.ones(2, 24, dtype=torch.complex64)
     >>> encoding[1, 1::2] = -1
-    >>> kernels = tools.slice_grappa_kernel(bands, encoding, (3, 3))
+    >>> kernels = kernels_tools.slice_grappa_kernel(bands, encoding, (3, 3))
     >>> collapsed = (bands * encoding[:, None, :, None]).sum(0)
-    >>> tools.slice_grappa(collapsed, kernels, (3, 3)).shape
+    >>> kernels_tools.slice_grappa(collapsed, kernels, (3, 3)).shape
     torch.Size([2, 4, 24, 24])
     """
     ndim = collapsed.ndim - 1
@@ -312,9 +308,10 @@ def grappa_kernel(
     --------
     >>> import torch
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
     >>> cell = torch.tensor([[True], [False]])
-    >>> kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
+    >>> kernels = kernels_tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
     >>> len(kernels)
     1
     """
@@ -383,9 +380,10 @@ def lattice_cell(pattern: torch.Tensor) -> torch.Tensor:
     --------
     >>> import torch
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> pattern = torch.zeros(12, 8, dtype=torch.bool)
     >>> pattern[::3] = True
-    >>> tools.lattice_cell(pattern).flatten()
+    >>> kernels_tools.lattice_cell(pattern).flatten()
     tensor([ True, False, False])
     """
     pattern = torch.as_tensor(pattern, dtype=torch.bool).cpu()
@@ -449,11 +447,12 @@ def grappa(
     --------
     >>> import torch
     >>> from bartorch import tools
+    >>> from bartorch.tools import _grappa as kernels_tools
     >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
     >>> cell = torch.tensor([[True], [False]])
     >>> sampled = cell.repeat(12, 24)
-    >>> kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
-    >>> filled = tools.grappa(kspace * sampled, kernels, cell)
+    >>> kernels = kernels_tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, 3)
+    >>> filled = kernels_tools.grappa(kspace * sampled, kernels, cell)
     >>> bool((filled[:, ~sampled] != 0).all())
     True
     """

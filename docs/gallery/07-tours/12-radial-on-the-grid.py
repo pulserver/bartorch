@@ -82,7 +82,7 @@ calibration = cartesian[:, centre, centre]
 # estimated changes in noise variance between interpolated samples;
 # they are not a full covariance whitening across coils and samples.
 coordinates = trajectory.real[..., :2].contiguous()
-gridded = bt.igrog(measured, coordinates, (SIZE, SIZE), calibration)
+gridded = bt.iGROG(calibration)(measured, coordinates, (SIZE, SIZE))
 positions = torch.stack([gridded.index // SIZE, gridded.index % SIZE], -1)  # (M, (y, x))
 weights = gridded.weights()
 print(f"{measured.shape[1] * measured.shape[2]} samples, {gridded.index.numel()} on the grid")

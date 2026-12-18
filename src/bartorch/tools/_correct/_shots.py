@@ -288,3 +288,39 @@ def estimate_shot_phases(
             step = torch.linalg.solve(curvature.double(), -gradient.double())
             phases[shot] += (step.float() @ flat).reshape(phases.shape[1:])
     return (phases - phases[:1]).float()
+
+
+
+class ShotPhaseModel:
+    """Shot-dependent phase model for segmented Cartesian acquisitions.
+
+    Phase maps are real radians relative to shot zero. The smooth basis is
+    fitted on the spatial image grid and shared by successive estimates.
+    """
+
+    def __init__(self, maps, masks, order=2, *, device=None):
+        self.maps = torch.as_tensor(maps)
+        if device is not None:
+            self.maps = self.maps.to(device)
+        self.masks = torch.as_tensor(masks, dtype=torch.bool).to(self.maps.device)
+        self.basis = shot_phase_basis(tuple(self.maps.shape[1:]), order).to(self.maps.device)
+
+    def estimate(self, kspace, image, initial=None, **options):
+        """Estimate shot phase maps in radians against a reference image."""
+        if initial is None:
+            initial = torch.zeros((self.masks.shape[0], *self.maps.shape[1:]), device=self.maps.device)
+        return estimate_shot_phases(
+            kspace, self.maps, self.masks, image, initial, self.basis, **options
+        )
+
+    def residual(self, kspace, image, phases):
+        """Relative data residual of an image and shot phases in radians."""
+        return shot_residual(kspace, self.maps, self.masks, image, phases)
+
+    def encoding(self, phases, encoding=None):
+        """Bind shot phase maps in radians to a Cartesian SENSE encoding."""
+        from bartorch import linop
+
+        if encoding is None:
+            encoding = linop.CartesianSense(self.maps, tuple(self.maps.shape[1:]))
+        return shot_encoding(encoding, self.masks, torch.exp(1j * phases))

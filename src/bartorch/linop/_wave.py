@@ -9,7 +9,7 @@ import torch
 
 from bartorch.linop._mri import _per_axis
 
-__all__ = ["wave_calibrate", "wave_psf"]
+__all__ = ["WaveCalibration"]
 
 
 def _trajectory(trajectory) -> np.ndarray:
@@ -99,7 +99,7 @@ def wave_psf(
     Examples
     --------
     >>> import math, torch
-    >>> from bartorch import linop
+    >>> from bartorch.linop import _wave as linop
     >>> t = torch.arange(48) / 48
     >>> trajectory = (60.0 * torch.sin(2 * math.pi * 3 * t))[:, None]     # ky in cycles/m
     >>> linop.wave_psf(trajectory, (16, 16), 0.2).shape
@@ -192,7 +192,8 @@ def wave_calibrate(
     Examples
     --------
     >>> import math, torch, bartorch
-    >>> from bartorch import linop, tools
+    >>> from bartorch.linop import _wave as linop
+    >>> from bartorch import tools
     >>> t = torch.arange(48) / 48
     >>> trajectory = (10.0 * torch.sin(2 * math.pi * 3 * t))[:, None]
     >>> psf = linop.wave_psf(trajectory, (16, 16), 0.2, scale=1.1).to(torch.complex64)
@@ -253,3 +254,59 @@ def wave_calibrate(
 
     fit = least_squares(residual, np.r_[np.ones(axes), np.zeros(axes)])
     return tuple(float(v) for v in fit.x[:axes]), tuple(float(v) for v in fit.x[axes:])
+
+
+class WaveCalibration:
+    """Measured Wave-CAIPI PSF fitted from matched wave-free and wave references.
+
+    Parameters
+    ----------
+    reference, wave : array_like
+        Wave-free and wave-encoded calibration k-space (coils, [z,] y, readout).
+    trajectory : array_like
+        Phase-encode trajectory (readout, ndim), in cycles/m.
+    image_shape : tuple
+        Spatial image shape ([z,] y, x).
+    fov : float or tuple
+        Phase-encode fields of view in metres.
+    centred : bool, default=True
+        Centred readout frequency convention.
+
+    Attributes
+    ----------
+    scale, delay : tuple
+        Fitted gradient amplitude factors and delays in samples.
+    psf : torch.Tensor
+        Complex PSF ([z,] y, readout).
+    """
+
+    def __init__(self, reference, wave, trajectory, image_shape, fov, *, centred=True):
+        self.image_shape = tuple(int(n) for n in image_shape)
+        self.centred = bool(centred)
+        self.scale, self.delay = wave_calibrate(reference, wave, trajectory, fov)
+        self.psf = wave_psf(
+            trajectory, self.image_shape, fov,
+            scale=self.scale, delay=self.delay, centred=self.centred,
+        )
+
+    @classmethod
+    def from_trajectory(cls, trajectory, image_shape, fov, *, scale=1.0, delay=0.0, centred=True):
+        """Construct from an externally calibrated or prescribed trajectory."""
+        obj = cls.__new__(cls)
+        obj.image_shape = tuple(int(n) for n in image_shape)
+        obj.centred = bool(centred)
+        axes = len(obj.image_shape) - 1
+        obj.scale = _per_axis(scale, axes, "scale")
+        obj.delay = _per_axis(delay, axes, "delay")
+        obj.psf = wave_psf(trajectory, obj.image_shape, fov, scale=scale,
+                           delay=delay, centred=centred)
+        return obj
+
+    def _bind(self, image_shape, readout, centred):
+        if (
+            tuple(image_shape)[-len(self.image_shape):] != self.image_shape
+            or int(readout) != self.psf.shape[-1]
+            or bool(centred) != self.centred
+        ):
+            raise ValueError("WaveCalibration geometry or centring does not match WaveSense")
+        return self.psf

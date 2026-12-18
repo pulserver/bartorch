@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import torch
 
-__all__ = ["GriddedSamples", "igrog"]
+__all__ = ["GriddedSamples", "igrog", "iGROG"]
 
 
 @dataclass
@@ -419,6 +419,34 @@ def igrog(
     >>> g.values.shape[0], g.shape
     (4, (32, 32))
     """
+    return iGROG(calib, sources=sources, lam=lam, spacing=spacing, reach=reach,
+                 upsample=upsample)(kspace, traj, shape, group=group, batch=batch,
+                                    device=device, double=double, also=also)
+
+
+class iGROG:  # noqa: N801
+    """Reusable correlation calibration for non-Cartesian GRAPPA gridding."""
+
+    def __init__(self, calibration, *, sources=3, lam=1e-3, spacing=1.0, reach=4, upsample=8):
+        calibs = [calibration] if isinstance(calibration, torch.Tensor) else list(calibration)
+        if not calibs:
+            raise ValueError("at least one calibration is required")
+        self.tables = [_correlation(c.cpu(), reach, upsample) for c in calibs]
+        self.sources, self.lam, self.spacing = sources, lam, spacing
+        self.reach, self.upsample = reach, upsample
+
+    def __call__(self, kspace, traj, shape, *, group=None, batch=1 << 20,
+                 device=None, double=False, also=()):
+        """Grid samples using the fitted correlation tables."""
+        return _grid_calibrated(
+            kspace, traj, shape, self.tables, group=group, sources=self.sources,
+            lam=self.lam, spacing=self.spacing, reach=self.reach, upsample=self.upsample,
+            batch=batch, device=device, double=double, also=also,
+        )
+
+
+def _grid_calibrated(kspace, traj, shape, tables, *, group, sources, lam, spacing,
+                     reach, upsample, batch, device, double, also):
     d = traj.shape[-1]
     P = traj.shape[-2]
     tr = traj.reshape(-1, P, d).cpu()
@@ -426,10 +454,10 @@ def igrog(
     card = torch.device(device) if device is not None else y.device
     if sources > P:
         raise ValueError("more sources than samples per readout")
-    calibs = [calib] if isinstance(calib, torch.Tensor) else list(calib)
-    if len(calibs) > 1 and group is None:
+    if len(tables) > 1 and group is None:
         raise ValueError("several calibrations need the group of each shot")
-    tables = [_correlation(c.cpu(), reach, upsample) for c in calibs]
+    if group is not None and (bool((group < 0).any()) or bool((group >= len(tables)).any())):
+        raise ValueError("calibration group index out of range")
 
     # Targets: every sample on the grid, with its nearest grid point.
     S = tr.shape[0]

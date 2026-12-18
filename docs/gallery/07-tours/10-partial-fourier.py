@@ -61,8 +61,9 @@ kspace = bartorch.fft(truth, (-1, -2), unitary=True) * sampled
 kspace = bt.noise(kspace, variance=1e-6, seed=5) * sampled
 zero_filled = bartorch.fft(kspace, (-1, -2), inverse=True, unitary=True)
 
-print("acquired lines along y:", apps.partial_fourier_range(sampled, -2))
-print("acquired lines along x:", apps.partial_fourier_range(sampled, -1))
+partial = apps.PartialFourier(sampled)
+print("acquired lines along y:", partial.ranges[-2])
+print("acquired lines along x:", partial.ranges[-1])
 
 # %%
 # Homodyne
@@ -73,7 +74,7 @@ print("acquired lines along x:", apps.partial_fourier_range(sampled, -1))
 # :func:`bartorch.apps.partial_fourier`, with the default
 # ``method="homodyne"``, weights the acquired k-space and removes
 # the low-resolution phase before taking the real component.
-homodyne = apps.partial_fourier(zero_filled, sampled)
+homodyne = partial.complete(zero_filled)
 
 # %%
 # POCS
@@ -86,8 +87,8 @@ homodyne = apps.partial_fourier(zero_filled, sampled)
 # phase in this simulation helps isolate error due to phase estimation
 # from noise and finite iteration count; it is not generally available
 # from a low-resolution reference.
-estimated = apps.partial_fourier_phase(zero_filled, sampled)
-pocs = apps.partial_fourier(zero_filled, sampled, method="pocs", maxiter=20)
+estimated = partial.phase(zero_filled)
+pocs = partial.complete(zero_filled, method="pocs", maxiter=20)
 pocs_reference = apps.partial_fourier(
     zero_filled, sampled, method="pocs", phase=phase.to(torch.complex64), maxiter=20
 )

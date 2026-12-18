@@ -4,7 +4,9 @@ import pytest
 import torch
 
 import bartorch
-from bartorch import linop, tools
+from bartorch import linop
+from bartorch.tools import _grappa as tools
+from bartorch.linop._spirit import _spirit_consistency
 
 GRID = (24, 24)
 
@@ -39,7 +41,7 @@ def test_smooth_coil_kspace_is_consistent_with_the_spirit_kernel_of_its_centre(
     kspace = _kspace(_object(GRID), _maps(GRID, 8)).to(device)
     centre = kspace[:, 6:18, 6:18]
 
-    inconsistency = linop.spirit_consistency(tools.spirit_kernel(centre, 5), GRID)
+    inconsistency = linop.SPIRiT(centre, GRID, 5)
 
     residual = torch.linalg.vector_norm(inconsistency(kspace)) / torch.linalg.vector_norm(kspace)
     assert residual < 0.05
@@ -48,7 +50,7 @@ def test_smooth_coil_kspace_is_consistent_with_the_spirit_kernel_of_its_centre(
 def test_the_spirit_inconsistency_adjoint_satisfies_the_inner_product_identity(device):
     generator = torch.Generator().manual_seed(0)
     kernel = torch.randn(4, 4, 3, 3, dtype=torch.complex64, generator=generator).to(device)
-    operator = linop.spirit_consistency(kernel, (8, 10))
+    operator = _spirit_consistency(kernel, (8, 10))
     x = torch.randn(4, 8, 10, dtype=torch.complex64, generator=generator).to(device)
     y = torch.randn(4, 8, 10, dtype=torch.complex64, generator=generator).to(device)
 
@@ -63,7 +65,7 @@ def test_the_spirit_kernel_applied_in_the_image_domain_is_its_cyclic_convolution
     kernel = torch.randn(3, 3, 3, 3, dtype=torch.complex64, generator=generator)
     kspace = torch.randn(3, 8, 8, dtype=torch.complex64, generator=generator)
 
-    applied = linop.spirit_consistency(kernel, (8, 8))(kspace) + kspace
+    applied = _spirit_consistency(kernel, (8, 8))(kspace) + kspace
 
     direct = torch.zeros_like(kspace)
     for dy in range(3):
@@ -236,7 +238,10 @@ def test_grappa_operator_fills_as_the_tool_and_its_adjoint_is_the_adjoint(device
     kernels = tools.grappa_kernel(kspace[:, 6:18, 6:18], cell, (3, 3))
     sampled = kspace.clone()
     sampled[:, 1::2] = 0
-    op = linop.Grappa(kernels, cell, tuple(kspace.shape))
+    mask = cell.repeat(kspace.shape[1] // 2, kspace.shape[2])
+    op = linop.Grappa(kspace[:, 6:18, 6:18], mask, (3, 3))
+    assert op.matches_sampling(mask)
+    assert not op.matches_sampling(mask.roll(1, 0))
     assert torch.equal(op(sampled), tools.grappa(sampled, kernels, cell))
     assert _adjoint_gap(op, device) < 1e-5
 
@@ -249,7 +254,7 @@ def test_slice_grappa_operator_separates_as_the_tool_and_its_adjoint_is_the_adjo
     encoding[1, 1::2] = -1
     kernels = tools.slice_grappa_kernel(bands, encoding, (3, 3))
     collapsed = (bands * encoding[:, None, :, None]).sum(0)
-    op = linop.SliceGrappa(kernels, (3, 3), tuple(collapsed.shape))
+    op = linop.SliceGrappa(bands, encoding, (3, 3))
     assert torch.allclose(op(collapsed), tools.slice_grappa(collapsed, kernels, (3, 3)), atol=1e-5)
     assert op.oshape == (2, *collapsed.shape)
     assert _adjoint_gap(op, device) < 1e-5

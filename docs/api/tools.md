@@ -29,6 +29,7 @@ For differentiable reconstruction pipelines and operators, see {mod}`bartorch.ap
 | {obj}`~bartorch.tools.upat` | Regular undersampling pattern with a fully sampled centre |
 | {obj}`~bartorch.tools.raga` | Indices of a RAGA (rational approximation of the golden angle) radial ordering |
 | {obj}`~bartorch.tools.grog` | Radial data gridded onto a Cartesian grid by GROG |
+| {obj}`~bartorch.tools.iGROG` | Calibrated non-Cartesian GRAPPA interpolation |
 | {obj}`~bartorch.tools.igrog` | Non-Cartesian samples moved onto the grid by closed-form GRAPPA kernels (iGROG) |
 | {obj}`~bartorch.tools.GriddedSamples` | What `igrog` returns: the moved samples, their grid indices and sources, and their noise gains |
 | {obj}`~bartorch.tools.psf` | Point spread function of a trajectory |
@@ -40,7 +41,7 @@ For differentiable reconstruction pipelines and operators, see {mod}`bartorch.ap
 | {obj}`~bartorch.tools.bin` | Binning of data by labels, including respiratory and cardiac quadrature binning |
 | {obj}`~bartorch.tools.ssa` | Singular spectrum analysis (SSA-FARY) of a time series |
 
-## Coil calibration and compression
+## Coil sensitivity estimation
 
 | Object | Description |
 | --- | --- |
@@ -49,24 +50,25 @@ For differentiable reconstruction pipelines and operators, see {mod}`bartorch.ap
 | {obj}`~bartorch.tools.calmat` | Calibration matrix of the k-space centre |
 | {obj}`~bartorch.tools.ecaltwo` | Second stage of ESPIRiT calibration |
 | {obj}`~bartorch.tools.walsh` | Packed coil covariance (upper triangle), for use with {obj}`~bartorch.tools.ecaltwo` |
-| {obj}`~bartorch.tools.spirit_kernel` | SPIRiT kernel fitted on a calibration region |
-| {obj}`~bartorch.tools.spirit_weights` | Image-domain coil mixing of a SPIRiT kernel on a grid |
-| {obj}`~bartorch.tools.grappa_kernel` | GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips |
-| {obj}`~bartorch.tools.lattice_cell` | The sampling cell of one lattice period of a Cartesian pattern, for GRAPPA |
-| {obj}`~bartorch.tools.grappa` | Lattice-undersampled k-space filled by GRAPPA kernels |
-| {obj}`~bartorch.tools.slice_grappa_kernel` | Split-slice GRAPPA kernels, with the leak block, for blipped-CAIPI multiband k-space |
-| {obj}`~bartorch.tools.slice_grappa` | Bands separated from collapsed multiband k-space by split-slice GRAPPA kernels |
 | {obj}`~bartorch.tools.nlinv` | Image and sensitivities jointly by nonlinear inversion (wrapped) |
 | {obj}`~bartorch.tools.ncalib` | Sensitivities from non-Cartesian data by nonlinear inversion (ENLIVE) |
+| {obj}`~bartorch.tools.estvar` | Noise variance of white Gaussian noise |
+| {obj}`~bartorch.tools.phasepole` | Detection of phase poles in sensitivities |
+
+## Coil compression and whitening
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.tools.CoilCompression` | Calibrated SVD, ESPIRiT and geometric virtual coils |
+| {obj}`~bartorch.tools.NoiseWhitening` | Calibrated noise covariance transform |
+| {obj}`~bartorch.tools.ROViR` | Region-optimized virtual coils |
 | {obj}`~bartorch.tools.cc` | Coil compression matrix (SVD, geometric or ESPIRiT) |
 | {obj}`~bartorch.tools.ccapply` | Application of a coil compression matrix |
 | {obj}`~bartorch.tools.ccapply_readout` | One streamed readout projected onto the virtual channels of an SVD compression matrix |
 | {obj}`~bartorch.tools.ccregrid` | A geometric compression estimated on one readout grid, interpolated to the positions of another and re-orthonormalised |
-| {obj}`~bartorch.tools.rovir` | Coil compression by region-optimized virtual coils (ROVir) |
-| {obj}`~bartorch.tools.rovir_fov` | ROVir from non-Cartesian samples, rejecting what lies outside the field of view, then SVD to the virtual coils |
+| {obj}`~bartorch.tools.rovir` | Coil compression by region-optimized virtual coils (ROViR) |
+| {obj}`~bartorch.tools.rovir_fov` | ROViR from non-Cartesian samples, rejecting what lies outside the field of view, then SVD to the virtual coils |
 | {obj}`~bartorch.tools.whiten` | Noise prewhitening from a noise measurement, optionally returning the whitening matrix and the noise covariance (wrapped) |
-| {obj}`~bartorch.tools.estvar` | Noise variance of white Gaussian noise |
-| {obj}`~bartorch.tools.phasepole` | Detection of phase poles in sensitivities |
 
 ## Preprocessing, registration and metrics
 
@@ -105,13 +107,16 @@ when {obj}`~bartorch.tools.correct_susceptibility` is called
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.tools.epi_ramp_operator` | Band-limited resampling of a ramp-sampled EPI readout onto a uniform grid |
+| {obj}`~bartorch.tools.EpiPhaseCorrection` | Fit and apply EPI odd/even phase correction |
 | {obj}`~bartorch.tools.estimate_epi_phase` | Odd/even phase of an EPI readout, fitted to a three-line navigator |
 | {obj}`~bartorch.tools.estimate_epi_echo_phase` | Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train |
 | {obj}`~bartorch.tools.correct_lines` | Reversal of EPI lines into forward readout order, with the odd/even phase removed |
 | {obj}`~bartorch.tools.shot_encoding` | MUSE encoding of a segmented acquisition, each shot's lines read from the image times that shot's phase |
+| {obj}`~bartorch.tools.ShotPhaseModel` | Reusable shot phase fitting and encoding model |
 | {obj}`~bartorch.tools.shot_phase_basis` | Legendre products per partition that a shot's phase is fitted on |
 | {obj}`~bartorch.tools.estimate_shot_phases` | Smooth phase each shot of a segmented acquisition adds, fitted by damped Gauss-Newton against an image |
 | {obj}`~bartorch.tools.shot_residual` | Data residual of an image under given shot phases |
+| {obj}`~bartorch.tools.BiasFieldCorrection` | Calibrate and apply a multiplicative receive field |
 | {obj}`~bartorch.tools.bias_field_correct` | Receive-field (bias) correction by N4 |
 | {obj}`~bartorch.tools.reslice` | Resampling of an image onto another prescription's grid from header geometry |
 | {obj}`~bartorch.tools.GradientCoefficients` | Spherical-harmonic coefficient table of a gradient coil |
@@ -126,7 +131,7 @@ when {obj}`~bartorch.tools.correct_susceptibility` is called
 | {obj}`~bartorch.tools.deblur` | Off-resonance deblurring of a spiral image |
 | {obj}`~bartorch.tools.correct_susceptibility` | Susceptibility distortion correction from a reversed phase-encoding pair, by PyHySCO |
 | {obj}`~bartorch.tools.apply_susceptibility` | An image corrected with a known displacement field, by PyHySCO's model, so one field estimated per slice serves every image of it |
-| {obj}`~bartorch.tools.SusceptibilityCorrection` | Corrected pair and displacement field from {obj}`~bartorch.tools.correct_susceptibility` |
+| {obj}`~bartorch.tools.SusceptibilityCorrection` | Fitted displacement and reusable distortion correction |
 
 ## Rigid motion
 
@@ -146,28 +151,13 @@ constant-velocity extended Kalman filter over the registered poses.
 
 ### Between shots
 
-The shots of a segmented 3D Cartesian acquisition, each read with the object
-in its own rigid pose, two encodings of them, and those poses fitted to the
-data against an image.  `rigid_encoding` moves the coil sensitivities with the
-object and reads the shots' samples through the non-uniform transform; its
-normal is that of the transform over every shot's samples, the shifts
-cancelling in it.  `toeplitz=True` applies it as a convolution with their
-point spread function, and `toeplitz=None` does so where the octet Toeplitz
-kernels apply it; the transforms are the default, since only a solve that
-iterates the normal pays back the function's build.  With the kernels the
-function is made once for a set of poses, and the transforms are planned at
-the function's accuracy so that a solve's right-hand side matches its normal.
-The pose fits chain its two transforms.  `ShotSense`
-keeps the sensitivities fixed, as a receive array fixed to the scanner does,
-and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
-what does not change from volume to volume is built once, and each volume's
-poses are added by `ShotSense.posed`.  Each shot is transformed along `y` onto
-its own rows only, so its normal costs in proportion to the rows it reads.
+For segmented Cartesian acquisitions, use {obj}`~bartorch.linop.ShotSense`
+to bind a set of shot poses to an encoding. The scanner-fixed coil model
+uses Fourier shears; the object-fixed approximation uses rotated NUFFT
+coordinates. Fit poses against a reference image or jointly with the image.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.tools.rigid_encoding` | SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose |
-| {obj}`~bartorch.tools.ShotSense` | The same with the sensitivities fixed, built once at rest and posed volume by volume by `posed` |
 | {obj}`~bartorch.tools.estimate_rigid_motion` | Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian |
 | {obj}`~bartorch.tools.estimate_shot_poses` | Rigid pose of each shot against a reference image, fitted shot by shot with a closed-form Jacobian |
 | {obj}`~bartorch.tools.RigidMotionFit` | What `estimate_rigid_motion` returns: rotations, shifts, the fitted image and its residual |

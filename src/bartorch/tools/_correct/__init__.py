@@ -11,8 +11,9 @@ optional.  Each is imported by the functions that use it.
 
 from __future__ import annotations
 
-from bartorch.tools._correct._bias import bias_field_correct
+from bartorch.tools._correct._bias import BiasFieldCorrection, bias_field_correct
 from bartorch.tools._correct._epi import (
+    EpiPhaseCorrection,
     correct_lines,
     epi_ramp_operator,
     estimate_epi_echo_phase,
@@ -26,6 +27,7 @@ from bartorch.tools._correct._gradunwarp import (
 )
 from bartorch.tools._correct._reslice import reslice
 from bartorch.tools._correct._shots import (
+    ShotPhaseModel,
     estimate_shot_phases,
     shot_encoding,
     shot_phase_basis,
@@ -40,9 +42,12 @@ from bartorch.tools._correct._susceptibility import (
 from bartorch.tools._correct._unwrap import laplacian_unwrap, romeo_unwrap
 
 __all__ = [
+    "BiasFieldCorrection",
+    "ShotPhaseModel",
     "CoefficientAccessor",
     "GradientCoefficients",
     "Gradunwarp",
+    "EpiPhaseCorrection",
     "ReadoutTiming",
     "SpiralTransfer",
     "SusceptibilityCorrection",

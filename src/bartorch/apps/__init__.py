@@ -18,6 +18,7 @@ from bartorch.apps._moba import moba
 from bartorch.apps._mobafit import mobafit
 from bartorch.apps._nlinv_pics import nlinv_pics
 from bartorch.apps._partial_fourier import (
+    PartialFourier,
     partial_fourier,
     partial_fourier_phase,
     partial_fourier_range,
@@ -28,6 +29,7 @@ from bartorch.apps._unfold import SenseUnfolding
 
 __all__ = [
     "SenseUnfolding",
+    "PartialFourier",
     "moba",
     "mobafit",
     "nlinv_maps",

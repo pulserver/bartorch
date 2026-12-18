@@ -17,6 +17,7 @@ from bartorch.linop._combine import block, block_diag, concatenate, hstack, stac
 from bartorch.linop._grappa import Grappa, SliceGrappa
 from bartorch.linop._mri import CartesianSense, FieldCorrected, WaveSense
 from bartorch.linop._nufft import NUFFT
+from bartorch.linop._ramp import RampResampling
 from bartorch.linop._rigid import RigidTransform
 from bartorch.linop._sense import NoncartesianSense
 from bartorch.linop._shape import (
@@ -36,18 +37,18 @@ from bartorch.linop._shape import (
     Transpose,
 )
 from bartorch.linop._signal import Convolve, Gradient, Matrix, Sobolev
-from bartorch.linop._spirit import spirit_consistency
-from bartorch.linop._wave import wave_calibrate, wave_psf
+from bartorch.linop._shot_sense import ShotSense
+from bartorch.linop._spirit import SPIRiT
+from bartorch.linop._wave import WaveCalibration
 
 __all__ = [
     "block",
     "block_diag",
     "concatenate",
     "hstack",
-    "spirit_consistency",
+    "SPIRiT",
     "stack",
-    "wave_calibrate",
-    "wave_psf",
+    "WaveCalibration",
     "CartesianSense",
     "ComponentDiagonal",
     "Conj",
@@ -73,11 +74,13 @@ __all__ = [
     "Repeat",
     "Reshape",
     "RigidTransform",
+    "RampResampling",
     "Resize",
     "Roll",
     "Sampling",
     "ScaledSum",
     "SliceGrappa",
+    "ShotSense",
     "Sobolev",
     "Sum",
     "Transpose",
