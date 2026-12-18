@@ -532,7 +532,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 14.965 seconds)
+   **Total running time of the script:** (0 minutes 15.198 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_02-subspace-t1-mapping.py:

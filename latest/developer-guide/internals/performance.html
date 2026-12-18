@@ -280,7 +280,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -539,7 +549,7 @@ symbols already in the process outside Windows) or SciPy’s Cython capsules,
 which hold the addresses of SciPy’s compiled OpenBLAS routines. The library
 carries reference BLAS for a few level-1 and level-2 routines and no LAPACK, so
 a LAPACK routine that no source exports is reported as <code class="docutils literal notranslate"><span class="pre">missing</span></code>.</p>
-<p>What each order serves, from <a class="reference internal" href="../../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a> on Linux x86-64
+<p>The table reports backend selection from <a class="reference internal" href="../../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a> on Linux x86-64
 with the <code class="docutils literal notranslate"><span class="pre">mkl</span></code> extra installed (MKL 2026.1.0), counting the 30 BLAS and LAPACK
 routines and the two FFT entries:</p>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -566,13 +576,7 @@ which is why MKL is preferred: it is the only source that covers every routine.<
 </section>
 <section id="bart-s-fft">
 <h2>BART’s FFT<a class="headerlink" href="#bart-s-fft" title="Link to this heading">#</a></h2>
-<p>BART plans through the FFTW guru interface. <code class="docutils literal notranslate"><span class="pre">fft.cpp</span></code> executes a plan with
-MKL’s DFTI: DFTI takes the transformed axes and the longest loop axis, while the library iterates over the remaining loop axes. DFTI is used through MKL’s LP64
-interface, whose <code class="docutils literal notranslate"><span class="pre">MKL_LONG</span></code> is 32 bits on Windows; a length or stride beyond it
-leaves the loop axis to be walked, or the plan to the compiled-in pocketfft. A
-DFTI transform is limited to one thread (<code class="docutils literal notranslate"><span class="pre">DFTI_THREAD_LIMIT</span></code>), so it runs no
-thread team beside BART’s. Where no source has DFTI, as on macOS, the
-compiled-in transform serves every plan.</p>
+<p>BART uses the FFTW guru interface to specify transforms. When MKL DFTI is available, <code class="docutils literal notranslate"><span class="pre">fft.cpp</span></code> passes the transformed axes and the largest batch axis to DFTI and iterates explicitly over the other batch axes. The LP64 interface uses 32-bit <code class="docutils literal notranslate"><span class="pre">MKL_LONG</span></code> on Windows; if a batch stride or length exceeds this range, the implementation iterates over that axis explicitly or falls back to the compiled pocketfft backend when the plan itself cannot be represented. Each DFTI transform runs single-threaded (<code class="docutils literal notranslate"><span class="pre">DFTI_THREAD_LIMIT</span></code>) to avoid nested parallelism inside BART’s OpenMP loops. If DFTI is unavailable, the compiled FFT backend handles all plans.</p>
 </section>
 <section id="recorded-timings">
 <h2>Recorded timings<a class="headerlink" href="#recorded-timings" title="Link to this heading">#</a></h2>

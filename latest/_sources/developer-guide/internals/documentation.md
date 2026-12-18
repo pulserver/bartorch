@@ -75,8 +75,11 @@ not fit Parameters or Returns. Every public object has Parameters, Returns and
 a short executable example showing invocation, shapes or a convention that is
 easier to show than describe; long workflows belong to the examples.
 
-The API pages state their subject in one sentence and list their objects in
-tables of `{obj}` links.
+API navigation follows reconstruction tasks, not the implementation module graph. Use a short topic index for large namespaces, with separate pages for distinct workflows. Group configuration and result types separately from the functions that use or return them. Introduce the main entry points before intermediate or specialized routines. Compatibility wrappers must not obscure the primary reconstruction interface.
+
+The CLI and Python APIs are separate contracts. CLI coverage does not require public Python wrappers for every BART command. Review candidate Python exports by their role in MRI reconstruction, existing integrations, and overlap with PyTorch or dedicated simulation packages. Changes to the supported Python API require a reviewed migration plan.
+
+API pages state their subject and list objects in tables of `{obj}` links; generated object pages must remain reachable.
 
 ## Explanations
 

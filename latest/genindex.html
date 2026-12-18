@@ -277,7 +277,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/optim.html">Optimization</a></li>
@@ -488,7 +498,15 @@
 </li>
         <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.__call__">(bartorch.nlop.NonlinearOperator method)</a>
 </li>
+        <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.__call__">(bartorch.tools.CoilCompression method)</a>
+</li>
+        <li><a href="generated/bartorch.tools.EpiPhaseCorrection.html#bartorch.tools.EpiPhaseCorrection.__call__">(bartorch.tools.EpiPhaseCorrection method)</a>
+</li>
         <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.__call__">(bartorch.tools.Gradunwarp method)</a>
+</li>
+        <li><a href="generated/bartorch.tools.iGROG.html#bartorch.tools.iGROG.__call__">(bartorch.tools.iGROG method)</a>
+</li>
+        <li><a href="generated/bartorch.tools.NoiseWhitening.html#bartorch.tools.NoiseWhitening.__call__">(bartorch.tools.NoiseWhitening method)</a>
 </li>
         <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.__call__">(bartorch.tools.RigidRegistration method)</a>
 </li>
@@ -510,6 +528,8 @@
       <ul>
         <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.adjoint">(bartorch.linop.LinearOperator method)</a>
 </li>
+        <li><a href="generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling.adjoint">(bartorch.linop.RampResampling method)</a>
+</li>
         <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa.adjoint">(bartorch.linop.SliceGrappa method)</a>
 </li>
       </ul></li>
@@ -519,16 +539,30 @@
 </li>
       <li><a href="generated/bartorch.tools.affine_transform.html#bartorch.tools.affine_transform">affine_transform() (in module bartorch.tools)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.amplification">amplification (bartorch.tools.SpiralTransfer property)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate.angles">angles (bartorch.tools.RigidMotionEstimate property)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.apodize.html#bartorch.apodize">apodize() (in module bartorch)</a>
 </li>
-      <li><a href="generated/bartorch.tools.apply_susceptibility.html#bartorch.tools.apply_susceptibility">apply_susceptibility() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.BiasFieldCorrection.html#bartorch.tools.BiasFieldCorrection.apply">apply() (bartorch.tools.BiasFieldCorrection method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.apply">(bartorch.tools.SpiralTransfer method)</a>
 </li>
+        <li><a href="generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection.apply">(bartorch.tools.SusceptibilityCorrection method)</a>
+</li>
+      </ul></li>
+      <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.apply_maps">apply_maps() (bartorch.tools.CoilCompression method)</a>
+</li>
+      <li><a href="generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling.apply_readouts">apply_readouts() (bartorch.linop.RampResampling method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.apply_readouts">(bartorch.tools.CoilCompression method)</a>
+</li>
+      </ul></li>
       <li><a href="generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain.apply_transform">apply_transform() (bartorch.learning.RandomGain method)</a>
 
       <ul>
@@ -634,7 +668,7 @@
         <li><a href="api/tools.html#module-bartorch.tools">module</a>
 </li>
       </ul></li>
-      <li><a href="generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct">bias_field_correct() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.BiasFieldCorrection.html#bartorch.tools.BiasFieldCorrection">BiasFieldCorrection (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.bin.html#bartorch.tools.bin">bin() (in module bartorch.tools)</a>
 </li>
@@ -668,14 +702,6 @@
 </li>
       <li><a href="generated/bartorch.casorati.html#bartorch.casorati">casorati() (in module bartorch)</a>
 </li>
-      <li><a href="generated/bartorch.tools.cc.html#bartorch.tools.cc">cc() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply">ccapply() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.ccapply_readout.html#bartorch.tools.ccapply_readout">ccapply_readout() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.ccregrid.html#bartorch.tools.ccregrid">ccregrid() (in module bartorch.tools)</a>
-</li>
       <li><a href="generated/bartorch.optim.cg.html#bartorch.optim.cg">cg() (in module bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.optim.cg_normal.html#bartorch.optim.cg_normal">cg_normal() (in module bartorch.optim)</a>
@@ -696,11 +722,13 @@
 </li>
       <li><a href="generated/bartorch.tools.CoefficientAccessor.html#bartorch.tools.CoefficientAccessor">CoefficientAccessor (class in bartorch.tools)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.coefficients">coefficients (bartorch.tools.Gradunwarp attribute)</a>
 </li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.cogram">cogram() (bartorch.linop.LinearOperator method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression">CoilCompression (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense.coils">coils (bartorch.nlop.NonlinearSense property)</a>
 </li>
@@ -709,6 +737,8 @@
       <li><a href="generated/bartorch.nlop.CoilSense.html#bartorch.nlop.CoilSense">CoilSense() (in module bartorch.nlop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.combine">combine() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
+      <li><a href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier.complete">complete() (bartorch.apps.PartialFourier method)</a>
 </li>
       <li><a href="generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet">ComplexNet (class in bartorch.learning)</a>
 </li>
@@ -730,9 +760,7 @@
 </li>
       <li><a href="generated/bartorch.linop.Convolve.html#bartorch.linop.Convolve">Convolve (class in bartorch.linop)</a>
 </li>
-      <li><a href="generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines">correct_lines() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility">correct_susceptibility() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel.correct_coil_kspace">correct_coil_kspace() (bartorch.tools.ShotPhaseModel static method)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.covariance">covariance (bartorch.tools.RigidMotionEKF attribute)</a>
 </li>
@@ -748,16 +776,14 @@
 </li>
       <li><a href="generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling">data_scaling() (in module bartorch.optim)</a>
 </li>
-      <li><a href="generated/bartorch.tools.deblur.html#bartorch.tools.deblur">deblur() (in module bartorch.tools)</a>
-</li>
       <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.detach">detach() (bartorch.priors.Regularizer method)</a>
 </li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.device">device (bartorch.linop.LinearOperator attribute)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal">Diagonal (class in bartorch.linop)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.dim_rank">dim_rank (bartorch.linop.LinearOperator property)</a>
 </li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.dim_shape">dim_shape (bartorch.linop.LinearOperator property)</a>
@@ -780,7 +806,9 @@
 </li>
       <li><a href="generated/bartorch.empty_cuda_memcache.html#bartorch.empty_cuda_memcache">empty_cuda_memcache() (in module bartorch)</a>
 </li>
-      <li><a href="generated/bartorch.tools.epi_ramp_operator.html#bartorch.tools.epi_ramp_operator">epi_ramp_operator() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel.encoding">encoding() (bartorch.tools.ShotPhaseModel method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.EpiPhaseCorrection.html#bartorch.tools.EpiPhaseCorrection">EpiPhaseCorrection (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.error">error() (bartorch.tools.SpiralTransfer method)</a>
 </li>
@@ -789,20 +817,18 @@
       <li><a href="generated/bartorch.tools.estdims.html#bartorch.tools.estdims">estdims() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.estimate">estimate() (bartorch.tools.RigidRegistration method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel.estimate">(bartorch.tools.ShotPhaseModel method)</a>
 </li>
-      <li><a href="generated/bartorch.estimate_density.html#bartorch.estimate_density">estimate_density() (in module bartorch)</a>
-</li>
+      </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.tools.estimate_epi_echo_phase.html#bartorch.tools.estimate_epi_echo_phase">estimate_epi_echo_phase() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase">estimate_epi_phase() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.estimate_density.html#bartorch.estimate_density">estimate_density() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.tools.estimate_rigid_motion.html#bartorch.tools.estimate_rigid_motion">estimate_rigid_motion() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.estimate_shift.html#bartorch.tools.estimate_shift">estimate_shift() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.estimate_shot_phases.html#bartorch.tools.estimate_shot_phases">estimate_shot_phases() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses">estimate_shot_poses() (in module bartorch.tools)</a>
 </li>
@@ -842,8 +868,6 @@
 </li>
       <li><a href="generated/bartorch.optim.FISTABlock.html#bartorch.optim.FISTABlock">FISTABlock (class in bartorch.optim)</a>
 </li>
-      <li><a href="generated/bartorch.tools.fit_transfer.html#bartorch.tools.fit_transfer">fit_transfer() (in module bartorch.tools)</a>
-</li>
       <li><a href="generated/bartorch.optim.FixedPoint.html#bartorch.optim.FixedPoint">FixedPoint (class in bartorch.optim)</a>
 </li>
       <li><a href="generated/bartorch.linop.Flip.html#bartorch.linop.Flip">Flip (class in bartorch.linop)</a>
@@ -864,6 +888,8 @@
         <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa.forward">(bartorch.linop.Grappa method)</a>
 </li>
         <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.forward">(bartorch.linop.LinearOperator method)</a>
+</li>
+        <li><a href="generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling.forward">(bartorch.linop.RampResampling method)</a>
 </li>
         <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa.forward">(bartorch.linop.SliceGrappa method)</a>
 </li>
@@ -892,18 +918,38 @@
 </li>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.from_affine">from_affine() (bartorch.tools.Gradunwarp class method)</a>
 </li>
+      <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.from_bart_matrix">from_bart_matrix() (bartorch.tools.CoilCompression class method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel.from_basis">from_basis() (bartorch.tools.ShotPhaseModel class method)</a>
+</li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.from_callbacks">from_callbacks() (bartorch.linop.LinearOperator class method)</a>
 
       <ul>
         <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.from_callbacks">(bartorch.nlop.NonlinearOperator class method)</a>
 </li>
       </ul></li>
+      <li><a href="generated/bartorch.tools.EpiPhaseCorrection.html#bartorch.tools.EpiPhaseCorrection.from_coefficients">from_coefficients() (bartorch.tools.EpiPhaseCorrection class method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection.from_displacement">from_displacement() (bartorch.tools.SusceptibilityCorrection class method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer.from_factors">from_factors() (bartorch.tools.SpiralTransfer class method)</a>
+</li>
       <li><a href="generated/bartorch.tools.GradientCoefficients.html#bartorch.tools.GradientCoefficients.from_file">from_file() (bartorch.tools.GradientCoefficients class method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.NoiseWhitening.html#bartorch.tools.NoiseWhitening.from_matrix">from_matrix() (bartorch.tools.NoiseWhitening class method)</a>
 </li>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.from_mrd">from_mrd() (bartorch.tools.Gradunwarp class method)</a>
 </li>
-      <li><a href="generated/bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming.from_trajectory">from_trajectory() (bartorch.tools.ReadoutTiming class method)</a>
+      <li><a href="generated/bartorch.tools.ROViR.html#bartorch.tools.ROViR.from_noncartesian">from_noncartesian() (bartorch.tools.ROViR class method)</a>
 </li>
+      <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.from_projection">from_projection() (bartorch.tools.CoilCompression class method)</a>
+</li>
+      <li><a href="generated/bartorch.linop.WaveCalibration.html#bartorch.linop.WaveCalibration.from_trajectory">from_trajectory() (bartorch.linop.WaveCalibration class method)</a>
+
+      <ul>
+        <li><a href="generated/bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming.from_trajectory">(bartorch.tools.ReadoutTiming class method)</a>
+</li>
+      </ul></li>
       <li><a href="generated/bartorch.fwt.html#bartorch.fwt">fwt() (in module bartorch)</a>
 </li>
   </ul></td>
@@ -922,15 +968,11 @@
 </li>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp">Gradunwarp (class in bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.gram">gram() (bartorch.linop.LinearOperator method)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.gram">gram() (bartorch.linop.LinearOperator method)</a>
+</li>
       <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa">Grappa (class in bartorch.linop)</a>
-</li>
-      <li><a href="generated/bartorch.tools.grappa.html#bartorch.tools.grappa">grappa() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel">grappa_kernel() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.grid.html#bartorch.tools.grid">grid() (in module bartorch.tools)</a>
 </li>
@@ -950,13 +992,11 @@
 </li>
       <li><a href="generated/bartorch.linop.Hankel.html#bartorch.linop.Hankel">Hankel() (in module bartorch.linop)</a>
 </li>
-      <li><a href="generated/bartorch.hann_window.html#bartorch.hann_window">hann_window() (in module bartorch)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.hard_thresh.html#bartorch.hard_thresh">hard_thresh() (in module bartorch)</a>
+      <li><a href="generated/bartorch.hann_window.html#bartorch.hann_window">hann_window() (in module bartorch)</a>
 </li>
-      <li><a href="generated/bartorch.tools.homodyne.html#bartorch.tools.homodyne">homodyne() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.hard_thresh.html#bartorch.hard_thresh">hard_thresh() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.linop.hstack.html#bartorch.linop.hstack">hstack() (in module bartorch.linop)</a>
 </li>
@@ -970,7 +1010,7 @@
 </li>
       <li><a href="generated/bartorch.ifft.html#bartorch.ifft">ifft() (in module bartorch)</a>
 </li>
-      <li><a href="generated/bartorch.tools.igrog.html#bartorch.tools.igrog">igrog() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.iGROG.html#bartorch.tools.iGROG">iGROG (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense.image">image (bartorch.nlop.NonlinearSense property)</a>
 </li>
@@ -1052,14 +1092,12 @@
 </li>
       <li><a href="generated/bartorch.tools.laplacian_unwrap.html#bartorch.tools.laplacian_unwrap">laplacian_unwrap() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.tools.lattice_cell.html#bartorch.tools.lattice_cell">lattice_cell() (in module bartorch.tools)</a>
-</li>
       <li><a href="generated/bartorch.nlop.LinearCombination.html#bartorch.nlop.LinearCombination">LinearCombination (class in bartorch.nlop)</a>
+</li>
+      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.linearize">linearize() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.linearize">linearize() (bartorch.nlop.NonlinearOperator method)</a>
-</li>
       <li><a href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator">LinearOperator (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.link">link() (bartorch.nlop.NonlinearOperator method)</a>
@@ -1084,9 +1122,13 @@
 </li>
       <li><a href="generated/bartorch.maps_to_kernels.html#bartorch.maps_to_kernels">maps_to_kernels() (in module bartorch)</a>
 </li>
+      <li><a href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa.matches_sampling">matches_sampling() (bartorch.linop.Grappa method)</a>
+</li>
       <li><a href="generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate.matrix">matrix (bartorch.tools.RigidMotionEstimate property)</a>
 </li>
       <li><a href="generated/bartorch.linop.Matrix.html#bartorch.linop.Matrix">Matrix (class in bartorch.linop)</a>
+</li>
+      <li><a href="generated/bartorch.tools.EpiPhaseCorrection.html#bartorch.tools.EpiPhaseCorrection.matrix">matrix() (bartorch.tools.EpiPhaseCorrection method)</a>
 </li>
       <li><a href="generated/bartorch.tools.GradientCoefficients.html#bartorch.tools.GradientCoefficients.max_order">max_order (bartorch.tools.GradientCoefficients property)</a>
 </li>
@@ -1173,6 +1215,8 @@
 </li>
       <li><a href="generated/bartorch.tools.noise.html#bartorch.tools.noise">noise() (in module bartorch.tools)</a>
 </li>
+      <li><a href="generated/bartorch.tools.NoiseWhitening.html#bartorch.tools.NoiseWhitening">NoiseWhitening (class in bartorch.tools)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.nlop.NoncartesianNlinv.html#bartorch.nlop.NoncartesianNlinv">NoncartesianNlinv() (in module bartorch.nlop)</a>
@@ -1239,9 +1283,7 @@
 </li>
       <li><a href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier">partial_fourier() (in module bartorch.apps)</a>
 </li>
-      <li><a href="generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase">partial_fourier_phase() (in module bartorch.apps)</a>
-</li>
-      <li><a href="generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range">partial_fourier_range() (in module bartorch.apps)</a>
+      <li><a href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier">PartialFourier (class in bartorch.apps)</a>
 </li>
       <li><a href="generated/bartorch.learning.Patchwise.html#bartorch.learning.Patchwise">Patchwise (class in bartorch.learning)</a>
 </li>
@@ -1254,6 +1296,8 @@
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.permute_outputs">permute_outputs() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.tools.phantom.html#bartorch.tools.phantom">phantom() (in module bartorch.tools)</a>
+</li>
+      <li><a href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier.phase">phase() (bartorch.apps.PartialFourier method)</a>
 </li>
       <li><a href="generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole">phasepole() (in module bartorch.tools)</a>
 </li>
@@ -1281,7 +1325,7 @@
         <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.pose">(bartorch.tools.RigidMotionEKF property)</a>
 </li>
       </ul></li>
-      <li><a href="generated/bartorch.tools.ShotSense.html#bartorch.tools.ShotSense.posed">posed() (bartorch.tools.ShotSense method)</a>
+      <li><a href="generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense.posed">posed() (bartorch.linop.ShotSense method)</a>
 </li>
       <li><a href="generated/bartorch.nlop.Power.html#bartorch.nlop.Power">Power (class in bartorch.nlop)</a>
 </li>
@@ -1305,6 +1349,8 @@
         <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.prox_shape">(bartorch.priors.Regularizer method)</a>
 </li>
       </ul></li>
+      <li><a href="generated/bartorch.linop.WaveCalibration.html#bartorch.linop.WaveCalibration.psf">psf (bartorch.linop.WaveCalibration attribute)</a>
+</li>
       <li><a href="generated/bartorch.tools.psf.html#bartorch.tools.psf">psf() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.psnr.html#bartorch.tools.psnr">psnr() (in module bartorch.tools)</a>
@@ -1316,6 +1362,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.raga.html#bartorch.tools.raga">raga() (in module bartorch.tools)</a>
+</li>
+      <li><a href="generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling">RampResampling (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain">RandomGain (class in bartorch.learning)</a>
 </li>
@@ -1349,6 +1397,8 @@
 </li>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.registration">registration (bartorch.tools.NavigatorMotionTracker property)</a>
 </li>
+      <li><a href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression.regrid">regrid() (bartorch.tools.CoilCompression method)</a>
+</li>
       <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer">Regularizer (class in bartorch.priors)</a>
 </li>
       <li><a href="generated/bartorch.remove_readout_oversampling.html#bartorch.remove_readout_oversampling">remove_readout_oversampling() (in module bartorch)</a>
@@ -1357,19 +1407,21 @@
 </li>
       <li><a href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration.resample">resample() (bartorch.tools.RigidRegistration method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.reset">reset() (bartorch.tools.NavigatorMotionTracker method)</a>
 
       <ul>
         <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF.reset">(bartorch.tools.RigidMotionEKF method)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.linop.Reshape.html#bartorch.linop.Reshape">Reshape (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.reshape_input">reshape_input() (bartorch.nlop.NonlinearOperator method)</a>
 </li>
       <li><a href="generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator.reshape_output">reshape_output() (bartorch.nlop.NonlinearOperator method)</a>
+</li>
+      <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel.residual">residual() (bartorch.tools.ShotPhaseModel method)</a>
 </li>
       <li><a href="generated/bartorch.linop.Resize.html#bartorch.linop.Resize">Resize (class in bartorch.linop)</a>
 </li>
@@ -1383,8 +1435,6 @@
         <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.rewind">(bartorch.priors.Regularizer method)</a>
 </li>
       </ul></li>
-      <li><a href="generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding">rigid_encoding() (in module bartorch.tools)</a>
-</li>
       <li><a href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF">RigidMotionEKF (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate">RigidMotionEstimate (class in bartorch.tools)</a>
@@ -1407,9 +1457,7 @@
 </li>
       <li><a href="generated/bartorch.nlop.RootSumOfSquares.html#bartorch.nlop.RootSumOfSquares">RootSumOfSquares (class in bartorch.nlop)</a>
 </li>
-      <li><a href="generated/bartorch.tools.rovir.html#bartorch.tools.rovir">rovir() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.rovir_fov.html#bartorch.tools.rovir_fov">rovir_fov() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.ROViR.html#bartorch.tools.ROViR">ROViR (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.rss.html#bartorch.rss">rss() (in module bartorch)</a>
 </li>
@@ -1445,23 +1493,15 @@
 </li>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.shape">shape (bartorch.tools.Gradunwarp property)</a>
 </li>
-      <li><a href="generated/bartorch.tools.shot_encoding.html#bartorch.tools.shot_encoding">shot_encoding() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.shot_phase_basis.html#bartorch.tools.shot_phase_basis">shot_phase_basis() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.shot_residual.html#bartorch.tools.shot_residual">shot_residual() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel">ShotPhaseModel (class in bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.tools.ShotPoseFit.html#bartorch.tools.ShotPoseFit">ShotPoseFit (class in bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.tools.ShotSense.html#bartorch.tools.ShotSense">ShotSense (class in bartorch.tools)</a>
+      <li><a href="generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense">ShotSense (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.show_config.html#bartorch.show_config">show_config() (in module bartorch)</a>
 </li>
       <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel">SignalModel (class in bartorch.nlop)</a>
-</li>
-      <li><a href="generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa">slice_grappa() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel">slice_grappa_kernel() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa">SliceGrappa (class in bartorch.linop)</a>
 </li>
@@ -1469,19 +1509,15 @@
 </li>
       <li><a href="generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev">Sobolev (class in bartorch.linop)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.soft_thresh.html#bartorch.soft_thresh">soft_thresh() (in module bartorch)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp.source_grid">source_grid (bartorch.tools.Gradunwarp property)</a>
 </li>
       <li><a href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer">SpiralTransfer (class in bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency">spirit_consistency() (in module bartorch.linop)</a>
-</li>
-      <li><a href="generated/bartorch.tools.spirit_kernel.html#bartorch.tools.spirit_kernel">spirit_kernel() (in module bartorch.tools)</a>
-</li>
-      <li><a href="generated/bartorch.tools.spirit_weights.html#bartorch.tools.spirit_weights">spirit_weights() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.linop.SPIRiT.html#bartorch.linop.SPIRiT">SPIRiT() (in module bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.split">split() (bartorch.nlop.SignalModel method)</a>
 
@@ -1623,23 +1659,17 @@
 </li>
       <li><a href="generated/bartorch.tools.warp.html#bartorch.tools.warp">warp() (in module bartorch.tools)</a>
 </li>
-      <li><a href="generated/bartorch.linop.wave_calibrate.html#bartorch.linop.wave_calibrate">wave_calibrate() (in module bartorch.linop)</a>
-</li>
-      <li><a href="generated/bartorch.linop.wave_psf.html#bartorch.linop.wave_psf">wave_psf() (in module bartorch.linop)</a>
+      <li><a href="generated/bartorch.linop.WaveCalibration.html#bartorch.linop.WaveCalibration">WaveCalibration (class in bartorch.linop)</a>
 </li>
       <li><a href="generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet">Wavelet (class in bartorch.priors)</a>
 </li>
-      <li><a href="generated/bartorch.tools.wavepsf.html#bartorch.tools.wavepsf">wavepsf() (in module bartorch.tools)</a>
+      <li><a href="generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense">WaveSense() (in module bartorch.linop)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense">WaveSense() (in module bartorch.linop)</a>
-</li>
       <li><a href="generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.weight">weight (bartorch.priors.Regularizer attribute)</a>
 </li>
       <li><a href="generated/bartorch.tools.GriddedSamples.html#bartorch.tools.GriddedSamples.weights">weights() (bartorch.tools.GriddedSamples method)</a>
-</li>
-      <li><a href="generated/bartorch.tools.whiten.html#bartorch.tools.whiten">whiten() (in module bartorch.tools)</a>
 </li>
       <li><a href="generated/bartorch.io.write_dicom.html#bartorch.io.write_dicom">write_dicom() (in module bartorch.io)</a>
 </li>

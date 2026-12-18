@@ -276,7 +276,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -530,7 +540,7 @@
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">partial_fourier</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.partial_fourier" title="Link to this definition">#</a></dt>
 <dd><p>Complete an image reconstructed from partial-Fourier k-space.</p>
 <p>Partial-Fourier axes are detected from the sampling mask by
-<a class="reference internal" href="bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_range()</span></code></a>. Only these axes are completed.</p>
+the acquired ranges of the sampling mask. Only these axes are completed.</p>
 <p><code class="docutils literal notranslate"><span class="pre">&quot;homodyne&quot;</span></code> runs <code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">homodyne</span> <span class="pre">-I</span> <span class="pre">-C</span></code> along each such axis with the
 acquired fraction of its lines, on the flipped image when the acquired
 side is the high indices; the result is real-valued, its phase estimated
@@ -550,7 +560,7 @@ True where a sample was acquired.</p></li>
 <li><p><strong>method</strong> (<code class="docutils literal notranslate"><span class="pre">{&quot;homodyne&quot;,</span> <span class="pre">&quot;pocs&quot;}</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">&quot;homodyne&quot;</span></code>) – Completion method.</p></li>
 <li><p><strong>phase</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">&quot;pocs&quot;</span></code> only: unit-magnitude phase image of the shape of <code class="docutils literal notranslate"><span class="pre">image</span></code>,
 for instance from a fully sampled reference; <code class="docutils literal notranslate"><span class="pre">None</span></code> takes
-<a class="reference internal" href="bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">partial_fourier_phase()</span></code></a> of <code class="docutils literal notranslate"><span class="pre">image</span></code>.</p></li>
+<a class="reference internal" href="bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier.phase" title="bartorch.apps.PartialFourier.phase"><code class="xref py py-meth docutils literal notranslate"><span class="pre">phase()</span></code></a>.</p></li>
 <li><p><strong>maxiter</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">20</span></code>) – <code class="docutils literal notranslate"><span class="pre">&quot;pocs&quot;</span></code> only: projection sweeps.</p></li>
 </ul>
 </dd>

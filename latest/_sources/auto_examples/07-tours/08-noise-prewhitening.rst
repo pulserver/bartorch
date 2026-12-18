@@ -91,17 +91,18 @@ noise level.
 .. GENERATED FROM PYTHON SOURCE LINES 156-161
 
 Generate a zero-mean noise-only acquisition using the same channel
-covariance. :func:`bartorch.tools.whiten` estimates that covariance
+covariance. :class:`bartorch.tools.NoiseWhitening` estimates that covariance
 from the noise data and multiplies channel vectors by the whitening
 matrix. Applying it to the noise-only acquisition itself checks
 the estimated covariance transformation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 161-187
+.. GENERATED FROM PYTHON SOURCE LINES 161-188
 
 .. code-block:: Python
 
     noise_scan = channel_noise((SIZE, SIZE))[:, None]  # (coils, 1, y, x)
-    whitened_scan = bt.whiten(noise_scan, noise_scan)
+    whitening = bt.NoiseWhitening(noise_scan)
+    whitened_scan = whitening(noise_scan)
 
 
 
@@ -123,7 +124,7 @@ the estimated covariance transformation.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-202
+.. GENERATED FROM PYTHON SOURCE LINES 189-203
 
 The diagonal entries of the original covariance reflect the differing
 channel noise levels; its off-diagonal entries encode correlations.
@@ -140,7 +141,7 @@ pipeline (with and without whitening), then keep the maps fixed across
 replicas. The resulting SNR estimate excludes variation from
 recalibrating the maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 202-229
+.. GENERATED FROM PYTHON SOURCE LINES 203-230
 
 .. code-block:: Python
 
@@ -165,7 +166,7 @@ recalibrating the maps.
     first = acquire()
     maps_measured = bt.ecalib(first, maps=1, calib_size=CALIBRATION, crop=0.8)
     maps_whitened = bt.ecalib(
-        bt.whiten(first, noise_scan),
+        whitening(first),
         maps=1,
         calib_size=CALIBRATION,
         crop=0.8,
@@ -178,7 +179,7 @@ recalibrating the maps.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 230-238
+.. GENERATED FROM PYTHON SOURCE LINES 231-239
 
 Pseudo-replica reconstruction
 -----------------------------
@@ -189,7 +190,7 @@ sensitivity calibration and noise weighting. Because calibration and data
 scaling may also differ, this is a comparison of the two full pipelines,
 not solely the effect of the whitened least-squares residual.
 
-.. GENERATED FROM PYTHON SOURCE LINES 238-247
+.. GENERATED FROM PYTHON SOURCE LINES 239-248
 
 .. code-block:: Python
 
@@ -197,7 +198,7 @@ not solely the effect of the whitened least-squares residual.
     for _ in range(REPLICAS):
         data = acquire()
         plain.append(apps.pics(data, maps_measured, l2=1e-3, maxiter=30))
-        data = bt.whiten(data, noise_scan)
+        data = whitening(data)
         prewhitened.append(apps.pics(data, maps_whitened, l2=1e-3, maxiter=30))
 
     plain, prewhitened = torch.stack(plain), torch.stack(prewhitened)
@@ -209,13 +210,13 @@ not solely the effect of the whitened least-squares residual.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 248-251
+.. GENERATED FROM PYTHON SOURCE LINES 249-252
 
 Compute voxel-wise complex SNR as the magnitude of the mean
 reconstruction divided by its standard deviation across replicas.
 Report the distribution over white matter.
 
-.. GENERATED FROM PYTHON SOURCE LINES 251-297
+.. GENERATED FROM PYTHON SOURCE LINES 252-298
 
 .. code-block:: Python
 
@@ -260,7 +261,7 @@ Report the distribution over white matter.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-304
+.. GENERATED FROM PYTHON SOURCE LINES 299-305
 
 The SNR maps and histogram compare prewhitened and unwhitened SENSE
 for the simulated channel covariance. The expected benefit depends on
@@ -269,7 +270,7 @@ the spatial coil sensitivities. In an ideal ordinary least-squares
 model with equal, independent channel noise, further whitening gives
 no improvement in optimal linear encoding.
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-322
+.. GENERATED FROM PYTHON SOURCE LINES 307-323
 
 References
 ----------
@@ -291,7 +292,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.925 seconds)
+   **Total running time of the script:** (0 minutes 4.761 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_08-noise-prewhitening.py:

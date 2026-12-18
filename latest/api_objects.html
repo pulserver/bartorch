@@ -280,7 +280,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/optim.html">Optimization</a></li>
@@ -601,26 +611,8 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.resize.html#bartorch.resize" title="bartorch.resize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resize</span></code></a></p></td>
 <td><p>Crop or zero-pad <code class="docutils literal notranslate"><span class="pre">input</span></code> to <code class="docutils literal notranslate"><span class="pre">oshape</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.flip.html#bartorch.flip" title="bartorch.flip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">flip</span></code></a></p></td>
-<td><p>Reverse <code class="docutils literal notranslate"><span class="pre">input</span></code> along <code class="docutils literal notranslate"><span class="pre">axes</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.circshift.html#bartorch.circshift" title="bartorch.circshift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">circshift</span></code></a></p></td>
-<td><p>Cyclic shift along <code class="docutils literal notranslate"><span class="pre">axes</span></code>: element <code class="docutils literal notranslate"><span class="pre">i</span></code> moves to <code class="docutils literal notranslate"><span class="pre">(i</span> <span class="pre">+</span> <span class="pre">shift)</span> <span class="pre">%</span> <span class="pre">n</span></code>.</p></td>
-</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.conv.html#bartorch.conv" title="bartorch.conv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">conv</span></code></a></p></td>
 <td><p>Cyclic convolution of <code class="docutils literal notranslate"><span class="pre">input</span></code> with <code class="docutils literal notranslate"><span class="pre">kernel</span></code> along <code class="docutils literal notranslate"><span class="pre">axes</span></code>, of the input's shape.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.median_filter.html#bartorch.median_filter" title="bartorch.median_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">median_filter</span></code></a></p></td>
-<td><p>Median over each window of <code class="docutils literal notranslate"><span class="pre">length</span></code> consecutive elements along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.moving_average.html#bartorch.moving_average" title="bartorch.moving_average"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moving_average</span></code></a></p></td>
-<td><p>Mean over each window of <code class="docutils literal notranslate"><span class="pre">length</span></code> consecutive elements along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.normalize.html#bartorch.normalize" title="bartorch.normalize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize</span></code></a></p></td>
-<td><p>Divide by the norm over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, separately for each index of the other axes.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.mip.html#bartorch.mip" title="bartorch.mip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mip</span></code></a></p></td>
-<td><p>Maximum or minimum intensity projection over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, which are kept as size one.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.unwrap.html#bartorch.unwrap" title="bartorch.unwrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">unwrap</span></code></a></p></td>
 <td><p>Unwrap a periodic signal along <code class="docutils literal notranslate"><span class="pre">axis</span></code> with period <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">bound</span></code>.</p></td>
@@ -639,6 +631,24 @@ the same objects in tables; this page generates the page of each.</p>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.kernels_to_maps.html#bartorch.kernels_to_maps" title="bartorch.kernels_to_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">kernels_to_maps</span></code></a></p></td>
 <td><p>Coil sensitivities from k-space kernels: the inverse of <a class="reference internal" href="generated/bartorch.maps_to_kernels.html#bartorch.maps_to_kernels" title="bartorch.maps_to_kernels"><code class="xref py py-func docutils literal notranslate"><span class="pre">maps_to_kernels()</span></code></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.flip.html#bartorch.flip" title="bartorch.flip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">flip</span></code></a></p></td>
+<td><p>Reverse <code class="docutils literal notranslate"><span class="pre">input</span></code> along <code class="docutils literal notranslate"><span class="pre">axes</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.circshift.html#bartorch.circshift" title="bartorch.circshift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">circshift</span></code></a></p></td>
+<td><p>Cyclic shift along <code class="docutils literal notranslate"><span class="pre">axes</span></code>: element <code class="docutils literal notranslate"><span class="pre">i</span></code> moves to <code class="docutils literal notranslate"><span class="pre">(i</span> <span class="pre">+</span> <span class="pre">shift)</span> <span class="pre">%</span> <span class="pre">n</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.median_filter.html#bartorch.median_filter" title="bartorch.median_filter"><code class="xref py py-obj docutils literal notranslate"><span class="pre">median_filter</span></code></a></p></td>
+<td><p>Median over each window of <code class="docutils literal notranslate"><span class="pre">length</span></code> consecutive elements along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.moving_average.html#bartorch.moving_average" title="bartorch.moving_average"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moving_average</span></code></a></p></td>
+<td><p>Mean over each window of <code class="docutils literal notranslate"><span class="pre">length</span></code> consecutive elements along <code class="docutils literal notranslate"><span class="pre">axis</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.normalize.html#bartorch.normalize" title="bartorch.normalize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize</span></code></a></p></td>
+<td><p>Divide by the norm over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, separately for each index of the other axes.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.mip.html#bartorch.mip" title="bartorch.mip"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mip</span></code></a></p></td>
+<td><p>Maximum or minimum intensity projection over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, which are kept as size one.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BartError</span></code></a></p></td>
 <td><p>Error reported by a BART command or operator.</p></td>
@@ -684,17 +694,29 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a></p></td>
 <td><p>Non-Cartesian SENSE encoding operator.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveSense</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShotSense</span></code></a></p></td>
+<td><p>Segmented 3D SENSE encoding model, bound to poses via posed().</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveSense</span></code></a></p></td>
 <td><p>Wave-CAIPI encoding operator.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldCorrected</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldCorrected</span></code></a></p></td>
 <td><p>Off-resonance-corrected encoding operator, by time segmentation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.wave_psf.html#bartorch.linop.wave_psf" title="bartorch.linop.wave_psf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wave_psf</span></code></a></p></td>
-<td><p>Wave point-spread function from the wave's phase-encode trajectory.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
+<td><p>Calibrated lattice GRAPPA interpolation on Cartesian k-space.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.wave_calibrate.html#bartorch.linop.wave_calibrate" title="bartorch.linop.wave_calibrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wave_calibrate</span></code></a></p></td>
-<td><p>Fit the wave's gradient amplitude and delay to a wave-free calibration region.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
+<td><p>Calibrated split-slice GRAPPA for collapsed multiband k-space.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.SPIRiT.html#bartorch.linop.SPIRiT" title="bartorch.linop.SPIRiT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPIRiT</span></code></a></p></td>
+<td><p>Calibrate a SPIRiT self-consistency operator G - I.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a></p></td>
+<td><p>Rigid image transformation using Fourier shears.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.WaveCalibration.html#bartorch.linop.WaveCalibration" title="bartorch.linop.WaveCalibration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveCalibration</span></code></a></p></td>
+<td><p>Measured Wave-CAIPI PSF fitted from matched wave-free and wave references.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LinearOperator</span></code></a></p></td>
 <td><p>Base class for linear operators on C-order tensors.</p></td>
@@ -741,14 +763,8 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev" title="bartorch.linop.Sobolev"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sobolev</span></code></a></p></td>
 <td><p>Image from Sobolev-weighted k-space coefficients, BART's <code class="docutils literal notranslate"><span class="pre">linop_noir_weights</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
-<td><p>Lattice GRAPPA: the samples a periodic Cartesian lattice skips filled from those it acquires.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
-<td><p>Split-slice GRAPPA: the bands of collapsed multiband k-space separated by calibrated kernels.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_consistency</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">G</span> <span class="pre">-</span> <span class="pre">I</span></code> on <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*grid)</span></code> centred, unitary k-space: the SPIRiT inconsistency.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling" title="bartorch.linop.RampResampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RampResampling</span></code></a></p></td>
+<td><p>Band-limited resampling from measured to target readout coordinates.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.concatenate.html#bartorch.linop.concatenate" title="bartorch.linop.concatenate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">concatenate</span></code></a></p></td>
 <td><p>Apply every operator to the same input and concatenate the outputs.</p></td>
@@ -780,31 +796,28 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Roll.html#bartorch.linop.Roll" title="bartorch.linop.Roll"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Roll</span></code></a></p></td>
 <td><p>Shift along one axis, BART's <code class="docutils literal notranslate"><span class="pre">linop_shift</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a></p></td>
-<td><p>Rigid image transformation using Fourier shears.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Pad.html#bartorch.linop.Pad" title="bartorch.linop.Pad"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pad</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Pad.html#bartorch.linop.Pad" title="bartorch.linop.Pad"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pad</span></code></a></p></td>
 <td><p>Make each axis longer, BART's <code class="docutils literal notranslate"><span class="pre">linop_padding</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Resize.html#bartorch.linop.Resize" title="bartorch.linop.Resize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Resize</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Resize.html#bartorch.linop.Resize" title="bartorch.linop.Resize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Resize</span></code></a></p></td>
 <td><p>Crop or zero-fill about the centre of each axis, BART's <code class="docutils literal notranslate"><span class="pre">resize</span> <span class="pre">-c</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Extract.html#bartorch.linop.Extract" title="bartorch.linop.Extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Extract</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Extract.html#bartorch.linop.Extract" title="bartorch.linop.Extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Extract</span></code></a></p></td>
 <td><p>Take the block of <code class="docutils literal notranslate"><span class="pre">oshape</span></code> that starts at <code class="docutils literal notranslate"><span class="pre">start</span></code>, BART's <code class="docutils literal notranslate"><span class="pre">linop_extract</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Hankel.html#bartorch.linop.Hankel" title="bartorch.linop.Hankel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Hankel</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Hankel.html#bartorch.linop.Hankel" title="bartorch.linop.Hankel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Hankel</span></code></a></p></td>
 <td><p>Sliding window along <code class="docutils literal notranslate"><span class="pre">axis</span></code> (Hankel matrix), BART's <code class="docutils literal notranslate"><span class="pre">linop_hankelization</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Sum.html#bartorch.linop.Sum" title="bartorch.linop.Sum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sum</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Sum.html#bartorch.linop.Sum" title="bartorch.linop.Sum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sum</span></code></a></p></td>
 <td><p>Sum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, BART's <code class="docutils literal notranslate"><span class="pre">linop_sum</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.ScaledSum.html#bartorch.linop.ScaledSum" title="bartorch.linop.ScaledSum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScaledSum</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.ScaledSum.html#bartorch.linop.ScaledSum" title="bartorch.linop.ScaledSum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScaledSum</span></code></a></p></td>
 <td><p>Sum over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, divided by the square root of how many were summed.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Mean.html#bartorch.linop.Mean" title="bartorch.linop.Mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Mean</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Mean.html#bartorch.linop.Mean" title="bartorch.linop.Mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Mean</span></code></a></p></td>
 <td><p>Average over <code class="docutils literal notranslate"><span class="pre">axes</span></code>, BART's <code class="docutils literal notranslate"><span class="pre">linop_avg</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.linop.Repeat.html#bartorch.linop.Repeat" title="bartorch.linop.Repeat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Repeat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.linop.Repeat.html#bartorch.linop.Repeat" title="bartorch.linop.Repeat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Repeat</span></code></a></p></td>
 <td><p>Repeat along <code class="docutils literal notranslate"><span class="pre">axes</span></code> up to <code class="docutils literal notranslate"><span class="pre">shape</span></code>, BART's <code class="docutils literal notranslate"><span class="pre">linop_repmat</span></code>.</p></td>
 </tr>
 </tbody>
@@ -1078,25 +1091,22 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="bartorch.apps.nlinv_maps"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv_maps</span></code></a></p></td>
 <td><p>Coil sensitivity maps fitted to the low-resolution centre of k-space.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier" title="bartorch.apps.PartialFourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartialFourier</span></code></a></p></td>
+<td><p>Partial Fourier phase estimation and completion for a fixed sampling mask.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
 <td><p>Complete an image reconstructed from partial-Fourier k-space.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_range</span></code></a></p></td>
-<td><p>Inclusive acquired range of a partial-Fourier axis, or <code class="docutils literal notranslate"><span class="pre">None</span></code> otherwise.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_phase</span></code></a></p></td>
-<td><p>Complex phase estimate from the conjugate-symmetric acquired region of k-space.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
 <td><p>POCSENSE reconstruction by projections onto convex sets.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
 <td><p>Tikhonov-regularised Cartesian SENSE, solved exactly on a periodic sampling lattice.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
 <td><p>Fit a signal model to reconstructed contrast images, voxel by voxel.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
 <td><p>Fit a signal model to k-space: model-based reconstruction of parameter maps.</p></td>
 </tr>
 </tbody>
@@ -1107,221 +1117,23 @@ the same objects in tables; this page generates the page of each.</p>
 <h2>bartorch.tools<a class="headerlink" href="#bartorch-tools" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phantom</span></code></a></p></td>
-<td><p>Analytical phantom, as an image or as its k-space.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.EpiPhaseCorrection.html#bartorch.tools.EpiPhaseCorrection" title="bartorch.tools.EpiPhaseCorrection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EpiPhaseCorrection</span></code></a></p></td>
+<td><p>Odd/even phase correction fitted from a navigator or echo train.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.coils.html#bartorch.tools.coils" title="bartorch.tools.coils"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coils</span></code></a></p></td>
-<td><p>Compute coil sensitivitity maps in x-space or k-space.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ShotPhaseModel.html#bartorch.tools.ShotPhaseModel" title="bartorch.tools.ShotPhaseModel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShotPhaseModel</span></code></a></p></td>
+<td><p>Shot-dependent phase model for segmented Cartesian acquisitions.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.fakeksp.html#bartorch.tools.fakeksp" title="bartorch.tools.fakeksp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fakeksp</span></code></a></p></td>
-<td><p>Recreate k-space from image and sensitivities.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">noise</span></code></a></p></td>
-<td><p>Add noise with selected variance to input.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.traj.html#bartorch.tools.traj" title="bartorch.tools.traj"><code class="xref py py-obj docutils literal notranslate"><span class="pre">traj</span></code></a></p></td>
-<td><p>k-space trajectory in grid units, Cartesian or radial.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.grid.html#bartorch.tools.grid" title="bartorch.tools.grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid</span></code></a></p></td>
-<td><p>Compute sampling grid for x-space / k-space (and time).</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.pattern.html#bartorch.tools.pattern" title="bartorch.tools.pattern"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pattern</span></code></a></p></td>
-<td><p>Compute sampling pattern from kspace</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.poisson.html#bartorch.tools.poisson" title="bartorch.tools.poisson"><code class="xref py py-obj docutils literal notranslate"><span class="pre">poisson</span></code></a></p></td>
-<td><p>Computes Poisson-disc sampling pattern.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.upat.html#bartorch.tools.upat" title="bartorch.tools.upat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upat</span></code></a></p></td>
-<td><p>Create a sampling pattern.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.raga.html#bartorch.tools.raga" title="bartorch.tools.raga"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raga</span></code></a></p></td>
-<td><p>Generate file with RAGA indices for given approximated tiny golden ratio angle/raga increment and full frame spokes.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grog.html#bartorch.tools.grog" title="bartorch.tools.grog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grog</span></code></a></p></td>
-<td><p>GROG calibration and gridding of radial data.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.igrog.html#bartorch.tools.igrog" title="bartorch.tools.igrog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">igrog</span></code></a></p></td>
-<td><p>Closed-form GRAPPA interpolation of non-Cartesian samples onto Cartesian grid points.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.GriddedSamples.html#bartorch.tools.GriddedSamples" title="bartorch.tools.GriddedSamples"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GriddedSamples</span></code></a></p></td>
-<td><p>Non-Cartesian samples moved onto their nearest grid points, from <a class="reference internal" href="generated/bartorch.tools.igrog.html#bartorch.tools.igrog" title="bartorch.tools.igrog"><code class="xref py py-func docutils literal notranslate"><span class="pre">igrog()</span></code></a>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.psf.html#bartorch.tools.psf" title="bartorch.tools.psf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">psf</span></code></a></p></td>
-<td><p>Calculate point-spread-function (PSF) of given trajectory.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.wavepsf.html#bartorch.tools.wavepsf" title="bartorch.tools.wavepsf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wavepsf</span></code></a></p></td>
-<td><p>Generate a wave PSF in hybrid space.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.estdims.html#bartorch.tools.estdims" title="bartorch.tools.estdims"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estdims</span></code></a></p></td>
-<td><p>Estimate image dimension from non-Cartesian trajectory.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estdelay.html#bartorch.tools.estdelay" title="bartorch.tools.estdelay"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estdelay</span></code></a></p></td>
-<td><p>Estimate gradient delays from radial data.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.trajcor.html#bartorch.tools.trajcor" title="bartorch.tools.trajcor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trajcor</span></code></a></p></td>
-<td><p>Correct delays for a given trajectory.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.rmfreq.html#bartorch.tools.rmfreq" title="bartorch.tools.rmfreq"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rmfreq</span></code></a></p></td>
-<td><p>Remove angle-dependent frequency</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.bin.html#bartorch.tools.bin" title="bartorch.tools.bin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bin</span></code></a></p></td>
-<td><p>Binning</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ssa.html#bartorch.tools.ssa" title="bartorch.tools.ssa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ssa</span></code></a></p></td>
-<td><p>Perform SSA-FARY or Singular Spectrum Analysis.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecalib</span></code></a></p></td>
-<td><p>Coil sensitivities by ESPIRiT.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.caldir.html#bartorch.tools.caldir" title="bartorch.tools.caldir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">caldir</span></code></a></p></td>
-<td><p>Coil sensitivities by direct calibration from the centre of k-space.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.calmat.html#bartorch.tools.calmat" title="bartorch.tools.calmat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calmat</span></code></a></p></td>
-<td><p>Compute calibration matrix.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ecaltwo.html#bartorch.tools.ecaltwo" title="bartorch.tools.ecaltwo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecaltwo</span></code></a></p></td>
-<td><p>Second part of ESPIRiT calibration.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.walsh.html#bartorch.tools.walsh" title="bartorch.tools.walsh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walsh</span></code></a></p></td>
-<td><p>Estimate coil sensitivities using walsh method (use with ecaltwo).</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.spirit_kernel.html#bartorch.tools.spirit_kernel" title="bartorch.tools.spirit_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_kernel</span></code></a></p></td>
-<td><p>Return the SPIRiT kernel: each sample predicted from its neighbourhood in every coil.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.spirit_weights.html#bartorch.tools.spirit_weights" title="bartorch.tools.spirit_weights"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_weights</span></code></a></p></td>
-<td><p>Return the image-domain form of a SPIRiT kernel on a grid: the coil mixing at every voxel.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa_kernel</span></code></a></p></td>
-<td><p>Calibrate GRAPPA kernels for a periodic Cartesian sampling pattern.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.lattice_cell.html#bartorch.tools.lattice_cell" title="bartorch.tools.lattice_cell"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lattice_cell</span></code></a></p></td>
-<td><p>Return the cell of one lattice period of a sampling pattern, from grid index 0.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grappa</span></code></a></p></td>
-<td><p>Return <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*grid)</span></code> k-space with the samples its lattice skips filled by GRAPPA.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel" title="bartorch.tools.slice_grappa_kernel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa_kernel</span></code></a></p></td>
-<td><p>Return split-slice GRAPPA kernels that separate the bands of collapsed multiband k-space.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa" title="bartorch.tools.slice_grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">slice_grappa</span></code></a></p></td>
-<td><p>Return each band's k-space separated from collapsed multiband k-space by split-slice GRAPPA.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv</span></code></a></p></td>
-<td><p>Image and coil sensitivities estimated jointly by nonlinear inversion.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ncalib</span></code></a></p></td>
-<td><p>Estimate coil sensitivities using ENLIVE calibration.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.cc.html#bartorch.tools.cc" title="bartorch.tools.cc"><code class="xref py py-obj docutils literal notranslate"><span class="pre">cc</span></code></a></p></td>
-<td><p>Performs coil compression.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ccapply.html#bartorch.tools.ccapply" title="bartorch.tools.ccapply"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply</span></code></a></p></td>
-<td><p>Apply coil compression forward/inverse operation.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ccapply_readout.html#bartorch.tools.ccapply_readout" title="bartorch.tools.ccapply_readout"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccapply_readout</span></code></a></p></td>
-<td><p>Virtual channels of one readout under an SVD compression, as <code class="docutils literal notranslate"><span class="pre">ccapply</span> <span class="pre">-S</span></code> gives them.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ccregrid.html#bartorch.tools.ccregrid" title="bartorch.tools.ccregrid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ccregrid</span></code></a></p></td>
-<td><p>A geometric compression estimated on one readout grid, at the positions of another.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.rovir.html#bartorch.tools.rovir" title="bartorch.tools.rovir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir</span></code></a></p></td>
-<td><p>Compute coil compression matrix using ROVir.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.rovir_fov.html#bartorch.tools.rovir_fov" title="bartorch.tools.rovir_fov"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rovir_fov</span></code></a></p></td>
-<td><p>ROVir coil compression from non-Cartesian samples, rejecting what is past the field of view.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.whiten.html#bartorch.tools.whiten" title="bartorch.tools.whiten"><code class="xref py py-obj docutils literal notranslate"><span class="pre">whiten</span></code></a></p></td>
-<td><p>Noise prewhitening of multi-channel data with a noise-only measurement.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estvar.html#bartorch.tools.estvar" title="bartorch.tools.estvar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estvar</span></code></a></p></td>
-<td><p>Estimate the noise variance assuming white Gaussian noise.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole" title="bartorch.tools.phasepole"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phasepole</span></code></a></p></td>
-<td><p>Detect and sample phase poles.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.fovshift.html#bartorch.tools.fovshift" title="bartorch.tools.fovshift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fovshift</span></code></a></p></td>
-<td><p>Shift the field of view of k-space data by a linear phase.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.homodyne.html#bartorch.tools.homodyne" title="bartorch.tools.homodyne"><code class="xref py py-obj docutils literal notranslate"><span class="pre">homodyne</span></code></a></p></td>
-<td><p>Perform homodyne reconstruction along dimension dim.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.morphop.html#bartorch.tools.morphop" title="bartorch.tools.morphop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">morphop</span></code></a></p></td>
-<td><p>Perform morphological operators on binary data with odd mask sizes.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.affine_transform.html#bartorch.tools.affine_transform" title="bartorch.tools.affine_transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">affine_transform</span></code></a></p></td>
-<td><p>Resample <code class="docutils literal notranslate"><span class="pre">input</span></code> on an affinely mapped grid: <code class="docutils literal notranslate"><span class="pre">out(u)</span> <span class="pre">=</span> <span class="pre">input(matrix</span> <span class="pre">&#64;</span> <span class="pre">[u,</span> <span class="pre">1])</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.warp.html#bartorch.tools.warp" title="bartorch.tools.warp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warp</span></code></a></p></td>
-<td><p>Resample <code class="docutils literal notranslate"><span class="pre">input</span></code> through a displacement field: <code class="docutils literal notranslate"><span class="pre">out[p]</span> <span class="pre">=</span> <span class="pre">input(p</span> <span class="pre">+</span> <span class="pre">displacement[p])</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.register_affine.html#bartorch.tools.register_affine" title="bartorch.tools.register_affine"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_affine</span></code></a></p></td>
-<td><p>Affine transform that maps <code class="docutils literal notranslate"><span class="pre">reference</span></code> onto <code class="docutils literal notranslate"><span class="pre">moved</span></code>, by mutual information.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.register_nonrigid.html#bartorch.tools.register_nonrigid" title="bartorch.tools.register_nonrigid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_nonrigid</span></code></a></p></td>
-<td><p>Displacement field from <code class="docutils literal notranslate"><span class="pre">reference</span></code> into <code class="docutils literal notranslate"><span class="pre">moved</span></code>, by greedy SyN or TV-L1 optical flow.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_shift.html#bartorch.tools.estimate_shift" title="bartorch.tools.estimate_shift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_shift</span></code></a></p></td>
-<td><p>Sub-voxel shift that moves <code class="docutils literal notranslate"><span class="pre">b</span></code> onto <code class="docutils literal notranslate"><span class="pre">a</span></code>, from the phase of their cross-spectrum.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nrmse</span></code></a></p></td>
-<td><p>Normalized root mean square error <code class="docutils literal notranslate"><span class="pre">‖input</span> <span class="pre">-</span> <span class="pre">reference‖</span> <span class="pre">/</span> <span class="pre">‖reference‖</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.mse.html#bartorch.tools.mse" title="bartorch.tools.mse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mse</span></code></a></p></td>
-<td><p>Mean squared error <code class="docutils literal notranslate"><span class="pre">mean</span> <span class="pre">|input</span> <span class="pre">-</span> <span class="pre">reference|²</span></code> over every element.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.psnr.html#bartorch.tools.psnr" title="bartorch.tools.psnr"><code class="xref py py-obj docutils literal notranslate"><span class="pre">psnr</span></code></a></p></td>
-<td><p>Peak signal-to-noise ratio of the magnitudes, in decibels, averaged over images.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ssim.html#bartorch.tools.ssim" title="bartorch.tools.ssim"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ssim</span></code></a></p></td>
-<td><p>Mean structural similarity of the magnitudes.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.roi_stat.html#bartorch.tools.roi_stat" title="bartorch.tools.roi_stat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_stat</span></code></a></p></td>
-<td><p>Statistic of <code class="docutils literal notranslate"><span class="pre">input</span></code> over the region <code class="docutils literal notranslate"><span class="pre">roi</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.sake.html#bartorch.tools.sake" title="bartorch.tools.sake"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sake</span></code></a></p></td>
-<td><p>Use SAKE algorithm to recover a full k-space from undersampled data using low-rank matrix completion.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.lrmatrix.html#bartorch.tools.lrmatrix" title="bartorch.tools.lrmatrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lrmatrix</span></code></a></p></td>
-<td><p>Perform (multi-scale) low rank matrix completion</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.epi_ramp_operator.html#bartorch.tools.epi_ramp_operator" title="bartorch.tools.epi_ramp_operator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">epi_ramp_operator</span></code></a></p></td>
-<td><p>Band-limited resampling of a readout from its sampled to its target positions.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_epi_phase</span></code></a></p></td>
-<td><p>Odd/even phase of an EPI readout, fitted to a three-line navigator.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_epi_echo_phase.html#bartorch.tools.estimate_epi_echo_phase" title="bartorch.tools.estimate_epi_echo_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_epi_echo_phase</span></code></a></p></td>
-<td><p>Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.correct_lines.html#bartorch.tools.correct_lines" title="bartorch.tools.correct_lines"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_lines</span></code></a></p></td>
-<td><p>Flip reversed EPI lines into forward readout order and remove their phase.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.shot_encoding.html#bartorch.tools.shot_encoding" title="bartorch.tools.shot_encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shot_encoding</span></code></a></p></td>
-<td><p>Encoding of a segmented acquisition whose shots each multiply the image by their own phase.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.shot_phase_basis.html#bartorch.tools.shot_phase_basis" title="bartorch.tools.shot_phase_basis"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shot_phase_basis</span></code></a></p></td>
-<td><p>Legendre products in <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">x</span></code> of total degree at most <code class="docutils literal notranslate"><span class="pre">order</span></code>, per partition.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_shot_phases.html#bartorch.tools.estimate_shot_phases" title="bartorch.tools.estimate_shot_phases"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_shot_phases</span></code></a></p></td>
-<td><p>Phase each shot of a segmented acquisition adds to <code class="docutils literal notranslate"><span class="pre">image</span></code>, relative to the first shot's.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.shot_residual.html#bartorch.tools.shot_residual" title="bartorch.tools.shot_residual"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shot_residual</span></code></a></p></td>
-<td><p>Data residual of <code class="docutils literal notranslate"><span class="pre">image</span></code> under the shot <code class="docutils literal notranslate"><span class="pre">phases</span></code>, relative to the placed k-space.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.bias_field_correct.html#bartorch.tools.bias_field_correct" title="bartorch.tools.bias_field_correct"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bias_field_correct</span></code></a></p></td>
-<td><p>Divide a magnitude image by its N4-estimated multiplicative bias field.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="bartorch.tools.reslice"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reslice</span></code></a></p></td>
-<td><p>Resample an image onto another prescription's grid using the supplied geometry.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.GradientCoefficients.html#bartorch.tools.GradientCoefficients" title="bartorch.tools.GradientCoefficients"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradientCoefficients</span></code></a></p></td>
-<td><p>Spherical-harmonic coefficients of a gradient coil's departure from linearity.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.CoefficientAccessor.html#bartorch.tools.CoefficientAccessor" title="bartorch.tools.CoefficientAccessor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoefficientAccessor</span></code></a></p></td>
-<td><p>Source of a coefficient table that is not a file.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.BiasFieldCorrection.html#bartorch.tools.BiasFieldCorrection" title="bartorch.tools.BiasFieldCorrection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">BiasFieldCorrection</span></code></a></p></td>
+<td><p>N4-calibrated multiplicative receive field of a magnitude image.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.Gradunwarp.html#bartorch.tools.Gradunwarp" title="bartorch.tools.Gradunwarp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Gradunwarp</span></code></a></p></td>
 <td><p>Image-domain gradient nonlinearity correction from spherical-harmonic coefficients.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.GradientCoefficients.html#bartorch.tools.GradientCoefficients" title="bartorch.tools.GradientCoefficients"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GradientCoefficients</span></code></a></p></td>
+<td><p>Spherical-harmonic coefficients of a gradient coil's departure from linearity.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.CoefficientAccessor.html#bartorch.tools.CoefficientAccessor" title="bartorch.tools.CoefficientAccessor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoefficientAccessor</span></code></a></p></td>
+<td><p>Source of a coefficient table that is not a file.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.field_map_from_phase.html#bartorch.tools.field_map_from_phase" title="bartorch.tools.field_map_from_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">field_map_from_phase</span></code></a></p></td>
 <td><p>Off-resonance frequency from the phase of single-echo coil images.</p></td>
@@ -1332,59 +1144,182 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.romeo_unwrap.html#bartorch.tools.romeo_unwrap" title="bartorch.tools.romeo_unwrap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">romeo_unwrap</span></code></a></p></td>
 <td><p>Spatially unwrapped phase by ROMEO's quality-guided region growing.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a></p></td>
-<td><p>Readout time of a spiral arm as a function of the squared k-space radius.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer" title="bartorch.tools.SpiralTransfer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a></p></td>
+<td><p>Low-rank off-resonance transfer model for spiral readouts.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer" title="bartorch.tools.SpiralTransfer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a></p></td>
-<td><p>Low-rank factorization of the off-resonance transfer of a spiral readout.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.fit_transfer.html#bartorch.tools.fit_transfer" title="bartorch.tools.fit_transfer"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fit_transfer</span></code></a></p></td>
-<td><p>Fit a <a class="reference internal" href="generated/bartorch.tools.SpiralTransfer.html#bartorch.tools.SpiralTransfer" title="bartorch.tools.SpiralTransfer"><code class="xref py py-class docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a> to a readout's time map.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.deblur.html#bartorch.tools.deblur" title="bartorch.tools.deblur"><code class="xref py py-obj docutils literal notranslate"><span class="pre">deblur</span></code></a></p></td>
-<td><p>Remove off-resonance blur from a reconstructed spiral image.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-obj docutils literal notranslate"><span class="pre">correct_susceptibility</span></code></a></p></td>
-<td><p>Correct susceptibility distortion from a pair with reversed phase encoding.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.apply_susceptibility.html#bartorch.tools.apply_susceptibility" title="bartorch.tools.apply_susceptibility"><code class="xref py py-obj docutils literal notranslate"><span class="pre">apply_susceptibility</span></code></a></p></td>
-<td><p>Correct an image for susceptibility distortion with a known displacement field.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a></p></td>
+<td><p>Spiral readout timing parameterized by squared k-space radius.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.SusceptibilityCorrection.html#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></p></td>
-<td><p>Result of <a class="reference internal" href="generated/bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>, in the input's axis order.</p></td>
+<td><p>Displacement calibration from a phase-encode reversed image pair.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reconstruct_navigator</span></code></a></p></td>
-<td><p>Magnitude images of a navigator's planes by density-compensated adjoint NUFFT.</p></td>
+<td><p>Reconstruct navigator magnitude images by density-compensated adjoint NUFFT.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration" title="bartorch.tools.RigidRegistration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidRegistration</span></code></a></p></td>
 <td><p>Multi-resolution rigid registration of magnitude images with SimpleITK.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF" title="bartorch.tools.RigidMotionEKF"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a></p></td>
+<td><p>Constant-velocity extended Kalman filter over registered rigid poses.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code></a></p></td>
+<td><p>Estimate and temporally filter six-degree-of-freedom rigid motion from 2D navigator planes.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotionEstimate</span></code></a></p></td>
 <td><p>A 2D or 3D rigid transform in SimpleITK physical coordinates.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF" title="bartorch.tools.RigidMotionEKF"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a></p></td>
-<td><p>Constant-velocity extended Kalman filter over registered rigid poses.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code></a></p></td>
-<td><p>Six-degree-of-freedom rigid pose from a navigator's 2D planes, filtered over time.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rigid_encoding</span></code></a></p></td>
-<td><p>SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShotSense</span></code></a></p></td>
-<td><p>SENSE encoding of a segmented 3D acquisition, built once at rest and posed per volume.</p></td>
-</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_rigid_motion.html#bartorch.tools.estimate_rigid_motion" title="bartorch.tools.estimate_rigid_motion"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_rigid_motion</span></code></a></p></td>
-<td><p>Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.</p></td>
+<td><p>Jointly fit the reference image and relative shot poses using a ShotSense model.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_shot_poses</span></code></a></p></td>
-<td><p>Rigid pose of each shot of a segmented 3D acquisition against a reference image.</p></td>
+<td><p>Fit relative shot poses against a fixed reference using a ShotSense model.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.RigidMotionFit.html#bartorch.tools.RigidMotionFit" title="bartorch.tools.RigidMotionFit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidMotionFit</span></code></a></p></td>
-<td><p>Shot poses and the image fitted with them, from <a class="reference internal" href="generated/bartorch.tools.estimate_rigid_motion.html#bartorch.tools.estimate_rigid_motion" title="bartorch.tools.estimate_rigid_motion"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_rigid_motion()</span></code></a>.</p></td>
+<td><p>Joint image and shot-pose estimates from <a class="reference internal" href="generated/bartorch.tools.estimate_rigid_motion.html#bartorch.tools.estimate_rigid_motion" title="bartorch.tools.estimate_rigid_motion"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_rigid_motion()</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ShotPoseFit.html#bartorch.tools.ShotPoseFit" title="bartorch.tools.ShotPoseFit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShotPoseFit</span></code></a></p></td>
-<td><p>Shot poses fitted against a fixed image, from <a class="reference internal" href="generated/bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a>.</p></td>
+<td><p>Shot-pose estimates from <a class="reference internal" href="generated/bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a> with a fixed reference image.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecalib</span></code></a></p></td>
+<td><p>Coil sensitivities by ESPIRiT.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.caldir.html#bartorch.tools.caldir" title="bartorch.tools.caldir"><code class="xref py py-obj docutils literal notranslate"><span class="pre">caldir</span></code></a></p></td>
+<td><p>Coil sensitivities by direct calibration from the centre of k-space.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nlinv</span></code></a></p></td>
+<td><p>Image and coil sensitivities estimated jointly by nonlinear inversion.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ncalib</span></code></a></p></td>
+<td><p>Estimate coil sensitivities using ENLIVE calibration.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.CoilCompression.html#bartorch.tools.CoilCompression" title="bartorch.tools.CoilCompression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">CoilCompression</span></code></a></p></td>
+<td><p>Calibrated SVD, ESPIRiT or geometric coil compression.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ROViR.html#bartorch.tools.ROViR" title="bartorch.tools.ROViR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ROViR</span></code></a></p></td>
+<td><p>Region-optimized virtual coils from desired and interference regions.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.NoiseWhitening.html#bartorch.tools.NoiseWhitening" title="bartorch.tools.NoiseWhitening"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NoiseWhitening</span></code></a></p></td>
+<td><p>Noise covariance calibration, with optional dwell-time scaling.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estvar.html#bartorch.tools.estvar" title="bartorch.tools.estvar"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estvar</span></code></a></p></td>
+<td><p>Estimate the noise variance assuming white Gaussian noise.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.calmat.html#bartorch.tools.calmat" title="bartorch.tools.calmat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calmat</span></code></a></p></td>
+<td><p>Compute calibration matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ecaltwo.html#bartorch.tools.ecaltwo" title="bartorch.tools.ecaltwo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ecaltwo</span></code></a></p></td>
+<td><p>Second part of ESPIRiT calibration.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.walsh.html#bartorch.tools.walsh" title="bartorch.tools.walsh"><code class="xref py py-obj docutils literal notranslate"><span class="pre">walsh</span></code></a></p></td>
+<td><p>Estimate coil sensitivities using walsh method (use with ecaltwo).</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.phasepole.html#bartorch.tools.phasepole" title="bartorch.tools.phasepole"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phasepole</span></code></a></p></td>
+<td><p>Detect and sample phase poles.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.coils.html#bartorch.tools.coils" title="bartorch.tools.coils"><code class="xref py py-obj docutils literal notranslate"><span class="pre">coils</span></code></a></p></td>
+<td><p>Compute coil sensitivitity maps in x-space or k-space.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.fakeksp.html#bartorch.tools.fakeksp" title="bartorch.tools.fakeksp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fakeksp</span></code></a></p></td>
+<td><p>Recreate k-space from image and sensitivities.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">noise</span></code></a></p></td>
+<td><p>Add noise with selected variance to input.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grid.html#bartorch.tools.grid" title="bartorch.tools.grid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grid</span></code></a></p></td>
+<td><p>Compute sampling grid for x-space / k-space (and time).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.poisson.html#bartorch.tools.poisson" title="bartorch.tools.poisson"><code class="xref py py-obj docutils literal notranslate"><span class="pre">poisson</span></code></a></p></td>
+<td><p>Computes Poisson-disc sampling pattern.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.upat.html#bartorch.tools.upat" title="bartorch.tools.upat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">upat</span></code></a></p></td>
+<td><p>Create a sampling pattern.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.raga.html#bartorch.tools.raga" title="bartorch.tools.raga"><code class="xref py py-obj docutils literal notranslate"><span class="pre">raga</span></code></a></p></td>
+<td><p>Generate file with RAGA indices for given approximated tiny golden ratio angle/raga increment and full frame spokes.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.morphop.html#bartorch.tools.morphop" title="bartorch.tools.morphop"><code class="xref py py-obj docutils literal notranslate"><span class="pre">morphop</span></code></a></p></td>
+<td><p>Perform morphological operators on binary data with odd mask sizes.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.reslice.html#bartorch.tools.reslice" title="bartorch.tools.reslice"><code class="xref py py-obj docutils literal notranslate"><span class="pre">reslice</span></code></a></p></td>
+<td><p>Resample an image onto another prescription's grid using the supplied geometry.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.affine_transform.html#bartorch.tools.affine_transform" title="bartorch.tools.affine_transform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">affine_transform</span></code></a></p></td>
+<td><p>Resample <code class="docutils literal notranslate"><span class="pre">input</span></code> on an affinely mapped grid: <code class="docutils literal notranslate"><span class="pre">out(u)</span> <span class="pre">=</span> <span class="pre">input(matrix</span> <span class="pre">&#64;</span> <span class="pre">[u,</span> <span class="pre">1])</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.warp.html#bartorch.tools.warp" title="bartorch.tools.warp"><code class="xref py py-obj docutils literal notranslate"><span class="pre">warp</span></code></a></p></td>
+<td><p>Resample <code class="docutils literal notranslate"><span class="pre">input</span></code> through a displacement field: <code class="docutils literal notranslate"><span class="pre">out[p]</span> <span class="pre">=</span> <span class="pre">input(p</span> <span class="pre">+</span> <span class="pre">displacement[p])</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.register_affine.html#bartorch.tools.register_affine" title="bartorch.tools.register_affine"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_affine</span></code></a></p></td>
+<td><p>Affine transform that maps <code class="docutils literal notranslate"><span class="pre">reference</span></code> onto <code class="docutils literal notranslate"><span class="pre">moved</span></code>, by mutual information.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.register_nonrigid.html#bartorch.tools.register_nonrigid" title="bartorch.tools.register_nonrigid"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_nonrigid</span></code></a></p></td>
+<td><p>Displacement field from <code class="docutils literal notranslate"><span class="pre">reference</span></code> into <code class="docutils literal notranslate"><span class="pre">moved</span></code>, by greedy SyN or TV-L1 optical flow.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estimate_shift.html#bartorch.tools.estimate_shift" title="bartorch.tools.estimate_shift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estimate_shift</span></code></a></p></td>
+<td><p>Sub-voxel shift that moves <code class="docutils literal notranslate"><span class="pre">b</span></code> onto <code class="docutils literal notranslate"><span class="pre">a</span></code>, from the phase of their cross-spectrum.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">nrmse</span></code></a></p></td>
+<td><p>Normalized root mean square error <code class="docutils literal notranslate"><span class="pre">‖input</span> <span class="pre">-</span> <span class="pre">reference‖</span> <span class="pre">/</span> <span class="pre">‖reference‖</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.mse.html#bartorch.tools.mse" title="bartorch.tools.mse"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mse</span></code></a></p></td>
+<td><p>Mean squared error <code class="docutils literal notranslate"><span class="pre">mean</span> <span class="pre">|input</span> <span class="pre">-</span> <span class="pre">reference|²</span></code> over every element.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.psnr.html#bartorch.tools.psnr" title="bartorch.tools.psnr"><code class="xref py py-obj docutils literal notranslate"><span class="pre">psnr</span></code></a></p></td>
+<td><p>Peak signal-to-noise ratio of the magnitudes, in decibels, averaged over images.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.ssim.html#bartorch.tools.ssim" title="bartorch.tools.ssim"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ssim</span></code></a></p></td>
+<td><p>Mean structural similarity of the magnitudes.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.roi_stat.html#bartorch.tools.roi_stat" title="bartorch.tools.roi_stat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">roi_stat</span></code></a></p></td>
+<td><p>Statistic of <code class="docutils literal notranslate"><span class="pre">input</span></code> over the region <code class="docutils literal notranslate"><span class="pre">roi</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.grog.html#bartorch.tools.grog" title="bartorch.tools.grog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">grog</span></code></a></p></td>
+<td><p>GROG calibration and gridding of radial data.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.iGROG.html#bartorch.tools.iGROG" title="bartorch.tools.iGROG"><code class="xref py py-obj docutils literal notranslate"><span class="pre">iGROG</span></code></a></p></td>
+<td><p>Reusable correlation calibration for non-Cartesian GRAPPA gridding.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.GriddedSamples.html#bartorch.tools.GriddedSamples" title="bartorch.tools.GriddedSamples"><code class="xref py py-obj docutils literal notranslate"><span class="pre">GriddedSamples</span></code></a></p></td>
+<td><p>Gridded non-Cartesian samples and interpolation metadata from <a class="reference internal" href="generated/bartorch.tools.iGROG.html#bartorch.tools.iGROG" title="bartorch.tools.iGROG"><code class="xref py py-class docutils literal notranslate"><span class="pre">iGROG</span></code></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.sake.html#bartorch.tools.sake" title="bartorch.tools.sake"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sake</span></code></a></p></td>
+<td><p>Use SAKE algorithm to recover a full k-space from undersampled data using low-rank matrix completion.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.lrmatrix.html#bartorch.tools.lrmatrix" title="bartorch.tools.lrmatrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">lrmatrix</span></code></a></p></td>
+<td><p>Perform (multi-scale) low rank matrix completion</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.pattern.html#bartorch.tools.pattern" title="bartorch.tools.pattern"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pattern</span></code></a></p></td>
+<td><p>Compute sampling pattern from kspace</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estdims.html#bartorch.tools.estdims" title="bartorch.tools.estdims"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estdims</span></code></a></p></td>
+<td><p>Estimate image dimension from non-Cartesian trajectory.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.psf.html#bartorch.tools.psf" title="bartorch.tools.psf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">psf</span></code></a></p></td>
+<td><p>Calculate point-spread-function (PSF) of given trajectory.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.estdelay.html#bartorch.tools.estdelay" title="bartorch.tools.estdelay"><code class="xref py py-obj docutils literal notranslate"><span class="pre">estdelay</span></code></a></p></td>
+<td><p>Estimate gradient delays from radial data.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.trajcor.html#bartorch.tools.trajcor" title="bartorch.tools.trajcor"><code class="xref py py-obj docutils literal notranslate"><span class="pre">trajcor</span></code></a></p></td>
+<td><p>Correct delays for a given trajectory.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.rmfreq.html#bartorch.tools.rmfreq" title="bartorch.tools.rmfreq"><code class="xref py py-obj docutils literal notranslate"><span class="pre">rmfreq</span></code></a></p></td>
+<td><p>Remove angle-dependent frequency</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.fovshift.html#bartorch.tools.fovshift" title="bartorch.tools.fovshift"><code class="xref py py-obj docutils literal notranslate"><span class="pre">fovshift</span></code></a></p></td>
+<td><p>Shift the field of view of k-space data by a linear phase.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.bin.html#bartorch.tools.bin" title="bartorch.tools.bin"><code class="xref py py-obj docutils literal notranslate"><span class="pre">bin</span></code></a></p></td>
+<td><p>Binning</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.ssa.html#bartorch.tools.ssa" title="bartorch.tools.ssa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ssa</span></code></a></p></td>
+<td><p>Perform SSA-FARY or Singular Spectrum Analysis.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">phantom</span></code></a></p></td>
+<td><p>Analytical phantom, as an image or as its k-space.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.tools.traj.html#bartorch.tools.traj" title="bartorch.tools.traj"><code class="xref py py-obj docutils literal notranslate"><span class="pre">traj</span></code></a></p></td>
+<td><p>k-space trajectory in grid units, Cartesian or radial.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1397,32 +1332,32 @@ the same objects in tables; this page generates the page of each.</p>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd</span></code></a></p></td>
 <td><p>Read the readouts of one encoding space of an ISMRMRD HDF5 file.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.MrdRaw.html#bartorch.io.MrdRaw" title="bartorch.io.MrdRaw"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MrdRaw</span></code></a></p></td>
-<td><p>The imaging readouts of one encoding space, placed by their counters.</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.read_mrd_stream.html#bartorch.io.read_mrd_stream" title="bartorch.io.read_mrd_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd_stream</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.read_mrd_stream.html#bartorch.io.read_mrd_stream" title="bartorch.io.read_mrd_stream"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_mrd_stream</span></code></a></p></td>
 <td><p>Read acquisitions from one encoding space of an MRD stream.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.MrdRaw.html#bartorch.io.MrdRaw" title="bartorch.io.MrdRaw"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MrdRaw</span></code></a></p></td>
+<td><p>The imaging readouts of one encoding space, placed by their counters.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_dicom</span></code></a></p></td>
 <td><p>Read a DICOM MR image series into a tensor sorted by contrast and slice.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Images</span></code></a></p></td>
-<td><p>Images sorted into contrasts, with their geometry and acquisition timings.</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.read_nifti.html#bartorch.io.read_nifti" title="bartorch.io.read_nifti"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_nifti</span></code></a></p></td>
+<td><p>Read NIfTI images, and the timings of their BIDS sidecars, as contrasts.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.to_dicom.html#bartorch.io.to_dicom" title="bartorch.io.to_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_dicom</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.read_series.html#bartorch.io.read_series" title="bartorch.io.read_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_series</span></code></a></p></td>
+<td><p>Read a DICOM or NIfTI image series, pairing magnitude with phase or real with imaginary.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.to_dicom.html#bartorch.io.to_dicom" title="bartorch.io.to_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_dicom</span></code></a></p></td>
 <td><p>Convert a real image to the datasets of one DICOM MR image series.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.write_dicom.html#bartorch.io.write_dicom" title="bartorch.io.write_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_dicom</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.write_dicom.html#bartorch.io.write_dicom" title="bartorch.io.write_dicom"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_dicom</span></code></a></p></td>
 <td><p>Write a real image as one DICOM MR image series, a file per image.</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.read_nifti.html#bartorch.io.read_nifti" title="bartorch.io.read_nifti"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_nifti</span></code></a></p></td>
-<td><p>Read NIfTI images, and the timings of their BIDS sidecars, as contrasts.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><code class="xref py py-obj docutils literal notranslate"><span class="pre">write_nifti</span></code></a></p></td>
 <td><p>Write an image as a NIfTI file, and its timings as a BIDS sidecar.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.read_series.html#bartorch.io.read_series" title="bartorch.io.read_series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">read_series</span></code></a></p></td>
-<td><p>Read a DICOM or NIfTI image series, pairing magnitude with phase or real with imaginary.</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Images</span></code></a></p></td>
+<td><p>Images sorted into contrasts, with their geometry and acquisition timings.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="generated/bartorch.io.Series.html#bartorch.io.Series" title="bartorch.io.Series"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Series</span></code></a></p></td>
 <td><p>An image series with its geometry and acquisition.</p></td>

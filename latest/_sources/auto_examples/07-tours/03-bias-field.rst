@@ -24,7 +24,7 @@ Receive bias field
 
 Estimate the receive bias field of a root-sum-of-squares (RSS) MR image
 using N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`. A simulated head image and
+:class:`bartorch.tools.BiasFieldCorrection`. A simulated head image and
 receive array provide a reference image and known bias field for
 measuring the effects of the mask, downsampling and field strength on
 the correction.
@@ -139,15 +139,12 @@ a slowly varying field and sufficient intensity structure within the mask.
 Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
 the estimated bias field as well as the corrected image.
 
-.. GENERATED FROM PYTHON SOURCE LINES 132-138
+.. GENERATED FROM PYTHON SOURCE LINES 132-135
 
 .. code-block:: Python
 
-    corrected, estimate = bt.bias_field_correct(
-        shaded,
-        shrink_factor=2,
-        return_field=True,
-    )
+    correction = bt.BiasFieldCorrection(shaded, shrink_factor=2)
+    corrected, estimate = correction.corrected, correction.field
 
 
 
@@ -156,13 +153,13 @@ the estimated bias field as well as the corrected image.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 139-142
+.. GENERATED FROM PYTHON SOURCE LINES 136-139
 
 Measure tissue signal uniformity with the coefficient of variation
 (standard deviation divided by the mean). The reference coefficients
 are nonzero because partial-volume voxels contribute to the tissue masks.
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-158
+.. GENERATED FROM PYTHON SOURCE LINES 139-155
 
 
 
@@ -179,14 +176,14 @@ are nonzero because partial-volume voxels contribute to the tissue masks.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 159-163
+.. GENERATED FROM PYTHON SOURCE LINES 156-160
 
 The tissue-class statistics quantify the improvement in uniformity and
 any change in white/grey contrast. The bias field is only identifiable
 up to a global multiplicative constant, so normalize the true and
 estimated fields to unit brain mean before comparing them.
 
-.. GENERATED FROM PYTHON SOURCE LINES 163-249
+.. GENERATED FROM PYTHON SOURCE LINES 160-246
 
 .. code-block:: Python
 
@@ -237,7 +234,7 @@ estimated fields to unit brain mean before comparing them.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 250-262
+.. GENERATED FROM PYTHON SOURCE LINES 247-259
 
 All images are scaled by their white-matter mean. The frontal region of
 the uncorrected image is darker than the posterior region, and the white
@@ -252,14 +249,14 @@ The bias field is fitted over a mask. By default the mask comes from Otsu
 thresholding. Compare it with a whole-head mask and a brain-only mask
 derived from the synthetic tissue maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 262-272
+.. GENERATED FROM PYTHON SOURCE LINES 259-269
 
 .. code-block:: Python
 
 
     masks = {"Otsu": None, "head": torch.as_tensor(head), "brain": brain}
     for name, mask in masks.items():
-        trial = bt.bias_field_correct(shaded, mask=mask, shrink_factor=2)
+        trial = bt.BiasFieldCorrection(shaded, mask=mask, shrink_factor=2).corrected
         spread = variation(trial, white)
         print(f"{name:5s} mask: white-matter variation {spread:.3f}")
 
@@ -278,7 +275,7 @@ derived from the synthetic tissue maps.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 273-282
+.. GENERATED FROM PYTHON SOURCE LINES 270-279
 
 The skull and scalp introduce additional intensity classes into the
 histogram used for estimating the field. The class-specific statistics
@@ -290,16 +287,13 @@ Residual bias
 Retain only the four posterior receive elements to increase the spatial
 range of the receive bias field.
 
-.. GENERATED FROM PYTHON SOURCE LINES 282-309
+.. GENERATED FROM PYTHON SOURCE LINES 279-303
 
 .. code-block:: Python
 
     steep, steep_bias = shaded_image([0, 1, 6, 7])
-    steep_corrected, steep_estimate = bt.bias_field_correct(
-        steep,
-        shrink_factor=2,
-        return_field=True,
-    )
+    steep_fit = bt.BiasFieldCorrection(steep, shrink_factor=2)
+    steep_corrected, steep_estimate = steep_fit.corrected, steep_fit.field
 
 
 
@@ -321,7 +315,7 @@ range of the receive bias field.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 310-328
+.. GENERATED FROM PYTHON SOURCE LINES 304-322
 
 A rapidly varying or very low sensitivity can leave residual bias; in the
 frontal brain in this configuration the estimated field is too large.
@@ -342,12 +336,12 @@ Compare N4 fitting-grid resolutions by varying ``shrink_factor``.
 Coarser fitting reduces computation but also the number of tissue voxels
 available to determine the field.
 
-.. GENERATED FROM PYTHON SOURCE LINES 328-333
+.. GENERATED FROM PYTHON SOURCE LINES 322-327
 
 .. code-block:: Python
 
     for shrink in (1, 2, 4, 8):
-        trial = bt.bias_field_correct(shaded, shrink_factor=shrink)
+        trial = bt.BiasFieldCorrection(shaded, shrink_factor=shrink).corrected
         spread = variation(trial, white)
         print(f"shrink_factor {shrink}: white-matter variation {spread:.3f}")
 
@@ -367,13 +361,13 @@ available to determine the field.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 334-337
+.. GENERATED FROM PYTHON SOURCE LINES 328-331
 
 The coarsest fitting grid has only 16 x 16 voxels. Compare the
 white-matter coefficient of variation for each grid rather than assuming
 that additional downsampling is harmless.
 
-.. GENERATED FROM PYTHON SOURCE LINES 339-350
+.. GENERATED FROM PYTHON SOURCE LINES 333-344
 
 References
 ----------
@@ -390,7 +384,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.918 seconds)
+   **Total running time of the script:** (0 minutes 4.533 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:

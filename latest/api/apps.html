@@ -278,7 +278,17 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -537,31 +547,27 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">nlinv</span></code></p></td>
 <td><p>One set of coil sensitivity maps from <code class="docutils literal notranslate"><span class="pre">nlinv</span> <span class="pre">-m</span> <span class="pre">1</span></code> on a grid of the low-resolution centre of k-space, zero-filled to the image grid and normalized to unit root sum of squares, with <code class="docutils literal notranslate"><span class="pre">nlinv</span> <span class="pre">--phase-pole</span></code> on request; Cartesian or along a two- or three-dimensional trajectory</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.PartialFourier.html#bartorch.apps.PartialFourier" title="bartorch.apps.PartialFourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PartialFourier</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">homodyne</span></code></p></td>
+<td><p>Mask-bound phase estimation and partial Fourier completion</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">homodyne</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">homodyne</span> <span class="pre">-I</span> <span class="pre">-C</span></code> along each axis acquired on one side of k-space only, the side and the acquired fraction read from the sampling mask; or, with <code class="docutils literal notranslate"><span class="pre">method=&quot;pocs&quot;</span></code>, POCS completion against a phase estimate or a given phase</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_range</span></code></a></p></td>
-<td><p>none</p></td>
-<td><p>The acquired range of a partial-Fourier axis, read from the sampling mask</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-obj docutils literal notranslate"><span class="pre">partial_fourier_phase</span></code></a></p></td>
-<td><p>none</p></td>
-<td><p>Low-resolution homodyne phase estimate from the conjugate-symmetric acquired region of k-space</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pocsense</span></code></a></p></td>
 <td><p>none</p></td>
 <td><p>POCSENSE reconstruction using BART’s <code class="docutils literal notranslate"><span class="pre">pocs</span></code> iteration</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SenseUnfolding</span></code></a></p></td>
 <td><p>none</p></td>
 <td><p>Tikhonov-regularised Cartesian SENSE on a periodic sampling lattice, inverted once per aliasing set: the converged <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-l2</span></code> CG solution as one adjoint and a batched matrix product</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">mobafit</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">mobafit</span></code></p></td>
 <td><p>Per-voxel Levenberg-Marquardt over a BlochSim model; returns named parameter maps in physical units</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moba</span></code></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">moba</span></code></p></td>
 <td><p>Gauss-Newton optimization with a BlochSim signal model in the encoding, using known or jointly estimated Sobolev-weighted coil sensitivities; returns a dictionary of named parameter maps (optionally including estimated sensitivities)</p></td>
 </tr>

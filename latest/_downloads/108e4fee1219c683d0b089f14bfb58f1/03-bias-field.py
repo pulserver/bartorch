@@ -5,7 +5,7 @@ Receive bias field
 
 Estimate the receive bias field of a root-sum-of-squares (RSS) MR image
 using N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`. A simulated head image and
+:class:`bartorch.tools.BiasFieldCorrection`. A simulated head image and
 receive array provide a reference image and known bias field for
 measuring the effects of the mask, downsampling and field strength on
 the correction.
@@ -129,11 +129,8 @@ print(f"bias field over the brain: {float(low):.2f} to {float(high):.2f} (2nd to
 #
 # Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
 # the estimated bias field as well as the corrected image.
-corrected, estimate = bt.bias_field_correct(
-    shaded,
-    shrink_factor=2,
-    return_field=True,
-)
+correction = bt.BiasFieldCorrection(shaded, shrink_factor=2)
+corrected, estimate = correction.corrected, correction.field
 
 # %%
 # Measure tissue signal uniformity with the coefficient of variation
@@ -265,7 +262,7 @@ head = ndimage.binary_fill_holes(shaded > 0.02 * shaded.max())
 # sphinx_gallery_end_ignore
 masks = {"Otsu": None, "head": torch.as_tensor(head), "brain": brain}
 for name, mask in masks.items():
-    trial = bt.bias_field_correct(shaded, mask=mask, shrink_factor=2)
+    trial = bt.BiasFieldCorrection(shaded, mask=mask, shrink_factor=2).corrected
     spread = variation(trial, white)
     print(f"{name:5s} mask: white-matter variation {spread:.3f}")
 
@@ -280,11 +277,8 @@ for name, mask in masks.items():
 # Retain only the four posterior receive elements to increase the spatial
 # range of the receive bias field.
 steep, steep_bias = shaded_image([0, 1, 6, 7])
-steep_corrected, steep_estimate = bt.bias_field_correct(
-    steep,
-    shrink_factor=2,
-    return_field=True,
-)
+steep_fit = bt.BiasFieldCorrection(steep, shrink_factor=2)
+steep_corrected, steep_estimate = steep_fit.corrected, steep_fit.field
 
 # sphinx_gallery_start_ignore
 low, high = steep_bias[brain].quantile(0.02), steep_bias[brain].quantile(0.98)
@@ -326,7 +320,7 @@ plt.show()
 # Coarser fitting reduces computation but also the number of tissue voxels
 # available to determine the field.
 for shrink in (1, 2, 4, 8):
-    trial = bt.bias_field_correct(shaded, shrink_factor=shrink)
+    trial = bt.BiasFieldCorrection(shaded, shrink_factor=shrink).corrected
     spread = variation(trial, white)
     print(f"shrink_factor {shrink}: white-matter variation {spread:.3f}")
 

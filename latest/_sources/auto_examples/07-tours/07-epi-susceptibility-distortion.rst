@@ -222,7 +222,7 @@ requires a Jacobian model appropriate to that acquisition.
 
 .. code-block:: Python
 
-    result = tools.correct_susceptibility(
+    result = tools.SusceptibilityCorrection(
         up,
         down,
         voxel_size=voxel_mm,
@@ -397,7 +397,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.186 seconds)
+   **Total running time of the script:** (0 minutes 3.710 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_07-epi-susceptibility-distortion.py:

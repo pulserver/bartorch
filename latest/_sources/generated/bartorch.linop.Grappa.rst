@@ -7,6 +7,8 @@
 .. autoclass:: Grappa
    :show-inheritance:
 
+   .. automethod:: matches_sampling
+
    .. automethod:: forward
 
    .. automethod:: adjoint

@@ -297,7 +297,7 @@ to average the shifted predictions and quantify their variability.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
-         :alt: noisy NRMSE 0.169, denoised, whole NRMSE 0.107
+         :alt: noisy NRMSE 0.169, denoised, whole NRMSE 0.108
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
          :class: sphx-glr-multi-img
 
@@ -314,9 +314,9 @@ to average the shifted predictions and quantify their variability.
  .. code-block:: none
 
     noisy                  relative error 0.2005
-    whole volume           relative error 0.1138, departure from the whole volume 0.0000
-    fixed grid             relative error 0.1172, departure from the whole volume 0.0323
-    8 random grids         relative error 0.1250, departure from the whole volume 0.0590
+    whole volume           relative error 0.1134, departure from the whole volume 0.0000
+    fixed grid             relative error 0.1165, departure from the whole volume 0.0307
+    8 random grids         relative error 0.1231, departure from the whole volume 0.0526
 
 
 
@@ -454,7 +454,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (5 minutes 40.832 seconds)
+   **Total running time of the script:** (11 minutes 43.686 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_01-networks-for-complex-volumes.py:

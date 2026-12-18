@@ -93,7 +93,7 @@ the same object and coil sensitivities.
 iGROG
 -----
 
-:func:`bartorch.tools.igrog` takes radial samples of shape
+:class:`bartorch.tools.iGROG` takes radial samples of shape
 ``(coils, *shots, samples)``, trajectory coordinates in grid units
 in ``(kx, ky)`` order, and Cartesian calibration data of shape
 ``(coils, y, x)``. Its result contains individual shifted samples
@@ -107,7 +107,7 @@ they are not a full covariance whitening across coils and samples.
 .. code-block:: Python
 
     coordinates = trajectory.real[..., :2].contiguous()
-    gridded = bt.igrog(measured, coordinates, (SIZE, SIZE), calibration)
+    gridded = bt.iGROG(calibration)(measured, coordinates, (SIZE, SIZE))
     positions = torch.stack([gridded.index // SIZE, gridded.index % SIZE], -1)  # (M, (y, x))
     weights = gridded.weights()
     print(f"{measured.shape[1] * measured.shape[2]} samples, {gridded.index.numel()} on the grid")
@@ -168,10 +168,10 @@ the shifted data with :func:`bartorch.linop.CartesianSense` using
 
  .. code-block:: none
 
-    iGROG + CartesianSense: 0.10 s
-    NoncartesianSense:      0.17 s
+    iGROG + CartesianSense: 0.09 s
+    NoncartesianSense:      0.25 s
     iGROG: NRMSE 0.149
-    NUFFT: NRMSE 0.125
+    NUFFT: NRMSE 0.124
 
 
 
@@ -198,7 +198,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.659 seconds)
+   **Total running time of the script:** (0 minutes 0.763 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_12-radial-on-the-grid.py:

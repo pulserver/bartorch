@@ -278,7 +278,17 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -513,6 +523,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#networks">Networks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#low-level-neural-network-operations">Low-level neural network operations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations-as-networks">Iterations as networks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-without-a-reference">Training without a reference</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#uncertainty">Uncertainty</a></li>
@@ -548,16 +559,10 @@
 <td><p>A real network applied to complex images, their leading axes and real and imaginary parts as its channels, normalized by the peak or whitened</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.Patchwise.html#bartorch.learning.Patchwise" title="bartorch.learning.Patchwise"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Patchwise</span></code></a></p></td>
-<td><p>A network applied patch by patch on a device, with a randomly shifted or rolled grid, empty patches skipped and mixed precision, to an image held elsewhere</p></td>
+<td><p>Patchwise network evaluation with optional grid shifts, empty-patch skipping and mixed precision</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.NeighborhoodAttention3d.html#bartorch.learning.NeighborhoodAttention3d" title="bartorch.learning.NeighborhoodAttention3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">NeighborhoodAttention3d</span></code></a></p></td>
 <td><p>Multi-head attention of each voxel of a 3D feature map over a window around it, with a bias per relative position; linear in the volume</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.neighborhood_attention3d.html#bartorch.learning.neighborhood_attention3d" title="bartorch.learning.neighborhood_attention3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">neighborhood_attention3d</span></code></a></p></td>
-<td><p>Neighborhood attention on query, key and value tensors, using CUDA kernels on device or PyTorch otherwise</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.group_norm_silu.html#bartorch.learning.group_norm_silu" title="bartorch.learning.group_norm_silu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group_norm_silu</span></code></a></p></td>
-<td><p>Fused group normalization, noise-level modulation and SiLU on CUDA (float32 statistics); PyTorch otherwise or for autograd</p></td>
 </tr>
 </tbody>
 </table>
@@ -577,6 +582,25 @@
 </tr>
 <tr class="row-even"><td><p>Host</p></td>
 <td><p>single precision, no mixed precision</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="low-level-neural-network-operations">
+<h2>Low-level neural network operations<a class="headerlink" href="#low-level-neural-network-operations" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.neighborhood_attention3d.html#bartorch.learning.neighborhood_attention3d" title="bartorch.learning.neighborhood_attention3d"><code class="xref py py-obj docutils literal notranslate"><span class="pre">neighborhood_attention3d</span></code></a></p></td>
+<td><p>Neighborhood attention on query, key and value tensors, using CUDA kernels when available, otherwise PyTorch</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.group_norm_silu.html#bartorch.learning.group_norm_silu" title="bartorch.learning.group_norm_silu"><code class="xref py py-obj docutils literal notranslate"><span class="pre">group_norm_silu</span></code></a></p></td>
+<td><p>Fused group normalization, noise-level modulation and SiLU on CUDA (float32 statistics); PyTorch fallback and autograd implementation</p></td>
 </tr>
 </tbody>
 </table>
@@ -651,7 +675,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.moments.html#bartorch.learning.moments" title="bartorch.learning.moments"><code class="xref py py-obj docutils literal notranslate"><span class="pre">moments</span></code></a></p></td>
-<td><p>Voxel-wise mean and variance of a randomized reconstruction repeated</p></td>
+<td><p>Voxelwise mean and variance across repeated randomized reconstructions</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">calibrate</span></code></a></p></td>
 <td><p>Empirical quantile-based calibration factor relating reconstruction spread to reference error</p></td>
@@ -690,7 +714,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Reconstruction</span></code></a></p></td>
-<td><p>A <code class="docutils literal notranslate"><span class="pre">LightningModule</span></code> training a denoiser, an unrolled network greedily, or an unrolled network end to end, supervised or self-supervised, with the batch left on the host</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">LightningModule</span></code> training a denoiser, an unrolled network greedily, or an unrolled network end to end, supervised or self-supervised, keeping the batch on the CPU</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.learning.RandomGain.html#bartorch.learning.RandomGain" title="bartorch.learning.RandomGain"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RandomGain</span></code></a></p></td>
 <td><p>A <code class="docutils literal notranslate"><span class="pre">torchio</span></code> transform multiplying every image of a subject by one random complex gain</p></td>
@@ -752,6 +776,7 @@ these objects.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#networks">Networks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#low-level-neural-network-operations">Low-level neural network operations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#iterations-as-networks">Iterations as networks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#training-without-a-reference">Training without a reference</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#uncertainty">Uncertainty</a></li>

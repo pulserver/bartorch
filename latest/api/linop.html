@@ -69,7 +69,7 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Nonlinear operators" href="nlop.html" />
-    <link rel="prev" title="Tools" href="tools.html" />
+    <link rel="prev" title="Additional BART wrappers" href="tools-compatibility.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
   <meta name="docsearch:version" content="latest" />
@@ -280,7 +280,17 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -515,12 +525,14 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mri-encoding-operators">MRI encoding operators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-imaging-operators">Parallel imaging operators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motion-operator">Motion operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wave-calibration">Wave calibration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-class">Operator class</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#elementary-operators">Elementary operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#matrix-convolution-finite-difference-and-smoothing-operators">Matrix, convolution, finite-difference and smoothing operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stacking-and-block-composition">Stacking and block composition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-algebra">Operator algebra</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tensor-layout-and-reductions">Tensor layout and reductions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#user-defined-operators">User-defined operators</a></li>
 </ul>
             </nav>
@@ -586,17 +598,61 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 <td><p>NUFFT</p></td>
 <td><p>Non-Cartesian SENSE, <span class="math notranslate nohighlight">\(A = W\,\mathrm{NUFFT}\,S\)</span>, with optional density weights and subspace basis</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveSense</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ShotSense</span></code></a></p></td>
+<td><p>Motion-aware FFT / NUFFT</p></td>
+<td><p>Segmented 3D SENSE with scanner-fixed or object-fixed coils</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveSense</span></code></a></p></td>
 <td><p>Wave-encoded FFT</p></td>
 <td><p>Wave-CAIPI and Wave-Shuffling encoding</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldCorrected</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-obj docutils literal notranslate"><span class="pre">FieldCorrected</span></code></a></p></td>
 <td><p>Any of the above</p></td>
 <td><p>Off-resonance correction by time segmentation, <span class="math notranslate nohighlight">\(\sum_l \operatorname{diag}(b_l)\,E\,\operatorname{diag}(c_l)\)</span></p></td>
 </tr>
 </tbody>
 </table>
 </div>
+</section>
+<section id="parallel-imaging-operators">
+<h2>Parallel imaging operators<a class="headerlink" href="#parallel-imaging-operators" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
+<td><p>Lattice GRAPPA interpolation using calibrated kernels</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
+<td><p>Split-slice GRAPPA separation of collapsed multiband k-space</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.SPIRiT.html#bartorch.linop.SPIRiT" title="bartorch.linop.SPIRiT"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SPIRiT</span></code></a></p></td>
+<td><p>SPIRiT inconsistency <code class="docutils literal notranslate"><span class="pre">G</span> <span class="pre">-</span> <span class="pre">I</span></code> of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>These operators calibrate their kernels during construction. See <a class="reference internal" href="tools-parallel-imaging.html"><span class="doc">Parallel imaging and k-space completion</span></a> for related reconstruction methods.</p>
+</section>
+<section id="motion-operator">
+<h2>Motion operator<a class="headerlink" href="#motion-operator" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Object</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a></p></td>
+<td><p>Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>See <a class="reference internal" href="motion.html"><span class="doc">Motion estimation and correction</span></a> for shot-specific encodings and pose estimation.</p>
 </section>
 <section id="wave-calibration">
 <h2>Wave calibration<a class="headerlink" href="#wave-calibration" title="Link to this heading">#</a></h2>
@@ -607,11 +663,8 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.wave_psf.html#bartorch.linop.wave_psf" title="bartorch.linop.wave_psf"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wave_psf</span></code></a></p></td>
-<td><p>The wave point-spread function <code class="docutils literal notranslate"><span class="pre">WaveSense</span></code> takes, from the wave’s phase-encode trajectory</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.wave_calibrate.html#bartorch.linop.wave_calibrate" title="bartorch.linop.wave_calibrate"><code class="xref py py-obj docutils literal notranslate"><span class="pre">wave_calibrate</span></code></a></p></td>
-<td><p>Gradient amplitude and delay of the wave, fitted to a wave-free calibration region</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.WaveCalibration.html#bartorch.linop.WaveCalibration" title="bartorch.linop.WaveCalibration"><code class="xref py py-obj docutils literal notranslate"><span class="pre">WaveCalibration</span></code></a></p></td>
+<td><p>Fit a reusable measured-wave point-spread function</p></td>
 </tr>
 </tbody>
 </table>
@@ -695,16 +748,10 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 <td><p>Forward finite differences with circular boundary, stacked on a new leading axis</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev" title="bartorch.linop.Sobolev"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sobolev</span></code></a></p></td>
-<td><p>A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and <code class="docutils literal notranslate"><span class="pre">moba</span></code> fit coils and field maps</p></td>
+<td><p>Map Sobolev-weighted k-space coefficients to smooth images, such as coil sensitivities or field maps</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
-<td><p>Lattice GRAPPA interpolation using calibrated kernels</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
-<td><p>Split-slice GRAPPA separation of collapsed multiband k-space</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_consistency</span></code></a></p></td>
-<td><p>SPIRiT inconsistency <code class="docutils literal notranslate"><span class="pre">G</span> <span class="pre">-</span> <span class="pre">I</span></code> of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.RampResampling.html#bartorch.linop.RampResampling" title="bartorch.linop.RampResampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RampResampling</span></code></a></p></td>
+<td><p>Regularized band-limited readout resampling</p></td>
 </tr>
 </tbody>
 </table>
@@ -738,9 +785,9 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 </table>
 </div>
 </section>
-<section id="operator-algebra">
-<h2>Operator algebra<a class="headerlink" href="#operator-algebra" title="Link to this heading">#</a></h2>
-<p>Operators that rearrange, select or reduce the elements of an array.</p>
+<section id="tensor-layout-and-reductions">
+<h2>Tensor layout and reductions<a class="headerlink" href="#tensor-layout-and-reductions" title="Link to this heading">#</a></h2>
+<p>Operators for tensor rearrangement, indexing and reduction.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Object</p></th>
@@ -763,31 +810,28 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Roll.html#bartorch.linop.Roll" title="bartorch.linop.Roll"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Roll</span></code></a></p></td>
 <td><p>Cyclic shift along one axis</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a></p></td>
-<td><p>Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Pad.html#bartorch.linop.Pad" title="bartorch.linop.Pad"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pad</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Pad.html#bartorch.linop.Pad" title="bartorch.linop.Pad"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pad</span></code></a></p></td>
 <td><p>Zero padding</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Resize.html#bartorch.linop.Resize" title="bartorch.linop.Resize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Resize</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Resize.html#bartorch.linop.Resize" title="bartorch.linop.Resize"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Resize</span></code></a></p></td>
 <td><p>Centred cropping or zero filling</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Extract.html#bartorch.linop.Extract" title="bartorch.linop.Extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Extract</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Extract.html#bartorch.linop.Extract" title="bartorch.linop.Extract"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Extract</span></code></a></p></td>
 <td><p>Extraction of a block</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Hankel.html#bartorch.linop.Hankel" title="bartorch.linop.Hankel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Hankel</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Hankel.html#bartorch.linop.Hankel" title="bartorch.linop.Hankel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Hankel</span></code></a></p></td>
 <td><p>Sliding-window (Hankel) embedding along one axis</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sum.html#bartorch.linop.Sum" title="bartorch.linop.Sum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sum</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sum.html#bartorch.linop.Sum" title="bartorch.linop.Sum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sum</span></code></a></p></td>
 <td><p>Sum over axes</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.ScaledSum.html#bartorch.linop.ScaledSum" title="bartorch.linop.ScaledSum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScaledSum</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.ScaledSum.html#bartorch.linop.ScaledSum" title="bartorch.linop.ScaledSum"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ScaledSum</span></code></a></p></td>
 <td><p>Sum over axes divided by the square root of the number of terms</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Mean.html#bartorch.linop.Mean" title="bartorch.linop.Mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Mean</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Mean.html#bartorch.linop.Mean" title="bartorch.linop.Mean"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Mean</span></code></a></p></td>
 <td><p>Mean over axes</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Repeat.html#bartorch.linop.Repeat" title="bartorch.linop.Repeat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Repeat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Repeat.html#bartorch.linop.Repeat" title="bartorch.linop.Repeat"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Repeat</span></code></a></p></td>
 <td><p>Repetition along axes</p></td>
 </tr>
 </tbody>
@@ -818,12 +862,12 @@ defines <code class="docutils literal notranslate"><span class="pre">forward</sp
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="tools.html"
+       href="tools-compatibility.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Tools</p>
+        <p class="prev-next-title">Additional BART wrappers</p>
       </div>
     </a>
     <a class="right-next"
@@ -854,12 +898,14 @@ defines <code class="docutils literal notranslate"><span class="pre">forward</sp
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#mri-encoding-operators">MRI encoding operators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-imaging-operators">Parallel imaging operators</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motion-operator">Motion operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#wave-calibration">Wave calibration</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-class">Operator class</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#elementary-operators">Elementary operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#matrix-convolution-finite-difference-and-smoothing-operators">Matrix, convolution, finite-difference and smoothing operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stacking-and-block-composition">Stacking and block composition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operator-algebra">Operator algebra</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tensor-layout-and-reductions">Tensor layout and reductions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#user-defined-operators">User-defined operators</a></li>
 </ul>
   </nav></div>

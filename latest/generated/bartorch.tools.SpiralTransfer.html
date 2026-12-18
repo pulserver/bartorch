@@ -278,7 +278,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -513,6 +523,8 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.from_factors"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.from_factors()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.apply"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.apply()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.separable"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.separable</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.terms"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.terms</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.amplification"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.amplification</span></code></a></li>
@@ -536,7 +548,7 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="bartorch.tools.SpiralTransfer">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">SpiralTransfer</span></span><a class="headerlink" href="#bartorch.tools.SpiralTransfer" title="Link to this definition">#</a></dt>
-<dd><p>Low-rank factorization of the off-resonance transfer of a spiral readout.</p>
+<dd><p>Low-rank off-resonance transfer model for spiral readouts.</p>
 <div class="math notranslate nohighlight">
 \[e^{-2\pi i f t(k)} \approx \sum_m a_m(f)\, h_m(k)\]</div>
 <p>with <span class="math notranslate nohighlight">\(t(k)\)</span> the readout time at which <span class="math notranslate nohighlight">\(k\)</span> is sampled.  The
@@ -556,20 +568,13 @@ interleaf of a rotated 2D spiral or 3D spiral-projection acquisition.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>rates</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Complex rates <span class="math notranslate nohighlight">\(\alpha_m\)</span> of the separable basis, <code class="docutils literal notranslate"><span class="pre">(terms,)</span></code>;
-<code class="docutils literal notranslate"><span class="pre">None</span></code> for MFI.</p></li>
-<li><p><strong>weights</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Weights <span class="math notranslate nohighlight">\(a_m(f)\)</span> at the tabulated frequencies,
-<code class="docutils literal notranslate"><span class="pre">(terms,</span> <span class="pre">frequencies)</span></code>.</p></li>
-<li><p><strong>frequencies</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Uniformly spaced off-resonance frequencies, in Hz; a frequency outside
-them is clamped to the nearest end.</p></li>
-<li><p><strong>demodulation</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – MFI demodulation frequencies <span class="math notranslate nohighlight">\(f_m\)</span>, in Hz, <code class="docutils literal notranslate"><span class="pre">(terms,)</span></code>.</p></li>
-<li><p><strong>timing</strong> (<a class="reference internal" href="bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – The time map <span class="math notranslate nohighlight">\(t(k)\)</span> the demodulation is evaluated on; required
-with <code class="docutils literal notranslate"><span class="pre">demodulation</span></code>.</p></li>
+<li><p><strong>timing</strong> (<a class="reference internal" href="bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a>) – Readout time map.</p></li>
+<li><p><strong>band</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>) – Maximum absolute off-resonance frequency in Hz.</p></li>
+<li><p><strong>terms</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Number of terms, or fit to the requested tolerance.</p></li>
+<li><p><strong>tolerance</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1e-2</span></code>) – Relative density-weighted RMS error target.</p></li>
+<li><p><strong>frequencies</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">65</span></code>) – Number of tabulated off-resonance frequencies.</p></li>
+<li><p><strong>method</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">&quot;mfi&quot;</span></code>) – Multifrequency interpolation or “separable” basis.</p></li>
 </ul>
-</dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If neither or both of <code class="docutils literal notranslate"><span class="pre">rates</span></code> and <code class="docutils literal notranslate"><span class="pre">demodulation</span></code> are given, or
-    <code class="docutils literal notranslate"><span class="pre">demodulation</span></code> is given without <code class="docutils literal notranslate"><span class="pre">timing</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">References</p>
@@ -584,11 +589,57 @@ off-resonance correction. Magn Reson Med 37(5):785-792 (1997).</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpiralTransfer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frequencies</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">100.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">transfer</span> <span class="o">=</span> <span class="n">SpiralTransfer</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)),</span> <span class="n">frequencies</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">transfer</span> <span class="o">=</span> <span class="n">SpiralTransfer</span><span class="o">.</span><span class="n">from_factors</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">)),</span> <span class="n">frequencies</span>
+<span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">transfer</span><span class="o">.</span><span class="n">weights</span><span class="o">.</span><span class="n">shape</span>
 <span class="go">(1, 5)</span>
 </pre></div>
 </div>
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.tools.SpiralTransfer.from_factors">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_factors</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.SpiralTransfer.from_factors" title="Link to this definition">#</a></dt>
+<dd><p>Restore a fitted separable or multifrequency transfer factorization.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rates</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Separable complex rates.</p></li>
+<li><p><strong>weights</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Frequency-dependent basis weights.</p></li>
+<li><p><strong>frequencies</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code>) – Tabulated frequencies in Hz.</p></li>
+<li><p><strong>demodulation</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">numpy.ndarray</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – MFI demodulation frequencies.</p></li>
+<li><p><strong>timing</strong> (<a class="reference internal" href="bartorch.tools.ReadoutTiming.html#bartorch.tools.ReadoutTiming" title="bartorch.tools.ReadoutTiming"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReadoutTiming</span></code></a> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Readout timing for MFI.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Restored factorization.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.tools.SpiralTransfer" title="bartorch.tools.SpiralTransfer"><code class="xref py py-class docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.tools.SpiralTransfer.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.SpiralTransfer.apply" title="Link to this definition">#</a></dt>
+<dd><p>Deblur a reconstructed image using its off-resonance field map in Hz.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Reconstructed spiral image.</p></li>
+<li><p><strong>field_map</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Off-resonance field map in Hz.</p></li>
+<li><p><strong>backend</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'auto'</span></code>) – Deblurring implementation.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Deblurred image.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="bartorch.tools.SpiralTransfer.separable">
 <em class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">separable</span></span><a class="headerlink" href="#bartorch.tools.SpiralTransfer.separable" title="Link to this definition">#</a></dt>
@@ -668,6 +719,8 @@ grows with the phase accrued over the readout and can be large while
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.from_factors"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.from_factors()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.apply"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.apply()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.separable"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.separable</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.terms"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.terms</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SpiralTransfer.amplification"><code class="docutils literal notranslate"><span class="pre">SpiralTransfer.amplification</span></code></a></li>

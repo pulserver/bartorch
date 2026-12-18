@@ -252,7 +252,7 @@ with coefficients :math:`a_m(f)` and fixed demodulation frequencies
 its local field value. Here the readout timing depends only on
 :math:`|k|`, so :class:`~bartorch.tools.ReadoutTiming` can construct
 the radial time map from the first interleaf. The interpolation transfer
-is fitted with :func:`~bartorch.tools.fit_transfer`; its automatic
+is fitted with :class:`~bartorch.tools.SpiralTransfer`; its automatic
 frequency selection targets the specified RMS transfer error.
 
 .. GENERATED FROM PYTHON SOURCE LINES 298-313
@@ -264,8 +264,8 @@ frequency selection targets the specified RMS transfer error.
         duration=READOUT_S,
     )
     band = float(field_map[head].abs().max())
-    transfer = tools.fit_transfer(timing, band=band)
-    deblurred = tools.deblur(blurred, field_map, transfer)
+    transfer = tools.SpiralTransfer(timing, band=band)
+    deblurred = transfer.apply(blurred, field_map)
 
 
 
@@ -410,8 +410,8 @@ brain NRMSE.
 
     rows = []
     for terms in (9, 13, 17, 21, 25):
-        trial = tools.fit_transfer(timing, band=band, terms=terms)
-        corrected = tools.deblur(blurred, field_map, trial)
+        trial = tools.SpiralTransfer(timing, band=band, terms=terms)
+        corrected = trial.apply(blurred, field_map)
         rows.append((terms, trial, corrected))
 
 
@@ -469,7 +469,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.640 seconds)
+   **Total running time of the script:** (0 minutes 4.034 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_05-spiral-deblurring.py:

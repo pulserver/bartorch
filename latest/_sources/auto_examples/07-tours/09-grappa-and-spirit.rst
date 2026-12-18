@@ -94,24 +94,21 @@ grid used by the direct unfolding comparison.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 73-80
+.. GENERATED FROM PYTHON SOURCE LINES 73-78
 
 GRAPPA
 ------
 
-:func:`bartorch.tools.grappa_kernel` fits a kernel for each missing
-position in the period-three sampling lattice using the calibration
-region. :func:`bartorch.tools.grappa` interpolates the missing
-samples; replace the interpolated central lines with their measured values.
+:class:`bartorch.linop.Grappa` fits and applies kernels for the sampling
+lattice. Replace the interpolated central lines with their measured values.
 
-.. GENERATED FROM PYTHON SOURCE LINES 80-87
+.. GENERATED FROM PYTHON SOURCE LINES 78-84
 
 .. code-block:: Python
 
-    cell = torch.tensor([[True], [False], [False]])
     calibration = full[:, centre]
-    kernels = bt.grappa_kernel(calibration, cell, size=5)
-    filled = bt.grappa(full * lattice[:, None], kernels, cell)
+    fill = linop.Grappa(calibration, lattice[:, None].expand(SIZE, SIZE), kernel_size=5)
+    filled = fill(full * lattice[:, None])
     filled[:, centre] = full[:, centre]
     grappa_image = bartorch.rss(bartorch.ifft(filled, axes=(-2, -1)), axes=(0,))
 
@@ -122,7 +119,7 @@ samples; replace the interpolated central lines with their measured values.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 88-104
+.. GENERATED FROM PYTHON SOURCE LINES 85-101
 
 SPIRiT
 ------
@@ -139,14 +136,13 @@ samples and enforcing a convolutional self-consistency operator
 where :math:`P` retains measured samples. Both terms are quadratic;
 solve with :func:`bartorch.optim.cg` and a
 :class:`bartorch.optim.Tikhonov` penalty using the consistency operator
-:func:`bartorch.linop.spirit_consistency`.
+:func:`bartorch.linop.SPIRiT`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 104-110
+.. GENERATED FROM PYTHON SOURCE LINES 101-106
 
 .. code-block:: Python
 
-    kernel = bt.spirit_kernel(calibration, size=5)
-    consistency = linop.spirit_consistency(kernel, (SIZE, SIZE))
+    consistency = linop.SPIRiT(calibration, (SIZE, SIZE), kernel_size=5)
     sampling = linop.Diagonal(mask.expand(COILS, SIZE, SIZE).to(torch.complex64), (COILS, SIZE, SIZE))
     spirit = optim.cg(measured, sampling, terms=optim.Tikhonov(1.0, operator=consistency), maxiter=50)
     spirit_image = bartorch.rss(bartorch.ifft(spirit, axes=(-2, -1)), axes=(0,))
@@ -158,7 +154,7 @@ solve with :func:`bartorch.optim.cg` and a
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-119
+.. GENERATED FROM PYTHON SOURCE LINES 107-115
 
 POCSENSE and SENSE
 ------------------
@@ -169,7 +165,7 @@ measured data and sensitivity-compatible coil images, returning coil
 k-space. :func:`bartorch.apps.pics` solves the reconstruction in
 image space.
 
-.. GENERATED FROM PYTHON SOURCE LINES 119-124
+.. GENERATED FROM PYTHON SOURCE LINES 115-120
 
 .. code-block:: Python
 
@@ -185,7 +181,7 @@ image space.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 125-134
+.. GENERATED FROM PYTHON SOURCE LINES 121-130
 
 Direct SENSE unfolding
 ----------------------
@@ -197,7 +193,7 @@ aliasing sets of three voxels spaced one third of the FOV apart.
 small-system inverses. This gives the converged least-squares solution
 on that lattice without iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 134-161
+.. GENERATED FROM PYTHON SOURCE LINES 130-157
 
 .. code-block:: Python
 
@@ -238,7 +234,7 @@ on that lattice without iterations.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 162-180
+.. GENERATED FROM PYTHON SOURCE LINES 158-176
 
 Compare the five images with a fully sampled RSS reconstruction after
 least-squares amplitude scaling. GRAPPA and SPIRiT use no explicit
@@ -262,7 +258,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.256 seconds)
+   **Total running time of the script:** (0 minutes 2.702 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_09-grappa-and-spirit.py:

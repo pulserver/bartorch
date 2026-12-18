@@ -52,8 +52,6 @@
     <script src="../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/bartorch.tools.SusceptibilityCorrection';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
@@ -278,7 +276,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -512,7 +520,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection.from_displacement"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection.from_displacement()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection.apply"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection.apply()</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-susceptibilitycorrection">Examples using <code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></li>
 </ul>
             </nav>
@@ -530,34 +542,79 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="bartorch.tools.SusceptibilityCorrection">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">SusceptibilityCorrection</span></span><a class="headerlink" href="#bartorch.tools.SusceptibilityCorrection" title="Link to this definition">#</a></dt>
-<dd><p>Result of <a class="reference internal" href="bartorch.tools.correct_susceptibility.html#bartorch.tools.correct_susceptibility" title="bartorch.tools.correct_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">correct_susceptibility()</span></code></a>, in the input’s axis order.</p>
+<dd><p>Displacement calibration from a phase-encode reversed image pair.</p>
+<p>Voxel sizes and displacements share physical units. The displacement
+field is defined on cell edges, one sample longer in the phase-encode
+direction.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>field_map</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Estimated displacement along the phase-encoding axis, in the units of
-<code class="docutils literal notranslate"><span class="pre">voxel_size</span></code>, defined on cell edges: one sample longer than the images
-along that axis.</p></li>
-<li><p><strong>blip_up</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – The two corrected images, with the intensity modulation of the
-displacement removed.</p></li>
-<li><p><strong>blip_down</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – The two corrected images, with the intensity modulation of the
-displacement removed.</p></li>
+<li><p><strong>blip_up</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Magnitude images with opposite phase-encode polarity.</p></li>
+<li><p><strong>blip_down</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Magnitude images with opposite phase-encode polarity.</p></li>
+<li><p><strong>voxel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>) – Voxel size per image axis in millimetres.</p></li>
+<li><p><strong>phase_encoding_axis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Phase-encoding axis.</p></li>
+<li><p><strong>options</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>) – PyHySCO optimizer, regularization and intensity weighting options.</p></li>
 </ul>
 </dd>
 </dl>
-<p class="rubric">Notes</p>
-<p><code class="docutils literal notranslate"><span class="pre">field_map</span></code>: The corrected blip-up image is the blip-up image sampled at
-<span class="math notranslate nohighlight">\(x + b(x)\)</span>, and the blip-down at <span class="math notranslate nohighlight">\(x - b(x)\)</span>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">blip_up,</span> <span class="pre">blip_down</span></code>: <a class="reference internal" href="bartorch.tools.apply_susceptibility.html#bartorch.tools.apply_susceptibility" title="bartorch.tools.apply_susceptibility"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_susceptibility()</span></code></a> with <code class="docutils literal notranslate"><span class="pre">field_map</span></code> and the
-same Jacobian weight resamples the input pair with the cubic kernel instead.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">image</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">SusceptibilityCorrection</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">image</span><span class="p">,</span> <span class="n">image</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">result</span><span class="o">.</span><span class="n">field_map</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([9, 8])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">SusceptibilityCorrection</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">correction</span> <span class="o">=</span> <span class="n">SusceptibilityCorrection</span><span class="o">.</span><span class="n">from_displacement</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">8</span><span class="p">),</span> <span class="n">voxel_size</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">correction</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">torch.Size([8, 8])</span>
 </pre></div>
 </div>
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.tools.SusceptibilityCorrection.from_displacement">
+<em class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">from_displacement</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.SusceptibilityCorrection.from_displacement" title="Link to this definition">#</a></dt>
+<dd><p>Restore a known cell-edge displacement field.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Cell-edge displacement map.</p></li>
+<li><p><strong>voxel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>) – Voxel sizes in millimetres.</p></li>
+<li><p><strong>phase_encoding_axis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Phase-encoding axis.</p></li>
+<li><p><strong>jacobian_weight</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Intensity weight of the displacement derivative.</p></li>
+<li><p><strong>echo_time</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Echo time for estimating intensity weight.</p></li>
+<li><p><strong>t2star</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – T2* in the same units as echo time.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Restored correction.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#bartorch.tools.SusceptibilityCorrection" title="bartorch.tools.SusceptibilityCorrection"><code class="xref py py-class docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.tools.SusceptibilityCorrection.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.SusceptibilityCorrection.apply" title="Link to this definition">#</a></dt>
+<dd><p>Correct an image with this displacement and Jacobian weighting.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Image on the displacement grid.</p></li>
+<li><p><strong>blip</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">'up'</span></code>) – Phase encoding polarity, up or down.</p></li>
+<li><p><strong>order</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">3</span></code>) – Interpolation order.</p></li>
+<li><p><strong>jacobian_weight</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Intensity weight of the displacement derivative.</p></li>
+<li><p><strong>echo_time</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Echo time for estimating intensity weight.</p></li>
+<li><p><strong>t2star</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> or <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – T2* in the same units as echo time.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Distortion-corrected image.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
 </dd></dl>
 
 <section id="examples-using-susceptibilitycorrection">
@@ -597,7 +654,11 @@ same Jacobian weight resamples the input pair with the cubic kernel instead.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection.from_displacement"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection.from_displacement()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.tools.SusceptibilityCorrection.apply"><code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection.apply()</span></code></a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-susceptibilitycorrection">Examples using <code class="docutils literal notranslate"><span class="pre">SusceptibilityCorrection</span></code></a></li>
 </ul>
   </nav></div>

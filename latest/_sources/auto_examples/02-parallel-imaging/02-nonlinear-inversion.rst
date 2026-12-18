@@ -307,7 +307,7 @@ hundred iterations or a relative tolerance of a tenth:
 
  .. code-block:: none
 
-    largest difference from nlinv: 5.0e-04
+    largest difference from nlinv: 4.3e-04
     NRMSE 0.073
 
 
@@ -418,7 +418,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 13.513 seconds)
+   **Total running time of the script:** (0 minutes 7.048 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py:

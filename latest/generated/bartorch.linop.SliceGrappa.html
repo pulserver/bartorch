@@ -276,7 +276,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -532,34 +542,28 @@
 <dt class="sig sig-object py" id="bartorch.linop.SliceGrappa">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.linop.</span></span><span class="sig-name descname"><span class="pre">SliceGrappa</span></span><a class="headerlink" href="#bartorch.linop.SliceGrappa" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a></p>
-<p>Split-slice GRAPPA: the bands of collapsed multiband k-space separated by calibrated kernels.</p>
-<p>The domain is <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">lines,</span> <span class="pre">*rest)</span></code> collapsed k-space on the lattice
-of the acquired lines; the codomain is <code class="docutils literal notranslate"><span class="pre">(bands,</span> <span class="pre">coils,</span> <span class="pre">lines,</span> <span class="pre">*rest)</span></code>,
-each band still carrying the weight per line it was encoded with
-(<a class="reference internal" href="bartorch.tools.slice_grappa.html#bartorch.tools.slice_grappa" title="bartorch.tools.slice_grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.slice_grappa()</span></code></a>). The adjoint is the backward pass
-of the separation.</p>
+<p>Calibrated split-slice GRAPPA for collapsed multiband k-space.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>kernels</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(bands,</span> <span class="pre">coils,</span> <span class="pre">coils</span> <span class="pre">*</span> <span class="pre">prod(size))</span></code> from
-<a class="reference internal" href="bartorch.tools.slice_grappa_kernel.html#bartorch.tools.slice_grappa_kernel" title="bartorch.tools.slice_grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.slice_grappa_kernel()</span></code></a>.</p></li>
-<li><p><strong>size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The kernels’ extent along lines and the remaining axes.</p></li>
-<li><p><strong>shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">lines,</span> <span class="pre">*rest)</span></code>.</p></li>
+<li><p><strong>calibration</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Single-band references <code class="docutils literal notranslate"><span class="pre">(bands,</span> <span class="pre">coils,</span> <span class="pre">lines,</span> <span class="pre">*rest)</span></code>.</p></li>
+<li><p><strong>encoding</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Complex slice encoding weights (bands, lines).</p></li>
+<li><p><strong>kernel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>, <em>default</em> <code class="xref py py-class docutils literal notranslate"><span class="pre">(3</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">5)</span></code>) – Kernel extent along lines and remaining spatial axes.</p></li>
+<li><p><strong>lambda</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1e-3</span></code>) – Relative least-squares regularization.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>Output bands retain their line-dependent encoding weights.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">tools</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">bands</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">bands</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">bands</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">flip</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">encoding</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">encoding</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>                                  <span class="c1"># blipped CAIPI</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">kernels</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">slice_grappa_kernel</span><span class="p">(</span><span class="n">bands</span><span class="p">,</span> <span class="n">encoding</span><span class="p">,</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">collapsed</span> <span class="o">=</span> <span class="p">(</span><span class="n">bands</span> <span class="o">*</span> <span class="n">encoding</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">S</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">SliceGrappa</span><span class="p">(</span><span class="n">kernels</span><span class="p">,</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">collapsed</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">S</span><span class="p">(</span><span class="n">collapsed</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([2, 4, 16, 16])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">bands</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">encoding</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">24</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">encoding</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">SliceGrappa</span><span class="p">(</span><span class="n">bands</span><span class="p">,</span> <span class="n">encoding</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">tuple</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">oshape</span><span class="p">)</span>
+<span class="go">(2, 4, 24, 24)</span>
 </pre></div>
 </div>
 <dl class="py method">

@@ -280,7 +280,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -516,7 +526,10 @@
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tolerance-and-oversampling">Tolerance and oversampling</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adjoint-density-compensation-and-reconstruction">Adjoint, density compensation and reconstruction</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-spread-function-storage">Point spread function storage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-spread-function-storage">Point spread function storage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cuda-convolution-implementations">CUDA convolution implementations</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backends">Backends</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#octet-kernels-and-the-accuracy-of-the-normal">Octet kernels and the accuracy of the normal</a></li>
 </ul>
@@ -561,7 +574,7 @@ n_s = \left\lceil \frac{\ln(t_f / \varepsilon)}{\pi \sqrt{1 - 1/\sigma}} + 1 \ri
 \qquad t_f = 0.18 \cdot 1.4^{\,d-1},
 \]</div>
 <p>for a type-1 or type-2 transform in <span class="math notranslate nohighlight">\(d\)</span> dimensions, so bartorch maps a kernel width to tolerance by inverting this relation, subject to a precision floor for the transform size.  cuFINUFFT accepts <span class="math notranslate nohighlight">\(\sigma = 2\)</span> and
-<span class="math notranslate nohighlight">\(\sigma = 1.25\)</span>; any other oversampling plans on the host and fails on a card.</p>
+<span class="math notranslate nohighlight">\(\sigma = 1.25\)</span>; other oversampling factors can be planned on the CPU but are not supported on CUDA.</p>
 </section>
 <section id="adjoint-density-compensation-and-reconstruction">
 <h2>Adjoint, density compensation and reconstruction<a class="headerlink" href="#adjoint-density-compensation-and-reconstruction" title="Link to this heading">#</a></h2>
@@ -628,42 +641,15 @@ gridding:</p>
 </tbody>
 </table>
 </div>
-<p>The mask of a compressed function is found by spreading the trajectory with
-FINUFFT’s own kernel (<code class="docutils literal notranslate"><span class="pre">spreadinterponly</span></code>), one set of frequencies at a time, at
-the tolerance and oversampling the operator was planned with; the width it
-spreads with is measured by spreading one sample, not computed from the
-formula above.  The Toeplitz normal applies no roll-off: the deapodization is
-inside the function FINUFFT computed.</p>
-<p>On a card the decomposed function is moved to the host and its sets are
-convolved one at a time; the pair kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/paired.cu</span></code>) take two
-at a time on a cubic grid of a size in <code class="docutils literal notranslate"><span class="pre">BARTORCH_PAIRED_SIZES</span></code>.  Where they do
-not, the octet kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/octet.cu</span></code>) take a real scalar function
-kept whole on a grid of any shape: each axis is zero-filled to the shortest
-length in <code class="docutils literal notranslate"><span class="pre">BARTORCH_OCTET_SIZES</span></code> of at least twice its own less one, and a
-coil is transformed along z, then y, then along x with the multiplication by
-the function and the transform back in one kernel, then back along y and z.
-The function lives on the card at those lengths and nothing is streamed.  It is
-made once: where the operator has its trajectory and no basis, by a cuFINUFFT
-type 1 transform in double precision from the positions in radians and
-<span class="math notranslate nohighlight">\(\lvert w_j \rvert^2\)</span> (<code class="docutils literal notranslate"><span class="pre">bartorch_finufft_spread_double</span></code>), otherwise from the
-eight sets put back together on the doubled grid.  In the first case BART’s
-sets are never made: <code class="docutils literal notranslate"><span class="pre">toeplitz_for</span></code> decides before building them that the
-octet kernels will serve (<code class="docutils literal notranslate"><span class="pre">octet_serves</span></code>), so the operator costs the function
-alone.  The last function made from samples is kept, keyed by a hash of the
-positions and strengths, the grid, the device and the upsampling, and an
-operator over the same samples takes it over instead of making it again;
-encodings over the same poses with other coil sensitivities share one.  The
-cache holds a reference of its own, so the function stays on the card after
-its operators are freed until another replaces it or <code class="docutils literal notranslate"><span class="pre">_finufft.drop_octet</span></code>
-frees it.  A new trajectory (<code class="docutils literal notranslate"><span class="pre">nufft_update_traj</span></code>) lets the old function go.
-<code class="docutils literal notranslate"><span class="pre">_finufft.octet_kernels</span></code> turns the kernels off for operators built afterwards,
-<code class="docutils literal notranslate"><span class="pre">_finufft.octets_convolved</span></code> counts the coil slabs they convolved and
-<code class="docutils literal notranslate"><span class="pre">_finufft.octets_kept</span></code> the functions taken over.</p>
-<p><code class="docutils literal notranslate"><span class="pre">_finufft.planned_at(tolerance)</span></code> plans the transforms of the operators built
-inside it at another tolerance, as the calibrating tools and a Toeplitz
-<a class="reference internal" href="../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> do.  The tolerance is read when an
-operator is built; the library’s first use sets it to bartorch’s defaults,
-which <code class="docutils literal notranslate"><span class="pre">planned_at</span></code> triggers before setting its own.</p>
+<p>For compressed PSFs, the support mask is computed using FINUFFT spreading (<code class="docutils literal notranslate"><span class="pre">spreadinterponly</span></code>) one frequency set at a time, with the same tolerance and oversampling factor as the planned operator. The implementation measures the effective kernel width by spreading a single sample. The Toeplitz normal requires no additional deapodization because the computed PSF already includes this correction.</p>
+<section id="cuda-convolution-implementations">
+<h3>CUDA convolution implementations<a class="headerlink" href="#cuda-convolution-implementations" title="Link to this heading">#</a></h3>
+<p>On CUDA, the standard decomposed implementation transfers the PSF to CPU memory and convolves one frequency set at a time. Pair kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/paired.cu</span></code>) process two sets simultaneously for cubic grids with a compiled size in <code class="docutils literal notranslate"><span class="pre">BARTORCH_PAIRED_SIZES</span></code>.</p>
+<p>The octet kernels (<code class="docutils literal notranslate"><span class="pre">src/csrc/ops/octet.cu</span></code>) instead store a single real-valued scalar transfer function on a padded grid. Each spatial dimension of length <span class="math notranslate nohighlight">\(N\)</span> is padded to the smallest compiled length in <code class="docutils literal notranslate"><span class="pre">BARTORCH_OCTET_SIZES</span></code> that is at least <span class="math notranslate nohighlight">\(2N-1\)</span>. The convolution performs transforms along z and y, then a fused x-direction transform, transfer-function multiplication and inverse transform, followed by inverse transforms along y and z. The entire transfer function remains in GPU memory.</p>
+<p>For an encoding without a basis, the scalar PSF is constructed directly from the trajectory using a double-precision cuFINUFFT type-1 transform with squared sample weights <span class="math notranslate nohighlight">\(\lvert w_j\rvert^2\)</span> (<code class="docutils literal notranslate"><span class="pre">bartorch_finufft_spread_double</span></code>). Other scalar PSFs can be assembled from the decomposed frequency sets. <code class="docutils literal notranslate"><span class="pre">toeplitz_for</span></code> checks <code class="docutils literal notranslate"><span class="pre">octet_serves</span></code> before allocating these sets, avoiding the redundant construction when the direct path is available.</p>
+<p>The most recently computed PSF is cached with a key derived from trajectory coordinates, sample weights, grid dimensions, device and upsampling factor. Encodings that differ only in coil maps can reuse this PSF. Its GPU allocation persists until replacement or <code class="docutils literal notranslate"><span class="pre">_finufft.drop_octet</span></code>; changing the trajectory through <code class="docutils literal notranslate"><span class="pre">nufft_update_traj</span></code> releases the old operator reference. For diagnostics, <code class="docutils literal notranslate"><span class="pre">_finufft.octet_kernels</span></code> controls use of the octet backend for subsequent operators; <code class="docutils literal notranslate"><span class="pre">_finufft.octets_convolved</span></code> and <code class="docutils literal notranslate"><span class="pre">_finufft.octets_kept</span></code> count convolution and cache-reuse operations, respectively.</p>
+<p><code class="docutils literal notranslate"><span class="pre">_finufft.planned_at(tolerance)</span></code> overrides the transform tolerance for operators constructed within the context. Calibration and Toeplitz <a class="reference internal" href="../../generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> in the object-fixed coil frame use this mechanism. On entering the context, the library is initialized before the override is installed.</p>
+</section>
 </section>
 <section id="backends">
 <h2>Backends<a class="headerlink" href="#backends" title="Link to this heading">#</a></h2>
@@ -698,30 +684,14 @@ which <code class="docutils literal notranslate"><span class="pre">planned_at</s
 </tbody>
 </table>
 </div>
-<p>Which backend serves a transform is decided by where its arguments are, not by
-where the trajectory is: BART hands one operator memory on either side, so an
-operator holds a pair of plans per side and builds each the first time a
-transform is asked for there.  <code class="docutils literal notranslate"><span class="pre">_finufft.operators_built()</span></code> and
-<code class="docutils literal notranslate"><span class="pre">_finufft.normals_built()</span></code> count which of FINUFFT and BART built each operator
-and normal.  BART’s gridder is reachable only through
-<code class="docutils literal notranslate"><span class="pre">_finufft.barts_own_gridder()</span></code>, which the tests use for comparison.</p>
+<p>The tensor device determines the execution backend independently of the trajectory’s storage location. Each operator can hold separate CPU and CUDA plans, initialized lazily on the first application to the corresponding device. <code class="docutils literal notranslate"><span class="pre">_finufft.operators_built()</span></code> and <code class="docutils literal notranslate"><span class="pre">_finufft.normals_built()</span></code> count operator constructions by backend. The test suite accesses BART’s original gridding implementation through <code class="docutils literal notranslate"><span class="pre">_finufft.barts_own_gridder()</span></code> for numerical comparisons.</p>
 </section>
 <section id="octet-kernels-and-the-accuracy-of-the-normal">
 <h2>Octet kernels and the accuracy of the normal<a class="headerlink" href="#octet-kernels-and-the-accuracy-of-the-normal" title="Link to this heading">#</a></h2>
-<p>On a card, in a build with MathDx, a scalar function kept whole on a grid the
-pair kernels do not take, unequal axes included, is convolved whole by the
-octet kernels: each axis is zero-filled to the shortest compiled length of at
-least twice its own less one, and <span class="math notranslate nohighlight">\(h\)</span> is computed there once, in double
-precision, from the samples. Computed in single precision, from positions
-rounded to floats, a function a few hundred points along an axis comes no
-closer to <span class="math notranslate nohighlight">\(h\)</span> than <span class="math notranslate nohighlight">\(10^{-4}\)</span> however small the tolerance; in double precision
-the normal is within a few <span class="math notranslate nohighlight">\(10^{-7}\)</span> of the double-precision one, the rounding
-of its single-precision convolution. Other functions are convolved one set of
-frequencies at a time, or two at a time by the pair kernels on a cubic grid.</p>
+<p>When MathDx is available, the octet backend supports scalar PSFs on both cubic and anisotropic grids. The padded-grid PSF is generated in double precision before conversion to the working precision. Recorded tests on grids hundreds of voxels across found an error floor near <span class="math notranslate nohighlight">\(10^{-4}\)</span> when the sample positions and PSF computation used single precision, irrespective of the NUFFT tolerance. Double-precision PSF construction reduced the normal-operator discrepancy to a few <span class="math notranslate nohighlight">\(10^{-7}\)</span>, consistent with the precision of the convolution. These are configuration-specific numerical observations, not universal accuracy guarantees.</p>
+<p>For example, the recorded rigid-motion benchmark used a 36 × 440 × 440 volume with 12 coils on an NVIDIA A40. The octet normal took approximately half the time of consecutive transforms and agreed with the double-precision reference within approximately <span class="math notranslate nohighlight">\(10^{-6}\)</span>; the transform-based normal at default tolerance differed by a few <span class="math notranslate nohighlight">\(10^{-3}\)</span>. In the same benchmark, the decomposed convolution without the octet kernels took almost three times as long as the transform-based normal. These measurements do not establish a general break-even iteration count.</p>
 <p>A computed normal that uses a different effective transform accuracy may be inconsistent with the forward-adjoint pair used to evaluate a solve’s right-hand side <span class="math notranslate nohighlight">\(A^H y\)</span>. Ill-conditioning can amplify the resulting discrepancy during conjugate gradients: a posed rigid encoding solved through the octet normal
-with its transforms at the default tolerance lands more than an order of
-magnitude further from the accurate solve than the same solve through the
-transforms’ own normal. <a class="reference internal" href="../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> therefore plans
+with forward and adjoint transforms at the default tolerance produced a solution more than an order of magnitude farther from the high-accuracy reference than a solve using consistently approximated forward and adjoint transforms. <a class="reference internal" href="../../generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> in the object-fixed coil frame therefore plans
 its transforms at <code class="docutils literal notranslate"><span class="pre">TOEPLITZ_TOLERANCE</span></code> when the octet kernels apply its normal.</p>
 </section>
 </section>
@@ -775,7 +745,10 @@ its transforms at <code class="docutils literal notranslate"><span class="pre">T
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tolerance-and-oversampling">Tolerance and oversampling</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#adjoint-density-compensation-and-reconstruction">Adjoint, density compensation and reconstruction</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-spread-function-storage">Point spread function storage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#point-spread-function-storage">Point spread function storage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cuda-convolution-implementations">CUDA convolution implementations</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#backends">Backends</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#octet-kernels-and-the-accuracy-of-the-normal">Octet kernels and the accuracy of the normal</a></li>
 </ul>

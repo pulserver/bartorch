@@ -278,7 +278,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -729,8 +739,8 @@ that requirement.</p>
 </span>    <span class="n">inside</span> <span class="o">=</span> <span class="n">error</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">&lt;</span><span class="o">=</span> <span class="n">factor</span> <span class="o">*</span> <span class="n">deviation</span><span class="p">[</span><span class="n">test</span><span class="p">]</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">factor</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">inside</span><span class="p">[</span><span class="n">off</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>        dropout: factor   9.95, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
-k-space subsets: factor   4.24, coverage 0.883 (asked 0.9), correlation of error and spread 0.07
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>        dropout: factor  10.01, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
+k-space subsets: factor   4.26, coverage 0.884 (asked 0.9), correlation of error and spread 0.07
 </pre></div>
 </div>
 <p>Compare measured coverage, interval width and error-spread
@@ -754,9 +764,9 @@ is required.</p>
 </span>    <span class="n">factor</span><span class="p">,</span> <span class="n">reached</span> <span class="o">=</span> <span class="n">calibrated</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">deviation</span><span class="p">,</span> <span class="n">coverage</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">asked </span><span class="si">{</span><span class="n">coverage</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">: factor </span><span class="si">{</span><span class="n">factor</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">, reached </span><span class="si">{</span><span class="n">reached</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>asked 0.50: factor  1.27, reached 0.473
-asked 0.80: factor  2.79, reached 0.777
-asked 0.95: factor  6.11, reached 0.938
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>asked 0.50: factor  1.27, reached 0.472
+asked 0.80: factor  2.80, reached 0.775
+asked 0.95: factor  6.13, reached 0.938
 </pre></div>
 </div>
 <p>The calibration factor increases with the target quantile.
@@ -789,7 +799,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 28.290 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 46.581 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-09-learning-workflows-05-uncertainty-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b0c4b17f29e521c0ae6c17aae969d21c/05-uncertainty.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05-uncertainty.ipynb</span></code></a></p>

@@ -276,7 +276,17 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -511,10 +521,12 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa"><code class="docutils literal notranslate"><span class="pre">Grappa</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.matches_sampling"><code class="docutils literal notranslate"><span class="pre">Grappa.matches_sampling()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.forward"><code class="docutils literal notranslate"><span class="pre">Grappa.forward()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.adjoint"><code class="docutils literal notranslate"><span class="pre">Grappa.adjoint()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-grappa">Examples using <code class="docutils literal notranslate"><span class="pre">Grappa</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -532,38 +544,51 @@
 <dt class="sig sig-object py" id="bartorch.linop.Grappa">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.linop.</span></span><span class="sig-name descname"><span class="pre">Grappa</span></span><a class="headerlink" href="#bartorch.linop.Grappa" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a></p>
-<p>Lattice GRAPPA: the samples a periodic Cartesian lattice skips filled from those it acquires.</p>
-<p>The domain is zero-filled <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*grid)</span></code> k-space on the lattice of
-<code class="docutils literal notranslate"><span class="pre">cell</span></code>; the codomain is the same k-space with every skipped sample the
-kernel’s combination of the acquired samples around it
-(<a class="reference internal" href="bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa()</span></code></a>). The acquired samples pass unchanged and
-a skipped sample’s own input value is ignored. The adjoint is the
-backward pass of the fill.</p>
+<p>Calibrated lattice GRAPPA interpolation on Cartesian k-space.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>kernels</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>) – From <a class="reference internal" href="bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa_kernel()</span></code></a> for <code class="docutils literal notranslate"><span class="pre">cell</span></code>.</p></li>
-<li><p><strong>cell</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Boolean sampling pattern of one lattice period
-(<a class="reference internal" href="bartorch.tools.lattice_cell.html#bartorch.tools.lattice_cell" title="bartorch.tools.lattice_cell"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.lattice_cell()</span></code></a>).</p></li>
-<li><p><strong>shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*grid)</span></code>.</p></li>
-<li><p><strong>origin</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Grid index of the cell’s first entry, per axis; <code class="docutils literal notranslate"><span class="pre">None</span></code> anchors the
-lattice at index 0 of every axis.</p></li>
+<li><p><strong>calibration</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Fully sampled ACS, shaped <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*spatial)</span></code>.</p></li>
+<li><p><strong>sampling_mask</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Boolean acquisition mask <code class="docutils literal notranslate"><span class="pre">(*grid)</span></code>, without the coil axis.</p></li>
+<li><p><strong>kernel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">5</span></code>) – Kernel extent along each spatial axis. A tuple entry of None uses
+one for a fully sampled axis, otherwise the smallest odd extent
+strictly larger than its lattice period.</p></li>
+<li><p><strong>lambda</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1e-3</span></code>) – Relative least-squares regularization.</p></li>
 </ul>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>Acquired lattice samples pass unchanged. The adjoint is the backward
+pass of the interpolation. Partial Fourier support is separate from
+the inferred periodic sampling lattice.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">tools</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">kspace</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">cell</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="kc">True</span><span class="p">],</span> <span class="p">[</span><span class="kc">False</span><span class="p">]])</span>                 <span class="c1"># every other line</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">kernels</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">grappa_kernel</span><span class="p">(</span><span class="n">kspace</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">:</span><span class="mi">18</span><span class="p">,</span> <span class="mi">6</span><span class="p">:</span><span class="mi">18</span><span class="p">],</span> <span class="n">cell</span><span class="p">,</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">sampled</span> <span class="o">=</span> <span class="n">kspace</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">sampled</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">Grappa</span><span class="p">(</span><span class="n">kernels</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">kspace</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">G</span><span class="p">(</span><span class="n">sampled</span><span class="p">)</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([6, 24, 24])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">acs</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mi">24</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">mask</span><span class="p">[::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">Grappa</span><span class="p">(</span><span class="n">acs</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">:</span><span class="mi">18</span><span class="p">,</span> <span class="mi">6</span><span class="p">:</span><span class="mi">18</span><span class="p">],</span> <span class="n">mask</span><span class="p">,</span> <span class="n">kernel_size</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span><span class="o">.</span><span class="n">matches_sampling</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+<span class="go">True</span>
 </pre></div>
 </div>
+<dl class="py method">
+<dt class="sig sig-object py" id="bartorch.linop.Grappa.matches_sampling">
+<span class="sig-name descname"><span class="pre">matches_sampling</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.linop.Grappa.matches_sampling" title="Link to this definition">#</a></dt>
+<dd><p>Whether the grid and periodic sampling pattern match this calibration.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>sampling_mask</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Boolean mask on the Cartesian acquisition grid.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the lattice and grid match.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.linop.Grappa.forward">
 <span class="sig-name descname"><span class="pre">forward</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.linop.Grappa.forward" title="Link to this definition">#</a></dt>
@@ -605,6 +630,12 @@ contiguous complex64 tensor on the input’s device.</p></li>
 </dd></dl>
 
 <p>Also has the methods and properties of <a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a>.</p>
+<section id="examples-using-grappa">
+<h2>Examples using <code class="docutils literal notranslate"><span class="pre">Grappa</span></code><a class="headerlink" href="#examples-using-grappa" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html"><span class="doc">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</span></a></p>
+  <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
+</div></div></section>
 </section>
 
 
@@ -637,10 +668,12 @@ contiguous complex64 tensor on the input’s device.</p></li>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa"><code class="docutils literal notranslate"><span class="pre">Grappa</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.matches_sampling"><code class="docutils literal notranslate"><span class="pre">Grappa.matches_sampling()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.forward"><code class="docutils literal notranslate"><span class="pre">Grappa.forward()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.linop.Grappa.adjoint"><code class="docutils literal notranslate"><span class="pre">Grappa.adjoint()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-grappa">Examples using <code class="docutils literal notranslate"><span class="pre">Grappa</span></code></a></li>
 </ul>
   </nav></div>
 

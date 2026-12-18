@@ -278,7 +278,17 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -539,9 +549,9 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">bartorch</span></code></p></td>
 <td><p>Fourier and non-uniform Fourier transforms, density compensation, k-space windows, wavelet transforms, thresholding, array functions, runtime settings</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="tools.html"><span class="doc">Tools</span></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="tools.html"><span class="doc">Reconstruction tools</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bartorch.tools</span></code></p></td>
-<td><p>Simulation, sampling, calibration, preprocessing, corrections, registration, rigid motion, metrics, low-rank completion</p></td>
+<td><p>Coil calibration, parallel imaging, trajectory processing, motion and artifact correction</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="linop.html"><span class="doc">Linear operators</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bartorch.linop</span></code></p></td>
@@ -584,7 +594,7 @@
 </div>
 <section id="bart-correspondence">
 <h2>BART correspondence<a class="headerlink" href="#bart-correspondence" title="Link to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> command uses BART command-line syntax (<a class="reference internal" href="cli.html"><span class="doc">Command line</span></a>).  In Python, arrays are
+<p>The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> CLI supports BART command-line syntax (<a class="reference internal" href="cli.html"><span class="doc">Command line</span></a>). Python is a separate, reconstruction-oriented interface: not every CLI command needs a public Python wrapper. In Python, arrays are
 C-order tensors with BART dimensions in reverse order. For conventional Cartesian coil k-space,
 <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> (<a class="reference internal" href="../explanations/data-layout.html"><span class="doc">Data layout</span></a>), and axes are indices,
 never bitmasks.</p>
@@ -596,7 +606,7 @@ never bitmasks.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">&lt;command&gt;</span> <span class="pre">...</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">&lt;command&gt;</span> <span class="pre">...</span></code>, or <code class="docutils literal notranslate"><span class="pre">bartorch.tools.&lt;command&gt;(...)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bartorch</span> <span class="pre">&lt;command&gt;</span> <span class="pre">...</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">bart</span> <span class="pre">fft</span> <span class="pre">-u</span> <span class="pre">-i</span> <span class="pre">7</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bartorch.ifft(x,</span> <span class="pre">(-3,</span> <span class="pre">-2,</span> <span class="pre">-1),</span> <span class="pre">unitary=True)</span></code></p></td>

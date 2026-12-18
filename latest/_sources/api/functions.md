@@ -1,9 +1,6 @@
 # Array functions and settings
 
-The `bartorch` namespace provides tensor operations, most of them
-calling BART's commands, and the process-wide settings of the embedded
-library.  Axis arguments are indices into a C-order shape; results are not
-recorded by autograd.
+The `bartorch` namespace provides MRI transforms, k-space preprocessing and runtime configuration. These tensor functions call the embedded BART library; axis arguments are tensor indices and operations are not recorded by autograd. For differentiable operations, use {doc}`linop` and {doc}`optim`. For generic array operations, prefer PyTorch.
 
 ```{eval-rst}
 .. py:module:: bartorch
@@ -30,8 +27,8 @@ recorded by autograd.
 | {obj}`~bartorch.fermi_window` | Radial or separable Fermi window on a k-space grid |
 | {obj}`~bartorch.gaussian_window` | Gaussian window on a k-space grid, its width in samples |
 | {obj}`~bartorch.apodize` | Multiplication of k-space by a Hann, Fermi or Gaussian window over its trailing axes |
-| {obj}`~bartorch.lowpass` | Low-pass of an image by a window on its centred k-space |
-| {obj}`~bartorch.band_limit` | An image at the resolution of fewer central k-space samples, on its own grid |
+| {obj}`~bartorch.lowpass` | Low-pass filter an image using a centred k-space window |
+| {obj}`~bartorch.band_limit` | Reduce image resolution by retaining central k-space on a smaller grid |
 | {obj}`~bartorch.remove_readout_oversampling` | Cropping of the readout field of view in image space |
 
 ## Wavelet transforms
@@ -48,18 +45,12 @@ recorded by autograd.
 | {obj}`~bartorch.soft_thresh` | Soft thresholding of the modulus, $x \max(1 - \lambda/\lvert x\rvert, 0)$ |
 | {obj}`~bartorch.hard_thresh` | Hard thresholding, keeping entries with $\lvert x\rvert > \lambda$ |
 
-## Array utilities
+## Reconstruction array operations
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.resize` | Cropping or zero padding to a shape, anchored at the centre, the front or the start |
-| {obj}`~bartorch.flip` | Reversal along axes |
-| {obj}`~bartorch.circshift` | Cyclic shift along axes |
 | {obj}`~bartorch.conv` | Cyclic convolution with a kernel |
-| {obj}`~bartorch.median_filter` | Moving median along one axis |
-| {obj}`~bartorch.moving_average` | Moving average along one axis |
-| {obj}`~bartorch.normalize` | Division by the $\ell_2$ or $\ell_1$ norm over axes |
-| {obj}`~bartorch.mip` | Maximum or minimum intensity projection |
 | {obj}`~bartorch.unwrap` | Unwrapping of the real part along one axis, for a given period |
 | {obj}`~bartorch.casorati` | Casorati matrix of overlapping blocks |
 | {obj}`~bartorch.rss` | Root sum of squares over axes |
@@ -74,8 +65,21 @@ recorded by autograd.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.maps_to_kernels` | Sensitivities as their low-frequency k-space kernels |
-| {obj}`~bartorch.kernels_to_maps` | Sensitivities from k-space kernels |
+| {obj}`~bartorch.maps_to_kernels` | Convert sensitivity maps to low-frequency k-space kernels |
+| {obj}`~bartorch.kernels_to_maps` | Convert k-space kernels to sensitivity maps |
+
+## Additional array utilities
+
+For standard tensor operations, PyTorch is generally sufficient. These convenience wrappers remain available for compatibility.
+
+| Object | Description |
+| --- | --- |
+| {obj}`~bartorch.flip` | Reversal along axes |
+| {obj}`~bartorch.circshift` | Cyclic shift along axes |
+| {obj}`~bartorch.median_filter` | Moving median along one axis |
+| {obj}`~bartorch.moving_average` | Moving average along one axis |
+| {obj}`~bartorch.normalize` | Division by the $\ell_2$ or $\ell_1$ norm over axes |
+| {obj}`~bartorch.mip` | Maximum or minimum intensity projection |
 
 ## Errors
 
@@ -105,4 +109,4 @@ recorded by autograd.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.bart_version` | Version of the embedded BART |
-| {obj}`~bartorch.show_config` | Compiler, OpenMP and CUDA configuration of the library, and the library serving each BLAS and LAPACK routine and the FFT |
+| {obj}`~bartorch.show_config` | Report build configuration and active BLAS, LAPACK and FFT backends |
