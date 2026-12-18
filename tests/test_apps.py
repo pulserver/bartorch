@@ -1016,7 +1016,7 @@ def test_nlinv_pics_returns_the_object_along_a_trajectory():
 
 @pytest.mark.parametrize("first, last", [(0, 15), (0, 23), (8, 31), (16, 31)])
 def test_partial_fourier_is_the_side_sampled_beyond_the_widest_gap(first, last):
-    from bartorch.apps._partial_fourier import _partial_fourier
+    from bartorch._partial_fourier import _partial_fourier
 
     sampled = np.zeros((32, 4), dtype=bool)
     sampled[first : last + 1] = True
@@ -1030,7 +1030,7 @@ def test_partial_fourier_is_the_side_sampled_beyond_the_widest_gap(first, last):
 
 
 def test_undersampling_alone_is_not_partial_fourier():
-    from bartorch.apps._partial_fourier import _partial_fourier
+    from bartorch._partial_fourier import _partial_fourier
 
     sampled = np.zeros((32, 4), dtype=bool)
     sampled[::3] = True

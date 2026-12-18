@@ -425,7 +425,32 @@ def igrog(
 
 
 class iGROG:  # noqa: N801
-    """Reusable correlation calibration for non-Cartesian GRAPPA gridding."""
+    """Reusable correlation calibration for non-Cartesian GRAPPA gridding.
+
+    Parameters
+    ----------
+    calibration : torch.Tensor or sequence
+        Fully sampled Cartesian calibration grids.
+    sources : int, default=3
+        Source samples per target.
+    lam : float, default=0.001
+        Relative interpolation regularization.
+    spacing : float, default=1.0
+        Source spacing in grid cells.
+    reach : int, default=4
+        Maximum correlation displacement in grid cells.
+    upsample : int, default=8
+        Correlation table steps per cell.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import iGROG
+    >>> calibration = torch.randn(4, 16, 16, dtype=torch.complex64)
+    >>> gridder = iGROG(calibration)
+    >>> len(gridder.tables)
+    1
+    """
 
     def __init__(self, calibration, *, sources=3, lam=1e-3, spacing=1.0, reach=4, upsample=8):
         calibs = [calibration] if isinstance(calibration, torch.Tensor) else list(calibration)

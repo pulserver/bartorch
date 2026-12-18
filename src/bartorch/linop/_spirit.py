@@ -32,8 +32,32 @@ def _spirit_consistency(kernel: torch.Tensor, grid: tuple[int, ...]) -> LinearOp
 def SPIRiT(calibration: torch.Tensor, grid_shape, kernel_size=5, lambda_=1e-3) -> LinearOperator:  # noqa: N802
     """Calibrate a SPIRiT self-consistency operator G - I.
 
-    Calibration uses fully sampled ACS (coils, *spatial). The returned
-    operator acts on centred, unitary k-space (coils, *grid_shape).
+    Calibration uses fully sampled ACS ``(coils, *spatial)``. The returned
+    operator acts on centred, unitary k-space ``(coils, *grid_shape)``.
+
+    Parameters
+    ----------
+    calibration : torch.Tensor
+        Fully sampled coil-first ACS.
+    grid_shape : tuple
+        Spatial grid of the target k-space.
+    kernel_size : int or tuple, default=5
+        Calibration kernel extent.
+    lambda_ : float, default=0.001
+        Relative calibration regularization.
+
+    Returns
+    -------
+    LinearOperator
+        Self-consistency residual operator.
+
+    Examples
+    --------
+    >>> from bartorch import linop, tools
+    >>> kspace = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> model = linop.SPIRiT(kspace[:, 6:18, 6:18], (24, 24))
+    >>> tuple(model.oshape)
+    (4, 24, 24)
     """
     from bartorch.tools._grappa import spirit_kernel
 

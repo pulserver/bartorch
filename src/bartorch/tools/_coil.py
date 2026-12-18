@@ -18,6 +18,22 @@ class NoiseWhitening:
 
     Noise samples are coil-first. Dwell times are in microseconds.
     The matrix acts on the coil vector from the left.
+
+    Parameters
+    ----------
+    noise : array_like
+        Coil-first noise samples.
+    dwell_us : float or None, default=None
+        Noise readout dwell in microseconds.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import NoiseWhitening
+    >>> noise = torch.randn(4, 128, dtype=torch.complex64)
+    >>> whitening = NoiseWhitening(noise)
+    >>> whitening(noise).shape
+    torch.Size([4, 128])
     """
 
     def __init__(self, noise, dwell_us=None):
@@ -32,7 +48,20 @@ class NoiseWhitening:
 
     @classmethod
     def from_matrix(cls, matrix, dwell_us=None):
-        """Restore a fitted coil-by-coil whitening matrix."""
+        """Restore a fitted coil-by-coil whitening matrix.
+
+        Parameters
+        ----------
+        matrix : array_like
+            Square whitening matrix acting on coil vectors.
+        dwell_us : float or None, default=None
+            Calibration dwell in microseconds.
+
+        Returns
+        -------
+        NoiseWhitening
+            Restored calibration.
+        """
         obj = cls.__new__(cls)
         obj.matrix = torch.as_tensor(matrix)
         if obj.matrix.ndim != 2 or obj.matrix.shape[0] != obj.matrix.shape[1]:
@@ -59,6 +88,26 @@ class CoilCompression:
     Calibration is coil-first; geometric calibration has readout along the
     last axis. The fitted projection acts directly on coil vectors, or
     positionwise in readout hybrid space for geometric compression.
+
+    Parameters
+    ----------
+    calibration : array_like
+        Coil-first calibration k-space.
+    channels : int
+        Number of virtual coils.
+    method : str, default='svd'
+        SVD, geometric or ESPIRiT compression.
+    fov_mm : float or None, default=None
+        Readout field of view in millimetres for regridding.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import CoilCompression
+    >>> calibration = torch.randn(4, 16, 24, dtype=torch.complex64)
+    >>> model = CoilCompression(calibration, 2)
+    >>> model(calibration).shape
+    torch.Size([2, 16, 24])
     """
 
     def __init__(self, calibration, channels, method="svd", fov_mm=None):
@@ -106,7 +155,20 @@ class CoilCompression:
 
     @classmethod
     def from_projection(cls, projection, *, fov_mm=None):
-        """Restore a direct (virtual, physical) or (x, virtual, physical) projection."""
+        """Restore a direct (virtual, physical) or (x, virtual, physical) projection.
+
+        Parameters
+        ----------
+        projection : array_like
+            Virtual-by-physical projection, optionally with a leading readout axis.
+        fov_mm : float or None, default=None
+            Readout field of view in millimetres.
+
+        Returns
+        -------
+        CoilCompression
+            Restored projection.
+        """
         obj = cls.__new__(cls)
         obj.projection = torch.as_tensor(projection)
         if obj.projection.ndim not in (2, 3):
@@ -121,7 +183,20 @@ class CoilCompression:
 
     @classmethod
     def from_bart_matrix(cls, matrix, channels):
-        """Restore an SVD or ROViR matrix in BART's conjugated row convention."""
+        """Restore an SVD or ROViR matrix in BART's conjugated row convention.
+
+        Parameters
+        ----------
+        matrix : array_like
+            Square BART compression matrix.
+        channels : int
+            Number of rows to retain.
+
+        Returns
+        -------
+        CoilCompression
+            Restored compression.
+        """
         matrix = torch.as_tensor(matrix)
         square = matrix.reshape(matrix.shape[0], matrix.shape[1])
         if square.shape[0] != square.shape[1] or not 1 <= channels <= square.shape[0]:
@@ -137,7 +212,18 @@ class CoilCompression:
         return self._devices[key]
 
     def apply_maps(self, maps):
-        """Project coil-first image-space maps onto the fitted virtual channels."""
+        """Project coil-first image-space maps onto the fitted virtual channels.
+
+        Parameters
+        ----------
+        maps : array_like
+            Coil-first sensitivity maps on the calibrated grid.
+
+        Returns
+        -------
+        torch.Tensor
+            Virtual-coil maps.
+        """
         maps = torch.as_tensor(maps)
         if self.projection is None:
             raise ValueError("ESPIRiT compression requires k-space application")
@@ -169,6 +255,22 @@ class CoilCompression:
         Matrix has shape (samples, grid), acting from the right. Reversed
         grids are flipped in the hybrid transform; the output stays on the
         original samples unless on_grid is true.
+
+        Parameters
+        ----------
+        data : array_like
+            Readouts with final coil and sample axes.
+        matrix : torch.Tensor, default=None
+            Ramp resampling matrix acting from the right.
+        reverse : bool, default=False
+            Reversed readout order.
+        on_grid : bool, default=False
+            Return readouts on the resampled grid.
+
+        Returns
+        -------
+        torch.Tensor
+            Compressed readouts.
         """
         data = torch.as_tensor(data)
         if self.method != "geometric":
@@ -211,7 +313,20 @@ class CoilCompression:
         return torch.einsum("xvc,...cx->...vx", self._projection_on(data), hybrid) @ out_of
 
     def regrid(self, columns, fov_mm):
-        """Interpolate and reorthonormalize a geometric calibration on a new grid."""
+        """Interpolate and reorthonormalize a geometric calibration on a new grid.
+
+        Parameters
+        ----------
+        columns : int
+            Target readout grid size.
+        fov_mm : float
+            Target readout field of view in millimetres.
+
+        Returns
+        -------
+        CoilCompression
+            Regridded geometric compression.
+        """
         if self.method != "geometric" or self.fov_mm is None:
             raise ValueError("regridding requires a geometric calibration with a field of view")
         return CoilCompression.from_projection(
@@ -223,6 +338,23 @@ class ROViR(CoilCompression):  # noqa: N801
     """Region-optimized virtual coils from desired and interference regions.
 
     Inputs hold coil images masked to each respective region.
+
+    Parameters
+    ----------
+    wanted : torch.Tensor
+        Desired-region coil images.
+    interference : torch.Tensor
+        Interference-region coil images.
+    channels : int
+        Number of virtual coils.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import ROViR
+    >>> model = ROViR.from_projection(torch.eye(4, dtype=torch.complex64)[:2])
+    >>> model.channels
+    2
     """
 
     def __init__(self, wanted, interference, channels):
@@ -232,7 +364,24 @@ class ROViR(CoilCompression):  # noqa: N801
 
     @classmethod
     def from_noncartesian(cls, kspace, trajectory, channels, **options):
-        """Calibrate ROViR from centre-out samples for nominal-FOV rejection."""
+        """Calibrate ROViR from centre-out samples for nominal-FOV rejection.
+
+        Parameters
+        ----------
+        kspace : torch.Tensor
+            Coil-first centre-out samples.
+        trajectory : torch.Tensor
+            Non-Cartesian sample coordinates.
+        channels : int
+            Number of virtual coils.
+        options : dict
+            Calibration grid, extent, iterations and energy-reporting options.
+
+        Returns
+        -------
+        ROViR
+            Calibrated region-optimized virtual coils.
+        """
         matrix = rovir_fov(kspace, trajectory, coils=channels, **options)
         if isinstance(matrix, tuple):
             matrix, energy = matrix

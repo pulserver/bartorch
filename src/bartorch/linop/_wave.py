@@ -278,6 +278,15 @@ class WaveCalibration:
         Fitted gradient amplitude factors and delays in samples.
     psf : torch.Tensor
         Complex PSF ([z,] y, readout).
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.linop import WaveCalibration
+    >>> trajectory = torch.zeros(48, 1)
+    >>> model = WaveCalibration.from_trajectory(trajectory, (16, 16), 0.2)
+    >>> model.psf.shape
+    torch.Size([16, 48])
     """
 
     def __init__(self, reference, wave, trajectory, image_shape, fov, *, centred=True):
@@ -295,7 +304,28 @@ class WaveCalibration:
 
     @classmethod
     def from_trajectory(cls, trajectory, image_shape, fov, *, scale=1.0, delay=0.0, centred=True):
-        """Construct from an externally calibrated or prescribed trajectory."""
+        """Construct from an externally calibrated or prescribed trajectory.
+
+        Parameters
+        ----------
+        trajectory : array_like
+            Phase-encode trajectory in cycles/m.
+        image_shape : tuple
+            Spatial image shape.
+        fov : float or tuple
+            Phase-encode fields of view in metres.
+        scale : float or tuple, default=1.0
+            Gradient amplitude factors.
+        delay : float or tuple, default=0.0
+            Gradient delays in samples.
+        centred : bool, default=True
+            Centred readout frequency convention.
+
+        Returns
+        -------
+        WaveCalibration
+            PSF constructed from the prescribed trajectory.
+        """
         obj = cls.__new__(cls)
         obj.image_shape = tuple(int(n) for n in image_shape)
         obj.centred = bool(centred)

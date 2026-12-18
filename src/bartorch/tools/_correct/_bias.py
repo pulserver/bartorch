@@ -108,7 +108,31 @@ def bias_field_correct(
 
 
 class BiasFieldCorrection:
-    """N4-calibrated multiplicative receive field of a magnitude image."""
+    """N4-calibrated multiplicative receive field of a magnitude image.
+
+    Parameters
+    ----------
+    image : torch.Tensor
+        Magnitude image.
+    mask : torch.Tensor, default=None
+        Region used to fit the receive field.
+    shrink_factor : int, default=4
+        N4 estimation downsampling factor.
+    iterations : tuple, default=(50, 50, 50, 50)
+        N4 iterations per resolution level.
+    fitting_levels : int or None, default=None
+        Number of fitting levels.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import tools
+    >>> image = tools.phantom(32).abs()
+    >>> shading = torch.linspace(0.5, 1.5, 32)[None]
+    >>> correction = tools.BiasFieldCorrection(image * shading, iterations=(10,))
+    >>> correction.corrected.shape
+    torch.Size([32, 32])
+    """
 
     def __init__(
         self, image, *, mask=None, shrink_factor=4, iterations=(50, 50, 50, 50), fitting_levels=None
@@ -123,7 +147,18 @@ class BiasFieldCorrection:
         )
 
     def apply(self, image):
-        """Divide a same-grid image by the fitted multiplicative field."""
+        """Divide a same-grid image by the fitted multiplicative field.
+
+        Parameters
+        ----------
+        image : array_like
+            Magnitude image on the calibration grid.
+
+        Returns
+        -------
+        torch.Tensor
+            Bias-corrected image.
+        """
         image = torch.as_tensor(image)
         if image.shape != self.field.shape:
             raise ValueError("image grid does not match the bias field")

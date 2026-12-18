@@ -352,6 +352,26 @@ class EpiPhaseCorrection:
 
     Forward lines retain their readout order. Reversed lines are flipped
     and corrected by the fitted polynomial in hybrid space.
+
+    Parameters
+    ----------
+    reference_lines : sequence of tensor
+        Navigator or echo-train readouts.
+    reference_kind : str, default='navigator'
+        Fit navigator or echo-train data.
+    reversed_lines : sequence of bool, default=None
+        Readout polarities for an echo train.
+    polynomial_order : int, default=1
+        Hybrid-space phase polynomial order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import EpiPhaseCorrection
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64)**2).to(torch.complex64)[None]
+    >>> correction = EpiPhaseCorrection([line, line.flip(-1), line])
+    >>> correction(line, reversed=True).shape
+    torch.Size([1, 64])
     """
 
     def __init__(
@@ -378,7 +398,18 @@ class EpiPhaseCorrection:
 
     @classmethod
     def from_coefficients(cls, coefficients=None):
-        """Restore fitted polynomial coefficients, or flip without phase correction."""
+        """Restore fitted polynomial coefficients, or flip without phase correction.
+
+        Parameters
+        ----------
+        coefficients : array_like or None, default=None
+            Fitted polynomial coefficients, or no phase correction.
+
+        Returns
+        -------
+        EpiPhaseCorrection
+            Restored correction.
+        """
         obj = cls.__new__(cls)
         obj.coefficients = None if coefficients is None else torch.as_tensor(coefficients).clone()
         obj._matrices = {}
@@ -398,7 +429,24 @@ class EpiPhaseCorrection:
         return correct_lines([(torch.as_tensor(line), True)], self._phase(echo))[0]
 
     def matrix(self, samples, *, reversed=True, echo=None, device=None):
-        """Return the right-multiplication matrix (samples, samples)."""
+        """Return the right-multiplication matrix (samples, samples).
+
+        Parameters
+        ----------
+        samples : int
+            Number of readout samples.
+        reversed : bool, default=True
+            Whether to reverse the readout.
+        echo : int or None, default=None
+            Echo index for echo-dependent coefficients.
+        device : torch.device or str, default=None
+            Matrix device, CPU if unspecified.
+
+        Returns
+        -------
+        torch.Tensor
+            Right-multiplication matrix.
+        """
         device = torch.device(device or "cpu")
         key = (samples, bool(reversed), echo, device)
         if key not in self._matrices:

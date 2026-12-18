@@ -39,6 +39,27 @@ class SusceptibilityCorrection:
     Voxel sizes and displacements share physical units. The displacement
     field is defined on cell edges, one sample longer in the phase-encode
     direction.
+
+    Parameters
+    ----------
+    blip_up, blip_down : torch.Tensor
+        Magnitude images with opposite phase-encode polarity.
+    voxel_size : tuple
+        Voxel size per image axis in millimetres.
+    phase_encoding_axis : int, default=0
+        Phase-encoding axis.
+    options : dict
+        PyHySCO optimizer, regularization and intensity weighting options.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import SusceptibilityCorrection
+    >>> correction = SusceptibilityCorrection.from_displacement(
+    ...     torch.zeros(9, 8), voxel_size=(1.0, 1.0)
+    ... )
+    >>> correction.apply(torch.ones(8, 8)).shape
+    torch.Size([8, 8])
     """
 
     def __init__(self, blip_up, blip_down, *, voxel_size, phase_encoding_axis=0, **options):
@@ -69,7 +90,28 @@ class SusceptibilityCorrection:
         echo_time=None,
         t2star=None,
     ):
-        """Restore a known cell-edge displacement field."""
+        """Restore a known cell-edge displacement field.
+
+        Parameters
+        ----------
+        field : torch.Tensor
+            Cell-edge displacement map.
+        voxel_size : tuple
+            Voxel sizes in millimetres.
+        phase_encoding_axis : int, default=0
+            Phase-encoding axis.
+        jacobian_weight : float or None, default=None
+            Intensity weight of the displacement derivative.
+        echo_time : float or None, default=None
+            Echo time for estimating intensity weight.
+        t2star : float or None, default=None
+            T2* in the same units as echo time.
+
+        Returns
+        -------
+        SusceptibilityCorrection
+            Restored correction.
+        """
         obj = cls.__new__(cls)
         obj.field_map = torch.as_tensor(field)
         obj.voxel_size = tuple(voxel_size)
@@ -80,7 +122,28 @@ class SusceptibilityCorrection:
     def apply(
         self, image, *, blip="up", order=3, jacobian_weight=None, echo_time=None, t2star=None
     ):
-        """Correct an image with this displacement and Jacobian weighting."""
+        """Correct an image with this displacement and Jacobian weighting.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Image on the displacement grid.
+        blip : str, default='up'
+            Phase encoding polarity, up or down.
+        order : int, default=3
+            Interpolation order.
+        jacobian_weight : float or None, default=None
+            Intensity weight of the displacement derivative.
+        echo_time : float or None, default=None
+            Echo time for estimating intensity weight.
+        t2star : float or None, default=None
+            T2* in the same units as echo time.
+
+        Returns
+        -------
+        torch.Tensor
+            Distortion-corrected image.
+        """
         weight = (
             self.jacobian_weight
             if jacobian_weight is None and echo_time is None and t2star is None

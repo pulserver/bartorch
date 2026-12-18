@@ -8,7 +8,7 @@ def _kspace(x, shape):
 
 
 def test_a_margosian_fill_keeps_the_acquired_lines_and_the_constrained_image_elsewhere():
-    from bartorch.apps._partial_fourier import _merge
+    from bartorch._partial_fourier import _merge
 
     generator = torch.Generator().manual_seed(0)
     shape = (1, 16, 8)
@@ -26,7 +26,7 @@ def test_a_margosian_fill_keeps_the_acquired_lines_and_the_constrained_image_els
 
 
 def test_pocs_fills_a_partial_fourier_image_of_a_known_phase_and_keeps_its_acquired_lines():
-    from bartorch.apps._partial_fourier import _acquired, _pocs
+    from bartorch._partial_fourier import _acquired, _pocs
 
     generator = torch.Generator().manual_seed(0)
     shape = (1, 32, 8)

@@ -13,14 +13,14 @@ arithmetic that agrees with it.
 
 from __future__ import annotations
 
+from bartorch._partial_fourier import (
+    PartialFourier,
+    partial_fourier,
+)
 from bartorch.apps._calibration import nlinv_maps
 from bartorch.apps._moba import moba
 from bartorch.apps._mobafit import mobafit
 from bartorch.apps._nlinv_pics import nlinv_pics
-from bartorch.apps._partial_fourier import (
-    PartialFourier,
-    partial_fourier,
-)
 from bartorch.apps._pics import pics
 from bartorch.apps._pocsense import pocsense
 from bartorch.apps._unfold import SenseUnfolding

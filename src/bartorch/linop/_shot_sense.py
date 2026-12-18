@@ -14,6 +14,34 @@ class ShotSense:
     are (z, y, x) in the same length units as the translations.
     Scanner-fixed coils use image-domain Fourier shears; object-fixed
     coils use rotated non-Cartesian coordinates and translation phases.
+
+    Parameters
+    ----------
+    maps : torch.Tensor
+        Coil sensitivity maps on the image grid.
+    masks : torch.Tensor
+        Boolean phase-encode sampling mask for each shot.
+    voxel_size : tuple
+        Voxel sizes in spatial axis order.
+    coil_frame : str, default='scanner'
+        Scanner-fixed or object-fixed sensitivities.
+    moving_phase : torch.Tensor, default=None
+        Phase moving with the object for scanner-fixed coils.
+    toeplitz : bool or None, default=False
+        Toeplitz normal selection for object-fixed coils.
+    device : torch.device or str, default=None
+        Device, or the maps' device.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.linop import ShotSense
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64)
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, ::2], masks[1, :, 1::2] = True, True
+    >>> encoding = ShotSense(maps, masks, (0.002,) * 3)
+    >>> tuple(encoding.posed().ishape)
+    (4, 8, 8)
     """
 
     def __init__(
@@ -48,7 +76,22 @@ class ShotSense:
         self._scanner = None
 
     def posed(self, rotations=None, shifts=None, phase=None):
-        """Construct an encoding for rotations and translations in (x, y, z) order."""
+        """Construct an encoding for rotations and translations in (x, y, z) order.
+
+        Parameters
+        ----------
+        rotations : torch.Tensor, default=None
+            Shot rotation matrices, one 3 by 3 matrix per shot.
+        shifts : torch.Tensor, default=None
+            Shot translations in physical units.
+        phase : torch.Tensor, default=None
+            Complex image-domain phase.
+
+        Returns
+        -------
+        LinearOperator
+            Encoding at the supplied poses.
+        """
         from bartorch.linop import Diagonal
         from bartorch.tools._motion._shots import ShotSense as _ScannerShotSense
         from bartorch.tools._motion._shots import rigid_encoding

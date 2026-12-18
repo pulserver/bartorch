@@ -23,9 +23,9 @@ class Grappa(LinearOperator):
     Parameters
     ----------
     calibration : torch.Tensor
-        Fully sampled ACS, shaped (coils, *spatial).
+        Fully sampled ACS, shaped ``(coils, *spatial)``.
     sampling_mask : torch.Tensor
-        Boolean acquisition mask (*grid), without the coil axis.
+        Boolean acquisition mask ``(*grid)``, without the coil axis.
     kernel_size : int or tuple, default=5
         Kernel extent along each spatial axis. A tuple entry of None uses
         one for a fully sampled axis, otherwise the smallest odd extent
@@ -38,6 +38,17 @@ class Grappa(LinearOperator):
     Acquired lattice samples pass unchanged. The adjoint is the backward
     pass of the interpolation. Partial Fourier support is separate from
     the inferred periodic sampling lattice.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> acs = tools.phantom(24, coils=4, kspace=True)[:, 0]
+    >>> mask = torch.zeros(24, 24, dtype=torch.bool)
+    >>> mask[::2] = True
+    >>> model = linop.Grappa(acs[:, 6:18, 6:18], mask, kernel_size=3)
+    >>> model.matches_sampling(mask)
+    True
     """
 
     def __init__(self, calibration, sampling_mask, kernel_size=5, lambda_=1e-3):
@@ -59,7 +70,18 @@ class Grappa(LinearOperator):
         super().__init__()
 
     def matches_sampling(self, sampling_mask):
-        """Whether the grid and periodic sampling pattern match this calibration."""
+        """Whether the grid and periodic sampling pattern match this calibration.
+
+        Parameters
+        ----------
+        sampling_mask : torch.Tensor
+            Boolean mask on the Cartesian acquisition grid.
+
+        Returns
+        -------
+        bool
+            Whether the lattice and grid match.
+        """
         from bartorch.tools._grappa import lattice_cell
 
         mask = torch.as_tensor(sampling_mask, dtype=torch.bool, device="cpu")
@@ -84,7 +106,7 @@ class SliceGrappa(LinearOperator):
     Parameters
     ----------
     calibration : torch.Tensor
-        Single-band references (bands, coils, lines, *rest).
+        Single-band references ``(bands, coils, lines, *rest)``.
     encoding : torch.Tensor
         Complex slice encoding weights (bands, lines).
     kernel_size : int or tuple, default=(3, 5)
@@ -95,6 +117,17 @@ class SliceGrappa(LinearOperator):
     Notes
     -----
     Output bands retain their line-dependent encoding weights.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import linop, tools
+    >>> bands = torch.stack([tools.phantom(24, coils=4, kspace=True)[:, 0]] * 2)
+    >>> encoding = torch.ones(2, 24, dtype=torch.complex64)
+    >>> encoding[1, 1::2] = -1
+    >>> model = linop.SliceGrappa(bands, encoding, kernel_size=(3, 3))
+    >>> tuple(model.oshape)
+    (2, 4, 24, 24)
     """
 
     def __init__(self, calibration, encoding, kernel_size=(3, 5), lambda_=1e-3):

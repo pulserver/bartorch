@@ -30,7 +30,7 @@ class ReadoutTiming:
         Readout time at each grid point, as a fraction of ``duration``.
     density : numpy.ndarray
         Number of trajectory samples per grid interval, the weight of the fit
-        in :func:`fit_transfer`.
+        in :class:`SpiralTransfer`.
     duration : float
         Readout duration, in seconds.
 
@@ -182,7 +182,26 @@ class SpiralTransfer:
 
     @classmethod
     def from_factors(cls, rates, weights, frequencies, *, demodulation=None, timing=None):
-        """Restore a fitted separable or multifrequency transfer factorization."""
+        """Restore a fitted separable or multifrequency transfer factorization.
+
+        Parameters
+        ----------
+        rates : numpy.ndarray or None
+            Separable complex rates.
+        weights : numpy.ndarray
+            Frequency-dependent basis weights.
+        frequencies : numpy.ndarray
+            Tabulated frequencies in Hz.
+        demodulation : numpy.ndarray or None, default=None
+            MFI demodulation frequencies.
+        timing : ReadoutTiming or None, default=None
+            Readout timing for MFI.
+
+        Returns
+        -------
+        SpiralTransfer
+            Restored factorization.
+        """
         obj = cls.__new__(cls)
         for name, value in zip(
             ("rates", "weights", "frequencies", "demodulation", "timing"),
@@ -193,7 +212,22 @@ class SpiralTransfer:
         return obj
 
     def apply(self, image, field_map, *, backend="auto"):
-        """Deblur a reconstructed image using its off-resonance field map in Hz."""
+        """Deblur a reconstructed image using its off-resonance field map in Hz.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Reconstructed spiral image.
+        field_map : torch.Tensor
+            Off-resonance field map in Hz.
+        backend : str, default='auto'
+            Deblurring implementation.
+
+        Returns
+        -------
+        torch.Tensor
+            Deblurred image.
+        """
         return deblur(image, field_map, self, backend=backend)
 
     def __post_init__(self):
@@ -468,7 +502,7 @@ def deblur(
     field_map : torch.Tensor
         Off-resonance frequency at each voxel, in Hz, ``(*spatial)``.
     transfer : SpiralTransfer
-        Factorization from :func:`fit_transfer`.
+        Factorization from :class:`SpiralTransfer`.
     backend : {"auto", "fft", "conv"}, default='auto'
         ``"fft"``: each term a k-space multiply.  ``"conv"``: a separable
         circular convolution, for a separable ``transfer`` and a CUDA image
