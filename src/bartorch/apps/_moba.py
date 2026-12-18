@@ -181,7 +181,7 @@ def moba(
     scaling: float | None = None,
     return_sensitivities: bool = False,
     **values: Any,
-) -> dict[str, torch.Tensor] | tuple[dict[str, torch.Tensor], torch.Tensor]:
+) -> dict[str, torch.Tensor]:
     """Fit a signal model to k-space: model-based reconstruction of parameter maps.
 
     Model-based reconstruction estimates tissue parameter maps by fitting the
