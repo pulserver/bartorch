@@ -1,0 +1,193 @@
+name: TEMP — candidate contrib CPU validation
+
+# One-off validation branch. Close its draft PR after collecting results.
+# Never merge this file, upload release artifacts, or publish anything.
+'on':
+  pull_request:
+    paths:
+      - '.github/workflows/temporary-contrib-validation.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: temporary-contrib-validation-${{ github.event.pull_request.number }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  downstream:
+    if: github.event.pull_request.head.ref == 'validation/gpt-contrib-candidate-ci' && github.event.pull_request.head.repo.full_name == github.repository
+    name: CPU candidate / contrib
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PULSERVER_SHA: 'a05973da4a8fc396ee9dff6460151ff344dd0a65'
+      CONTRIB_SHA: '37c7c229089d33f9bad56d1f7c24f8863d6770ed'
+      BARTORCH_SHA: '117fa68febeb6ddcc8d6299510728539be0654ca'
+      CANDIDATE_RUN: '50247177478'
+      ARTIFACT_ID: '17204913105'
+      ARTIFACT_DIGEST: 'sha256:61ee6f0105045ec5cb21f20e438611c144a82eda3adfb9a6769cd8f211f89710'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - name: Verify the exact candidate artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/pulserver/bartorch/actions/artifacts/${ARTIFACT_ID}" |
+          jq -e --arg sha "$BARTORCH_SHA" --arg digest "$ARTIFACT_DIGEST" --arg run "$CANDIDATE_RUN" '
+            .name == "wheels-ubuntu-latest" and
+            .expired == false and
+            .digest == $digest and
+            .workflow_run.head_sha == $sha and
+            (.workflow_run.id | tostring) == $run
+          '
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheels-ubuntu-latest
+          path: candidate-wheels
+          repository: pulserver/bartorch
+          run-id: 50247177478
+          github-token: ${{ github.token }}
+
+      - uses: actions/checkout@v7
+        with:
+          repository: pulserver/pulserver
+          ref: 'a05973da4a8fc396ee9dff6460151ff344dd0a65'
+          path: pulserver-candidate
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: pulserver/pulserver-contrib
+          ref: '37c7c229089d33f9bad56d1f7c24f8863d6770ed'
+          path: contrib-candidate
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Set up clean test environment
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install exact local candidate and downstream dependencies
+        working-directory: pulserver-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PULSERVER_SHA"
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python - <<'PY'
+          import email
+          import hashlib
+          import os
+          import pathlib
+          import zipfile
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          wheels = list((root / "candidate-wheels").rglob("bartorch-*.whl"))
+          assert len(wheels) == 1, wheels
+          wheel = wheels[0].resolve()
+          with zipfile.ZipFile(wheel) as archive:
+              names = [name for name in archive.namelist() if name.endswith(".dist-info/METADATA")]
+              assert len(names) == 1, names
+              metadata = email.message_from_bytes(archive.read(names[0]))
+          assert metadata["Name"].lower() == "bartorch", metadata["Name"]
+          version = metadata["Version"]
+          digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+          print("Candidate:", wheel.name, version, digest)
+          # An unreleased development wheel cannot satisfy >=0.0.59. Pin
+          # the exact local file in this ephemeral checkout ONLY, so pip
+          # cannot silently substitute the last public BARTorch wheel.
+          path = pathlib.Path("pyproject.toml")
+          original = path.read_text()
+          requirement = '"bartorch>=0.0.59"'
+          assert original.count(requirement) == 1
+          path.write_text(original.replace(requirement, f'"bartorch @ {wheel.as_uri()}"'))
+          (root / "candidate-version.txt").write_text(version)
+          (root / "candidate-wheel-sha256.txt").write_text(digest)
+          PY
+          python -m pip install '.[dev]'
+          python - <<'PY'
+          import importlib.metadata
+          import importlib.util
+          import json
+          import os
+          import pathlib
+          import torch
+          import bartorch.tools
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          dist = importlib.metadata.distribution("bartorch")
+          assert dist.version == (root / "candidate-version.txt").read_text()
+          direct = json.loads(dist.read_text("direct_url.json"))
+          assert direct["archive_info"]["hashes"]["sha256"] == (root / "candidate-wheel-sha256.txt").read_text(), direct
+          assert importlib.util.find_spec("bartorch.correct") is None
+          assert importlib.util.find_spec("bartorch.motion") is None
+          assert not torch.cuda.is_available()
+          print("BARTorch exact candidate:", dist.version)
+          for package in ("pulserver", "bartorch", "pypulseqpp", "blochsim", "torch"):
+              print(package, importlib.metadata.version(package))
+          PY
+          python -m pip check
+
+      - name: Install exact contrib checkout and required PMC dependencies
+        working-directory: contrib-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CONTRIB_SHA"
+          python - <<'PY'
+          import pathlib
+          import os
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          wheels = list((root / "candidate-wheels").rglob("bartorch-*.whl"))
+          assert len(wheels) == 1, wheels
+          wheel = wheels[0].resolve()
+          path = pathlib.Path("pyproject.toml")
+          original = path.read_text()
+          for old, new in [
+              ('"bartorch>=0.0.59"', f'"bartorch @ {wheel.as_uri()}"'),
+              ('"pulserver>=0.4.75"', f'"pulserver @ {(root / "pulserver-candidate").resolve().as_uri()}"'),
+          ]:
+              assert original.count(old) == 1, old
+              original = original.replace(old, new)
+          path.write_text(original)
+          PY
+          python -m pip install '.[dev]' SimpleITK
+          python - <<'PY'
+          import importlib.metadata
+          import importlib.util
+          import json
+          import os
+          import pathlib
+          import bartorch.tools
+          import SimpleITK
+          import ismrmrd
+          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+          bart = importlib.metadata.distribution("bartorch")
+          direct = json.loads(bart.read_text("direct_url.json"))
+          assert direct["archive_info"]["hashes"]["sha256"] == (root / "candidate-wheel-sha256.txt").read_text(), direct
+          pul = importlib.metadata.distribution("pulserver")
+          pu = json.loads(pul.read_text("direct_url.json"))
+          assert pu["url"] == (root / "pulserver-candidate").resolve().as_uri(), pu
+          assert importlib.util.find_spec("bartorch.motion") is None
+          assert importlib.util.find_spec("bartorch.correct") is None
+          for package in ("pulserver", "bartorch", "pulserver-contrib", "SimpleITK"):
+              print(package, importlib.metadata.version(package))
+          PY
+          python -m pip check
+
+      - name: Validate moved PMC API and plugin contracts
+        working-directory: contrib-candidate
+        run: pytest -q -ra --maxfail=1 tests/test_pmc.py tests/test_plugins.py
+
+      - name: Validate other contributed sequence and reconstruction plugins
+        working-directory: contrib-candidate
+        run: pytest -q -ra -n 2 --maxfail=1 --ignore=tests/test_pmc.py --ignore=tests/test_plugins.py
