@@ -32,8 +32,6 @@ MODULES = (
     "bartorch.learning",
     "bartorch.apps",
     "bartorch.tools",
-    "bartorch.correct",
-    "bartorch.motion",
     "bartorch.io",
     "bartorch.cli",
     "bartorch.interop",

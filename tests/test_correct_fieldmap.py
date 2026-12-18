@@ -7,7 +7,7 @@ import math
 import pytest
 import torch
 
-from bartorch.correct import field_map_from_phase
+from bartorch.tools import field_map_from_phase
 
 ECHO_TIME = 0.7e-3
 
@@ -91,7 +91,7 @@ def _bump(shape, peak, width, device):
 
 @pytest.mark.parametrize("shape", [(64, 64), (24, 48, 48)], ids=["2D", "3D"])
 def test_laplacian_unwrapping_recovers_a_slowly_changing_phase_up_to_whole_turns(shape, device):
-    from bartorch.correct import laplacian_unwrap
+    from bartorch.tools import laplacian_unwrap
 
     true = _bump(shape, 6 * math.pi, 8.0, device)  # at most 1.4 rad per sample
     unwrapped = laplacian_unwrap(
@@ -106,7 +106,7 @@ def test_laplacian_unwrapping_recovers_a_slowly_changing_phase_up_to_whole_turns
 
 
 def test_laplacian_unwrapping_only_adds_whole_turns_and_batches_leading_axes(device):
-    from bartorch.correct import laplacian_unwrap
+    from bartorch.tools import laplacian_unwrap
 
     wrapped = torch.remainder(_bump((2, 40, 40), 30.0, 3.0, device), 2 * math.pi) - math.pi
     unwrapped = laplacian_unwrap(wrapped)
@@ -134,7 +134,7 @@ def _congruent_error(unwrapped, true, mask):
 
 
 def test_romeo_unwrapping_recovers_a_phase_of_many_turns_inside_its_mask(device):
-    from bartorch.correct import romeo_unwrap
+    from bartorch.tools import romeo_unwrap
 
     true, mask = _smooth_volume(40, 25.0, device)
     wrapped = _wrapped(true).float()
@@ -146,7 +146,7 @@ def test_romeo_unwrapping_recovers_a_phase_of_many_turns_inside_its_mask(device)
 
 
 def test_romeo_unwrapping_follows_a_steep_phase_the_laplacian_method_does_not(device):
-    from bartorch.correct import laplacian_unwrap, romeo_unwrap
+    from bartorch.tools import laplacian_unwrap, romeo_unwrap
 
     true = _bump((24, 48, 48), 6 * math.pi, 4.0, device)  # up to 2.8 rad per sample
     wrapped = _wrapped(true).float()
@@ -157,7 +157,7 @@ def test_romeo_unwrapping_follows_a_steep_phase_the_laplacian_method_does_not(de
 
 
 def test_romeo_reliability_is_low_where_the_phase_is_noise(device):
-    from bartorch.correct import romeo_unwrap
+    from bartorch.tools import romeo_unwrap
 
     true, mask = _smooth_volume(32, 10.0, device)
     generator = torch.Generator(device="cpu").manual_seed(0)
@@ -169,14 +169,14 @@ def test_romeo_reliability_is_low_where_the_phase_is_noise(device):
 
 
 def test_romeo_unwrapping_rejects_a_mask_of_another_shape():
-    from bartorch.correct import romeo_unwrap
+    from bartorch.tools import romeo_unwrap
 
     with pytest.raises(ValueError, match="mask"):
         romeo_unwrap(torch.zeros(4, 4, 4), mask=torch.ones(4, 4, 5, dtype=torch.bool))
 
 
 def test_laplacian_unwrapping_weights_its_free_constant(device):
-    from bartorch.correct import laplacian_unwrap
+    from bartorch.tools import laplacian_unwrap
 
     true = _bump((24, 48, 48), 6 * math.pi, 8.0, device)
     mask = true > math.pi

@@ -49,8 +49,8 @@ class RigidMotionFit(NamedTuple):
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion
-    >>> fit = motion.RigidMotionFit(torch.eye(3)[None], torch.zeros(1, 3), torch.ones(2, 2, 2), 0.0)
+    >>> from bartorch import tools
+    >>> fit = tools.RigidMotionFit(torch.eye(3)[None], torch.zeros(1, 3), torch.ones(2, 2, 2), 0.0)
     >>> fit.rotations.shape
     torch.Size([1, 3, 3])
     """
@@ -76,8 +76,8 @@ class ShotPoseFit(NamedTuple):
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion
-    >>> fit = motion.ShotPoseFit(torch.eye(3)[None], torch.zeros(1, 3), 0.0)
+    >>> from bartorch import tools
+    >>> fit = tools.ShotPoseFit(torch.eye(3)[None], torch.zeros(1, 3), 0.0)
     >>> fit.shifts.shape
     torch.Size([1, 3])
     """
@@ -236,13 +236,13 @@ def rigid_encoding(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion, tools
+    >>> from bartorch import tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> E = motion.rigid_encoding(maps, masks, voxel)
+    >>> E = tools.rigid_encoding(maps, masks, voxel)
     >>> E.ishape, E.oshape
     ((4, 8, 8), (2, 4, 8, 8))
     """
@@ -390,13 +390,13 @@ class ShotSense:
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion, tools
+    >>> from bartorch import tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> sense = motion.ShotSense(maps, masks, voxel)
+    >>> sense = tools.ShotSense(maps, masks, voxel)
     >>> sense.posed().oshape
     (2, 4, 8, 8)
     """
@@ -847,14 +847,14 @@ def estimate_rigid_motion(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion, tools
+    >>> from bartorch import tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
-    >>> turns, shifts, solved, residual = motion.estimate_rigid_motion(
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> turns, shifts, solved, residual = tools.estimate_rigid_motion(
     ...     kspace, maps, masks, image, voxel, steps=1, iterations=5
     ... )
     >>> solved.shape
@@ -1055,14 +1055,14 @@ def estimate_shot_poses(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import motion, tools
+    >>> from bartorch import tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
-    >>> poses = motion.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
+    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
+    >>> poses = tools.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
     >>> poses.rotations.shape, poses.shifts.shape
     (torch.Size([2, 3, 3]), torch.Size([2, 3]))
     """

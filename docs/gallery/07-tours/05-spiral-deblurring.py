@@ -132,7 +132,7 @@ import math
 import torch
 
 import bartorch
-from bartorch import correct
+from bartorch import tools
 
 from bartorch import linop, optim
 
@@ -291,17 +291,17 @@ plt.show()
 # with coefficients :math:`a_m(f)` and fixed demodulation frequencies
 # :math:`f_m`. The demodulated images are combined at each voxel using
 # its local field value. Here the readout timing depends only on
-# :math:`|k|`, so :class:`~bartorch.correct.ReadoutTiming` can construct
+# :math:`|k|`, so :class:`~bartorch.tools.ReadoutTiming` can construct
 # the radial time map from the first interleaf. The interpolation transfer
-# is fitted with :func:`~bartorch.correct.fit_transfer`; its automatic
+# is fitted with :func:`~bartorch.tools.fit_transfer`; its automatic
 # frequency selection targets the specified RMS transfer error.
-timing = correct.ReadoutTiming.from_trajectory(
+timing = tools.ReadoutTiming.from_trajectory(
     trajectory[0, :, :2],
     duration=READOUT_S,
 )
 band = float(field_map[head].abs().max())
-transfer = correct.fit_transfer(timing, band=band)
-deblurred = correct.deblur(blurred, field_map, transfer)
+transfer = tools.fit_transfer(timing, band=band)
+deblurred = tools.deblur(blurred, field_map, transfer)
 
 # sphinx_gallery_start_ignore
 print(
@@ -415,8 +415,8 @@ plt.show()
 # brain NRMSE.
 rows = []
 for terms in (9, 13, 17, 21, 25):
-    trial = correct.fit_transfer(timing, band=band, terms=terms)
-    corrected = correct.deblur(blurred, field_map, trial)
+    trial = tools.fit_transfer(timing, band=band, terms=terms)
+    corrected = tools.deblur(blurred, field_map, trial)
     rows.append((terms, trial, corrected))
 
 # sphinx_gallery_start_ignore

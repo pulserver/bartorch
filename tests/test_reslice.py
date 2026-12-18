@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-from bartorch.correct import reslice
+from bartorch.tools import reslice
 
 
 def rotation(a, b, c):

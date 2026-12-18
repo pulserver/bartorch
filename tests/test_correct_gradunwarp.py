@@ -9,8 +9,8 @@ import numpy as np
 import pytest
 import torch
 
-from bartorch.correct import GradientCoefficients, Gradunwarp
-from bartorch.correct._gradunwarp import _evaluate_harmonics
+from bartorch.tools import GradientCoefficients, Gradunwarp
+from bartorch.tools._correct._gradunwarp import _evaluate_harmonics
 
 
 class StubAccessor:
@@ -422,7 +422,7 @@ def test_a_normalized_sectoral_term_is_the_solid_harmonic_written_out() -> None:
 def test_the_associated_legendre_functions_are_scipys(order, degree) -> None:
     from scipy.special import lpmv
 
-    from bartorch.correct._gradunwarp import _associated_legendre
+    from bartorch.tools._correct._gradunwarp import _associated_legendre
 
     cosine = np.linspace(-1.0, 1.0, 41)
     np.testing.assert_allclose(
@@ -434,7 +434,7 @@ def test_the_associated_legendre_functions_are_scipys(order, degree) -> None:
 
 
 def test_a_legendre_degree_above_the_order_is_refused() -> None:
-    from bartorch.correct._gradunwarp import _associated_legendre
+    from bartorch.tools._correct._gradunwarp import _associated_legendre
 
     with pytest.raises(ValueError, match="Invalid associated Legendre"):
         _associated_legendre(2, 3, np.zeros(3))
@@ -455,7 +455,7 @@ def test_the_isocentre_is_not_displaced() -> None:
 def test_the_cartesian_recurrence_and_the_legendre_expansion_agree_to_ninth_order(
     monkeypatch,
 ) -> None:
-    from bartorch.correct import _gradunwarp
+    from bartorch.tools._correct import _gradunwarp
 
     coefficients = GradientCoefficients.from_file(EMITTED_COIL_DESCRIPTION)
     recurrence = _evaluate_harmonics(coefficients, POINTS)

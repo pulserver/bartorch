@@ -40,8 +40,7 @@ The public interfaces are flat: `bartorch` and each subpackage expose their publ
 | `apps/` | BART's reconstructions assembled from operators and solvers |
 | `learning/` | Networks for complex images, patchwise execution, self-supervised splitting, uncertainty, and the Lightning training stages in `_training.py` (`learning` extra) |
 | `interop.py` | The DeepInverse adapter |
-| `tools/` | BART commands in five sections |
-| `correct/`, `motion/` | MRI data and image corrections, and rigid-motion estimation and encoding, respectively |
+| `tools/` | BART commands, MRI data and image corrections (`_correct/`), and rigid-motion estimation and encoding (`_motion/`) |
 | `cli/` | The `bartorch` command line: `_argv.py` reads a `bart` command line, `_apps.py` routes it to an app |
 | `io/` | CFL files, ISMRMRD raw data, DICOM and NIfTI images |
 | `_abi.py`, `_lib.py`, `_marshal.py`, `_buffer.py` | The ctypes signatures, loading the library, the form of an ABI argument, and a tensor over one of BART's buffers |

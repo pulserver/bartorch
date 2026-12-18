@@ -7,7 +7,7 @@ import pytest
 import SimpleITK as sitk  # noqa: E402
 import torch
 
-from bartorch.motion import (
+from bartorch.tools import (
     NavigatorMotionTracker,
     RigidMotionEKF,
     RigidMotionEstimate,
