@@ -39,7 +39,7 @@ def estimate_rigid_motion(kspace, model, image, rotations=None, shifts=None, **o
     ----------
     kspace : torch.Tensor
         Measured coil k-space.
-    model : ShotSense
+    model : :class:`~bartorch.linop.ShotSense`
         Calibrated segmented SENSE geometry.
     image : torch.Tensor
         Initial image.
@@ -91,7 +91,7 @@ def estimate_shot_poses(kspace, model, reference, rotations=None, shifts=None, *
     ----------
     kspace : torch.Tensor
         Measured coil k-space.
-    model : ShotSense
+    model : :class:`~bartorch.linop.ShotSense`
         Calibrated segmented SENSE geometry.
     reference : torch.Tensor
         Fixed reference image.
