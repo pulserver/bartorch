@@ -61,9 +61,12 @@ def field_map_from_phase(
     ``calibration_width`` of k-space.  The images are combined as
     :math:`m = \sum_c x_c s_c^* / \sum_c |s_c|^2`, which removes the coil and
     object phase varying as slowly as the sensitivities, the complex result is
-    Gaussian-smoothed, and the field is :math:`f = \arg(m) / (2\pi\,
-    \mathrm{TE})`.  It is unambiguous for :math:`|f| < 1 / (2\,\mathrm{TE})`
-    and includes the chemical shift of fat.
+    Gaussian-smoothed, and the residual frequency is estimated as :math:`f =
+    \arg(m) / (2\pi\,\mathrm{TE})`. The conversion from phase to frequency is
+    unambiguous within :math:`|f| < 1/(2\,\mathrm{TE})`. This is a relative
+    residual phase estimate, not an absolute field map: low-spatial-frequency
+    object phase is also removed and chemical shift contributes to the measured
+    phase.
 
     Parameters
     ----------
@@ -95,10 +98,10 @@ def field_map_from_phase(
     offset:
 
     >>> import math
-    >>> from bartorch import tools
+    >>> from bartorch import correct, tools
     >>> phase = complex(math.cos(0.2 * math.pi), math.sin(0.2 * math.pi))
     >>> coils = tools.phantom(32, coils=4) * phase
-    >>> tools.field_map_from_phase(coils, echo_time=2e-3).shape
+    >>> correct.field_map_from_phase(coils, echo_time=2e-3).shape
     torch.Size([1, 32, 32])
     """
     if not coil_images.is_complex():

@@ -3,17 +3,11 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation equalizes the sampling only for gridding.
-- The normal operator of a trajectory is a convolution, applied exactly on a doubled grid.
+- The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation corrects nonuniform sampling density in an adjoint reconstruction.
+- The discrete Fourier normal operator is a Toeplitz convolution, evaluated by FFT on an extended grid.
 ```
 
-A radial acquisition of the same slice samples spokes through the centre of k-space, off the grid. Only the transform $T$ in the encoding changes: the FFT becomes a non-uniform FFT.
-
-A radial, spiral or other non-Cartesian readout samples k-space off the grid,
-so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. It
-runs in {class}`~bartorch.linop.NUFFT` and
-{class}`~bartorch.linop.NoncartesianSense`, and inside `nufft`, `pics`, `nlinv`
-and `moba` whenever a trajectory is passed.
+Non-Cartesian acquisitions sample Fourier coefficients at locations that generally do not coincide with a Cartesian grid. In the MRI encoding model, the NUFFT replaces the FFT to evaluate the discrete Fourier transform at these locations. Its adjoint accumulates samples onto an image grid but is not, in general, an inverse. These operations are available through {class}`~bartorch.linop.NUFFT` and {class}`~bartorch.linop.NoncartesianSense`, and in reconstructions using a trajectory.
 
 ```{image} ../_static/figures/nufft-accuracy.svg
 :class: plot
@@ -30,18 +24,9 @@ drawn for comparison.
 
 ## Sampling off the grid
 
-A Cartesian acquisition samples k-space on a regular grid, so an FFT relates the
-samples to the image. A radial, spiral or other readout follows a curve through
-k-space that the gradients trace, and its samples lie between grid points. Such
-trajectories cover k-space efficiently, tolerate motion better and allow short
-echo times, but the FFT no longer applies. The exact transform is a sum over
-every voxel for every sample, with a cost of the number of voxels times the
-number of samples. The NUFFT approximates it to a chosen tolerance at the cost
-of an oversampled FFT plus a local interpolation per sample, which is what makes
-iterative reconstruction of non-Cartesian data practical. The transform of
-samples back to an image has a further difficulty, treated under density
-compensation: a trajectory samples some regions of k-space more densely than
-others.
+For each non-Cartesian sample the exact discrete transform evaluates a sum over all image voxels. Its computational cost is proportional to the product of the number of voxels and samples. A NUFFT approximates the sum using an FFT on an oversampled grid and local interpolation, reducing the cost sufficiently for iterative reconstruction. Non-Cartesian trajectories can provide different sampling efficiency, motion sensitivity and echo-time constraints than Cartesian acquisitions; these properties depend on the sequence and trajectory design.
+
+Non-uniform sampling density also changes the contribution of individual samples to the adjoint, as discussed below.
 
 ## Spreading, FFT and deapodization
 
@@ -69,10 +54,7 @@ The adjoint is not an inverse: it adds every sample onto the grid, so densely
 sampled regions are weighted more, and a radial adjoint is blurred by the
 $1/\lvert k \rvert$ density. Weights $d_j \approx 1/\rho(k_j)$ from
 {func}`~bartorch.estimate_density`, the fixed-point iteration of Pipe and
-Menon,[^pipe] equalize it for a gridding reconstruction. A regularized
-reconstruction needs none; weights passed to the operator multiply the samples
-on the forward pass and their conjugate on the adjoint, so the normal is built
-over $\lvert w_j \rvert^2$.
+Menon,[^pipe] equalize it for a gridding reconstruction. Iterative least-squares or regularized reconstruction need not use density compensation: the forward model already represents the sampling positions. Density compensation may be used for initialization or preconditioning. When used as a data weight in the objective, the operator applies $w_j$ on the forward pass and its conjugate on the adjoint, so its normal contains $\lvert w_j \rvert^2$. For weighted least squares with weights $d_j$, multiply both the predicted and measured samples by $\sqrt{d_j}$.
 
 ## Toeplitz normal
 
@@ -88,8 +70,7 @@ Where:
 - $N$ is the number of image voxels, $n_d$ the image size along axis $d$.
 - $w_j$ is the weight of sample $j$ and $k_{j,d}$ its position along axis $d$ in cycles per image.
 
-The function spans twice the image. The normal operator is applied exactly on a grid doubled
-along each axis: zero-pad, FFT, multiply by the transfer function, inverse FFT,
+The displacement kernel has support from $-(n_d-1)$ to $n_d-1$. The Toeplitz product can be computed without circular wrap-around on a grid doubled along each axis (up to numerical transform accuracy): zero-pad, FFT, multiply by the transfer function, inverse FFT,
 crop.[^fessler] FINUFFT computes $h$ as an adjoint transform of
 $\lvert w_j \rvert^2$, and BART stores and multiplies its transfer function in
 whichever form `--nufft-conf` selects. `toeplitz=False`, or
@@ -99,8 +80,7 @@ storage forms and the compressed function's mask are in
 
 ## Samples on the grid
 
-Samples moved onto the grid beforehand, by GROG-type gridding for example,
-need no NUFFT. {func}`~bartorch.linop.CartesianSense` takes them as
+Samples assigned to integer grid locations beforehand (for example by GROG) can be reconstructed using an FFT encoding on that grid. {func}`~bartorch.linop.CartesianSense` takes them as
 `positions` with one index more than the phase encodes, `(z, y, x)` in 3D,
 and a weight per sample: its square root of the density compensation, say.
 Integer positions make $h$ periodic over the image itself, so the normal is a
@@ -110,9 +90,7 @@ each place's samples, is summed straight from the samples and kept only at the
 places they reach; on a card it runs through the same cuFFT callbacks, coil
 kernels and coil slabs as the Cartesian normal.
 
-Both the Cartesian and the radial reconstructions took the coil maps from a separate calibration step and treated them as exact. Errors in the maps, from too few calibration samples or from motion between calibration and scan, pass straight into the image.
-
-With the operators in place, the next question is what the image is expected to look like.
+Sensitivity-map errors, such as those caused by inadequate calibration or motion relative to the coils, can propagate to the reconstructed image.
 
 :::{note}
 - {doc}`../api/linop`: {class}`~bartorch.linop.NUFFT` and {class}`~bartorch.linop.NoncartesianSense`.

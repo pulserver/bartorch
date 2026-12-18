@@ -1,31 +1,16 @@
-"""
+r"""
 =========================================
 Multi-shot phase correction
 =========================================
 
-In this tour you reconstruct a segmented acquisition whose shots each add
-their own smooth phase to the image, as motion during diffusion encoding
-leaves it, by estimating the phases and the image in turn as MUSE
-[#muse]_ does.
-
-Each shot reads every second phase-encoding line. Together the shots sample
-k-space fully, but a phase that differs from shot to shot makes the lines
-inconsistent, and a reconstruction that ignores it shows ghosts half the field
-of view apart. With the phases known, the encoding of shot
-:math:`s` is the SENSE encoding of the image times :math:`e^{i\\phi_s}` on
-its lines, and the image is again the solution of one linear problem.
+Estimate relative shot phases and reconstruct a common image from a
+two-shot segmented Cartesian acquisition, as in MUSE [#muse]_.
+Shot-dependent phase variations, such as those caused by motion during
+diffusion encoding, produce inconsistent k-space and ghosting even when
+the combined pattern samples the entire grid.
 
 Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
-
-**Learning objectives**
-
-- Build the encoding of a segmented acquisition with per-shot phases with
-  :func:`bartorch.tools.shot_encoding`.
-- Fit smooth shot phases over :func:`bartorch.tools.shot_phase_basis` with
-  :func:`bartorch.tools.estimate_shot_phases`.
-- Start from one shot's SENSE image and alternate the two to remove the
-  shot-to-shot ghosts.
 """
 
 # %%
@@ -50,17 +35,18 @@ def panels(columns, rows=1, width=WIDTH):
 # sphinx_gallery_end_ignore
 
 # %%
-# A two-shot acquisition
-# ----------------------
+# Two-shot acquisition
+# --------------------
 #
-# An analytical phantom under eight simulated coils, read in two
-# interleaved shots. Each shot's phase is a random second-order polynomial
-# over the field of view, up to about a radian.
+# Simulate eight-coil Cartesian data with two interleaved phase-encoding
+# patterns. Each shot has a different second-order polynomial phase over
+# the FOV.
 import torch
 
 import bartorch
 import bartorch.tools as bt
 
+from bartorch import correct
 from bartorch import linop, optim
 
 SIZE = 128
@@ -76,46 +62,44 @@ masks = torch.zeros(SHOTS, 1, SIZE, dtype=torch.bool)  # (shots, z, y)
 for shot in range(SHOTS):
     masks[shot, :, shot::SHOTS] = True
 
-basis = bt.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
+basis = correct.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
 generator = torch.Generator().manual_seed(4)
 coefficients = 0.4 * torch.randn(SHOTS, basis.shape[0], generator=generator)
 true_phases = torch.einsum("st,tzyx->szyx", coefficients, basis)
 
 encoding = linop.CartesianSense(sensitivities, (SIZE, SIZE))
-acquired = bt.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
+acquired = correct.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
 kspace = bt.noise(acquired(image), variance=1e-4, seed=5)  # (coils, y, x)
 
 # %%
-# - ``masks`` holds the lines of each shot, ``(shots, z, y)``, here one
-#   partition.
-# - ``shot_encoding`` sums the shots: its output is the coil k-space of the
-#   whole acquisition.
+# Ignoring relative phase
+# -----------------------
 #
-# Ignoring the phases
-# -------------------
-#
-# Solved as one fully sampled image, the shots disagree:
+# The shot-specific sampling masks have shape ``(shots, z, y)``
+# with one partition here. :func:`bartorch.correct.shot_encoding` models
+# the combined data from the image multiplied by each shot's phase and
+# sampled by the corresponding mask. First reconstruct with a single
+# SENSE operator that omits these phases.
 ignored = optim.cg(kspace, encoding, lambda_=1e-3, maxiter=30)
 
 # %%
-# Phases and image in turn
-# ------------------------
+# Alternating phase and image estimation
+# --------------------------------------
 #
-# The first shot alone is a twofold undersampled scan with a single phase,
-# so SENSE reconstructs it without ghosts; its phase is the first shot's.
-# From that image, :func:`bartorch.tools.estimate_shot_phases` fits each
-# shot's phase over the polynomial basis, relative to the first shot, and the
-# image is solved again from every shot under
-# :func:`bartorch.tools.shot_encoding` with those phases. Three rounds:
+# Initialize the image with a SENSE reconstruction of the first shot.
+# Estimate the shot phases over the polynomial basis with
+# :func:`bartorch.correct.estimate_shot_phases`, then solve for the
+# common image using the phase-modulated encoding of every shot. Repeat
+# three times, using the first shot as the phase reference.
 first = masks[0, 0].to(torch.complex64)[:, None]  # (y, 1)
 single = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=first)
 corrected = optim.cg(kspace * first, single, lambda_=1e-3, maxiter=30)
 phases = torch.zeros(SHOTS, 1, SIZE, SIZE)
 for _ in range(3):
-    phases = bt.estimate_shot_phases(
+    phases = correct.estimate_shot_phases(
         kspace[:, None], sensitivities[:, None], masks, corrected[None], phases, basis
     )
-    model = bt.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    model = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
     corrected = optim.cg(kspace, model, lambda_=1e-3, maxiter=30)
 
 for name, result in {"phases ignored": ignored, "phases fitted": corrected}.items():
@@ -137,10 +121,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The images are shown at half the phantom's peak to bring out the ghosts.
-# Ignoring the phases leaves ghosts half the field of view away. With the
-# phases fitted, compare how much of them remains; the image keeps the first
-# shot's phase, which no fit can separate from the object's.
+# Inspect the half-FOV ghosting in the images and compare the magnitude
+# NRMSE. The corrected image retains a common phase that cannot be
+# separated from the shot phases without an independent reference. The
+# quality of the estimate depends on single-shot parallel-imaging
+# conditioning, the chosen phase basis, and the validity of the shared
+# magnitude assumption.
 #
 # References
 # ----------

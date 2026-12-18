@@ -10,7 +10,7 @@ from bartorch.optim._pocs import POCS
 __all__ = ["admm", "cg", "cg_normal", "fista", "ist", "pocs", "pridu"]
 
 
-def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
+def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings) -> torch.Tensor:
     r"""Solve a regularized least-squares problem by iterative soft thresholding.
 
     Minimizes :math:`\tfrac12 \| A x - y \|^2 + g(x)` by alternating a gradient
@@ -63,7 +63,7 @@ def ist(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     return IST(regularizers, **settings)(y, A, x0)
 
 
-def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
+def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings) -> torch.Tensor:
     r"""Solve a regularized least-squares problem by fast iterative soft thresholding.
 
     :func:`ist` with Nesterov momentum between the proximal step and the
@@ -124,15 +124,15 @@ def fista(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     return FISTA(regularizers, **settings)(y, A, x0)
 
 
-def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
-    r"""Solve a regularized least-squares problem by alternating direction multipliers.
+def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings) -> torch.Tensor:
+    r"""Solve a regularized least-squares problem by the alternating direction
+    method of multipliers.
 
-    Minimizes :math:`\tfrac12 \| A x - y \|^2 + \sum_j g_j(G_j x - b_j)` by
-    splitting each term, so it takes any number of regularizers and, unlike
-    :func:`ist` and :func:`fista`, terms whose linear transform :math:`G_j` is
-    not the identity -- total variation among them -- and terms with auxiliary
-    variables.  Each iteration solves its quadratic subproblem by conjugate
-    gradients.
+    Minimizes :math:`\tfrac12 \| A x - y \|^2 + \sum_j g_j(G_j x - b_j)` using
+    an auxiliary splitting variable per regularizer. The method supports
+    multiple regularizers, non-identity transforms (e.g. total variation) and
+    additional auxiliary variables. Each iteration solves a quadratic subproblem
+    by conjugate gradients.
 
     Parameters
     ----------
@@ -210,7 +210,7 @@ def admm(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     return ADMM(regularizers, **settings)(y, A, x0)
 
 
-def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
+def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings) -> torch.Tensor:
     r"""Solve a regularized least-squares problem by a primal-dual iteration.
 
     Minimizes :math:`\tfrac12 \| A x - y \|^2 + \sum_j g_j(G_j x)` by
@@ -238,7 +238,7 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
         Maximum number of iterations.
     step : float, default=0.95
         Product of the dual and primal step sizes, :math:`\sigma \tau`.
-    sigma_tau_ratio : float, default=1.0
+    step_ratio : float, default=1.0
         :math:`\sigma / \tau`.
     adaptive_step : bool, default=False
         Adapt :math:`\sigma` and :math:`\tau` at every iteration.
@@ -272,7 +272,7 @@ def pridu(y: torch.Tensor, A, regularizers=None, *, x0=None, **settings):
     return PRIDU(regularizers, **settings)(y, A, x0)
 
 
-def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
+def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings) -> torch.Tensor:
     r"""Solve a linear least-squares problem by conjugate gradients.
 
     Minimizes :math:`\| A x - y \|^2 + \lambda \| x \|^2`, and with quadratic
@@ -334,7 +334,7 @@ def cg(y: torch.Tensor, A, lambda_: float = 0.0, *, x0=None, **settings):
     return CG(lambda_, **settings)(y, A, x0)
 
 
-def cg_normal(b: torch.Tensor, A, lambda_=0.0, *, x0=None, **settings):
+def cg_normal(b: torch.Tensor, A, lambda_=0.0, *, x0=None, **settings) -> torch.Tensor:
     r"""Solve the normal equations from a right-hand side ``b``.
 
     Solves :math:`(A^H A + \lambda I + \sum_i w_i G_i^H G_i)\, x = b`.
@@ -377,7 +377,7 @@ def cg_normal(b: torch.Tensor, A, lambda_=0.0, *, x0=None, **settings):
     return CG(lambda_, **settings).inverse(b, A, x0)
 
 
-def pocs(y: torch.Tensor, projections, *, x0=None, **settings):
+def pocs(y: torch.Tensor, projections, *, x0=None, **settings) -> torch.Tensor:
     """Projection onto convex sets: repeated sweeps of a list of projections.
 
     The function takes no encoding: the data and the sets belong to the

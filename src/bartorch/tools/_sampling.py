@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
+
 from bartorch import _call, _options
 from bartorch._call import curated
 from bartorch._dispatch import dispatch
@@ -20,7 +25,7 @@ def traj(
     turns: int | None = None,
     oversampling: bool = False,
     **extra,
-):
+) -> torch.Tensor:
     """k-space trajectory in grid units, Cartesian or radial.
 
     Parameters
@@ -30,15 +35,14 @@ def traj(
     spokes : int, default=None
         Readouts per frame; BART's default is 128.
     frames : int, default=None
-        Number of frames along BART's time axis, each rotated by a fraction of
-        the angular increment (BART's ``turns``); radial only.
+        Number of radial frames, each shifted by a fraction of the spoke
+        increment.
     radial : bool, default=False
         Radial spokes rather than Cartesian lines.
     golden : bool, default=False
         Golden-angle increment between spokes; implies ``radial``.
     turns : int, default=None
-        Simultaneous multi-slice factor: partitions along BART's slice axis
-       ; radial only.
+        Simultaneous multi-slice factor (BART's slice axis); radial only.
     oversampling : bool, default=False
         Correct the transverse gradient error of a radial trajectory.
         Readout oversampling is ``traj -o``, passed as ``o=factor``.
@@ -53,8 +57,8 @@ def traj(
 
     Notes
     -----
-    The returned coordinates are the layout every non-Cartesian transform in this package
-    takes.
+    Coordinates use the grid-unit convention, with components ordered ``(kx, ky,
+    kz)``.
 
     Examples
     --------

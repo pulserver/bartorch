@@ -3,21 +3,11 @@
 5. Custom encoding and solver
 =============================
 
-In lesson 2 you built SENSE from its operator and conjugate gradients, and
-handed ``pics`` a wavelet penalty. In this lesson you assemble the penalized
-reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the
-solver on it, and obtain exactly what ``pics`` returns, bit for bit. Then
-you extend the operator with one written in Python, and differentiate
-through it.
-
-The mental model: :func:`bartorch.apps.pics` builds three objects and runs
-BART's iteration on them: the encoding operator :math:`A = PFS`
-(sensitivities, Fourier transform, sampling), the regularization terms of
-:mod:`bartorch.priors`, and an iterative algorithm of :mod:`bartorch.optim`.
-You need the parts whenever BART has no application for what you want to
-do: an encoding with an extra factor, such as an off-resonance or motion
-phase; a solver called from your own outer loop; an operator written in
-Python; or a gradient with respect to the data, to train a network.
+A reconstruction consists of an encoding operator, regularization terms and a numerical solver.
+:func:`bartorch.apps.pics` assembles these components; this lesson reconstructs the same data
+with the individual operators and a solver, checks the adjoint, and introduces a Python-defined
+operator and automatic differentiation. This approach supports custom encoding models, outer
+optimization loops and learned reconstruction.
 
 **Learning objectives**
 
@@ -120,14 +110,11 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]
-share = weights.sum(0).clamp(min=1e-6)
-T1 = (weights * torch.as_tensor(tissue_t1)[:, None, None]).sum(0) / share
-T2 = (weights * torch.as_tensor(tissue_t2)[:, None, None]).sum(0) / share
 proton_density = weights.sum(0) / weights.sum(0).max()
-signal = (
-    proton_density * (1 - torch.exp(-TR / T1.clamp(min=1e-3))) * torch.exp(-TE / T2.clamp(min=1e-3))
-)
-signal = torch.where(T1 > 0, signal, torch.zeros(()))
+# Sum the spin-echo signals of the tissue compartments within each voxel.
+T1 = torch.as_tensor(tissue_t1)[:, None, None]
+T2 = torch.as_tensor(tissue_t2)[:, None, None]
+signal = (weights * (1 - torch.exp(-TR / T1)) * torch.exp(-TE / T2)).sum(0)
 signal = signal / signal.max()
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE),
@@ -146,7 +133,7 @@ kspace = bt.noise(
     bartorch.fft(sensitivities * image, axes=(-2, -1), unitary=True), variance=1e-5, seed=42
 )
 encodes = torch.arange(SIZE) - SIZE // 2
-centre = (encodes.abs() < CALIBRATION // 2).to(torch.float32)
+centre = ((encodes >= -(CALIBRATION // 2)) & (encodes < (CALIBRATION + 1) // 2)).to(torch.float32)
 drawn = torch.multinomial(
     (1.0 + 2.0 * encodes.abs() / SIZE) ** -3.0 * (1.0 - centre),
     SIZE // ACCELERATION - CALIBRATION,
@@ -368,10 +355,8 @@ plt.show()
 # error. Try ``step=0.5`` in :class:`~bartorch.optim.FISTABlock`, or a larger
 # weight, and compare the curves.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

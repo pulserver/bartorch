@@ -1,15 +1,6 @@
 # Learning
 
-`bartorch.learning` holds neural networks for complex, high-dimensional images
-and what places them in this package's iterations: a network for images
-carrying frames or subspace coefficients, patchwise execution on a device of an
-image held on the host, unrolled iterations, the partition of the acquired
-samples for training without a reference, and a voxel-wise uncertainty.  A
-network used as a regularizer is a {obj}`~bartorch.priors.ImplicitPrior`,
-whose `sigma` may be a schedule over the iterations and which with `step=True`
-hands the network the iteration index.  {doc}`../explanations/learned-reconstruction`
-describes how gradients pass through an unrolled iteration and the memory each
-backward strategy uses.
+`bartorch.learning` provides neural networks for complex multi-dimensional images, patchwise computation, unrolled solvers, self-supervised data partitioning and variability-based uncertainty estimates. A denoiser used in a reconstruction is wrapped in {obj}`~bartorch.priors.ImplicitPrior`. Its `sigma` may vary with iteration and `step=True` passes the iteration index to the network. {doc}`../explanations/learned-reconstruction` describes differentiation and memory requirements.
 
 ```{eval-rst}
 .. py:module:: bartorch.learning
@@ -24,8 +15,8 @@ backward strategy uses.
 | {obj}`~bartorch.learning.ComplexNet` | A real network applied to complex images, their leading axes and real and imaginary parts as its channels, normalized by the peak or whitened |
 | {obj}`~bartorch.learning.Patchwise` | A network applied patch by patch on a device, with a randomly shifted or rolled grid, empty patches skipped and mixed precision, to an image held elsewhere |
 | {obj}`~bartorch.learning.NeighborhoodAttention3d` | Multi-head attention of each voxel of a 3D feature map over a window around it, with a bias per relative position; linear in the volume |
-| {obj}`~bartorch.learning.neighborhood_attention3d` | The operation itself on queries, keys and values: through this library's CUDA kernels on a card, in plain torch elsewhere |
-| {obj}`~bartorch.learning.group_norm_silu` | A diffusion UNet's group norm, noise-level scale and shift and SiLU in one pass over memory on a card (float32 statistics), plain torch elsewhere or under autograd |
+| {obj}`~bartorch.learning.neighborhood_attention3d` | Neighborhood attention on query, key and value tensors, using CUDA kernels on device or PyTorch otherwise |
+| {obj}`~bartorch.learning.group_norm_silu` | Fused group normalization, noise-level modulation and SiLU on CUDA (float32 statistics); PyTorch otherwise or for autograd |
 
 | Precision on the device | `Patchwise(dtype="auto")` |
 | --- | --- |
@@ -56,7 +47,7 @@ backward strategy uses.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.learning.moments` | Voxel-wise mean and variance of a randomized reconstruction repeated |
-| {obj}`~bartorch.learning.calibrate` | The factor turning a spread into an interval with a stated coverage, by split conformal calibration |
+| {obj}`~bartorch.learning.calibrate` | Empirical quantile-based calibration factor relating reconstruction spread to reference error |
 
 ## Complex values as channels
 
@@ -67,9 +58,7 @@ backward strategy uses.
 
 ## Training stages
 
-These two need `lightning` and `torchio`, which
-`pip install bartorch[learning]` installs; they are imported the first time
-either name is asked for, so `import bartorch.learning` imports neither.
+These classes require `lightning` and `torchio` (`pip install bartorch[learning]`); the dependencies are imported lazily when the classes are requested.
 
 | Object | Description |
 | --- | --- |

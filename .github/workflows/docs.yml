@@ -140,8 +140,9 @@ jobs:
       - name: Install torch (CPU) and the build backend
         run: |
           pip install scikit-build-core setuptools-scm numpy scipy
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install torchvision --index-url https://download.pytorch.org/whl/cpu
+          # monai 1.6.2, which the gallery scores with, decorates with
+          # torch.jit.interface, which torch 2.16 does not have.
+          pip install "torch<2.16" torchvision --index-url https://download.pytorch.org/whl/cpu
 
       - name: Build and install bartorch
         env:

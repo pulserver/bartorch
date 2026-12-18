@@ -4,7 +4,7 @@ The method comes in two forms, and :class:`IRGNMBlock` takes one step of
 either.  ``irgnm`` solves each linearized problem by conjugate gradients inside
 the library, as ``noir``'s step does, which is the block without an inner
 solver.  ``irgnm2`` hands the problem to a generic regularized least-squares
-solver, which is what ``inner=`` selects.  :class:`IRGNM` loops the block to
+solver, which is what ``inner=`` selects.  :func:`irgnm` loops the block to
 BART's schedule, as the solvers in :mod:`bartorch.optim` loop theirs.
 """
 
@@ -22,7 +22,7 @@ from bartorch._lib import library
 from bartorch._operator import as_operand
 from bartorch.optim._blocks import _setting, _value
 
-__all__ = ["IRGNM", "IRGNMBlock", "irgnm"]
+__all__ = ["IRGNMBlock", "irgnm"]
 
 
 def _inner_solver(inner, settings=None):
@@ -101,7 +101,7 @@ class IRGNMBlock(nn.Module):
     alpha : float, default=1.0
         Tikhonov weight of the first step.
     alpha_min : float, default=0.0
-        Limit the weight decays towards.
+        Asymptotic lower limit of the Tikhonov weight.
     alpha_min0 : float, default=0.0
         Lower bound on the decayed weight; ``irgnm2`` form only.
     redu : float, default=2.0
@@ -133,10 +133,10 @@ class IRGNMBlock(nn.Module):
     -----
     ``F`` must supply its derivative as a function of the point; an operator
     from :meth:`~bartorch.nlop.NonlinearOperator.from_callbacks` does not, and
-    is refused with ``TypeError``.  A leading batch axis on ``y`` holds
-    independent items, each stepped on its own; a model that holds its items,
-    such as ``CoilSense(..., items=True)``, is applied to all at once, with
-    each item's inner problem solved on its own.
+    is refused with ``TypeError``.  A leading batch axis on ``y`` indexes
+    independent inverse problems. Models with an explicit item axis, such as
+    ``CoilSense(..., items=True)``, evaluate the items together but solve the
+    inner problem independently for each item.
 
     ``alpha`` and ``redu`` are :class:`torch.nn.parameter.Parameter` objects, frozen until
     ``requires_grad_()``.  The ``irgnm`` form is differentiable by the data,
@@ -364,69 +364,7 @@ class IRGNMBlock(nn.Module):
 
 
 class IRGNM:
-    """Iteratively regularized Gauss-Newton solver for ``F(x) = y``.
-
-    Each step linearizes ``F`` at the current iterate and solves
-
-    ``min_u ||DF u - r||^2 + alpha ||u||^2 + R(u)``
-
-    for the residual ``r`` carried to the linearization; ``alpha`` is then
-    decayed towards ``alpha_min`` by ``redu``.  ``R`` is the regularization of
-    the inner solver, and absent for conjugate gradients.  The solver loops
-    :class:`IRGNMBlock`, which documents the two forms.
-
-    Parameters
-    ----------
-    iterations : int, default=8
-        Gauss-Newton steps.
-    alpha : float, default=1.0
-        Tikhonov weight of the first step.
-    alpha_min : float, default=0.0
-        Limit the weight decays towards.
-    alpha_min0 : float, default=0.0
-        Lower bound on the decayed weight; used only with ``inner``.
-    redu : float, default=2.0
-        Decay factor of the weight per step.
-    cg_maxiter : int, default=30
-        Conjugate-gradient iterations per step without ``inner``.
-    cg_tol : float, default=0.0
-        Conjugate-gradient tolerance per step without ``inner``.
-    inner : callable, default=None
-        Solver function of :mod:`bartorch.optim` for the linearized
-        problem.  ``None`` solves it by
-        conjugate gradients inside the library, as ``nlinv`` does.
-    inner_settings : dict, default=None
-        Keyword settings of ``inner``.
-    fuse : bool, default=True
-        Apply the encoding of a coil model as its normal operator; see
-        :meth:`IRGNMBlock.plan`.
-
-    Notes
-    -----
-    The two forms agree in exact arithmetic but not to the bit: without
-    ``inner`` the result matches BART's ``iter4_irgnm``, and with
-    ``inner=optim.cg`` it matches ``iter4_irgnm2``.
-
-    Examples
-    --------
-    A mono-exponential decay ``exp(-t p)`` fitted for ``p``:
-
-    >>> import torch
-    >>> from bartorch import nlop
-    >>> t = torch.linspace(0.2, 3.0, 8).to(torch.complex64)
-    >>> F = nlop.Exp((8,)) @ nlop.Multiply((8,), (8,)).partial(0, -t)
-    >>> y = torch.exp(-t * 0.7)
-    >>> p = nlop.IRGNM(iterations=10)(y, F, x0=torch.full((8,), 0.1 + 0j))
-    >>> round(float(p.real.mean()), 2)
-    0.69
-
-    The linearized problem can go to any solver in :mod:`bartorch.optim`:
-
-    >>> from bartorch import optim
-    >>> p = nlop.IRGNM(iterations=10, inner=optim.cg)(y, F, x0=torch.full((8,), 0.1 + 0j))
-    >>> round(float(p.real.mean()), 2)
-    0.69
-    """
+    """The loop of :func:`irgnm`: :class:`IRGNMBlock` steps over decaying ``alpha``."""
 
     def __init__(
         self,
@@ -567,10 +505,33 @@ class IRGNM:
         )
 
 
-def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, inner_settings=None, **settings):
+def irgnm(
+    y: torch.Tensor,
+    F,
+    *,
+    x0=None,
+    xref=None,
+    iterations: int = 8,
+    alpha: float = 1.0,
+    alpha_min: float = 0.0,
+    alpha_min0: float = 0.0,
+    redu: float = 2.0,
+    cg_maxiter: int = 30,
+    cg_tol: float = 0.0,
+    inner=None,
+    inner_settings=None,
+    fuse: bool = True,
+) -> torch.Tensor | tuple[torch.Tensor, ...]:
     """Solve ``F(x) = y`` by iteratively regularized Gauss-Newton.
 
-    Functional form of :class:`IRGNM`.
+    Each step linearizes ``F`` at the current iterate and solves
+
+    ``min_u ||DF u - r||^2 + alpha ||u||^2 + R(u)``
+
+    for the residual ``r`` carried to the linearization; ``alpha`` is then
+    decayed towards ``alpha_min`` by ``redu``.  ``R`` is the regularization of
+    the inner solver, and absent for conjugate gradients.  Each step is one
+    :class:`IRGNMBlock`.
 
     Parameters
     ----------
@@ -583,30 +544,70 @@ def irgnm(y: torch.Tensor, F, *, x0=None, xref=None, inner=None, inner_settings=
         as ``nlinv`` does.  See :meth:`IRGNMBlock.start`.
     xref : torch.Tensor or tuple of torch.Tensor, default=None
         Regularization centre; ``None`` regularizes towards zero.
+    iterations : int, default=8
+        Gauss-Newton steps.
+    alpha : float, default=1.0
+        Tikhonov weight of the first step.
+    alpha_min : float, default=0.0
+        Limit the weight decays towards.
+    alpha_min0 : float, default=0.0
+        Lower bound on the decayed weight; used only with ``inner``.
+    redu : float, default=2.0
+        Decay factor of the weight per step.
+    cg_maxiter : int, default=30
+        Conjugate-gradient iterations per step without ``inner``.
+    cg_tol : float, default=0.0
+        Conjugate-gradient tolerance per step without ``inner``.
     inner : callable, default=None
         Solver function of :mod:`bartorch.optim` (``optim.cg``, ``optim.fista``,
         ...) for the linearized problem; ``None`` uses conjugate gradients
-        inside the library.
+        inside the library, as ``nlinv`` does.
     inner_settings : dict, default=None
         Keyword settings of ``inner``, such as ``maxiter`` and ``regularizers``.
-    **settings
-        Other parameters of :class:`IRGNM`: ``iterations``, ``alpha``,
-        ``alpha_min``, ``alpha_min0``, ``redu``, ``cg_maxiter``, ``cg_tol``,
-        ``fuse``.
+    fuse : bool, default=True
+        Apply the encoding of a coil model as its normal operator; see
+        :meth:`IRGNMBlock.plan`.
 
     Returns
     -------
     torch.Tensor or tuple of torch.Tensor
         Complex64 solution, one tensor per input of ``F``.
 
+    Notes
+    -----
+    The two forms agree in exact arithmetic but not to the bit: without
+    ``inner`` the result matches BART's ``iter4_irgnm``, and with
+    ``inner=optim.cg`` it matches ``iter4_irgnm2``.
+
     Examples
     --------
+    A mono-exponential decay ``exp(-t p)`` fitted for ``p``:
+
     >>> import torch
-    >>> from bartorch import nlop
+    >>> from bartorch import nlop, optim
     >>> t = torch.linspace(0.2, 3.0, 8).to(torch.complex64)
     >>> F = nlop.Exp((8,)) @ nlop.Multiply((8,), (8,)).partial(0, -t)
-    >>> p = nlop.irgnm(torch.exp(-t * 0.7), F, x0=torch.full((8,), 0.1 + 0j), iterations=10)
+    >>> y = torch.exp(-t * 0.7)
+    >>> p = nlop.irgnm(y, F, x0=torch.full((8,), 0.1 + 0j), iterations=10)
+    >>> round(float(p.real.mean()), 2)
+    0.69
+
+    The linearized problem can go to any solver in :mod:`bartorch.optim`:
+
+    >>> p = nlop.irgnm(y, F, x0=torch.full((8,), 0.1 + 0j), iterations=10, inner=optim.cg)
     >>> round(float(p.real.mean()), 2)
     0.69
     """
-    return IRGNM(inner=inner, inner_settings=inner_settings, **settings)(y, F, x0=x0, xref=xref)
+    solver = IRGNM(
+        iterations=iterations,
+        alpha=alpha,
+        alpha_min=alpha_min,
+        alpha_min0=alpha_min0,
+        redu=redu,
+        cg_maxiter=cg_maxiter,
+        cg_tol=cg_tol,
+        inner=inner,
+        inner_settings=inner_settings,
+        fuse=fuse,
+    )
+    return solver(y, F, x0=x0, xref=xref)

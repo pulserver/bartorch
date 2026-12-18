@@ -32,7 +32,64 @@ _TRAJECTORY_UNITS = (None, "grid", "1/m", "fraction")
 
 
 class MrdRaw(NamedTuple):
-    """The imaging readouts of one encoding space, placed by their counters."""
+    """The imaging readouts of one encoding space, placed by their counters.
+
+    What :func:`read_mrd` and :func:`read_mrd_stream` return.
+
+    Parameters
+    ----------
+    kspace : torch.Tensor
+        ``complex64`` ``(*loops, coils, [partitions,] phase_encodes, readout)``,
+        zero where nothing was acquired.
+    mask : torch.Tensor
+        ``bool``, ``kspace`` without its coil axis: every placed sample.
+    reference : torch.Tensor
+        ``bool``, as ``mask``: the samples of parallel-imaging calibration readouts.
+    trajectory : torch.Tensor or None
+        ``float32``, ``mask``'s shape with ``(kx, ky, kz)`` last; components a
+        readout does not carry are zero.  ``None`` when no readout carries one.
+    noise : torch.Tensor or None
+        ``complex64`` ``(coils, samples)``, the noise readouts side by side.
+    axes : tuple of str
+        Name of each axis of ``kspace``: the counter names, ``"coil"``,
+        ``"partition"``, ``"phase_encode"``, ``"readout"``.
+    affine : torch.Tensor or None
+        ``float64`` ``(4, 4)``, voxel indices ``(x, y, z)`` of the header's
+        reconstructed matrix to RAS millimetres; ``None`` without orientation.
+    header : ismrmrd.xsd.ismrmrdHeader
+        The parsed header.
+    readouts : dict of str to torch.Tensor
+        One row per placed readout, in file order: counters, flags, time
+        stamps, dwell, centre sample, position and directions (patient frame, mm).
+
+    Examples
+    --------
+    >>> import ismrmrd, numpy as np
+    >>> from bartorch import io
+    >>> xsd = ismrmrd.xsd
+    >>> space = xsd.encodingSpaceType(
+    ...     matrixSize=xsd.matrixSizeType(x=16, y=4, z=1),
+    ...     fieldOfView_mm=xsd.fieldOfViewMm(x=256.0, y=64.0, z=5.0),
+    ... )
+    >>> limits = xsd.encodingLimitsType(
+    ...     kspace_encoding_step_1=xsd.limitType(minimum=0, maximum=3, center=2)
+    ... )
+    >>> larmor = xsd.experimentalConditionsType(H1resonanceFrequency_Hz=127_700_000)
+    >>> header = xsd.ismrmrdHeader(
+    ...     experimentalConditions=larmor,
+    ...     encoding=[xsd.encodingType(
+    ...     encodedSpace=space, reconSpace=space, encodingLimits=limits,
+    ...     trajectory=xsd.trajectoryType("cartesian"),
+    ... )])
+    >>> acquisitions = []
+    >>> for line in range(4):
+    ...     acquisition = ismrmrd.Acquisition.from_array(np.ones((2, 16), np.complex64))
+    ...     acquisition.idx.kspace_encode_step_1 = line
+    ...     acquisitions.append(acquisition)
+    >>> raw = io.read_mrd_stream(header, acquisitions)
+    >>> raw.axes, tuple(raw.kspace.shape)
+    (('coil', 'phase_encode', 'readout'), (2, 4, 16))
+    """
 
     kspace: torch.Tensor
     mask: torch.Tensor
@@ -54,12 +111,11 @@ def read_mrd(
 ) -> MrdRaw:
     """Read the readouts of one encoding space of an ISMRMRD HDF5 file.
 
-    Each imaging and calibration readout is placed where its
-    ``kspace_encode_step_1``, ``kspace_encode_step_2`` and loop counters say it
-    belongs; a readout shorter than the others is right-aligned, where a partial
-    echo's samples belong.  Noise readouts are returned apart; navigator,
-    phase-correction, dummy-scan, feedback and surface-coil readouts are not
-    read.
+    Imaging and calibration readouts are indexed by ``kspace_encode_step_1``,
+    ``kspace_encode_step_2`` and the loop counters. Shorter readouts (e.g.
+    partial echoes) are right-aligned on the common sample axis. Noise readouts
+    are returned separately; navigator, phase-correction, dummy-scan, feedback
+    and surface-coil acquisitions are excluded.
 
     Parameters
     ----------
@@ -76,8 +132,8 @@ def read_mrd(
     Returns
     -------
     MrdRaw
-        Named tuple; ``kspace`` is ``(*loops, coils, [partitions,]
-        phase_encodes, readout)``, zero where nothing was acquired.
+        ``kspace`` ``(*loops, coils, [partitions,] phase_encodes, readout)``
+        with its mask, trajectory, noise, axis names, affine and header.
 
     Raises
     ------
@@ -93,28 +149,12 @@ def read_mrd(
     ``trajectory_units``: ``None`` returns the trajectory as stored: ISMRMRD does
     not fix its units.
 
-    The returned k-space is zero where nothing was acquired. For a non-Cartesian space
-    the phase encodes are the shots and the readout the samples of each, which is
-    how :class:`~bartorch.linop.NoncartesianSense` takes them; the shots and
-    partitions number what the header's encoding limits state, or where it states
-    none, what the readouts' counters reach, and never the encoded matrix, which is
-    the image's. ``mask``, ``reference`` ``bool``, the shape of ``kspace`` without
-    its coil axis: every placed sample, and the samples of parallel-imaging
-    calibration readouts. ``trajectory`` ``float32``, the shape of ``mask`` with
-    ``(kx, ky, kz)`` last, or ``None`` when no readout carries one. Components a
-    readout does not carry are zero. ``noise`` ``complex64``, ``(coils, samples)``,
-    the noise readouts side by side, or ``None``. ``axes`` The name of each axis of
-    ``kspace``: the counter names, ``"coil"``, ``"partition"``, ``"phase_encode"``,
-    ``"readout"``. ``affine`` ``float64`` ``(4, 4)`` from voxel indices ``(x, y,
-    z)`` of the image the header's reconstructed matrix describes to RAS coordinates
-    in millimetres, as :func:`write_nifti` and :func:`write_dicom` take it; ``None``
-    when the readouts carry no orientation. ``header`` The parsed
-    ``ismrmrd.xsd.ismrmrdHeader``. ``readouts`` One row per placed readout, in file
-    order: the counters and ``flags``, ``scan_counter``, ``acquisition_time_stamp``,
-    ``physiology_time_stamp``, ``sample_time_us``, ``center_sample``, and
-    ``position``, ``read_dir``, ``phase_dir``, ``slice_dir`` and
-    ``patient_table_position`` in the scanner's patient coordinates, millimetres for
-    positions.
+    K-space is zero where no sample was acquired. For non-Cartesian data, the
+    phase-encode axis indexes shots and the readout axis indexes samples
+    within a shot, as required by :class:`~bartorch.linop.NoncartesianSense`.
+    Shot and partition counts come from the encoding limits in the header, or
+    from the acquisition counters when those limits are absent, not from the
+    encoded image matrix. See :class:`MrdRaw` for the result fields.
 
     Examples
     --------
@@ -161,12 +201,11 @@ def read_mrd_stream(
     encoding: int = 0,
     trajectory_units: str | None = None,
 ) -> MrdRaw:
-    """Read the readouts of one encoding space of an MRD stream, as :func:`read_mrd` reads a file's.
+    """Read acquisitions from one encoding space of an MRD stream.
 
-    A stream is what a scanner sends a reconstruction: the XML header, then
-    one acquisition per readout, each with its samples, its trajectory and
-    its counters.  The readouts are placed, and the noise readouts set apart,
-    exactly as :func:`read_mrd` does for the same readouts in a file.
+    The stream consists of an XML header followed by acquisitions, each
+    containing the samples, trajectory and counters of a readout. Assembly and
+    noise handling are identical to :func:`read_mrd`.
 
     Parameters
     ----------

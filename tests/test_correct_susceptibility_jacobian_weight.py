@@ -7,8 +7,8 @@ import importlib.util
 import pytest
 import torch
 
-from bartorch.tools import apply_susceptibility, correct_susceptibility
-from bartorch.tools._correct._susceptibility import JACOBIAN_WEIGHT_FLOOR
+from bartorch.correct import apply_susceptibility, correct_susceptibility
+from bartorch.correct._susceptibility import JACOBIAN_WEIGHT_FLOOR
 
 needs_pyhysco = pytest.mark.skipif(
     importlib.util.find_spec("EPI_MRI") is None,

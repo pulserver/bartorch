@@ -13,7 +13,7 @@ Python 3.10 or later.
 | Python | 3.10 or later |
 | PyTorch | CPU or CUDA build: 2.7.1 or later on Linux, 2.3 or later on macOS, 2.2 or later on Windows ({ref}`openmp-runtime`) |
 | NumPy, SciPy | 2.2 and 1.13 or later |
-| blochsim, MRI-NUFFT | 0.0.10 and 1.0 or later |
+| BlochSim, MRI-NUFFT | 0.0.29 and 1.0 or later |
 | SimpleITK | 2.3 or later |
 | ismrmrd, pydicom, nibabel | 1.14, 3.0 and 5.0 or later |
 
@@ -24,7 +24,7 @@ install PyTorch first with the command from the
 Extras are comma-separated:
 
 ```bash
-python -m pip install 'bartorch[mkl,io]'
+python -m pip install 'bartorch[mkl,learning]'
 ```
 
 | Extra | Installs | Used by |
@@ -32,10 +32,10 @@ python -m pip install 'bartorch[mkl,io]'
 | `cu11`, `cu12`, `cu13` | `bartorch-cuda11`, `bartorch-cuda12`, `bartorch-cuda13` (Linux x86-64) | CUDA devices ({ref}`gpu-builds`) |
 | `mkl` | Intel MKL (Linux x86-64) | BLAS, LAPACK and FFT routines, and FINUFFT's FFT |
 | `learning` | Lightning, TorchIO | {class}`~bartorch.learning.Reconstruction`, {class}`~bartorch.learning.RandomGain` |
-| `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.tools.correct_susceptibility` |
+| `pyhysco` | PyHySCO (GPL-3.0-only) | {func}`bartorch.correct.correct_susceptibility` |
 
 DeepInverse (`pip install deepinv`) is used by {func}`bartorch.interop.to_deepinv`
-and Triton by {func}`~bartorch.tools.deblur` on a CUDA device; neither has an
+and Triton by {func}`~bartorch.correct.deblur` on a CUDA device; neither has an
 extra.
 
 Verify the installation:
@@ -52,8 +52,7 @@ print(bt.phantom(32).shape)
 (gpu-builds)=
 ### GPU builds
 
-A CUDA device needs a CUDA build of PyTorch and the bartorch library compiled
-for the same CUDA major version, installed by an extra. Linux x86-64 only.
+GPU execution requires both a CUDA-enabled PyTorch build and the bartorch CUDA package for the same CUDA major version. CUDA packages are available for Linux x86-64.
 
 | PyTorch build (`torch.version.cuda`) | Command |
 | --- | --- |
@@ -66,7 +65,7 @@ python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 python -m pip install 'bartorch[cu12]'
 ```
 
-Install the extra whose CUDA major version matches `torch.version.cuda`; on a mismatch, import raises an `ImportError` naming the extra to install.
+Install the extra whose CUDA major version matches `torch.version.cuda`; if a CUDA package is installed but its version is incompatible, it cannot be loaded.
 
 ## Platforms
 
@@ -83,8 +82,8 @@ The source distribution compiles on installation ({ref}`source-builds`).
 - Apple MPS devices are not supported.
 - CUDA builds exist for Linux x86-64 only.
 - A call whose tensors sit on different devices raises `ValueError`.
-- BART's `niht` solver cannot run: `WaveletNIHT` and `ImageNIHT` terms raise
-  `NotImplementedError` at solve time.
+- BART's `niht` solver and its hard-thresholding terms (`-R H`, `-R N`) are
+  not offered: BART's own iteration cannot run them.
 
 ## Getting help
 
@@ -93,7 +92,7 @@ The source distribution compiles on installation ({ref}`source-builds`).
 | Bugs, documentation defects, feature requests, questions | [Issue tracker](https://github.com/pulserver/bartorch/issues/new/choose) |
 | Vulnerabilities | [Private vulnerability reporting](https://github.com/pulserver/bartorch/security) |
 
-A bug report contains the traceback, a minimal script on synthetic data
+Include the traceback, a minimal reproducible script using synthetic data
 ({func}`bartorch.tools.phantom`), `bartorch.__version__`, the output of
 {func}`bartorch.show_config`, and the Python, PyTorch and operating-system
 versions.

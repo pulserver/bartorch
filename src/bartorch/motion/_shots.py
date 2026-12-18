@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import contextlib
 import math
+from typing import TYPE_CHECKING, NamedTuple
 
 import torch
 
+if TYPE_CHECKING:
+    from bartorch import linop
+
 __all__ = [
+    "RigidMotionFit",
+    "ShotPoseFit",
     "ShotSense",
     "estimate_rigid_motion",
     "estimate_shot_poses",
     "rigid_encoding",
-    "shot_sense",
 ]
 
 #: Tolerance the transforms of an encoding whose normal the octet kernels apply
@@ -25,6 +30,61 @@ __all__ = [
 #: where the transforms' own normal at 1e-3 lands 2e-3 from it. The adjoint,
 #: taken once a solve, takes 0.36 s at 1e-5 on an A40 against 0.07 s at 1e-3.
 TOEPLITZ_TOLERANCE = 1e-5
+
+
+class RigidMotionFit(NamedTuple):
+    """Shot poses and the image fitted with them, from :func:`estimate_rigid_motion`.
+
+    Parameters
+    ----------
+    rotations : torch.Tensor
+        ``(shots, 3, 3)`` float64 rotation matrices.
+    shifts : torch.Tensor
+        ``(shots, 3)`` float64 displacements, millimetres.
+    image : torch.Tensor
+        ``(z, y, x)`` image of the last step, on the device of the input image.
+    residual : float
+        ``||A x - M y|| / ||M y||`` of that image under the poses.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import motion
+    >>> fit = motion.RigidMotionFit(torch.eye(3)[None], torch.zeros(1, 3), torch.ones(2, 2, 2), 0.0)
+    >>> fit.rotations.shape
+    torch.Size([1, 3, 3])
+    """
+
+    rotations: torch.Tensor
+    shifts: torch.Tensor
+    image: torch.Tensor
+    residual: float
+
+
+class ShotPoseFit(NamedTuple):
+    """Shot poses fitted against a fixed image, from :func:`estimate_shot_poses`.
+
+    Parameters
+    ----------
+    rotations : torch.Tensor
+        ``(shots, 3, 3)`` float64 rotation matrices.
+    shifts : torch.Tensor
+        ``(shots, 3)`` float64 displacements, millimetres.
+    residual : float
+        ``||g A x - M y|| / ||M y||`` of the image under the poses and gains.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch import motion
+    >>> fit = motion.ShotPoseFit(torch.eye(3)[None], torch.zeros(1, 3), 0.0)
+    >>> fit.shifts.shape
+    torch.Size([1, 3])
+    """
+
+    rotations: torch.Tensor
+    shifts: torch.Tensor
+    residual: float
 
 
 def _lines(masks: torch.Tensor):
@@ -105,16 +165,17 @@ def rigid_encoding(
     *,
     toeplitz: bool | None = False,
     device=None,
-):
+) -> linop.LinearOperator:
     r"""SENSE encoding of a segmented 3D acquisition whose shots each read the object in a pose.
 
     Shot :math:`s` reads, on its lines, the object turned by :math:`R_s`
     about the centre of the grid and then shifted by :math:`d_s`:
     :math:`y_s(k) = e^{-2\pi i\, k \cdot d_s}\, \mathcal{F}[S x](R_s^{T} k)`,
-    with :math:`k` the wavenumber of the sample in the scanner frame. The
-    coil sensitivities turn and shift with the object, which holds for the
-    small turns of a head between shots; :class:`ShotSense` keeps them
-    fixed. The samples a turn moves off the grid are read by
+    with :math:`k` the wavenumber of the sample in the scanner frame. The model
+    assumes that coil sensitivities move rigidly with the object. This is an
+    approximation for scanner-fixed receive arrays; :class:`ShotSense` instead
+    models stationary coil sensitivities. Samples rotated off the Cartesian grid
+    are evaluated by
     :class:`~bartorch.linop.NoncartesianSense`; at rest the
     operator is :func:`~bartorch.linop.CartesianSense` over the placed lines,
     to the accuracy of the non-uniform transform.
@@ -175,13 +236,13 @@ def rigid_encoding(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> E = tools.rigid_encoding(maps, masks, voxel)
+    >>> E = motion.rigid_encoding(maps, masks, voxel)
     >>> E.ishape, E.oshape
     ((4, 8, 8), (2, 4, 8, 8))
     """
@@ -293,19 +354,16 @@ class ShotSense:
     rest is the encoding of ``maps`` as given. ``maps[0]`` moves the phase of
     the first coil.
 
-    What does not change from volume to volume is made here, once: the
-    sensitivities on the device and, for each shot, the rows of :math:`k_y`
-    it reads, the transform onto them and the partitions each row reads.
-    :meth:`posed` adds a volume's poses, the shears and their phase ramps, and
-    shares the rest. A shot's transform along :math:`y` is onto its own rows
+    Volume-independent components are precomputed, including the sensitivity
+    maps and each shot's partial phase-encoding transform and sampled
+    partitions. :meth:`posed` uses these components and adds the rigid
+    transformations and phase ramps for the current volume.
+    A shot's transform along :math:`y` is onto its own rows
     only, a product with a ``(rows, y)`` matrix; the readout is never
     transformed in the normal, and :math:`z` is transformed in full, the
-    shot's partitions differing from row to row. On a card the coil images
-    are made, transformed and summed in the library's passes, without being
-    written out; on a 36 x 440 x 440 slab of twelve coils in three shots of 28
-    rows on an A40 the posed normal takes a third of the time of
-    :func:`rigid_encoding`'s, and at rest less than
-    :func:`~bartorch.linop.CartesianSense`'s.
+    shot's partitions differing from row to row. On a supported CUDA device,
+    coil weighting, transforms and summation are fused without materializing the
+    full coil-image array.
 
     Parameters
     ----------
@@ -332,13 +390,13 @@ class ShotSense:
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> sense = tools.ShotSense(maps, masks, voxel)
+    >>> sense = motion.ShotSense(maps, masks, voxel)
     >>> sense.posed().oshape
     (2, 4, 8, 8)
     """
@@ -535,56 +593,6 @@ class ShotSense:
         return self._back(image, weight, source)
 
 
-def shot_sense(
-    maps: torch.Tensor,
-    masks: torch.Tensor,
-    voxel_size,
-    *,
-    device=None,
-    moving_phase: torch.Tensor | None = None,
-) -> ShotSense:
-    r"""The at-rest part of the SENSE encoding of a segmented 3D acquisition, to pose per volume.
-
-    ``shot_sense(maps, masks, voxel_size).posed(rotations, shifts)`` is the
-    encoding of :class:`ShotSense`, the sensitivities fixed and the image
-    moved into each shot's pose by Fourier shears. Built once per scan, it is
-    posed once per volume, each pose sharing the sensitivities on the device
-    and the shots' transforms.
-
-    Parameters
-    ----------
-    maps : torch.Tensor
-        ``(coils, z, y, x)`` coil sensitivities.
-    masks : torch.Tensor
-        ``(shots, z, y)`` booleans, the lines each shot placed.
-    voxel_size : tuple of float
-        ``(z, y, x)`` voxel size, in the length unit of the shifts.
-    device : torch.device or str, default=None
-        Where the encoding is kept and runs; ``None`` takes the maps'.
-    moving_phase : torch.Tensor, default=None
-        ``(z, y, x)`` complex image whose phase moves with the object rather
-        than with the coils (:class:`ShotSense`).
-
-    Returns
-    -------
-    ShotSense
-
-    Examples
-    --------
-    >>> import torch
-    >>> from bartorch import tools
-    >>> voxel = (2e-3, 2e-3, 2e-3)
-    >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
-    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
-    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
-    >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> E = tools.shot_sense(maps, masks, voxel).posed()
-    >>> E.ishape, E.oshape
-    ((4, 8, 8), (2, 4, 8, 8))
-    """
-    return ShotSense(maps, masks, voxel_size, device=device, moving_phase=moving_phase)
-
-
 def _central(kspace, maps, masks, image, voxel_size, fraction):
     """Restrict the acquisition to the central ``fraction`` of k-space, coarser grid, same FOV."""
     from bartorch._fourier import fft
@@ -749,16 +757,17 @@ def estimate_rigid_motion(
     fixed_coils: bool = False,
     moving_phase: torch.Tensor | None = None,
     device=None,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, float]:
+) -> RigidMotionFit:
     r"""Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.
 
     Each of ``steps`` Gauss-Newton steps linearises the encoding of
     :func:`rigid_encoding` about the current poses and image and solves for
     the image and the pose steps together, by ``iterations`` conjugate
     gradients on :math:`\| A x + J \delta - y \|^2 + \lambda \| (x, \delta) \|^2`
-    with :math:`J` scaled to unit columns, from the current image. Solved
-    jointly, the image cannot absorb the inconsistency a pose leaves in the
-    data, as it does when the two are fitted in turn. :math:`J` is in closed
+    with :math:`J` scaled to unit columns, from the current image. Joint
+    estimation accounts for coupling between the pose and image updates. The
+    inverse problem can nevertheless be ill-conditioned and pose estimates
+    depend on the sampling pattern and initialization. :math:`J` is in closed
     form: a turn :math:`\delta` composed after :math:`R_s` moves the rotated
     wavenumber :math:`k'` by :math:`-\delta \times k'`, so a sample's
     derivative along it is :math:`2\pi i\, k' \times \mathcal{F}[S x\, r]`,
@@ -781,16 +790,11 @@ def estimate_rigid_motion(
     together on data consistency, as motion-compensated SENSE of segmented
     3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).
 
-    At high acceleration the joint system is ill-conditioned and the
-    conjugate gradients of a step are truncated well short of its solution,
-    so each step recovers a fraction of the remaining pose and the recovered
-    fraction grows with the total number of iterations rather than with the
-    number of steps; a fixed small number of steps stops short, and a
-    ``tolerance`` with ``steps`` as an upper bound runs until the poses
-    settle. Two steps rather than one, unlike :func:`estimate_shot_poses`:
-    from an image solved at the starting poses the first step is small
-    however far the poses are from the solution, and truncated steps
-    alternate between short and long.
+    At high acceleration, the joint system may require many conjugate-gradient
+    iterations per Gauss-Newton step for adequate convergence. A small fixed
+    iteration budget may underestimate pose changes. The stopping tolerance uses
+    the displacement from two consecutive pose updates to reduce sensitivity to
+    alternating small and large updates.
 
     Parameters
     ----------
@@ -824,22 +828,16 @@ def estimate_rigid_motion(
         rather than moving with the head (:func:`rigid_encoding`).
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase moves with the head rather
-        than with the coils, as :func:`shot_sense` takes it; only with
+        than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``. The starting and returned images exclude it.
     device : torch.device or str, default=None
         Where the transforms run.
 
     Returns
     -------
-    rotations : torch.Tensor
-        ``(shots, 3, 3)`` float64 rotation matrices.
-    shifts : torch.Tensor
-        ``(shots, 3)`` float64 displacements.
-    image : torch.Tensor
-        ``(z, y, x)`` image of the last step, on the grid the fit ran on, on
-        the device of ``image``.
-    residual : float
-        ``||A x - M y|| / ||M y||`` of that image under the returned poses.
+    RigidMotionFit
+        ``rotations`` ``(shots, 3, 3)``, ``shifts`` ``(shots, 3)``, the
+        ``image`` of the last step and its ``residual``.
 
     Raises
     ------
@@ -849,14 +847,14 @@ def estimate_rigid_motion(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
-    >>> turns, shifts, solved, residual = tools.estimate_rigid_motion(
+    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
+    >>> turns, shifts, solved, residual = motion.estimate_rigid_motion(
     ...     kspace, maps, masks, image, voxel, steps=1, iterations=5
     ... )
     >>> solved.shape
@@ -899,7 +897,7 @@ def estimate_rigid_motion(
     size, unknowns = math.prod(grid), 6 * (count - 1)
     phase = None
     if fixed_coils:
-        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        base = ShotSense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
         if base.phase is not None:
             phase = base.phase.reshape(grid).to(on, torch.complex64)
             image = image * phase
@@ -962,7 +960,7 @@ def estimate_rigid_motion(
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
     if phase is not None:
         image = image * phase.conj()
-    return turn, move, (image * scale).to(home), residual
+    return RigidMotionFit(turn, move, (image * scale).to(home), residual)
 
 
 def estimate_shot_poses(
@@ -981,18 +979,18 @@ def estimate_shot_poses(
     fixed_coils: bool = False,
     moving_phase: torch.Tensor | None = None,
     device=None,
-) -> tuple[torch.Tensor, torch.Tensor, float]:
+) -> ShotPoseFit:
     r"""Rigid pose of each shot of a segmented 3D acquisition against a reference image.
 
     Each shot's lines are fitted, under :func:`rigid_encoding`, as the
     ``template`` in that shot's pose times a complex gain of the shot, by
     ``steps`` Gauss-Newton steps on the six pose parameters and the gain of
     each shot, with the closed-form Jacobian of :func:`estimate_rigid_motion`,
-    from gains solved in closed form at the starting poses. The image is held, so the
-    poses are determined by the data of each shot alone, as SAMER fits them
-    against a scout (Polak et al., Magn Reson Med 2022); a joint fit of an
-    undersampled image and its poses is not, since the image absorbs what a
-    pose leaves in the data. The poses are relative to the template's, every
+    from gains solved in closed form at the starting poses. The image is held
+    fixed and each shot's pose and gain are estimated against its own measured
+    data, as in scout-based motion estimation (SAMER, Polak et al., Magn Reson
+    Med 2022). This avoids the coupling between image and pose estimation in the
+    joint inverse problem. The poses are relative to the template's, every
     shot included, so images solved in them share the template's pose. The
     template is an image of the same contrast at the resolution of the fit: a
     fully sampled reference volume, or the previous corrected volume of a
@@ -1006,9 +1004,9 @@ def estimate_shot_poses(
     With ``fixed_coils``, the shots are read under :class:`ShotSense`, the
     head turning inside sensitivities that stay where they are, as in a
     receive array fixed to the scanner, and the Jacobian is that of the
-    turned image read through them. A head moved in fixed coils, fitted with
-    the coils moving, reads a fraction of its turn and shift wherever the
-    sensitivities vary across the head.
+    turned image read through them. Assuming that scanner-fixed coil
+    sensitivities move with the object can bias the estimated motion where coil
+    profiles vary spatially.
 
     Parameters
     ----------
@@ -1038,20 +1036,16 @@ def estimate_shot_poses(
         rather than moving with the head (:func:`rigid_encoding`).
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase moves with the head rather
-        than with the coils, as :func:`shot_sense` takes it; only with
+        than with the coils, as :class:`ShotSense` takes it; only with
         ``fixed_coils``.
     device : torch.device or str, default=None
         Where the transforms run.
 
     Returns
     -------
-    rotations : torch.Tensor
-        ``(shots, 3, 3)`` float64 rotation matrices.
-    shifts : torch.Tensor
-        ``(shots, 3)`` float64 displacements.
-    residual : float
-        ``||g A x - M y|| / ||M y||`` of the template under the returned poses
-        and gains.
+    ShotPoseFit
+        ``rotations`` ``(shots, 3, 3)``, ``shifts`` ``(shots, 3)`` and the
+        ``residual`` of the template under them.
 
     Raises
     ------
@@ -1061,16 +1055,15 @@ def estimate_shot_poses(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import motion, tools
     >>> voxel = (2e-3, 2e-3, 2e-3)
     >>> image = tools.phantom(8).expand(4, 8, 8).contiguous()
     >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> kspace = tools.rigid_encoding(maps, masks, voxel)(image)
-    >>> poses = tools.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
-    >>> turns, shifts, residual = poses
-    >>> turns.shape, shifts.shape
+    >>> kspace = motion.rigid_encoding(maps, masks, voxel)(image)
+    >>> poses = motion.estimate_shot_poses(kspace, maps, masks, image, voxel, steps=1)
+    >>> poses.rotations.shape, poses.shifts.shape
     (torch.Size([2, 3, 3]), torch.Size([2, 3]))
     """
     from bartorch import linop
@@ -1109,7 +1102,7 @@ def estimate_shot_poses(
     lab = wavenumbers.to(on, torch.float32)
 
     if fixed_coils:
-        base = shot_sense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
+        base = ShotSense(maps, masks, voxel_size, device=on, moving_phase=moving_phase)
         if base.phase is not None:
             image = image * base.phase
             base.phase = None
@@ -1157,4 +1150,4 @@ def estimate_shot_poses(
             break
     error = signal * gain[owner][None, :, None] - data
     residual = float(error.norm() / data.norm().clamp_min(1e-30))
-    return turn, move, residual
+    return ShotPoseFit(turn, move, residual)

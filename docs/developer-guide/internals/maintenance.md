@@ -27,7 +27,7 @@ directories.
 ## BART submodule updates
 
 `external/bart` pins a revision of the downstream fork `pulserver/bart`
-({doc}`bart-fork`).  Moving it is a change of its own: sync the fork, update the
+({doc}`bart-fork`). Update the pin in a dedicated change: sync the fork, update the
 submodule pointer, run `python scripts/gen_catalogue.py`, and review the
 resulting API differences.  `tests/test_tools.py` requires every BART command
 to be wrapped by hand, generated into {mod}`bartorch.tools`, or listed as
@@ -35,8 +35,7 @@ private with a reason in `src/bartorch/_coverage.py`.
 
 ## FINUFFT submodule updates
 
-`external/finufft` is upstream FINUFFT at one commit, unmodified.  Moving it is
-a change of its own: choose a commit whose upstream CI passed, update the
+`external/finufft` pins an unmodified upstream FINUFFT commit. Update it in a dedicated change: choose a commit whose upstream CI passed, update the
 submodule pointer, record the commit and the reason in the pull request, and
 run the suite on every platform.  `tests/test_finufft.py` holds the transform
 against explicit discrete Fourier sums and against BART's gridder.  A change

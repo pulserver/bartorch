@@ -11,13 +11,15 @@ and the acquisition an analysis needs.
 """
 
 from ._cfl import readcfl, writecfl
-from ._dicom import read_dicom, to_dicom, write_dicom
-from ._mrd import read_mrd, read_mrd_stream
+from ._dicom import Images, read_dicom, to_dicom, write_dicom
+from ._mrd import MrdRaw, read_mrd, read_mrd_stream
 from ._nifti import read_nifti, write_nifti
 from ._series import Acquisition, Series, read_series
 
 __all__ = [
     "Acquisition",
+    "Images",
+    "MrdRaw",
     "Series",
     "read_dicom",
     "read_mrd",

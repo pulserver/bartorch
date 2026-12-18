@@ -117,9 +117,10 @@ def maps_to_kernels(
 ) -> torch.Tensor:
     """Coil sensitivities as k-space kernels: the centre of each map's unitary spectrum.
 
-    What :class:`bartorch.linop.NoncartesianSense` takes with ``kernels=True``.  Content
-    outside the kernel's band is lost; :func:`kernels_to_maps` gives the maps
-    the kernels stand for, to measure that loss.
+    The kernels can be supplied to :class:`bartorch.linop.NoncartesianSense`
+    with ``kernels=True``. Cropping the spectrum discards high spatial
+    frequencies. Use :func:`kernels_to_maps` to assess the resulting
+    approximation of the sensitivity maps.
 
     Parameters
     ----------
@@ -296,8 +297,8 @@ def circshift(
 def conv(input: torch.Tensor, kernel: torch.Tensor, axes: int | tuple[int, ...]) -> torch.Tensor:
     """Cyclic convolution of ``input`` with ``kernel`` along ``axes``, of the input's shape.
 
-    Kernel index ``(k - 1) // 2`` sits at zero shift, so an odd kernel is
-    centred and an even one leans to the start:
+    The zero-shift kernel index is ``(k - 1) // 2`` (the lower central index for
+    even kernel lengths):
     ``out[i] = sum_j kernel[j] * input[(i - j + (k - 1) // 2) % n]``.
 
     Parameters
@@ -489,7 +490,8 @@ def mip(
 
 @curated("unwrap")
 def unwrap(input: torch.Tensor, axis: int, *, bound: float = math.pi) -> torch.Tensor:
-    """Unwrap the real part along ``axis``: remove the jumps a period of ``2 * bound`` puts in it.
+    """Unwrap a periodic signal along ``axis`` with period ``2 * bound``. Only the
+    real part is unwrapped.
 
     A jump ``d`` between neighbours with ``|d| > bound`` is corrected by
     ``-sign(d) * ceil(|d| / bound) * bound``, which is ``2 * bound`` for any
@@ -548,8 +550,7 @@ def casorati(
 
     Notes
     -----
-    In the returned matrix, column ``s`` is block ``s`` flattened in C order, and blocks
-    are numbered in C order of their start index.
+    Each block is flattened in C order.
 
     Examples
     --------

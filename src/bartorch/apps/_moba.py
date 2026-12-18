@@ -136,10 +136,12 @@ def _given(kspace, sensitivities, model, traj, pattern):
 
     # A trajectory shared by the contrasts makes them a batch, which the
     # encoding puts in front of the coils; one with a contrast axis of its own
-    # makes them a sample axis, which it puts behind them.
+    # makes them an encoding axis, which it puts behind them.  The trajectory
+    # decides, not the shapes: they agree whenever coils equal contrasts.
+    swapped = traj is not None and len(encoding.encoding) > 0
     samples = tuple(kspace.shape[2:])
-    swapped = tuple(encoding.oshape) != (contrasts, coils, *samples)
-    if swapped and tuple(encoding.oshape) != (coils, contrasts, *samples):
+    expected = (coils, contrasts, *samples) if swapped else (contrasts, coils, *samples)
+    if tuple(encoding.oshape) != expected:
         raise ValueError(
             f"kspace is (contrasts, coils, *samples) = {tuple(kspace.shape)}, which the "
             f"encoding's samples {tuple(encoding.oshape)} are not"
@@ -182,13 +184,14 @@ def moba(
 ) -> dict[str, torch.Tensor] | tuple[dict[str, torch.Tensor], torch.Tensor]:
     """Fit a signal model to k-space: model-based reconstruction of parameter maps.
 
-    The method of BART's ``moba``: the model ``y = P F (S . M(theta))``,
-    fitted to the samples by Gauss-Newton (:class:`bartorch.nlop.IRGNM`).
-    Without ``sensitivities`` the coils are a second unknown, shared by the
-    contrasts and represented as in :class:`~bartorch.nlop.NonlinearSense`,
-    under a Sobolev weighting.  The model is BlochSim's
-    (:class:`~bartorch.nlop.SignalModel`), so the result is named maps in
-    physical units rather than the command's coefficients.
+    Model-based reconstruction estimates tissue parameter maps by fitting the
+    signal model ``y = P F (S * M(theta))`` directly to k-space with the
+    iteratively regularized Gauss-Newton method (:func:`bartorch.nlop.irgnm`).
+    When coil sensitivities are not supplied, they are estimated jointly across
+    contrasts with a Sobolev parameterization
+    (:class:`~bartorch.nlop.NonlinearSense`). The signal model
+    (:class:`~bartorch.nlop.SignalModel`) defines the unknowns and converts the
+    estimates to named maps in physical units.
 
     Parameters
     ----------
@@ -208,8 +211,7 @@ def moba(
         one along the coil axis; may differ between contrasts.  ``None`` on a
         grid is one wherever any coil has a sample.
     iterations : int, default=20
-        Gauss-Newton steps.  The command's 8 suffice for its scaled
-        coefficients, not for the bounded parameterization.
+        Maximum number of Gauss-Newton steps.
     cg_maxiter : int, default=50
         Conjugate-gradient iterations per linearized problem.
     inner : callable, default=None
@@ -220,7 +222,7 @@ def moba(
     alpha : float, default=1.0
         Tikhonov weight of the first Gauss-Newton step.
     alpha_min : float, default=0.0
-        Limit the weight decays towards.
+        Asymptotic lower limit of the Tikhonov weight.
     redu : float, default=2.0
         Decay factor of the weight per step.
     sobolev : tuple of float, default=(880.0, 32.0)
@@ -233,14 +235,14 @@ def moba(
         Starting point in the model's domain, with the amplitude divided by
         ``scaling``; built from ``**values`` when ``None``.
     reference : dict of str, default=None
-        Values each step is regularized towards, ``{name: value}`` in physical
-        units; ``None`` uses the start.
+        Regularization reference values ``{name: value}`` in physical units;
+        ``None`` uses the starting values.
     scaling : float, default=None
         Factor the data is divided by for the solve, and the amplitude
         multiplied by after it; ``None`` follows
         :func:`bartorch.optim.data_scaling`.
     return_sensitivities : bool, default=False
-        Also return the estimated sensitivities.
+        Also return the estimated sensitivities, under ``"sensitivities"``.
     **values
         Starting values ``name=value`` in physical units, as
         :meth:`~bartorch.nlop.SignalModel.initial` takes them, with an
@@ -248,13 +250,10 @@ def moba(
 
     Returns
     -------
-    maps : dict of str to torch.Tensor
-        Fitted maps in physical units, keyed by unknown.  With estimated coils,
-        amplitude and sensitivities share a complex factor the data does not
-        determine.
-    sensitivities : torch.Tensor
-        Estimated sensitivities ``(coils, *voxels)``; only with
-        ``return_sensitivities``.
+    dict of str to torch.Tensor
+        Fitted maps in physical units, keyed by parameter name. If requested,
+        the dictionary also contains ``"sensitivities"`` with shape
+        ``(coils, *voxels)``.
 
     Raises
     ------
@@ -266,11 +265,14 @@ def moba(
 
     Notes
     -----
-    BART regularizes each step towards zero.  Zero in the bounded
-    parameterization is the middle of each bound with no amplitude, and with
-    the coils starting at zero the data has no derivative by the maps there,
-    so the default centre is the start instead.  Its influence decays with
-    the Tikhonov weight.
+    The regularization reference is initialized from the starting parameter
+    values instead of zero. Zero-valued transformed parameters may correspond to
+    the midpoint of the bounds with zero amplitude; if coil coefficients also
+    start at zero, sensitivity to the parameter maps vanishes. The influence of
+    the reference decreases with the Tikhonov weight.
+
+    Estimated coils and the amplitude share a complex factor the data does not
+    determine.
 
     ``kspace``: ``*samples`` is the voxel shape on a grid, and ``traj.shape[:-1]``
     without a leading contrast axis along a trajectory.
@@ -302,8 +304,8 @@ def moba(
     >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
     >>> images = decay[:, None, None].expand(4, 4, 4)
     >>> kspace = torch.fft.fftn(images[:, None], dim=(-1, -2))
-    >>> maps, coils = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
-    >>> maps["T2"].shape, coils.shape
+    >>> maps = apps.moba(kspace, M, iterations=4, return_sensitivities=True, T2=80.0)
+    >>> maps["T2"].shape, maps["sensitivities"].shape
     (torch.Size([4, 4]), torch.Size([1, 4, 4]))
     """
     kspace = torch.as_tensor(kspace)
@@ -324,20 +326,24 @@ def moba(
 
         x0 = lifted(packed(values) if start is None else start)
         xref = x0 if reference is None else lifted(packed(_inside(model, reference)))
-        solver = nlop.IRGNM(
-            iterations=iterations,
-            alpha=alpha,
-            alpha_min=alpha_min,
-            redu=redu,
-            cg_maxiter=cg_maxiter,
-            inner=optim.cg if inner is None else inner,
-            inner_settings={"maxiter": cg_maxiter} if inner is None else inner_settings,
-        )
+        settings = {
+            "iterations": iterations,
+            "alpha": alpha,
+            "alpha_min": alpha_min,
+            "redu": redu,
+            "cg_maxiter": cg_maxiter,
+            "inner": optim.cg if inner is None else inner,
+            "inner_settings": {"maxiter": cg_maxiter} if inner is None else inner_settings,
+        }
         if coefficients is None:
-            fitted = solver(data * (1.0 / scale), F, x0=x0, xref=xref)
+            fitted = nlop.irgnm(data * (1.0 / scale), F, x0=x0, xref=xref, **settings)
         else:
-            fitted, coefficients = solver(
-                data * (1.0 / scale), F, x0=(x0, coefficients), xref=(xref, coefficients)
+            fitted, coefficients = nlop.irgnm(
+                data * (1.0 / scale),
+                F,
+                x0=(x0, coefficients),
+                xref=(xref, coefficients),
+                **settings,
             )
         maps = model.split(fitted if S is None else S(fitted))
         if "amplitude" in maps:
@@ -386,6 +392,6 @@ def moba(
         lambda: sense.transform.adjoint(data),
         torch.zeros(sense.ishapes[1], dtype=torch.complex64, device=kspace.device),
     )
-    if not return_sensitivities:
-        return maps
-    return maps, sense.coils(coefficients).reshape(coils, *voxels)
+    if return_sensitivities:
+        maps["sensitivities"] = sense.coils(coefficients).reshape(coils, *voxels)
+    return maps

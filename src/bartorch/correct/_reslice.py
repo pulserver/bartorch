@@ -83,12 +83,12 @@ def reslice(
     interpolation: str = "linear",
     fill: float = 0.0,
 ) -> torch.Tensor | np.ndarray:
-    """Resample an image onto the grid of another prescription from header geometry.
+    """Resample an image onto another prescription's grid using the supplied
+    geometry.
 
-    No registration is performed: the transform between the grids is the one
-    the two geometries define in patient coordinates.  The leading axes of
-    ``image`` and the real and imaginary parts are resampled in one pass, as
-    components of one vector image.
+    The coordinate transform is derived from the two prescriptions in patient
+    coordinates; no image registration is performed. Leading axes and real and
+    imaginary components are resampled together as a vector image.
 
     Parameters
     ----------
@@ -141,7 +141,7 @@ def reslice(
     Examples
     --------
     >>> import numpy as np, torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> geometry = {
     ...     "position": np.zeros(3),
     ...     "read_dir": np.array([1.0, 0, 0]),
@@ -151,7 +151,7 @@ def reslice(
     ...     "matrix_size": np.array([8, 8, 2]),
     ... }
     >>> image = torch.rand(2, 8, 8)
-    >>> torch.allclose(tools.reslice(image, geometry, geometry), image, atol=1e-5)
+    >>> torch.allclose(correct.reslice(image, geometry, geometry), image, atol=1e-5)
     True
     """
     if interpolation not in _INTERPOLATION:

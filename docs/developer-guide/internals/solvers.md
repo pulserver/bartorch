@@ -1,13 +1,6 @@
 # Regularized least squares
 
-The mathematics behind {doc}`../../explanations/solvers` and
-{doc}`../../explanations/regularizers` that the explanations do not carry: the
-proximal operators and the convergence conditions of each iteration.  The code is
-`src/bartorch/optim/_linear.py` (the solvers), `src/bartorch/optim/_blocks.py`
-(one step of each), `src/bartorch/priors/` (the terms) and
-`src/bartorch/apps/_pics.py` (the choice of iteration); the tests are
-`tests/test_optim_iterators.py`, `tests/test_solve.py`, `tests/test_priors.py`
-and `tests/test_apps.py`.
+This page supplements {doc}`../../explanations/solvers` and {doc}`../../explanations/regularizers` with regularization functionals and convergence conditions. Implementations are in `src/bartorch/optim/_linear.py`, `_blocks.py`, `src/bartorch/priors/` and `src/bartorch/apps/_pics.py`. See `tests/test_optim_iterators.py`, `tests/test_solve.py`, `tests/test_priors.py` and `tests/test_apps.py`.
 
 ## Regularization functionals
 
@@ -55,29 +48,31 @@ proximal operator.  For a general $G$ the solver has to apply $G$ separately.
 
 | Algorithm | Problem and splitting | Transform $G$ | Per iteration | Convergence conditions |
 | --- | --- | --- | --- | --- |
-| CG | $\min \tfrac12\lVert Ax-y\rVert^2 + \tfrac{\lambda}{2}\lVert x\rVert^2 + \sum_i \tfrac{w_i}{2}\lVert G_ix-b_i\rVert^2$ | Any, inside the quadratic terms | One normal operator | Positive semidefinite normal operator |
+| CG | $\min \tfrac12\lVert Ax-y\rVert^2 + \tfrac{\lambda}{2}\lVert x\rVert^2 + \sum_i \tfrac{w_i}{2}\lVert G_ix-b_i\rVert^2$ | Any, inside the quadratic terms | One normal operator | Positive definite normal operator for standard CG convergence; compatible positive semidefinite systems can be solved on the range |
 | IST | $x \leftarrow \operatorname{prox}_{\tau g}(x - \tau\nabla f(x))$ | $I$ only | One normal operator, one proximal operator | Convex $f$, $g$; $0 < \tau \le 1/L$; objective error $O(1/k)$ |
 | FISTA | IST with Nesterov momentum | $I$ only | As IST | As IST; objective error $O(1/k^2)$[^beck] |
-| ADMM | $f(x) + \sum_j g_j(z_j)$ subject to $z_j = G_jx$ | Any | A CG solve with $A^HA + \rho\sum_j G_j^HG_j$, one proximal operator per term, a dual update | Convex terms, any $\rho > 0$[^boyd] |
+| ADMM | $f(x) + \sum_j g_j(z_j)$ subject to $z_j = G_jx$ | Any | A CG solve with $A^HA + \rho\sum_j G_j^HG_j$, one proximal operator per term, a dual update | Proper closed convex terms, existence of a saddle point and adequately solved subproblems; $\rho>0$[^boyd] |
 | Primal-dual (Chambolle–Pock) | Saddle-point form with a dual variable per $g_j(G_jx)$ | Any | $A$, $G_j$, their adjoints and proximal operators; no inner solve | Convex terms, $\sigma\tau\lVert K\rVert^2 < 1$ for the stacked operator $K$[^chambolle] |
 | POCS | Repeated projection onto convex sets | Inside the projections | One projection per set | Closed convex sets with nonempty intersection |
 
 IST, FISTA and the primal-dual iteration take BART's default step of 0.95,
-not divided by $L$ unless `eigen=True`.  ADMM's `maxiter` is BART's budget of
+not divided by the estimated largest eigenvalue unless `eigen=True` (or `eigen_step=True` in `apps.pics`).  ADMM's `maxiter` is BART's budget of
 inner conjugate-gradient iterations over the whole run, not a count of outer
 steps.  `apps.pics` chooses the iteration as BART's `italgo_choose` does: CG
-without terms or with an $\ell_2$ term only, NIHT for the hard-thresholding
-terms, ADMM when a total-variation-type or imaginary-part term appears, and
-otherwise FISTA for a first term and ADMM once there is a second.  The NIHT
-choice cannot be assembled from operators: BART's `niht` applies the normal
-operator in place (`iter/niht.c`), which the `lsqr2` operator asserts against
-(`iter/lsqr.c`), so every NIHT solve ends in that assertion, and `apps.pics`
-raises `NotImplementedError` for `WaveletNIHT` and `ImageNIHT` terms.
+without terms or with an $\ell_2$ term only, ADMM when a total-variation-type
+or imaginary-part term appears, and otherwise FISTA for a first term and ADMM
+once there is a second.  BART's hard-thresholding terms (`-R H`, `-R N`) and
+their iteration, `niht`, are not offered: `niht` applies the normal operator in
+place (`iter/niht.c`), which the `lsqr2` operator asserts against
+(`iter/lsqr.c`), so every NIHT solve ends in that assertion.  `apps.pics`
+refuses `solver="niht"` and the command line refuses `pics -R H` and `-R N`.
+
+The primal-dual iteration takes `step_ratio` $= \sigma / \tau$.  BART's
+`sigma_tau_ratio` is the square root of that ratio (`grecon/italgo.c`
+multiplies $\sigma$ and divides $\tau$ by it), so `pics`, which sets it to
+the data scaling $s$, passes `step_ratio` $= s^2$.
 
 ## References
-
-
-
 
 [^lustig]: Lustig M, Donoho D, Pauly JM. Sparse MRI: the application of compressed sensing for rapid MR imaging. *Magn Reson Med* 58(6):1182–1195 (2007). [doi:10.1002/mrm.21391](https://doi.org/10.1002/mrm.21391)
 

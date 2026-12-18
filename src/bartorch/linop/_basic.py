@@ -272,7 +272,7 @@ class MultiplySum(LinearOperator):
     tensor : tensor
         Multiplier, broadcast against the domain and codomain.
     ishape : tuple of int
-        The domain's shape, C order.  An axis of size one in ``oshape``
+        The domain's shape, C order.
     oshape : tuple of int
         The codomain's shape, C order.  An axis of size one in ``oshape``
         and larger in the product is summed over.

@@ -41,10 +41,10 @@ class Patchwise(nn.Module):
     whole patches keeps its count (64) and patches crossing the far edge wrap
     to the near one.
 
-    ``skip_zero`` keeps a patch that is zero in every item and channel from
-    reaching the network; it is zero in the result, which equals the network's
-    output only when that is zero, as for a residual denoiser of a nonnegative
-    image.
+    With ``skip_zero``, patches that contain only zeros across all items and
+    channels are omitted from network evaluation and assigned zero in the
+    output. This is equivalent to evaluating the network only if the network
+    maps a zero input to zero.
 
     The network is moved to ``device`` at every call if it is elsewhere; its
     parameters remain the same objects.
@@ -73,7 +73,7 @@ class Patchwise(nn.Module):
         copy one group of patches on a second stream while the network computes
         on another.
     skip_zero : bool, default=False
-        Leave the patches that are zero throughout out of the network, zero.
+        Skip all-zero patches and assign zero to them in the output.
     autotune : bool, default=False
         Enable ``torch.backends.cudnn.benchmark`` for the length of each call.
 
@@ -85,8 +85,8 @@ class Patchwise(nn.Module):
 
     Notes
     -----
-    ``autotune``: The first call pays the timing; the patches of every later one
-    share their shape.
+    ``autotune``: cuDNN autotuning incurs an initial timing overhead; subsequent
+    patches have the same shape.
 
     Examples
     --------

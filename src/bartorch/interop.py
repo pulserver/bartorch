@@ -7,8 +7,12 @@ samplers; ``deepinv`` is imported on first use and installed separately.
 from __future__ import annotations
 
 import functools
+from typing import TYPE_CHECKING
 
 import torch
+
+if TYPE_CHECKING:
+    import deepinv
 
 __all__ = ["to_deepinv"]
 
@@ -79,7 +83,7 @@ def _physics_class() -> type:
     return BartPhysics
 
 
-def to_deepinv(op, **kwargs):
+def to_deepinv(op, **kwargs) -> deepinv.physics.LinearPhysics:
     """Wrap a :class:`~bartorch.linop.LinearOperator` as a ``deepinv.physics.LinearPhysics``.
 
     ``A`` and ``A_adjoint`` apply the operator and its adjoint, differentiably;
@@ -89,7 +93,7 @@ def to_deepinv(op, **kwargs):
     Parameters
     ----------
     op : LinearOperator
-        Operator, kept alive as long as the physics.
+        Linear encoding operator. The returned object retains a reference to it.
     **kwargs
         ``maxiter`` (30), ``lambda_`` (0.0) and ``tol`` (1e-6), the defaults of
         ``A_dagger``, each overridable per call; anything else is passed to

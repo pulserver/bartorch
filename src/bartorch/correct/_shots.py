@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import torch
+
+if TYPE_CHECKING:
+    from bartorch import linop
 
 __all__ = [
     "estimate_shot_phases",
@@ -12,7 +17,7 @@ __all__ = [
 ]
 
 
-def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor):
+def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor) -> linop.LinearOperator:
     r"""Encoding of a segmented acquisition whose shots each multiply the image by their own phase.
 
     :math:`\sum_s \mathrm{diag}(M_s)\, E\, \mathrm{diag}(c_s)`, built as
@@ -38,15 +43,15 @@ def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor):
     Examples
     --------
     >>> import torch
-    >>> from bartorch import linop, tools
+    >>> from bartorch import correct, linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> kspace.shape
     torch.Size([2, 1, 8, 8])
@@ -88,8 +93,8 @@ def shot_phase_basis(shape: tuple[int, int, int], order: int) -> torch.Tensor:
 
     Examples
     --------
-    >>> from bartorch import tools
-    >>> tools.shot_phase_basis((1, 8, 8), 1).shape
+    >>> from bartorch import correct
+    >>> correct.shot_phase_basis((1, 8, 8), 1).shape
     torch.Size([3, 1, 8, 8])
     """
     if order < 0:
@@ -163,17 +168,17 @@ def shot_residual(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import linop, tools
+    >>> from bartorch import correct, linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
-    >>> tools.shot_residual(kspace, maps, masks, image, phases) < 1e-5
+    >>> correct.shot_residual(kspace, maps, masks, image, phases) < 1e-5
     True
     """
     model = torch.zeros_like(kspace)
@@ -198,12 +203,13 @@ def estimate_shot_phases(
     r"""Phase each shot of a segmented acquisition adds to ``image``, relative to the first shot's.
 
     Shot :math:`s` reads ``kspace`` on the lines ``masks[s]`` of ``image``
-    times :math:`e^{i\phi_s}`, through the SENSE encoding of ``maps``. Each
-    :math:`\phi_s` is moved, from ``phases``, by its closed-form constant and
-    then by ``steps`` Levenberg-damped Gauss-Newton steps over the smooth
-    ``basis`` (:func:`shot_phase_basis`): the residual's Jacobian along term
-    :math:`k` is the encoding of :math:`i B_k e^{i\phi_s} x`. The phases are
-    then taken relative to the first shot's.
+    times :math:`e^{i\phi_s}`, through the SENSE encoding of ``maps``.
+    Starting from ``phases``, each :math:`\phi_s` is updated by a
+    closed-form constant phase adjustment followed by ``steps``
+    Levenberg-damped Gauss-Newton iterations in the smooth ``basis``
+    (:func:`shot_phase_basis`). The Jacobian for basis function :math:`B_k`
+    is the encoding of :math:`i B_k e^{i\phi_s} x`. The final phase maps
+    are expressed relative to the first shot.
 
     Parameters
     ----------
@@ -233,18 +239,18 @@ def estimate_shot_phases(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import linop, tools
+    >>> from bartorch import correct, linop, tools
     >>> image = tools.phantom(8).expand(1, 8, 8).contiguous()
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = correct.shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = correct.shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> start = torch.zeros_like(phases)
-    >>> fitted = tools.estimate_shot_phases(kspace, maps, masks, image, start, basis)
+    >>> fitted = correct.estimate_shot_phases(kspace, maps, masks, image, start, basis)
     >>> fitted.shape
     torch.Size([2, 1, 8, 8])
     """

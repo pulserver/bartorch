@@ -79,15 +79,16 @@ def epi_ramp_operator(
 ) -> torch.Tensor:
     r"""Band-limited resampling of a readout from its sampled to its target positions.
 
-    The readout is modelled as the transform of an object of ``support``
-    pixels, :math:`s(k) = \sum_x e^{-2\pi i k x} o_x` over
+    The readout model assumes an object spanning ``support`` image pixels with
+    :math:`s(k) = \sum_x e^{-2\pi i k x} o_x` over
     :math:`x = -\lfloor S/2 \rfloor, \dots, S - 1 - \lfloor S/2 \rfloor`.  The
     operator is :math:`E_t (E_s^H E_s + \lambda n I)^{-1} E_s^H`, the
     regularized least-squares fit of the object to the ``n`` samples followed
-    by the transform at the targets.  It is exact for a band-limited readout
-    whose samples determine the object, which ramp sampling with readout
-    oversampling provides; where the sample spacing exceeds ``1 / support``
-    the readout is aliased and ``regularization`` only limits the noise gain.
+    by the transform at the targets.  In the absence of regularization,
+    resampling is exact in this finite-dimensional signal model when the
+    acquired samples uniquely determine the object. Tikhonov regularization
+    improves conditioning at the expense of bias; it cannot recover information
+    missing from the acquisition.
 
     Parameters
     ----------
@@ -122,11 +123,11 @@ def epi_ramp_operator(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
-    >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 48)) * 32
-    >>> uniform = torch.arange(-32.0, 32.0)
-    >>> tools.epi_ramp_operator(sampled, uniform, 4).shape
-    torch.Size([64, 48])
+    >>> from bartorch import correct
+    >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 96)) * 0.5
+    >>> uniform = torch.arange(-32.0, 32.0) / 64
+    >>> correct.epi_ramp_operator(sampled, uniform, 64).shape
+    torch.Size([64, 96])
     """
     sample_positions = torch.as_tensor(sample_positions)
     device = sample_positions.device
@@ -189,9 +190,9 @@ def estimate_epi_phase(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
+    >>> correct.estimate_epi_phase([line, line.flip(-1), line]).shape
     torch.Size([2])
     """
     if len(navigator_lines) < 3:
@@ -225,17 +226,15 @@ def estimate_epi_echo_phase(
 ) -> torch.Tensor:
     r"""Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train.
 
-    The reference is the imaging train played with every phase-encode
-    gradient at zero, so echo :math:`k` sees the read gradient, eddy currents
-    and timing of echo :math:`k` of every imaging train.  For each reversed
-    echo, the forward echoes either side of it stand in for the line it would
-    have been read forward, their mean cancelling the off-resonance phase that
-    grows linearly along the train, and the phase of the reversed echo
-    against them is fitted as :func:`estimate_epi_phase` fits a navigator's.
-    A reversed echo with a forward echo on one side only (the first or last
-    of the train) takes the fit of the nearest reversed echo that has both,
-    or, in a train too short to have one, the one-sided fit.  Forward echoes
-    define the grid and take no correction.
+    The reference train uses the imaging readout gradient and echo timing, with
+    the phase-encoding blips disabled. The phase difference between each
+    reversed echo and the average of its neighbouring forward echoes is
+    estimated as in :func:`estimate_epi_phase`. Averaging the neighbouring
+    echoes approximates the forward-polarity signal at the reversed echo's time
+    when phase changes are small and locally linear in time. At either end of
+    the train, a reversed echo uses the nearest two-sided estimate, or a
+    one-sided estimate if no reversed echo has two neighbours. Forward echoes
+    are not corrected.
 
     Parameters
     ----------
@@ -262,9 +261,9 @@ def estimate_epi_echo_phase(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    >>> correct.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
     torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
@@ -324,10 +323,10 @@ def correct_lines(
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
-    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
+    >>> phase = correct.estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in correct.correct_lines([(line.flip(-1), True)], phase)]
     [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]

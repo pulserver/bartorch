@@ -197,7 +197,7 @@ _PRIMAL_DUAL = {
     "pridu adaptive": lambda term, **kw: PRIDU(
         term, maxiter=12, step=0.95, adaptive_step=True, **kw
     ),
-    "pridu ratio": lambda term, **kw: PRIDU(term, maxiter=12, step=0.95, sigma_tau_ratio=3.0, **kw),
+    "pridu ratio": lambda term, **kw: PRIDU(term, maxiter=12, step=0.95, step_ratio=9.0, **kw),
 }
 #: Terms over the image, which every proximal iteration takes, and a term over
 #: a transform, which only the primal-dual one is given the transform of.
@@ -858,7 +858,7 @@ def _pridu_steps(A, y, steps, *, terms=(), primal=None, step=0.95, ratio=1.0, **
     block = optim.PRIDUBlock(
         ([primal] if primal is not None else []) + list(terms),
         step=step,
-        sigma_tau_ratio=ratio,
+        step_ratio=ratio,
         **settings,
     )
     state = block.start(y, A)
@@ -1063,4 +1063,34 @@ def test_the_step_ratio_splits_sigma_and_tau_the_way_pics_does(problem, ratio):
     A, y = problem
     term = priors.L1(0.05)
     ours = _pridu_steps(A, y, 10, primal=term, ratio=ratio)
-    _pridu_agrees(ours, PRIDU(term, maxiter=10, step=0.95, sigma_tau_ratio=ratio)._in_library(y, A))
+    _pridu_agrees(ours, PRIDU(term, maxiter=10, step=0.95, step_ratio=ratio)._in_library(y, A))
+
+
+@pytest.mark.parametrize("ratio", [0.25, 1.0, 4.0])
+def test_step_ratio_is_sigma_over_tau_and_step_their_product(ratio):
+    block = optim.PRIDUBlock(priors.L1(0.05), step=0.95, step_ratio=ratio)
+    sigma, tau = float(block.sigma), float(block.tau)
+    assert sigma / tau == pytest.approx(ratio, rel=1e-6)
+    assert sigma * tau == pytest.approx(0.95, rel=1e-6)
+
+
+def test_step_ratio_squared_is_what_bart_calls_sigma_tau_ratio(problem):
+    """BART's ``sigma_tau_ratio`` multiplies sigma and divides tau by its value,
+    so ``r`` there is ``step_ratio=r**2`` here, to the bit."""
+    A, y = problem
+    term = priors.L1(0.05)
+    assert PRIDU(term, step_ratio=9.0)._settings()["sigma_tau_ratio"] == 3.0
+    ours = _pridu_steps(A, y, 10, primal=term, ratio=9.0)
+    _pridu_agrees(ours, PRIDU(term, maxiter=10, step=0.95, step_ratio=9.0)._in_library(y, A))
+
+
+def test_sigma_tau_ratio_is_not_a_keyword():
+    """Its BART meaning is the square root of its name; step_ratio replaces it."""
+    with pytest.raises(TypeError):
+        PRIDU(priors.L1(0.05), sigma_tau_ratio=2.0)
+
+
+@pytest.mark.parametrize("ratio", [0.0, -1.0])
+def test_a_step_ratio_that_is_not_positive_is_refused(ratio):
+    with pytest.raises(ValueError, match="positive"):
+        PRIDU(priors.L1(0.05), step_ratio=ratio)

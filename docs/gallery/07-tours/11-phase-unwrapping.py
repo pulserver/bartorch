@@ -1,26 +1,17 @@
-"""
+r"""
 =======================================
 Phase unwrapping
 =======================================
 
-In this tour you unwrap a phase that has passed through several turns, as a
-gradient-echo image at a long echo time shows it near an air cavity.
-
-The phase of a gradient-echo image at echo time :math:`\\mathrm{TE}` grows as
-:math:`\\phi = 2\\pi f\\,\\mathrm{TE}` with the off-resonance frequency
-:math:`f`. Only :math:`\\phi` modulo :math:`2\\pi` is measured, so beyond
-:math:`|f| = 1 / (2\\,\\mathrm{TE})` the phase wraps and has to be
-unwrapped spatially before it can be read as a field. The Laplacian method
-[#schofield]_ inverts the Laplacian of the phase by FFT in one step; ROMEO
-[#romeo]_ grows the unwrapped region along the most reliable edges first.
+Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_
+on a simulated field distribution. With echo time :math:`\mathrm{TE}`,
+the off-resonance phase under the adopted convention is
+:math:`\phi=2\pi f\mathrm{TE}`, where :math:`f` is the frequency in
+Hz and TE is in seconds. The measured phase is known modulo
+:math:`2\pi`, so spatial or additional temporal information is needed
+to estimate the unwrapped phase.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
-
-**Learning objectives**
-
-- Unwrap a phase with :func:`bartorch.tools.laplacian_unwrap` and
-  :func:`bartorch.tools.romeo_unwrap`.
-- Count the voxels each leaves a whole turn off.
 """
 
 # %%
@@ -45,18 +36,22 @@ def panels(columns, rows=1, width=WIDTH):
 # sphinx_gallery_end_ignore
 
 # %%
-# A phase of several turns
-# ------------------------
+# Simulated phase
+# ---------------
 #
-# A field bump of 150 Hz at an echo time of 20 ms gives three turns across
-# the object. The simulated phase is defined everywhere; in a measurement the
-# background holds noise, which ``weight`` and the mask keep out of the
-# result.
+# A Gaussian frequency offset of 150 Hz at its maximum and an echo
+# time of 20 ms yield three complete phase cycles at the peak.
+# Use the phantom support as a mask for ROMEO and as weights for
+# Laplacian unwrapping, and measure the fraction of voxels whose
+# unwrapped error exceeds half a turn after removing a common
+# integer multiple of :math:`2\pi`.
 import math
 
 import torch
 
 import bartorch.tools as bt
+
+from bartorch import correct
 
 SIZE = 128
 LONG_ECHO = 20e-3  # s
@@ -68,8 +63,8 @@ truth = 2 * math.pi * strong * LONG_ECHO
 magnitude = bt.phantom(SIZE).abs()
 wrapped = torch.angle(torch.exp(1j * truth))
 
-laplacian = bt.laplacian_unwrap(wrapped, weight=support.float())
-romeo = bt.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
+laplacian = correct.laplacian_unwrap(wrapped, weight=support.float())
+romeo = correct.romeo_unwrap(wrapped[None], magnitude[None], support[None])[0]
 
 
 def turns_off(unwrapped):
@@ -90,7 +85,10 @@ shown = {
     "Laplacian": (laplacian * support, "viridis"),
     "ROMEO": (romeo * support, "viridis"),
 }
-limits = {"RdBu_r": (-50, 50)}
+limits = {
+    "viridis": (float(truth[support].min()), float(truth[support].max())),
+    "twilight": (-math.pi, math.pi),
+}
 for axis, (name, (image, colours)) in zip(axes[0], shown.items()):
     low, high = limits.get(colours, (None, None))
     axis.imshow(image, cmap=colours, vmin=low, vmax=high)
@@ -99,11 +97,12 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Both unwrappings recover the smooth phase up to a constant number of turns,
-# which no spatial method can determine. The Laplacian method is one FFT
-# solve and smooths a phase that changes by more than about a radian per
-# voxel; ROMEO follows steeper phase and uses the magnitude to route around
-# low-signal voxels, at the cost of a graph traversal.
+# A spatial unwrapping cannot resolve the global integer-cycle
+# ambiguity without a phase reference. The Laplacian approach estimates
+# a smooth phase through FFT-based inversion, while ROMEO follows a
+# minimum spanning tree based on local reliability. In measured data
+# noise, signal voids, disconnected regions and large intervoxel
+# phase differences can limit both methods.
 #
 # References
 # ----------

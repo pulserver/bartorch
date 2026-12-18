@@ -22,9 +22,7 @@ its scripts under `scripts/`; code from other projects is under `external/`.
 | `docs/` | Documentation sources, the example gallery under `docs/gallery/`, and the Sphinx configuration |
 | `docs/developer-guide/internals/design/` | Design records for maintainers, excluded from the built documentation |
 
-The compiled library uses no Python or PyTorch C API.  Python passes data
-pointers and reversed dimension vectors through ctypes, which is why one wheel
-per platform serves every Python and PyTorch version.  Changes to BART's
+The compiled library has no Python or PyTorch C API dependency. Python passes data pointers and reversed dimension vectors through ctypes, allowing the same platform-specific binary to serve supported Python and PyTorch versions.  Changes to BART's
 behaviour are made by replacing a translation unit or by a compile definition,
 never by editing the submodule checkout; `AGENTS.md` lists each replacement.
 A change that belongs in BART itself goes to the fork, as {doc}`bart-fork`
@@ -32,9 +30,7 @@ describes.
 
 ## Python package
 
-Every public interface is flat: `bartorch` and each subpackage export their
-names from `__init__.py`, and every module beneath them is private, named
-with a leading underscore.  `tests/test_namespace.py` holds this.
+The public interfaces are flat: `bartorch` and each subpackage expose their public names through `__init__.py`. Internal modules use leading underscores. `tests/test_namespace.py` checks this convention.
 
 | Path | Contents |
 | --- | --- |
@@ -44,7 +40,8 @@ with a leading underscore.  `tests/test_namespace.py` holds this.
 | `apps/` | BART's reconstructions assembled from operators and solvers |
 | `learning/` | Networks for complex images, patchwise execution, self-supervised splitting, uncertainty, and the Lightning training stages in `_training.py` (`learning` extra) |
 | `interop.py` | The DeepInverse adapter |
-| `tools/` | BART's remaining commands in five sections, and corrections and rigid motion in `tools/_correct/` and `tools/_motion/` |
+| `tools/` | BART commands in five sections |
+| `correct/`, `motion/` | MRI data and image corrections, and rigid-motion estimation and encoding, respectively |
 | `cli/` | The `bartorch` command line: `_argv.py` reads a `bart` command line, `_apps.py` routes it to an app |
 | `io/` | CFL files, ISMRMRD raw data, DICOM and NIfTI images |
 | `_abi.py`, `_lib.py`, `_marshal.py`, `_buffer.py` | The ctypes signatures, loading the library, the form of an ABI argument, and a tensor over one of BART's buffers |

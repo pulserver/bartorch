@@ -1,16 +1,10 @@
 # Backends and timings
 
-The details behind {doc}`../../explanations/performance`. The code is
-`src/bartorch/_backend.py` (the routine table), `src/csrc/substitute/fft.cpp`
-(BART's FFT), `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`
-(FINUFFT's levels, FFT and settings); the tests are `tests/test_core.py`,
-`tests/test_fft.py` and `tests/test_finufft.py`. Measurements of FINUFFT's
-builds are recorded in `docs/developer-guide/internals/design/finufft-embedding.md`.
+This page describes backend selection and recorded measurements supplementing {doc}`../../explanations/performance`. The relevant implementations are `src/bartorch/_backend.py`, `src/csrc/substitute/fft.cpp`, `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`; see `tests/test_core.py`, `tests/test_fft.py` and `tests/test_finufft.py`. Additional FINUFFT measurements are recorded in `docs/developer-guide/internals/design/finufft-embedding.md`.
 
 ## Routine table
 
-`_backend.install` asks each source in turn for every routine the library
-declares, and takes the first address found. A source is a shared library
+`_backend.install` resolves each required routine from the first source exporting an address. A source is a shared library
 (MKL's `libmkl_rt`, PyTorch's `libtorch_cpu`, Accelerate on macOS, and the
 symbols already in the process outside Windows) or SciPy's Cython capsules,
 which hold the addresses of SciPy's compiled OpenBLAS routines. The library
@@ -33,8 +27,7 @@ which is why MKL is preferred: it is the only source that covers every routine.
 ## BART's FFT
 
 BART plans through the FFTW guru interface. `fft.cpp` executes a plan with
-MKL's DFTI: DFTI takes the transformed axes and the longest loop axis, and the
-remaining loop axes are walked in the library. DFTI is used through MKL's LP64
+MKL's DFTI: DFTI takes the transformed axes and the longest loop axis, while the library iterates over the remaining loop axes. DFTI is used through MKL's LP64
 interface, whose `MKL_LONG` is 32 bits on Windows; a length or stride beyond it
 leaves the loop axis to be walked, or the plan to the compiled-in pocketfft. A
 DFTI transform is limited to one thread (`DFTI_THREAD_LIMIT`), so it runs no
@@ -54,9 +47,7 @@ library and SciPy:
 | MKL | 0.13 s | 0.08 s | 0.04 s |
 | PyTorch and SciPy | 0.29 s | 0.08 s | 0.04 s |
 
-The difference is in `ecalib`, whose per-voxel eigendecompositions are the
-LAPACK-heavy part; `pics` is bound by the FFT. On small arrays MKL is slower,
-because its own OpenMP runtime runs beside BART's. `MKL_THREADING_LAYER=GNU`
+In these recorded tests the main difference was in the per-voxel eigendecompositions of `ecalib`. `pics` was FFT-bound. MKL can be slower on small arrays due to overhead from concurrent OpenMP runtimes. `MKL_THREADING_LAYER=GNU`
 selects GNU OpenMP for MKL should a duplicate-runtime error appear.
 
 FINUFFT's instruction-set levels: at `x86-64-v2` the transform takes 0.5 to 0.8
@@ -74,5 +65,4 @@ spreading dominates. At a tolerance of $10^{-3}$ it takes 2.1 s.
 On an RTX 4060 Laptop GPU with CUDA 12.8, `pics` on a 256 x 256 eight-coil
 radial dataset of 401 spokes takes 0.17 to 0.25 s with the point spread
 function and 0.11 to 0.28 s with the forward and adjoint transforms, against
-2.2 to 2.4 s and 3.1 to 3.8 s on the same machine's CPU, best of five. One, two
-and four CUDA streams give the same time within the spread of repetitions.
+2.2 to 2.4 s and 3.1 to 3.8 s on the same machine's CPU, best of five. The measurements with one, two and four CUDA streams were indistinguishable within run-to-run variability.

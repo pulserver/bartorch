@@ -52,8 +52,7 @@ never touches `downstream`.  When `downstream` no longer contains `master`, it
 opens one issue in the fork, *Sync downstream with current Codeberg master*,
 and closes it once the patch stack has been rebased.
 
-The rebase is done by hand, onto `master`, so that the stack remains a list of
-patches on top of an unmodified upstream rather than a history of merges.  The
+Rebase `downstream` manually onto `master` to keep the patches on top of unmodified upstream history rather than accumulating merge commits.  The
 procedure, and what the workflow checks, are in the fork's
 [`.github/sync/README.md`](https://github.com/pulserver/bart/blob/downstream/.github/sync/README.md).
 Every conflict in the rebase is resolved explicitly, a patch that upstream has
@@ -62,5 +61,4 @@ stack, and with it every revision an earlier bartorch pinned, reachable after
 `downstream` is rewritten.
 
 The submodule pins an exact `downstream` commit, so neither the workflow nor a
-rebase changes what bartorch builds; the submodule is then moved as
-{doc}`maintenance` describes.
+rebase changes what bartorch builds; Update the submodule separately using the procedure in {doc}`maintenance`.

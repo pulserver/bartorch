@@ -3,34 +3,22 @@ r"""
 Uncertainty estimation
 ======================
 
-A learned reconstruction returns an image without saying where it may be
-wrong. Where the undersampling leaves the image underdetermined, the network
-fills in what its training data suggest, and a hallucinated structure looks
-like real anatomy. In this tour you attach a voxel-wise error bar to the
-unrolled reconstruction of :doc:`02-staged-training`, calibrate it so that it
-contains the true error in a stated fraction of voxels, and look at where in
-the head the reconstruction is least certain.
+Estimate the variability of an unrolled reconstruction under Monte
+Carlo dropout [#gal]_ and random subsampling of its measured k-space.
+Calibrate these two variability measures against known reference
+images using an empirical conformal-style score quantile
+[#angelopoulos]_ and evaluate coverage on separate slices.
 
-The method has two parts. First, you randomize the reconstruction and
-repeat it: leave dropout active in the network (Monte Carlo dropout
-[#gal]_), reconstruct from random subsets of the acquired phase encodes, or
-shift a patch grid. The spread of the repeats measures one source of
-variability, and none of them is the error itself. Second, split conformal
-calibration [#angelopoulos]_ relates the spread to the error on held-out
-slices with fully sampled references: it finds the factor by which you must
-multiply the spread for the interval to contain the error at a chosen rate,
-a guarantee that holds whatever the spread measures.
+The spread of randomized predictions is not the reconstruction error,
+nor necessarily a calibrated posterior uncertainty. Split conformal
+prediction can provide marginal coverage under exchangeability of the
+calibration and test scores. Pooling correlated MRI voxels, including
+slices from the same subject as in this illustrative simulation, does
+not establish that assumption. The reported coverage is empirical on
+these slices, not a population or voxel-specific guarantee.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`, and the
-tour :doc:`02-staged-training`.
-
-**Learning objectives**
-
-- Obtain a spread from Monte Carlo dropout and from k-space subsets with
-  :func:`bartorch.learning.moments`.
-- Calibrate it to a coverage with :func:`bartorch.learning.calibrate`, and
-  check the coverage on other slices.
-- Compare the calibrated interval with the error made.
+Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+and :doc:`02-staged-training`.
 """
 
 # %%
@@ -42,6 +30,7 @@ from pathlib import Path
 
 import brainweb_dl
 import matplotlib.pyplot as plt
+import nibabel as nib
 import numpy as np
 import torch
 from brainweb_dl import get_mri
@@ -130,18 +119,52 @@ def compare(truth, results, crop, scale=None):
 # T1-weighted spin-echo images with a smooth phase, as in lesson 11.
 logging.getLogger("lightning.pytorch").setLevel(logging.ERROR)
 SIZE = 96
-TISSUES = (1, 2, 3, 4, 5, 6, 8)
 MARGIN = 0.25
 TR, TE = 600.0, 12.0  # ms
 
-table = Path(brainweb_dl.__file__).parent / "data" / "brainweb1_tissues.csv"
-entries = list(csv.DictReader(table.open()))
-tissue = {
-    name: torch.as_tensor(
-        np.array([float(row[f"{name} (ms)"]) for row in entries], dtype=np.float32)[list(TISSUES)]
-    )
-    for name in ("T1", "T2", "PD")
-}
+
+def phantom_tissues(subject):
+    """Selected fuzzy tissue memberships and illustrative relaxation/PD values."""
+    tables = Path(brainweb_dl.__file__).parent / "data"
+    version = 1 if subject == 0 else 20
+    with (tables / f"brainweb{version}_tissues.csv").open() as stream:
+        entries = list(csv.DictReader(stream))
+
+    # BrainWeb v1 and v2 have different tissue labels. Select each dataset's
+    # non-background, non-skull entries and read the appropriate channel indices.
+    selected = [row for row in entries if row["ID"] not in ("bck", "skl")]
+    labels = [int(row["Label"]) for row in selected]
+    # The v2 tables do not include PD. Assign illustrative relative densities:
+    # common brain tissues use the v1 values; other retained tissues use unity.
+    pd_v2 = {"gry": 0.86, "wht": 0.77}
+    tissue = {
+        "T1": np.array([float(row["T1 (ms)"]) for row in selected], dtype=np.float32),
+        "T2": np.array([float(row["T2 (ms)"]) for row in selected], dtype=np.float32),
+        "PD": np.array(
+            [
+                float(row["PD (ms)"]) if version == 1 else pd_v2.get(row["ID"], 1.0)
+                for row in selected
+            ],
+            dtype=np.float32,
+        ),
+    }
+    if version == 1:
+        volume = get_mri(sub_id=subject, contrast="fuzzy")[..., labels]
+    else:
+        # The 20-subject dataset is at 0.5 mm. Load channels independently
+        # on a 1 mm grid rather than materializing its full-resolution 4D array.
+        path = brainweb_dl.get_brainweb20(subject, segmentation="fuzzy")
+        proxy = nib.load(str(path)).dataobj
+        volume = (
+            np.stack(
+                [np.asarray(proxy[::2, ::2, ::2, label], dtype=np.float32) for label in labels],
+                axis=-1,
+            )
+            / 4095.0
+        )
+    return volume, tissue
+
+
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE), torch.linspace(-1.0, 1.0, SIZE), indexing="ij"
 )
@@ -150,11 +173,12 @@ phase = torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))
 
 def brain_slices(subject, count):
     """``count`` axial slices of a BrainWeb subject as complex spin-echo images."""
-    volume = get_mri(sub_id=subject, contrast="fuzzy")
+    volume, tissue = phantom_tissues(subject)
+    tissue_signal = tissue["PD"] * (1 - np.exp(-TR / tissue["T1"])) * np.exp(-TE / tissue["T2"])
     first, last = int(0.33 * volume.shape[0]), int(0.62 * volume.shape[0])
     made = []
     for index in np.linspace(first, last, count).astype(int):
-        fractions = np.flipud(volume[index])[..., list(TISSUES)].copy()
+        fractions = np.flipud(volume[index]).copy()
         occupied = np.nonzero(fractions.sum(-1) > 0.5)
         middle = [int((axis.min() + axis.max()) / 2) for axis in occupied]
         half = int(round((1 + MARGIN) * max(axis.max() - axis.min() for axis in occupied) / 2))
@@ -168,14 +192,7 @@ def brain_slices(subject, count):
         memberships = torch.nn.functional.interpolate(
             torch.as_tensor(box).permute(2, 0, 1)[None], size=(SIZE, SIZE), mode="area"
         )[0]
-        weights = memberships * tissue["PD"][:, None, None]
-        share = weights.sum(0).clamp(min=1e-6)
-        T1 = (weights * tissue["T1"][:, None, None]).sum(0) / share
-        T2 = (weights * tissue["T2"][:, None, None]).sum(0) / share
-        density = weights.sum(0) / weights.sum(0).max().clamp(min=1e-6)
-        signal = density * (1 - torch.exp(-TR / T1.clamp(min=1e-3)))
-        signal = signal * torch.exp(-TE / T2.clamp(min=1e-3))
-        signal = torch.where(T1 > 0, signal, torch.zeros(()))
+        signal = (memberships * torch.as_tensor(tissue_signal)[:, None, None]).sum(0)
         made.append(((signal / signal.max().clamp(min=1e-6)) * phase).to(torch.complex64))
     return made
 
@@ -186,10 +203,15 @@ def brain_slices(subject, count):
 # Data
 # ----
 #
-# You use the slices, coils and fourfold undersampling of
-# :doc:`02-staged-training`, with BrainWeb [#brainweb]_ subject 0 to train on
-# and sixteen slices of subject 4: the first eight to calibrate on, the last
-# eight to check the calibration on.
+# Train on BrainWeb [#brainweb]_ subject 0 with the Cartesian
+# acquisition of :doc:`02-staged-training`. Split sixteen slices of
+# subject 4 into eight calibration and eight evaluation slices.
+# This restricts the empirical test to one subject; it does not yield
+# independent subject-level calibration and test cohorts.
+# Each subject uses its own dataset's tissue-label map and T1/T2 values.
+# Relative proton densities for BrainWeb v2 are illustrative assignments,
+# since its tissue table does not supply PD. The signal is the
+# membership-weighted sum of the tissue-specific spin-echo signals.
 import lightning
 import torch
 
@@ -228,7 +250,7 @@ generator = torch.Generator().manual_seed(3)
 
 def measure(x):
     noise = torch.randn(A.oshape, dtype=torch.complex64, generator=generator)
-    return A(x) + NOISE * noise
+    return A(x) + NOISE * noise * pattern
 
 
 kspace = {
@@ -240,11 +262,10 @@ kspace = {
 # Monte Carlo dropout
 # -------------------
 #
-# The network is the iteration-conditioned unrolled network of
-# :doc:`02-staged-training`, with dropout in every residual block of its
-# U-Net, trained end to end against references. During training dropout is a
-# regularizer; left active at inference it makes each reconstruction one draw
-# from a family of networks.
+# Train the iteration-conditioned unrolled network against reference
+# images, using dropout in its U-Net residual blocks. At inference,
+# retaining dropout creates stochastic reconstructions from the same
+# data.
 torch.manual_seed(0)
 network = learning.UNet(
     2,
@@ -282,10 +303,9 @@ trainer.fit(
 # Reconstruction spread
 # ---------------------
 #
-# :func:`~bartorch.learning.moments` calls a randomized reconstruction a
-# number of times and returns the voxel-wise mean and variance. Your first
-# randomized reconstruction leaves the dropout modules in training mode and
-# everything else in evaluation mode:
+# :func:`~bartorch.learning.moments` returns the mean and voxel-wise
+# sample variance across repeated calls. Keep the network in
+# evaluation mode except for dropout modules, which remain stochastic.
 model.eval()
 dropouts = [m for m in model.modules() if isinstance(m, torch.nn.Dropout)]
 
@@ -301,10 +321,10 @@ def with_dropout(y):
 
 
 # %%
-# The second keeps the network deterministic and reconstructs each time from a
-# random eighty per cent of the acquired lines, drawn by
-# :func:`~bartorch.learning.split`. It measures how much the image depends on
-# individual samples.
+# For the second variability measure, use the deterministic network
+# and random subsets of the acquired lines selected by
+# :func:`~bartorch.learning.split`. This tests sensitivity to data
+# subsampling and does not model all sources of measurement uncertainty.
 acquired = lines.float()[:, None]
 
 
@@ -331,16 +351,17 @@ truth = torch.stack(valid_images)
 head = truth.abs() > 0.05
 
 # %%
-# Calibration
-# -----------
+# Empirical interval calibration
+# ------------------------------
 #
-# On the first eight slices, whose references you know,
-# :func:`~bartorch.learning.calibrate` finds the factor that makes
-# ``|error| <= factor * spread`` hold for ninety per cent of the voxels in the
-# head. On the other eight you measure the fraction of voxels whose error
-# falls within ``factor * spread``. Split conformal calibration guarantees
-# that fraction on average over voxels and subjects drawn alike, not voxel by
-# voxel.
+# For each spread, calculate the absolute error divided by spread
+# within the calibration mask. :func:`~bartorch.learning.calibrate`
+# returns the corresponding finite-sample corrected empirical quantile.
+# Multiply this factor by the spread and evaluate the fraction of
+# errors within the resulting interval on the other slices.
+# The conformal marginal guarantee requires exchangeable scores;
+# this voxel-pooled, single-subject experiment does not validate
+# that requirement.
 COVERAGE = 0.9
 calibration, test = slice(0, 8), slice(8, 16)
 
@@ -372,14 +393,11 @@ for name, (mean, deviation) in spreads.items():
 # sphinx_gallery_end_ignore
 
 # %%
-# Both spreads reach close to 90 per cent coverage on the test slices,
-# although their factors differ by more than a factor of two: the calibration
-# absorbs whatever scale the spread has. What differs between them is how well
-# the spread follows the error voxel by voxel, which the correlation measures
-# and the maps below show. A spread that is large where the error is large
-# gives narrow intervals where the reconstruction is reliable and wide ones
-# where it is not; a spread unrelated to the error gives intervals of the right
-# average width in the wrong places.
+# Compare measured coverage, interval width and error-spread
+# correlation. A calibration factor rescales the spread globally
+# and can achieve appropriate aggregate coverage even if the
+# individual interval widths are weakly associated with absolute
+# error.
 
 # sphinx_gallery_start_ignore
 row = 12
@@ -402,49 +420,30 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The two spreads measure different things. The dropout interval is diffuse
-# over the brain and follows neither its anatomy nor the error. The
-# k-space-subset interval is largest at the scalp and in horizontal bands, the
-# pattern of aliasing along the phase-encode direction (vertical): removing
-# lines moves the aliasing, and that is the variability it records. The error
-# itself is concentrated in the cortex. Both correlations are weak, about 0.2,
-# so the intervals are wider than the error over much of the white matter and
-# narrower than it in parts of the cortex. The coverage holds on average over
-# voxels, as the calibration guarantees, not voxel by voxel.
+# Dropout and k-space subsampling induce different spatial patterns
+# of variability. Compare their maps with absolute error. Limited
+# error-spread correlation means that the intervals can be too wide
+# in some regions and too narrow in others, even if aggregate
+# coverage is close to its target.
 #
-# Exercise: target coverage
-# -------------------------
+# Target coverage
+# ---------------
 #
-# The calibration works for any coverage you ask for. Calibrate the
-# k-space-subset spread at 50, 80 and 95 per cent and check what the test
-# slices reach; nothing is reconstructed again:
+# Recompute the calibration factor for three target coverage levels
+# and evaluate each on the held-out slices. No new reconstruction
+# is required.
 mean, deviation = spreads["k-space subsets"]
 for coverage in (0.5, 0.8, 0.95):
     factor, reached = calibrated(mean, deviation, coverage)
     print(f"asked {coverage:.2f}: factor {factor:5.2f}, reached {reached:.3f}")
 
 # %%
-# The coverage reached on the test slices follows the one asked for at every
-# level, and the factor grows with it: the calibration is a quantile of the
-# ratio of error to spread on the calibration slices, read off at the level
-# you ask for.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Train the 4-iteration unrolled ISTA network of the staged-training tour
-#    with dropout 0.1 in its UNet, end to end for 8 epochs, on 2D Cartesian
-#    SENSE data (8 coils, R = 4, noise 0.02). On 16 test slices, compute a
-#    voxel-wise mean and standard deviation with learning.moments over 8
-#    draws, twice: with only the dropout modules in training mode, and from
-#    random 80 per cent subsets of the acquired lines (learning.split, 8
-#    central lines kept). Calibrate each with learning.calibrate to 90 per
-#    cent coverage of the head voxels on the first 8 slices, and report the
-#    coverage reached on the other 8 and the error-spread correlation.
+# The calibration factor increases with the target quantile.
+# Test coverage is measured rather than guaranteed for these
+# correlated voxels. Assess coverage on genuinely independent
+# subjects and choose a calibration unit and score matched to
+# the intended prediction claim before drawing population-level
+# conclusions.
 
 # %%
 #

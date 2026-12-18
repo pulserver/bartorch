@@ -178,12 +178,12 @@ def mobafit(
 ) -> dict[str, torch.Tensor]:
     """Fit a signal model to reconstructed contrast images, voxel by voxel.
 
-    Levenberg-Marquardt over every voxel at once, each with its own damping and
-    its own small linear system solved directly, over the model of a
-    :class:`~bartorch.nlop.SignalModel`.  The model is BlochSim's, in its
-    bounded parameterization, so the result is named maps in physical units
-    rather than BART's coefficients, and no iterate leaves the bounds.  The
-    answer is a local minimum that depends on the starting point.
+    Fits the :class:`~bartorch.nlop.SignalModel` with the Levenberg-Marquardt
+    algorithm. Each voxel has an independent damping parameter and linearized
+    least-squares system. The model's bounded parameterization enforces
+    specified parameter bounds, and results are returned in physical units. As
+    in other local nonlinear optimization methods, the estimates depend on
+    initialization.
 
     Parameters
     ----------

@@ -51,9 +51,9 @@ class SusceptibilityCorrection:
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> image = torch.ones(8, 8)
-    >>> result = tools.SusceptibilityCorrection(torch.zeros(9, 8), image, image)
+    >>> result = correct.SusceptibilityCorrection(torch.zeros(9, 8), image, image)
     >>> result.field_map.shape
     torch.Size([9, 8])
     """
@@ -272,8 +272,8 @@ def correct_susceptibility(
     --------
     Needs PyHySCO; ``up`` and ``down`` are the blip-up and blip-down images:
 
-    >>> from bartorch import tools
-    >>> result = tools.correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
+    >>> from bartorch import correct
+    >>> result = correct.correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
     >>> result.field_map.shape  # doctest: +SKIP
     """
     if blip_up.shape != blip_down.shape:
@@ -481,10 +481,10 @@ def apply_susceptibility(
     field map on cell edges carries it:
 
     >>> import torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> image = torch.rand(32, 12, dtype=torch.float64)
     >>> field = torch.full((33, 12), 3.0 * 2.0, dtype=torch.float64)
-    >>> up = tools.apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
+    >>> up = correct.apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
     >>> torch.allclose(up, torch.roll(image, -3, dims=0))
     True
     """

@@ -262,12 +262,12 @@ def laplacian_unwrap(
 ) -> torch.Tensor:
     r"""Spatially unwrapped phase by the Laplacian method.
 
-    Schofield and Zhu, Opt Lett 2003, doi:10.1364/OL.28.001194. The discrete
-    Laplacian of the true phase is formed from the wrapped one as the sum of
-    :math:`\sin(\phi_j - \phi_i)` over the neighbours of each sample, inverted
-    by FFT on a periodic grid, and the result is made congruent with the
-    input: the input plus the whole turns nearest to the inversion, whose free
-    constant is set by the circular mean of their difference over ``weight``.
+    Schofield and Zhu, Opt Lett 2003, doi:10.1364/OL.28.001194. The Laplacian of
+    the unwrapped phase is approximated by summing :math:`\sin(\phi_j - \phi_i)`
+    over neighbouring samples. The periodic discrete Poisson problem is inverted
+    with FFTs, with the undetermined global phase offset estimated by the
+    weighted circular mean of the phase differences. The result is projected
+    onto the phase values congruent with the input modulo :math:`2\pi`.
 
     The inversion approximates the true phase within half a turn where the
     phase changes slowly against :math:`\pi` per sample; a phase aliased
@@ -295,10 +295,10 @@ def laplacian_unwrap(
     Examples
     --------
     >>> import math, torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
     >>> wrapped = torch.angle(torch.exp(1j * ramp))
-    >>> tools.laplacian_unwrap(wrapped).shape
+    >>> correct.laplacian_unwrap(wrapped).shape
     torch.Size([32, 32])
     """
     if ndim not in (2, 3):
@@ -336,7 +336,7 @@ def romeo_unwrap(
     mask: torch.Tensor | None = None,
     *,
     return_reliability: bool = False,
-):
+) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
     r"""Spatially unwrapped phase by ROMEO's quality-guided region growing.
 
     Dymerska et al., Magn Reson Med 2021, doi:10.1002/mrm.28563. Each edge
@@ -344,9 +344,10 @@ def romeo_unwrap(
     phase linearity and, with ``magnitude``, magnitude coherence; the phase is
     unwrapped along the maximum spanning forest of those weights, from the
     voxel of highest summed weight in each connected component. The forest
-    is found by Boruvka's algorithm, in parallel on the input's device; where
-    edge weights tie, in noise, a voxel can land :math:`2\pi` away from what
-    serial region growing gives. Memory is about 33 bytes per voxel.
+    is found by Boruvka's algorithm, in parallel on the input's device; Ties
+    between edge weights can lead to different forest paths from a serial
+    implementation, particularly in noisy images; the resulting phase may differ
+    by integer multiples of :math:`2\pi`.
 
     Parameters
     ----------
@@ -370,10 +371,10 @@ def romeo_unwrap(
     Examples
     --------
     >>> import math, torch
-    >>> from bartorch import tools
+    >>> from bartorch import correct
     >>> ramp = torch.linspace(0, 6 * math.pi, 32)[None].expand(32, 32)
     >>> wrapped = torch.angle(torch.exp(1j * ramp))
-    >>> unwrapped = tools.romeo_unwrap(wrapped[None])  # (z, y, x)
+    >>> unwrapped = correct.romeo_unwrap(wrapped[None])  # (z, y, x)
     >>> round(float((unwrapped[0] - unwrapped[0, 0, 0] - ramp).abs().max()), 3)
     0.0
     """
