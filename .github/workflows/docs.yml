@@ -49,7 +49,16 @@ permissions:
 # share one group and wait for each other rather than racing to push.  A pull
 # request publishes nothing and gets a group of its own.
 concurrency:
-  group: docs-${{ github.event.pull_request.number || github.event.issue.number || 'publish' }}
+  # Every comment triggers this workflow. Give comments that do not request
+  # an authorized build their own group, so even skipped runs cannot cancel
+  # a real documentation build (for example after a Codecov comment).
+  group: >-
+    docs-${{ github.event_name == 'issue_comment' &&
+      !(github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, '/build-docs') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)) &&
+      format('ignored-{0}', github.run_id) ||
+      github.event.pull_request.number || github.event.issue.number || 'publish' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'issue_comment' }}
 
 env:
