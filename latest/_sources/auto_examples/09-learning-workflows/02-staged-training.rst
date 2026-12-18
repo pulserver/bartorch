@@ -453,11 +453,11 @@ stage against these baselines.
  .. code-block:: none
 
                    untrained   PSNR 27.01 dB   SSIM 0.622
-         denoiser pretrained   PSNR 25.16 dB   SSIM 0.817
-                      greedy   PSNR 27.97 dB   SSIM 0.820
-                  end to end   PSNR 28.79 dB   SSIM 0.852
+         denoiser pretrained   PSNR 25.24 dB   SSIM 0.807
+                      greedy   PSNR 27.93 dB   SSIM 0.799
+                  end to end   PSNR 28.89 dB   SSIM 0.827
      CG SENSE, 20 iterations   PSNR 23.88 dB   SSIM 0.491
-    learned step: 1.143
+    learned step: 1.148
 
 
 
@@ -490,7 +490,7 @@ taken as a general performance claim.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
-         :alt: CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.113
+         :alt: CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.111
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
          :class: sphx-glr-multi-img
 
@@ -531,7 +531,7 @@ back into a float32 model does not recover the discarded precision.
 
  .. code-block:: none
 
-    restored: PSNR 28.79 dB
+    restored: PSNR 28.89 dB
 
 
 
@@ -597,7 +597,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 34.284 seconds)
+   **Total running time of the script:** (1 minutes 55.506 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_02-staged-training.py:

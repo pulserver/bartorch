@@ -232,7 +232,7 @@ The same denoiser is compared in ADMM and FISTA.
  .. code-block:: none
 
     Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
-      0%|          | 0.00/125M [00:00<?, ?B/s]      8%|▊         | 9.50M/125M [00:00<00:02, 41.6MB/s]     42%|████▏     | 52.0M/125M [00:00<00:00, 192MB/s]      77%|███████▋  | 96.2M/125M [00:00<00:00, 287MB/s]    100%|██████████| 125M/125M [00:00<00:00, 260MB/s] 
+      0%|          | 0.00/125M [00:00<?, ?B/s]     29%|██▊       | 35.5M/125M [00:00<00:00, 371MB/s]     66%|██████▌   | 81.8M/125M [00:00<00:00, 437MB/s]    100%|██████████| 125M/125M [00:00<00:00, 434MB/s] 
 
 
 
@@ -387,7 +387,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 26.196 seconds)
+   **Total running time of the script:** (0 minutes 41.993 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_01-plug-and-play.py:
