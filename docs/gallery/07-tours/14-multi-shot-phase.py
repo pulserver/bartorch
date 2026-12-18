@@ -61,13 +61,14 @@ masks = torch.zeros(SHOTS, 1, SIZE, dtype=torch.bool)  # (shots, z, y)
 for shot in range(SHOTS):
     masks[shot, :, shot::SHOTS] = True
 
-basis = bt.shot_phase_basis((1, SIZE, SIZE), ORDER)  # (terms, z, y, x)
+phase_model = bt.ShotPhaseModel(sensitivities[:, None], masks, order=ORDER)
+basis = phase_model.basis
 generator = torch.Generator().manual_seed(4)
 coefficients = 0.4 * torch.randn(SHOTS, basis.shape[0], generator=generator)
 true_phases = torch.einsum("st,tzyx->szyx", coefficients, basis)
 
 encoding = linop.CartesianSense(sensitivities, (SIZE, SIZE))
-acquired = bt.shot_encoding(encoding, masks, torch.exp(1j * true_phases))
+acquired = phase_model.encoding(true_phases, encoding)
 kspace = bt.noise(acquired(image), variance=1e-4, seed=5)  # (coils, y, x)
 
 # %%
@@ -75,7 +76,7 @@ kspace = bt.noise(acquired(image), variance=1e-4, seed=5)  # (coils, y, x)
 # -----------------------
 #
 # The shot-specific sampling masks have shape ``(shots, z, y)``
-# with one partition here. :func:`bartorch.tools.shot_encoding` models
+# with one partition here. :meth:`bartorch.tools.ShotPhaseModel.encoding` models
 # the combined data from the image multiplied by each shot's phase and
 # sampled by the corresponding mask. First reconstruct with a single
 # SENSE operator that omits these phases.
@@ -87,7 +88,7 @@ ignored = optim.cg(kspace, encoding, lambda_=1e-3, maxiter=30)
 #
 # Initialize the image with a SENSE reconstruction of the first shot.
 # Estimate the shot phases over the polynomial basis with
-# :func:`bartorch.tools.estimate_shot_phases`, then solve for the
+# :meth:`bartorch.tools.ShotPhaseModel.estimate`, then solve for the
 # common image using the phase-modulated encoding of every shot. Repeat
 # three times, using the first shot as the phase reference.
 first = masks[0, 0].to(torch.complex64)[:, None]  # (y, 1)
@@ -95,10 +96,8 @@ single = linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=first)
 corrected = optim.cg(kspace * first, single, lambda_=1e-3, maxiter=30)
 phases = torch.zeros(SHOTS, 1, SIZE, SIZE)
 for _ in range(3):
-    phases = bt.estimate_shot_phases(
-        kspace[:, None], sensitivities[:, None], masks, corrected[None], phases, basis
-    )
-    model = bt.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    phases = phase_model.estimate(kspace[:, None], corrected[None], phases)
+    model = phase_model.encoding(phases, encoding)
     corrected = optim.cg(kspace, model, lambda_=1e-3, maxiter=30)
 
 for name, result in {"phases ignored": ignored, "phases fitted": corrected}.items():

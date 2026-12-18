@@ -10,7 +10,8 @@ import math
 import numpy as np
 import pytest
 
-from bartorch.linop import wave_calibrate, wave_psf
+from bartorch.linop import WaveCalibration
+from bartorch.linop._wave import wave_calibrate, wave_psf
 
 READOUT = 48
 CYCLES = 3
@@ -108,3 +109,16 @@ def test_wave_calibrate_refuses_a_calibration_region_narrower_than_the_wave():
     reference, wave, nominal = _acquisition((1.0, 1.0), (0.0, 0.0))
     with pytest.raises(ValueError, match="inside the calibration region"):
         wave_calibrate(reference, wave, 4 * nominal, FOV)
+
+
+def test_wave_calibration_owns_the_fitted_psf():
+    reference, wave, trajectory = _acquisition((1.03, 0.97), (1.5, -0.7))
+    calibration = WaveCalibration(reference, wave, trajectory, (*GRID, 32), FOV)
+    np.testing.assert_allclose(calibration.scale, (1.03, 0.97), atol=1e-4)
+    np.testing.assert_allclose(calibration.delay, (1.5, -0.7), atol=1e-3)
+    np.testing.assert_allclose(
+        calibration.psf.numpy(),
+        wave_psf(
+            trajectory, (*GRID, 32), FOV, scale=calibration.scale, delay=calibration.delay
+        ).numpy(),
+    )

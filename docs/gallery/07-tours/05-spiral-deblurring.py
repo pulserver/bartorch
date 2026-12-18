@@ -293,15 +293,15 @@ plt.show()
 # its local field value. Here the readout timing depends only on
 # :math:`|k|`, so :class:`~bartorch.tools.ReadoutTiming` can construct
 # the radial time map from the first interleaf. The interpolation transfer
-# is fitted with :func:`~bartorch.tools.fit_transfer`; its automatic
+# is fitted with :class:`~bartorch.tools.SpiralTransfer`; its automatic
 # frequency selection targets the specified RMS transfer error.
 timing = tools.ReadoutTiming.from_trajectory(
     trajectory[0, :, :2],
     duration=READOUT_S,
 )
 band = float(field_map[head].abs().max())
-transfer = tools.fit_transfer(timing, band=band)
-deblurred = tools.deblur(blurred, field_map, transfer)
+transfer = tools.SpiralTransfer(timing, band=band)
+deblurred = transfer.apply(blurred, field_map)
 
 # sphinx_gallery_start_ignore
 print(
@@ -415,8 +415,8 @@ plt.show()
 # brain NRMSE.
 rows = []
 for terms in (9, 13, 17, 21, 25):
-    trial = tools.fit_transfer(timing, band=band, terms=terms)
-    corrected = tools.deblur(blurred, field_map, trial)
+    trial = tools.SpiralTransfer(timing, band=band, terms=terms)
+    corrected = trial.apply(blurred, field_map)
     rows.append((terms, trial, corrected))
 
 # sphinx_gallery_start_ignore

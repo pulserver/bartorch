@@ -65,6 +65,11 @@ _SIMULATED = (
 
 #: Commands without a public wrapper, and why.
 PRIVATE: dict[str, str] = {
+    **dict.fromkeys(
+        ("cc", "ccapply", "rovir", "whiten"), "calibrated coil transforms in bartorch.tools"
+    ),
+    "wavepsf": "bartorch.linop.WaveCalibration and WaveSense",
+    "homodyne": "bartorch.apps.PartialFourier",
     "window": "bartorch.hann_window, fermi_window and apodize cover it",
     "bart": "the dispatcher that runs the other commands",
     "ismrmrd": "needs libismrmrd, which this build does not compile",

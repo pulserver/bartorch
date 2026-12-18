@@ -7,6 +7,7 @@ import torch
 import bartorch
 import bartorch._reference as ref
 import bartorch.tools as bt
+from bartorch.tools import _calib
 
 
 def _fully_sampled_coil_kspace(n=32, coils=4):
@@ -111,7 +112,7 @@ def test_whitening_makes_noise_covariance_the_identity():
     noise = _channel_data(0, (1, 16, 16))
     _, whitening = _whitening_references(noise)
 
-    white = bt.whiten(noise, noise)
+    white = _calib.whiten(noise, noise)
 
     _assert_whitening_close(white, whitening @ noise.reshape(4, -1).numpy())
     w = white.reshape(4, -1).numpy()
@@ -135,7 +136,7 @@ def test_whiten_returns_the_matrix_and_covariance_asked_for_in_barts_order(matri
     if covariance:
         expected.append(reference.T)
 
-    found = bt.whiten(noise, noise, return_matrix=matrix, return_covariance=covariance)
+    found = _calib.whiten(noise, noise, return_matrix=matrix, return_covariance=covariance)
 
     assert isinstance(found, torch.Tensor) == (len(expected) == 1)
     found = (found,) if isinstance(found, torch.Tensor) else found
@@ -155,9 +156,9 @@ def test_a_returned_matrix_or_covariance_given_back_whitens_other_data_the_same_
     noise = _channel_data(0, (1, 16, 16))
     other = _channel_data(1, (1, 5, 7))
     _, whitening = _whitening_references(noise)
-    returned = bt.whiten(noise, noise, return_matrix=True, return_covariance=True)
+    returned = _calib.whiten(noise, noise, return_matrix=True, return_covariance=True)
 
-    white = bt.whiten(other, other, **{option: returned[index]})
+    white = _calib.whiten(other, other, **{option: returned[index]})
 
     _assert_whitening_close(white, whitening @ other.reshape(4, -1).numpy())
 

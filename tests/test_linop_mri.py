@@ -14,6 +14,7 @@ import torch
 import bartorch as bt
 from bartorch import linop
 from bartorch.optim._linear import CG
+from bartorch.tools import _sampling
 
 COILS, Y, X = 4, 16, 12
 
@@ -1145,9 +1146,9 @@ def test_the_wave_psf_along_y_is_barts_wavepsf():
 
     wx, ny, dy = 64, 16, 0.1
     got = _wave_psf(wx, (ny,), resolution=dy, offset=0.0, **WAVE)
-    want = bt.wavepsf(readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL).reshape(
-        ny, wx
-    )
+    want = _sampling.wavepsf(
+        readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL
+    ).reshape(ny, wx)
     torch.testing.assert_close(got.to(want.dtype), want, rtol=1e-4, atol=1e-4)
 
 
@@ -1157,12 +1158,12 @@ def test_the_wave_psf_in_3d_is_barts_cosine_wave_along_z_times_the_sine_along_y(
 
     wx, nz, ny, dz, dy = 64, 8, 16, 0.2, 0.1
     got = _wave_psf(wx, (nz, ny), resolution=(dz, dy), offset=0.0, **WAVE)
-    along_z = bt.wavepsf(
+    along_z = _sampling.wavepsf(
         cosine=True, readout_points=wx, phase_points=nz, phase_resolution=dz, **TOOL
     ).reshape(nz, 1, wx)
-    along_y = bt.wavepsf(readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL).reshape(
-        1, ny, wx
-    )
+    along_y = _sampling.wavepsf(
+        readout_points=wx, phase_points=ny, phase_resolution=dy, **TOOL
+    ).reshape(1, ny, wx)
     want = along_z * along_y
     torch.testing.assert_close(got.to(want.dtype), want, rtol=1e-4, atol=1e-4)
 

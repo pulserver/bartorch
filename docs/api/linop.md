@@ -28,6 +28,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | --- | --- | --- |
 | {obj}`~bartorch.linop.CartesianSense` | FFT | Cartesian SENSE, $A = PFS$, with optional subspace basis and sampled-encode table |
 | {obj}`~bartorch.linop.NoncartesianSense` | NUFFT | Non-Cartesian SENSE, $A = W\,\mathrm{NUFFT}\,S$, with optional density weights and subspace basis |
+| {obj}`~bartorch.linop.ShotSense` | Motion-aware FFT / NUFFT | Segmented 3D SENSE with scanner-fixed or object-fixed coils |
 | {obj}`~bartorch.linop.WaveSense` | Wave-encoded FFT | Wave-CAIPI and Wave-Shuffling encoding |
 | {obj}`~bartorch.linop.FieldCorrected` | Any of the above | Off-resonance correction by time segmentation, $\sum_l \operatorname{diag}(b_l)\,E\,\operatorname{diag}(c_l)$ |
 
@@ -35,8 +36,7 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.linop.wave_psf` | The wave point-spread function `WaveSense` takes, from the wave's phase-encode trajectory |
-| {obj}`~bartorch.linop.wave_calibrate` | Gradient amplitude and delay of the wave, fitted to a wave-free calibration region |
+| {obj}`~bartorch.linop.WaveCalibration` | Fit a reusable measured-wave point-spread function |
 
 ## Operator class
 
@@ -67,9 +67,10 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
 | {obj}`~bartorch.linop.Sobolev` | A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and `moba` fit coils and field maps |
+| {obj}`~bartorch.linop.RampResampling` | Regularized band-limited readout resampling |
 | {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA interpolation using calibrated kernels |
 | {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA separation of collapsed multiband k-space |
-| {obj}`~bartorch.linop.spirit_consistency` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
+| {obj}`~bartorch.linop.SPIRiT` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
 
 ## Stacking and block composition
 

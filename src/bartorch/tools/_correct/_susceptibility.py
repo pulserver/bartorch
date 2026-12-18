@@ -27,40 +27,137 @@ _PERMUTATIONS: dict[int, tuple[list[int], list[int]]] = {
 
 
 @dataclass(frozen=True)
+class _SusceptibilityFit:
+    field_map: torch.Tensor
+    blip_up: torch.Tensor
+    blip_down: torch.Tensor
+
+
 class SusceptibilityCorrection:
-    """Result of :func:`correct_susceptibility`, in the input's axis order.
+    """Displacement calibration from a phase-encode reversed image pair.
+
+    Voxel sizes and displacements share physical units. The displacement
+    field is defined on cell edges, one sample longer in the phase-encode
+    direction.
 
     Parameters
     ----------
-    field_map : torch.Tensor
-        Estimated displacement along the phase-encoding axis, in the units of
-        ``voxel_size``, defined on cell edges: one sample longer than the images
-        along that axis.
     blip_up, blip_down : torch.Tensor
-        The two corrected images, with the intensity modulation of the
-        displacement removed.
-
-    Notes
-    -----
-    ``field_map``: The corrected blip-up image is the blip-up image sampled at
-    :math:`x + b(x)`, and the blip-down at :math:`x - b(x)`.
-
-    ``blip_up, blip_down``: :func:`apply_susceptibility` with ``field_map`` and the
-    same Jacobian weight resamples the input pair with the cubic kernel instead.
+        Magnitude images with opposite phase-encode polarity.
+    voxel_size : tuple
+        Voxel size per image axis in millimetres.
+    phase_encoding_axis : int, default=0
+        Phase-encoding axis.
+    options : dict
+        PyHySCO optimizer, regularization and intensity weighting options.
 
     Examples
     --------
     >>> import torch
-    >>> from bartorch import tools
-    >>> image = torch.ones(8, 8)
-    >>> result = tools.SusceptibilityCorrection(torch.zeros(9, 8), image, image)
-    >>> result.field_map.shape
-    torch.Size([9, 8])
+    >>> from bartorch.tools import SusceptibilityCorrection
+    >>> correction = SusceptibilityCorrection.from_displacement(
+    ...     torch.zeros(9, 8), voxel_size=(1.0, 1.0)
+    ... )
+    >>> correction.apply(torch.ones(8, 8)).shape
+    torch.Size([8, 8])
     """
 
-    field_map: torch.Tensor
-    blip_up: torch.Tensor
-    blip_down: torch.Tensor
+    def __init__(self, blip_up, blip_down, *, voxel_size, phase_encoding_axis=0, **options):
+        fit = correct_susceptibility(
+            blip_up,
+            blip_down,
+            voxel_size=voxel_size,
+            phase_encoding_axis=phase_encoding_axis,
+            **options,
+        )
+        self.field_map = fit.field_map
+        self.blip_up = fit.blip_up
+        self.blip_down = fit.blip_down
+        self.voxel_size = tuple(voxel_size)
+        self.phase_encoding_axis = phase_encoding_axis
+        self.jacobian_weight = _jacobian_weight(
+            options.get("jacobian_weight"), options.get("echo_time"), options.get("t2star")
+        )
+
+    @classmethod
+    def from_displacement(
+        cls,
+        field,
+        *,
+        voxel_size,
+        phase_encoding_axis=0,
+        jacobian_weight=None,
+        echo_time=None,
+        t2star=None,
+    ):
+        """Restore a known cell-edge displacement field.
+
+        Parameters
+        ----------
+        field : torch.Tensor
+            Cell-edge displacement map.
+        voxel_size : tuple
+            Voxel sizes in millimetres.
+        phase_encoding_axis : int, default=0
+            Phase-encoding axis.
+        jacobian_weight : float or None, default=None
+            Intensity weight of the displacement derivative.
+        echo_time : float or None, default=None
+            Echo time for estimating intensity weight.
+        t2star : float or None, default=None
+            T2* in the same units as echo time.
+
+        Returns
+        -------
+        SusceptibilityCorrection
+            Restored correction.
+        """
+        obj = cls.__new__(cls)
+        obj.field_map = torch.as_tensor(field)
+        obj.voxel_size = tuple(voxel_size)
+        obj.phase_encoding_axis = phase_encoding_axis
+        obj.jacobian_weight = _jacobian_weight(jacobian_weight, echo_time, t2star)
+        return obj
+
+    def apply(
+        self, image, *, blip="up", order=3, jacobian_weight=None, echo_time=None, t2star=None
+    ):
+        """Correct an image with this displacement and Jacobian weighting.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Image on the displacement grid.
+        blip : str, default='up'
+            Phase encoding polarity, up or down.
+        order : int, default=3
+            Interpolation order.
+        jacobian_weight : float or None, default=None
+            Intensity weight of the displacement derivative.
+        echo_time : float or None, default=None
+            Echo time for estimating intensity weight.
+        t2star : float or None, default=None
+            T2* in the same units as echo time.
+
+        Returns
+        -------
+        torch.Tensor
+            Distortion-corrected image.
+        """
+        weight = (
+            self.jacobian_weight
+            if jacobian_weight is None and echo_time is None and t2star is None
+            else _jacobian_weight(jacobian_weight, echo_time, t2star)
+        )
+        return apply_susceptibility(
+            image,
+            self.field_map,
+            voxel_size=self.voxel_size,
+            phase_encoding_axis=self.phase_encoding_axis,
+            blip=blip,
+            jacobian_weight=weight,
+            order=order,
+        )
 
 
 def _require_pyhysco() -> dict[str, Any]:
@@ -186,7 +283,7 @@ def correct_susceptibility(
     jacobian_weight: float | None = None,
     echo_time: float | None = None,
     t2star: float | None = None,
-) -> SusceptibilityCorrection:
+) -> _SusceptibilityFit:
     """Correct susceptibility distortion from a pair with reversed phase encoding.
 
     The displacement field is PyHySCO's estimate [1]_: the field that brings
@@ -273,7 +370,7 @@ def correct_susceptibility(
     Needs PyHySCO; ``up`` and ``down`` are the blip-up and blip-down images:
 
     >>> from bartorch import tools
-    >>> result = tools.correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
+    >>> result = correct_susceptibility(up, down, voxel_size=(1, 1, 1))  # doctest: +SKIP
     >>> result.field_map.shape  # doctest: +SKIP
     """
     if blip_up.shape != blip_down.shape:
@@ -347,7 +444,7 @@ def correct_susceptibility(
     field = solver.Bc.detach()
     shape = list(holder.m)
     up, down = _in_input_units(objective, holder, field)
-    return SusceptibilityCorrection(
+    return _SusceptibilityFit(
         field_map=field.reshape(list(parts["m_plus"](holder.m))).permute(holder.p)
         + offset * float(voxel_size[axis]),
         blip_up=up.reshape(shape).permute(holder.p),
@@ -396,7 +493,7 @@ def _corrected_slice(blip_up, blip_down, *, voxel_size, phase_encoding_axis, **o
         phase_encoding_axis=phase_encoding_axis,
         **options,
     )
-    return SusceptibilityCorrection(
+    return _SusceptibilityFit(
         field_map=result.field_map[..., 1].contiguous(),
         blip_up=result.blip_up[..., 1].contiguous(),
         blip_down=result.blip_down[..., 1].contiguous(),
@@ -484,7 +581,7 @@ def apply_susceptibility(
     >>> from bartorch import tools
     >>> image = torch.rand(32, 12, dtype=torch.float64)
     >>> field = torch.full((33, 12), 3.0 * 2.0, dtype=torch.float64)
-    >>> up = tools.apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
+    >>> up = apply_susceptibility(image, field, voxel_size=(2.0, 1.0))
     >>> torch.allclose(up, torch.roll(image, -3, dims=0))
     True
     """

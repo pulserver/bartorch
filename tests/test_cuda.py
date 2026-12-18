@@ -13,6 +13,7 @@ import bartorch._reference as ref
 import bartorch.tools as bt
 from bartorch import linop
 from bartorch._operator import check_device
+from bartorch.tools import _calib
 
 requires_cuda = pytest.mark.skipif(
     not bartorch._cuda.available(), reason="no CUDA device, or the library was built without CUDA"
@@ -58,9 +59,9 @@ def test_stream_count_is_rejected_outside_barts_range():
 
 def test_a_command_given_inputs_on_two_devices_is_refused_before_bart_sees_them():
     kspace = bt.phantom(32, coils=4, kspace=True)
-    matrix = bt.cc(kspace, channels=2, matrix=True)
+    matrix = _calib.cc(kspace, channels=2, matrix=True)
     with pytest.raises(ValueError, match="same device"):
-        bt.ccapply(kspace, matrix.to("meta"), channels=2)
+        _calib.ccapply(kspace, matrix.to("meta"), channels=2)
 
 
 @requires_cuda

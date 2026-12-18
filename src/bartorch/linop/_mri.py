@@ -1019,6 +1019,7 @@ def WaveSense(  # noqa: N802  (it is a constructor)
     centred: bool = False,
     *,
     psf: torch.Tensor | None = None,
+    calibration=None,
     max_grad: float | None = None,
     max_slew: float | None = None,
     cycles: int | None = None,
@@ -1065,8 +1066,11 @@ def WaveSense(  # noqa: N802  (it is a constructor)
         (uncentred, unnormalized); ``wshfl`` centres them.
     psf : tensor, default=None
         Point spread function broadcast over ``([z,] y, readout)``, the same
-        for every frame; see :func:`~bartorch.linop.wave_psf`.  Exclusive with
+        for every frame; see :class:`~bartorch.linop.WaveCalibration`.  Exclusive with
         the wave parameters below.
+    calibration : WaveCalibration, default=None
+        Fitted wave PSF for this geometry, exclusive with psf and nominal
+        gradient parameters.
     max_grad : float, default=None
         Maximum gradient amplitude, G/cm.
     max_slew : float, default=None
@@ -1139,6 +1143,10 @@ def WaveSense(  # noqa: N802  (it is a constructor)
         "adc": adc,
         "resolution": resolution,
     }
+    if calibration is not None:
+        if psf is not None:
+            raise ValueError("give either psf or calibration")
+        psf = calibration._bind(image_shape, readout, centred)
     if psf is None:
         missing = [name for name, value in wave.items() if value is None]
         if missing:

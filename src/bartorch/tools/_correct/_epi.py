@@ -126,7 +126,7 @@ def epi_ramp_operator(
     >>> from bartorch import tools
     >>> sampled = torch.sin(torch.linspace(-1.4, 1.4, 96)) * 0.5
     >>> uniform = torch.arange(-32.0, 32.0) / 64
-    >>> tools.epi_ramp_operator(sampled, uniform, 64).shape
+    >>> epi_ramp_operator(sampled, uniform, 64).shape
     torch.Size([64, 96])
     """
     sample_positions = torch.as_tensor(sample_positions)
@@ -192,7 +192,7 @@ def estimate_epi_phase(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_phase([line, line.flip(-1), line]).shape
+    >>> estimate_epi_phase([line, line.flip(-1), line]).shape
     torch.Size([2])
     """
     if len(navigator_lines) < 3:
@@ -263,7 +263,7 @@ def estimate_epi_echo_phase(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> tools.estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
+    >>> estimate_epi_echo_phase([line, line.flip(-1), line], [False, True, False]).shape
     torch.Size([3, 2])
     """
     if len(reference_lines) != len(reversed_lines):
@@ -325,8 +325,8 @@ def correct_lines(
     >>> import torch
     >>> from bartorch import tools
     >>> line = torch.exp(-torch.linspace(-3, 3, 64) ** 2).to(torch.complex64)[None]
-    >>> phase = tools.estimate_epi_phase([line, line.flip(-1), line])
-    >>> [x.shape for x in tools.correct_lines([(line.flip(-1), True)], phase)]
+    >>> phase = estimate_epi_phase([line, line.flip(-1), line])
+    >>> [x.shape for x in correct_lines([(line.flip(-1), True)], phase)]
     [torch.Size([1, 64])]
     """
     rows = [torch.as_tensor(data) for data, _ in lines]
@@ -345,3 +345,113 @@ def correct_lines(
         for i, row in zip(indices, batch, strict=True):
             corrected[i] = row
     return corrected
+
+
+class EpiPhaseCorrection:
+    """Odd/even phase correction fitted from a navigator or echo train.
+
+    Forward lines retain their readout order. Reversed lines are flipped
+    and corrected by the fitted polynomial in hybrid space.
+
+    Parameters
+    ----------
+    reference_lines : sequence of tensor
+        Navigator or echo-train readouts.
+    reference_kind : str, default='navigator'
+        Fit navigator or echo-train data.
+    reversed_lines : sequence of bool, default=None
+        Readout polarities for an echo train.
+    polynomial_order : int, default=1
+        Hybrid-space phase polynomial order.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import EpiPhaseCorrection
+    >>> line = torch.exp(-torch.linspace(-3, 3, 64)**2).to(torch.complex64)[None]
+    >>> correction = EpiPhaseCorrection([line, line.flip(-1), line])
+    >>> correction(line, reversed=True).shape
+    torch.Size([1, 64])
+    """
+
+    def __init__(
+        self,
+        reference_lines,
+        *,
+        reference_kind="navigator",
+        reversed_lines=None,
+        polynomial_order=1,
+    ):
+        if reference_kind == "navigator":
+            self.coefficients = estimate_epi_phase(
+                reference_lines, polynomial_order=polynomial_order
+            )
+        elif reference_kind == "echo_train":
+            if reversed_lines is None:
+                raise ValueError("echo-train correction requires the readout polarities")
+            self.coefficients = estimate_epi_echo_phase(
+                reference_lines, reversed_lines, polynomial_order=polynomial_order
+            )
+        else:
+            raise ValueError("reference_kind must be navigator or echo_train")
+        self._matrices = {}
+
+    @classmethod
+    def from_coefficients(cls, coefficients=None):
+        """Restore fitted polynomial coefficients, or flip without phase correction.
+
+        Parameters
+        ----------
+        coefficients : array_like or None, default=None
+            Fitted polynomial coefficients, or no phase correction.
+
+        Returns
+        -------
+        EpiPhaseCorrection
+            Restored correction.
+        """
+        obj = cls.__new__(cls)
+        obj.coefficients = None if coefficients is None else torch.as_tensor(coefficients).clone()
+        obj._matrices = {}
+        return obj
+
+    def _phase(self, echo):
+        if self.coefficients is not None and self.coefficients.ndim == 2:
+            if echo is None:
+                raise ValueError("echo index is required for echo-dependent coefficients")
+            return self.coefficients[echo]
+        return self.coefficients
+
+    def __call__(self, line, *, reversed=False, echo=None):
+        """Correct a single readout on its input device."""
+        if not reversed:
+            return torch.as_tensor(line).to(torch.complex64)
+        return correct_lines([(torch.as_tensor(line), True)], self._phase(echo))[0]
+
+    def matrix(self, samples, *, reversed=True, echo=None, device=None):
+        """Return the right-multiplication matrix (samples, samples).
+
+        Parameters
+        ----------
+        samples : int
+            Number of readout samples.
+        reversed : bool, default=True
+            Whether to reverse the readout.
+        echo : int or None, default=None
+            Echo index for echo-dependent coefficients.
+        device : torch.device or str, default=None
+            Matrix device, CPU if unspecified.
+
+        Returns
+        -------
+        torch.Tensor
+            Right-multiplication matrix.
+        """
+        device = torch.device(device or "cpu")
+        key = (samples, bool(reversed), echo, device)
+        if key not in self._matrices:
+            if len(self._matrices) >= 16:
+                self._matrices.clear()
+            identity = torch.eye(samples, dtype=torch.complex64, device=device)
+            self._matrices[key] = self(identity, reversed=reversed, echo=echo)
+        return self._matrices[key]

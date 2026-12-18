@@ -5,6 +5,7 @@ import math
 import torch
 
 from bartorch import tools
+from bartorch.tools import _igrog
 
 
 def _object(n=32, coils=6, seed=0):
@@ -41,7 +42,7 @@ def test_gridded_samples_match_the_grid_k_space():
     ky, kx = torch.meshgrid(c, c, indexing="ij")
     calib = kspace(torch.stack([kx, ky], -1)).to(torch.complex64)  # (C, 16, 16), centre at 8
 
-    g = tools.igrog(y, traj.float(), (n, n), calib, lam=1e-6)
+    g = _igrog.igrog(y, traj.float(), (n, n), calib, lam=1e-6)
     assert (
         g.values.shape == (6, g.index.numel())
         and g.index.numel() == g.shot.numel() == g.sample.numel()
@@ -69,8 +70,10 @@ def test_groups_pick_their_own_calibration():
     c = torch.arange(-8, 8, dtype=torch.float64)
     ky, kx = torch.meshgrid(c, c, indexing="ij")
     calib = kspace(torch.stack([kx, ky], -1)).to(torch.complex64)
-    one = tools.igrog(y, traj.float(), (n, n), calib)
-    two = tools.igrog(y, traj.float(), (n, n), [calib, calib * 2], group=torch.tensor([0, 1, 0, 1]))
+    one = _igrog.igrog(y, traj.float(), (n, n), calib)
+    two = _igrog.igrog(
+        y, traj.float(), (n, n), [calib, calib * 2], group=torch.tensor([0, 1, 0, 1])
+    )
     # Scaling a calibration leaves its Wiener kernel unchanged (lam is relative to its power).
     assert torch.allclose(
         one.values, two.values, rtol=1e-3, atol=1e-4 * float(one.values.abs().max())
@@ -90,8 +93,8 @@ def test_single_precision_matches_double():
     c = torch.arange(-8, 8, dtype=torch.float64)
     ky, kx = torch.meshgrid(c, c, indexing="ij")
     calib = kspace(torch.stack([kx, ky], -1)).to(torch.complex64)
-    double = tools.igrog(y, traj.float(), (n, n), calib, double=True)
-    single = tools.igrog(y, traj.float(), (n, n), calib, double=False)
+    double = _igrog.igrog(y, traj.float(), (n, n), calib, double=True)
+    single = _igrog.igrog(y, traj.float(), (n, n), calib, double=False)
     assert torch.equal(double.index, single.index)
     rel = (single.values - double.values).norm() / double.values.norm()
     assert rel < 1e-3, rel
@@ -111,8 +114,8 @@ def test_also_moves_extra_samples_by_the_same_kernels():
     ky, kx = torch.meshgrid(c, c, indexing="ij")
     calib = kspace(torch.stack([kx, ky], -1)).to(torch.complex64)
     noise = torch.randn(y.shape, dtype=torch.complex64, generator=torch.Generator().manual_seed(1))
-    both = tools.igrog(y, traj.float(), (n, n), calib, also=[noise])
-    alone = tools.igrog(noise, traj.float(), (n, n), calib)
+    both = _igrog.igrog(y, traj.float(), (n, n), calib, also=[noise])
+    alone = _igrog.igrog(noise, traj.float(), (n, n), calib)
     assert len(both.also) == 1
     # Same kernels (they come from the calibration and the trajectory only).
     torch.testing.assert_close(both.also[0], alone.values)
@@ -137,8 +140,8 @@ def test_the_card_gridder_matches_the_host_loop():
     ky, kx = torch.meshgrid(c, c, indexing="ij")
     calib = kspace(torch.stack([kx, ky], -1)).to(torch.complex64)
     noise = torch.randn(y.shape, dtype=torch.complex64, generator=torch.Generator().manual_seed(1))
-    host = tools.igrog(y, traj.float(), (n, n), calib, also=[noise])
-    card = tools.igrog(y, traj.float(), (n, n), calib, also=[noise], device="cuda")
+    host = _igrog.igrog(y, traj.float(), (n, n), calib, also=[noise])
+    card = _igrog.igrog(y, traj.float(), (n, n), calib, also=[noise], device="cuda")
     assert torch.equal(host.index, card.index)
     # Both solve in single precision; white noise is where it shows (about 2e-4 from double).
     for a, b, tol in [(host.values, card.values, 1e-4), (host.also[0], card.also[0], 1e-3)]:

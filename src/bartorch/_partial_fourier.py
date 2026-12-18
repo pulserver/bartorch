@@ -6,7 +6,8 @@ import numpy as np
 import torch
 
 import bartorch
-from bartorch import optim, tools
+from bartorch import optim
+from bartorch.tools._process import homodyne
 
 __all__ = ["partial_fourier", "partial_fourier_phase", "partial_fourier_range"]
 
@@ -37,7 +38,7 @@ def partial_fourier_range(sampled: torch.Tensor | np.ndarray, axis: int) -> tupl
     >>> from bartorch import apps
     >>> sampled = torch.zeros(16, 16, dtype=torch.bool)
     >>> sampled[:, :10] = True
-    >>> apps.partial_fourier_range(sampled, -1)
+    >>> partial_fourier_range(sampled, -1)
     (0, 9)
     """
     mask = sampled.cpu().numpy() if isinstance(sampled, torch.Tensor) else np.asarray(sampled)
@@ -70,7 +71,7 @@ def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.T
 
     The phase estimate is obtained by retaining only k-space locations whose
     conjugate counterpart is also in the acquired range along each
-    partial-Fourier axis (:func:`partial_fourier_range`). This is the phase
+    partial-Fourier axis (the acquired ranges of the sampling mask). This is the phase
     model used by homodyne reconstruction.
 
     Parameters
@@ -99,7 +100,7 @@ def partial_fourier_phase(image: torch.Tensor, sampled: torch.Tensor) -> torch.T
     >>> sampled = torch.zeros(32, 32, dtype=torch.bool)
     >>> sampled[:, :20] = True
     >>> partial = bartorch.ifft(bartorch.fft(image, (-1, -2)) * sampled, (-1, -2))
-    >>> apps.partial_fourier_phase(partial, sampled).shape
+    >>> partial_fourier_phase(partial, sampled).shape
     torch.Size([32, 32])
     """
     if sampled.shape != image.shape:
@@ -138,7 +139,7 @@ def partial_fourier(
     """Complete an image reconstructed from partial-Fourier k-space.
 
     Partial-Fourier axes are detected from the sampling mask by
-    :func:`partial_fourier_range`. Only these axes are completed.
+    the acquired ranges of the sampling mask. Only these axes are completed.
 
     ``"homodyne"`` runs ``bart homodyne -I -C`` along each such axis with the
     acquired fraction of its lines, on the flipped image when the acquired
@@ -163,7 +164,7 @@ def partial_fourier(
     phase : torch.Tensor, default=None
         ``"pocs"`` only: unit-magnitude phase image of the shape of ``image``,
         for instance from a fully sampled reference; ``None`` takes
-        :func:`partial_fourier_phase` of ``image``.
+        :meth:`~bartorch.apps.PartialFourier.phase`.
     maxiter : int, default=20
         ``"pocs"`` only: projection sweeps.
 
@@ -218,7 +219,7 @@ def partial_fourier(
         # bart homodyne takes the acquired side at the low indices.
         if high:
             image = torch.flip(image, (axis,))
-        image = tools.homodyne(
+        image = homodyne(
             axis, acquired, image.contiguous(), image_domain=True, clear_unacquired=True
         ).reshape(image.shape)
         if high:
@@ -262,3 +263,68 @@ def _pocs(image, phase, sampled, maxiter: int) -> torch.Tensor:
         return _merge(image, x, sampled)
 
     return optim.pocs(image, [along_phase, consistent], x0=image, maxiter=maxiter)
+
+
+class PartialFourier:
+    """Partial Fourier phase estimation and completion for a fixed sampling mask.
+
+    Parameters
+    ----------
+    sampling_mask : array_like
+        Boolean mask of acquired k-space samples.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.apps import PartialFourier
+    >>> mask = torch.ones(8, 8, dtype=torch.bool)
+    >>> model = PartialFourier(mask)
+    >>> model.axes
+    ()
+    """
+
+    def __init__(self, sampling_mask):
+        self.sampling_mask = torch.as_tensor(sampling_mask, dtype=torch.bool).clone()
+        self.ranges = tuple(
+            partial_fourier_range(self.sampling_mask, axis)
+            for axis in range(self.sampling_mask.ndim)
+        )
+        self.axes = tuple(axis for axis, bounds in enumerate(self.ranges) if bounds is not None)
+
+    def phase(self, image):
+        """Estimate complex phase from the conjugate-symmetric sampled region.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Image reconstructed from acquired k-space.
+
+        Returns
+        -------
+        torch.Tensor
+            Complex unit phase on the image grid.
+        """
+        return partial_fourier_phase(image, self.sampling_mask.to(image.device))
+
+    def complete(self, image, *, method="homodyne", phase=None, maxiter=20):
+        """Complete a reconstructed image by homodyne or POCS.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Image reconstructed from acquired k-space.
+        method : str, default='homodyne'
+            Homodyne or POCS completion.
+        phase : torch.Tensor, default=None
+            Precomputed unit phase for POCS.
+        maxiter : int, default=20
+            POCS iteration count.
+
+        Returns
+        -------
+        torch.Tensor
+            Completed image.
+        """
+        return partial_fourier(
+            image, self.sampling_mask.to(image.device), method=method, phase=phase, maxiter=maxiter
+        )

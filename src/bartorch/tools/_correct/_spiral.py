@@ -30,7 +30,7 @@ class ReadoutTiming:
         Readout time at each grid point, as a fraction of ``duration``.
     density : numpy.ndarray
         Number of trajectory samples per grid interval, the weight of the fit
-        in :func:`fit_transfer`.
+        in :class:`SpiralTransfer`.
     duration : float
         Readout duration, in seconds.
 
@@ -109,7 +109,7 @@ class ReadoutTiming:
         return cls(grid, times, np.maximum(density, 1e-6), float(duration))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class SpiralTransfer:
     r"""Low-rank factorization of the off-resonance transfer of a spiral readout.
 
@@ -132,26 +132,18 @@ class SpiralTransfer:
 
     Parameters
     ----------
-    rates : numpy.ndarray or None
-        Complex rates :math:`\alpha_m` of the separable basis, ``(terms,)``;
-        ``None`` for MFI.
-    weights : numpy.ndarray
-        Weights :math:`a_m(f)` at the tabulated frequencies,
-        ``(terms, frequencies)``.
-    frequencies : numpy.ndarray
-        Uniformly spaced off-resonance frequencies, in Hz; a frequency outside
-        them is clamped to the nearest end.
-    demodulation : numpy.ndarray, default=None
-        MFI demodulation frequencies :math:`f_m`, in Hz, ``(terms,)``.
-    timing : ReadoutTiming, default=None
-        The time map :math:`t(k)` the demodulation is evaluated on; required
-        with ``demodulation``.
-
-    Raises
-    ------
-    ValueError
-        If neither or both of ``rates`` and ``demodulation`` are given, or
-        ``demodulation`` is given without ``timing``.
+    timing : ReadoutTiming
+        Readout time map.
+    band : float
+        Maximum absolute off-resonance frequency in Hz.
+    terms : int, default=None
+        Number of terms, or fit to the requested tolerance.
+    tolerance : float, default=1e-2
+        Relative density-weighted RMS error target.
+    frequencies : int, default=65
+        Number of tabulated off-resonance frequencies.
+    method : str, default="mfi"
+        Multifrequency interpolation or "separable" basis.
 
     References
     ----------
@@ -163,7 +155,9 @@ class SpiralTransfer:
     >>> import numpy as np
     >>> from bartorch.tools import SpiralTransfer
     >>> frequencies = np.linspace(-100.0, 100.0, 5)
-    >>> transfer = SpiralTransfer(np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies)
+    >>> transfer = SpiralTransfer.from_factors(
+    ...     np.zeros(1, dtype=complex), np.ones((1, 5)), frequencies
+    ... )
     >>> transfer.weights.shape
     (1, 5)
     """
@@ -173,6 +167,68 @@ class SpiralTransfer:
     frequencies: np.ndarray
     demodulation: np.ndarray | None = None
     timing: ReadoutTiming | None = None
+
+    def __init__(self, timing, *, band, terms=None, tolerance=1e-2, frequencies=65, method="mfi"):
+        fit = fit_transfer(
+            timing,
+            band=band,
+            terms=terms,
+            tolerance=tolerance,
+            frequencies=frequencies,
+            method=method,
+        )
+        for name in ("rates", "weights", "frequencies", "demodulation", "timing"):
+            object.__setattr__(self, name, getattr(fit, name))
+
+    @classmethod
+    def from_factors(cls, rates, weights, frequencies, *, demodulation=None, timing=None):
+        """Restore a fitted separable or multifrequency transfer factorization.
+
+        Parameters
+        ----------
+        rates : numpy.ndarray or None
+            Separable complex rates.
+        weights : numpy.ndarray
+            Frequency-dependent basis weights.
+        frequencies : numpy.ndarray
+            Tabulated frequencies in Hz.
+        demodulation : numpy.ndarray or None, default=None
+            MFI demodulation frequencies.
+        timing : ReadoutTiming or None, default=None
+            Readout timing for MFI.
+
+        Returns
+        -------
+        SpiralTransfer
+            Restored factorization.
+        """
+        obj = cls.__new__(cls)
+        for name, value in zip(
+            ("rates", "weights", "frequencies", "demodulation", "timing"),
+            (rates, weights, frequencies, demodulation, timing),
+        ):
+            object.__setattr__(obj, name, value)
+        obj.__post_init__()
+        return obj
+
+    def apply(self, image, field_map, *, backend="auto"):
+        """Deblur a reconstructed image using its off-resonance field map in Hz.
+
+        Parameters
+        ----------
+        image : torch.Tensor
+            Reconstructed spiral image.
+        field_map : torch.Tensor
+            Off-resonance field map in Hz.
+        backend : str, default='auto'
+            Deblurring implementation.
+
+        Returns
+        -------
+        torch.Tensor
+            Deblurred image.
+        """
+        return deblur(image, field_map, self, backend=backend)
 
     def __post_init__(self):
         if (self.rates is None) == (self.demodulation is None):
@@ -309,7 +365,7 @@ def fit_transfer(
     Examples
     --------
     >>> import numpy as np
-    >>> from bartorch.tools import ReadoutTiming, fit_transfer
+    >>> from bartorch.tools import ReadoutTiming
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)
@@ -348,7 +404,7 @@ def _fit(timing: ReadoutTiming, band: float, terms: int, frequencies: int, metho
         basis = np.exp(np.outer(grid, rates))
     root = np.sqrt(timing.density)[:, None]
     weights = np.linalg.lstsq(root * basis, root * exact, rcond=None)[0]
-    return SpiralTransfer(
+    return SpiralTransfer.from_factors(
         rates,
         weights,
         tabulated,
@@ -446,7 +502,7 @@ def deblur(
     field_map : torch.Tensor
         Off-resonance frequency at each voxel, in Hz, ``(*spatial)``.
     transfer : SpiralTransfer
-        Factorization from :func:`fit_transfer`.
+        Factorization from :class:`SpiralTransfer`.
     backend : {"auto", "fft", "conv"}, default='auto'
         ``"fft"``: each term a k-space multiply.  ``"conv"``: a separable
         circular convolution, for a separable ``transfer`` and a CUDA image
@@ -473,7 +529,7 @@ def deblur(
     Examples
     --------
     >>> import numpy as np, torch
-    >>> from bartorch.tools import ReadoutTiming, deblur, fit_transfer
+    >>> from bartorch.tools import ReadoutTiming
     >>> time = np.linspace(0.0, 1.0, 400)
     >>> angle = 20 * np.pi * time
     >>> arm = time[:, None] ** 0.6 * np.stack([np.cos(angle), np.sin(angle)], 1)

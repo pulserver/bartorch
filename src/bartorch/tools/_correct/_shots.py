@@ -48,10 +48,10 @@ def shot_encoding(encoding, masks: torch.Tensor, phases: torch.Tensor) -> linop.
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> kspace.shape
     torch.Size([2, 1, 8, 8])
@@ -94,7 +94,7 @@ def shot_phase_basis(shape: tuple[int, int, int], order: int) -> torch.Tensor:
     Examples
     --------
     >>> from bartorch import tools
-    >>> tools.shot_phase_basis((1, 8, 8), 1).shape
+    >>> shot_phase_basis((1, 8, 8), 1).shape
     torch.Size([3, 1, 8, 8])
     """
     if order < 0:
@@ -173,12 +173,12 @@ def shot_residual(
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
-    >>> tools.shot_residual(kspace, maps, masks, image, phases) < 1e-5
+    >>> shot_residual(kspace, maps, masks, image, phases) < 1e-5
     True
     """
     model = torch.zeros_like(kspace)
@@ -244,13 +244,13 @@ def estimate_shot_phases(
     >>> maps = torch.ones(2, 1, 8, 8, dtype=torch.complex64) / 2**0.5
     >>> masks = torch.zeros(2, 1, 8, dtype=torch.bool)
     >>> masks[0, :, 0::2], masks[1, :, 1::2] = True, True
-    >>> basis = tools.shot_phase_basis((1, 8, 8), 1)
+    >>> basis = shot_phase_basis((1, 8, 8), 1)
     >>> phases = torch.einsum("st,tzyx->szyx", torch.tensor([[0.0] * 3, [0.2, -0.1, 0.1]]), basis)
     >>> encoding = linop.CartesianSense(maps[:, 0], (8, 8))
-    >>> segmented = tools.shot_encoding(encoding, masks, torch.exp(1j * phases))
+    >>> segmented = shot_encoding(encoding, masks, torch.exp(1j * phases))
     >>> kspace = segmented(image.reshape(8, 8)).reshape(2, 1, 8, 8)
     >>> start = torch.zeros_like(phases)
-    >>> fitted = tools.estimate_shot_phases(kspace, maps, masks, image, start, basis)
+    >>> fitted = estimate_shot_phases(kspace, maps, masks, image, start, basis)
     >>> fitted.shape
     torch.Size([2, 1, 8, 8])
     """
@@ -288,3 +288,178 @@ def estimate_shot_phases(
             step = torch.linalg.solve(curvature.double(), -gradient.double())
             phases[shot] += (step.float() @ flat).reshape(phases.shape[1:])
     return (phases - phases[:1]).float()
+
+
+class ShotPhaseModel:
+    """Shot-dependent phase model for segmented Cartesian acquisitions.
+
+    Phase maps are real radians relative to shot zero. The smooth basis is
+    fitted on the spatial image grid and shared by successive estimates.
+
+    Parameters
+    ----------
+    maps : torch.Tensor
+        Coil sensitivity maps.
+    masks : torch.Tensor
+        Boolean shot sampling masks.
+    order : int, default=2
+        Smooth polynomial basis order.
+    device : torch.device or str, default=None
+        Device, or the maps' device.
+
+    Examples
+    --------
+    >>> import torch
+    >>> from bartorch.tools import ShotPhaseModel
+    >>> maps = torch.ones(2, 4, 8, 8, dtype=torch.complex64)
+    >>> masks = torch.zeros(2, 4, 8, dtype=torch.bool)
+    >>> masks[0, :, ::2], masks[1, :, 1::2] = True, True
+    >>> model = ShotPhaseModel(maps, masks)
+    >>> tuple(model.basis.shape[1:])
+    (4, 8, 8)
+    """
+
+    def __init__(self, maps, masks, order=2, *, device=None):
+        self.maps = torch.as_tensor(maps)
+        if device is not None:
+            self.maps = self.maps.to(device)
+        self.masks = torch.as_tensor(masks, dtype=torch.bool).to(self.maps.device)
+        self.basis = shot_phase_basis(tuple(self.maps.shape[1:]), order).to(self.maps.device)
+
+    @classmethod
+    def from_basis(cls, maps, masks, basis, *, device=None):
+        """Use an externally supplied phase basis on the image grid.
+
+        Parameters
+        ----------
+        maps : torch.Tensor
+            Coil sensitivity maps.
+        masks : torch.Tensor
+            Boolean shot sampling masks.
+        basis : torch.Tensor
+            Real phase basis functions on the image grid.
+        device : torch.device or str, default=None
+            Device, or the maps' device.
+
+        Returns
+        -------
+        ShotPhaseModel
+            Model with the supplied basis.
+        """
+        obj = cls.__new__(cls)
+        obj.maps = torch.as_tensor(maps)
+        if device is not None:
+            obj.maps = obj.maps.to(device)
+        obj.masks = torch.as_tensor(masks, dtype=torch.bool).to(obj.maps.device)
+        obj.basis = torch.as_tensor(basis).to(obj.maps.device)
+        if tuple(obj.basis.shape[1:]) != tuple(obj.maps.shape[1:]):
+            raise ValueError("basis grid must match the maps")
+        return obj
+
+    def estimate(self, kspace, image, initial=None, **options):
+        """Estimate shot phase maps in radians against a reference image.
+
+        Parameters
+        ----------
+        kspace : torch.Tensor
+            Measured coil k-space.
+        image : torch.Tensor
+            Reference image.
+        initial : torch.Tensor, default=None
+            Initial phase maps in radians, or zeros.
+        options : dict
+            Fit steps, damping and basis batch size.
+
+        Returns
+        -------
+        torch.Tensor
+            Shot phase maps in radians.
+        """
+        if initial is None:
+            initial = torch.zeros(
+                (self.masks.shape[0], *self.maps.shape[1:]), device=self.maps.device
+            )
+        return estimate_shot_phases(
+            kspace, self.maps, self.masks, image, initial, self.basis, **options
+        )
+
+    def residual(self, kspace, image, phases):
+        """Relative data residual of an image and shot phases in radians.
+
+        Parameters
+        ----------
+        kspace : torch.Tensor
+            Measured coil k-space.
+        image : torch.Tensor
+            Reference image.
+        phases : torch.Tensor
+            Shot phase maps in radians.
+
+        Returns
+        -------
+        float
+            Relative data residual.
+        """
+        return shot_residual(kspace, self.maps, self.masks, image, phases)
+
+    def encoding(self, phases, encoding=None):
+        """Bind shot phase maps in radians to a Cartesian SENSE encoding.
+
+        Parameters
+        ----------
+        phases : torch.Tensor
+            Shot phase maps in radians.
+        encoding : LinearOperator, default=None
+            Base encoding, or Cartesian SENSE.
+
+        Returns
+        -------
+        LinearOperator
+            Shot-dependent phase encoding.
+        """
+        from bartorch import linop
+
+        if encoding is None:
+            encoding = linop.CartesianSense(self.maps, tuple(self.maps.shape[1:]))
+        return shot_encoding(encoding, self.masks, torch.exp(1j * phases))
+
+    @staticmethod
+    def correct_coil_kspace(kspace, masks, phasors, *, iterations=20):
+        """Remove shot-dependent phase from each coil before coil combination.
+
+        Input k-space has shape (coils, z, y, x), masks select the
+        acquired phase-encode rows of each shot, and phasors are
+        unit-magnitude complex image-domain phase factors. The solution
+        minimizes the multi-shot least-squares residual independently for
+        each coil, returning phase-corrected k-space on the original grid.
+
+        Parameters
+        ----------
+        kspace : torch.Tensor
+            Measured coil k-space.
+        masks : torch.Tensor
+            Boolean phase-encode row masks.
+        phasors : torch.Tensor
+            Unit-magnitude complex shot phase maps.
+        iterations : int, default=20
+            Maximum conjugate-gradient iterations.
+
+        Returns
+        -------
+        torch.Tensor
+            Phase-corrected coil k-space.
+        """
+        from bartorch import linop, optim
+
+        shape = tuple(kspace.shape)
+        axes = (-1, -2, -3) if shape[1] > 1 else (-1, -2)
+        transform = linop.FFT(shape, axes)
+        shots = []
+        for mask, phase in zip(masks, phasors, strict=True):
+            select = linop.Diagonal(mask.to(kspace.dtype)[None, ..., None].contiguous(), shape)
+            rotate = linop.Diagonal(phase[None].to(kspace.dtype).contiguous(), shape)
+            shots.append(select @ transform @ rotate)
+        data = torch.stack([kspace * mask.to(kspace.dtype)[..., None] for mask in masks])
+        images = transform.H(kspace.contiguous())
+        solved = optim.cg(data.contiguous(), linop.stack(shots), x0=images, maxiter=int(iterations))
+        return transform(solved.reshape(shape).contiguous()).reshape(shape)

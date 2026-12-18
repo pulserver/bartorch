@@ -6,6 +6,7 @@ import torch
 
 from bartorch import _finufft, linop, optim, tools
 from bartorch.optim._linear import CG
+from bartorch.tools._motion import _shots as motion_primitives
 
 VOXEL = (2.5e-3, 2e-3, 2e-3)
 
@@ -52,7 +53,7 @@ def _relative(a, b):
 
 def test_a_rigid_encoding_at_rest_is_cartesian_sense_over_the_placed_lines(device):
     image, maps, masks = _scan()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, device=device)
+    encoding = motion_primitives.rigid_encoding(maps, masks, VOXEL, device=device)
     assert (
         _relative(encoding(image.to(device)).cpu(), _cartesian(maps, masks, image, device)) < 5e-3
     )
@@ -61,7 +62,7 @@ def test_a_rigid_encoding_at_rest_is_cartesian_sense_over_the_placed_lines(devic
 def test_a_shift_of_whole_voxels_reads_the_image_rolled_by_them(device):
     image, maps, masks = _scan()
     shifts = torch.tensor([[2 * VOXEL[2], -VOXEL[1], VOXEL[0]]] * 3, dtype=torch.float64)
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, shifts=shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(maps, masks, VOXEL, shifts=shifts, device=device)
     rolled = torch.roll(image, shifts=(1, -1, 2), dims=(0, 1, 2))
     moved = torch.roll(maps, shifts=(1, -1, 2), dims=(1, 2, 3))
     expected = _cartesian(moved, masks, rolled, device)
@@ -71,7 +72,9 @@ def test_a_shift_of_whole_voxels_reads_the_image_rolled_by_them(device):
 def test_a_quarter_turn_about_z_reads_the_image_turned_counterclockwise_in_x_y(device):
     image, maps, masks = _scan()
     turns = _turn(2, math.pi / 2).expand(3, 3, 3)
-    encoding = tools.rigid_encoding(maps, masks, (VOXEL[0], 2e-3, 2e-3), turns, device=device)
+    encoding = motion_primitives.rigid_encoding(
+        maps, masks, (VOXEL[0], 2e-3, 2e-3), turns, device=device
+    )
     turned = torch.rot90(image, 1, dims=(2, 1))
     expected = _cartesian(torch.rot90(maps, 1, dims=(3, 2)), masks, turned, device)
     read = encoding(image.to(device)).cpu()
@@ -82,7 +85,7 @@ def test_the_rigid_encoding_adjoint_matches_its_forward(device):
     image, maps, masks = _scan()
     turns = torch.stack([_turn(0, 0.0), _turn(0, 0.05), _turn(1, -0.04)])
     shifts = torch.tensor([[0, 0, 0], [1e-3, -2e-3, 0.5e-3], [0, 1e-3, -1e-3]], dtype=torch.float64)
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
     generator = torch.Generator().manual_seed(3)
     kspace = torch.randn(encoding.oshape, dtype=torch.complex64, generator=generator)
     kspace = kspace * masks.any(0)[..., None]
@@ -133,7 +136,7 @@ def test_the_rigid_encoding_normal_is_the_exact_normal_to_the_transform_toleranc
     # 2e-7 on an A40.
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
-    encoding = tools.rigid_encoding(
+    encoding = motion_primitives.rigid_encoding(
         maps, masks, VOXEL, turns, shifts, toeplitz=toeplitz, device=device
     )
     exact = _exact_normal(maps, masks, turns, image)
@@ -152,14 +155,14 @@ def _octets(device) -> bool:
 def test_the_rigid_encoding_applies_the_transforms_unless_asked(device):
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
     assert encoding.plan.normal == "applications"
 
 
 def test_the_rigid_encoding_normal_is_its_adjoint_after_its_forward(device):
     image, maps, masks = _scan()
     turns, shifts = _posed()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
     x = image.to(device)
     assert _relative(encoding.normal(x).cpu(), encoding.H(encoding(x)).cpu()) < 1e-5
 
@@ -176,10 +179,14 @@ def test_a_toeplitz_rigid_encoding_has_the_adjoint_of_its_normal(device):
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
     before = _finufft.tolerance()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device)
+    encoding = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device
+    )
     assert _finufft.tolerance() == before
     with _finufft.planned_at(1e-6, 2.0):
-        accurate = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
+        accurate = motion_primitives.rigid_encoding(
+            maps, masks, VOXEL, turns, shifts, device=device
+        )
     kspace = accurate(image.to(device))
     error = _relative(encoding.H(kspace).cpu(), accurate.H(kspace).cpu())
     assert error < 10 * _shots.TOEPLITZ_TOLERANCE
@@ -196,16 +203,20 @@ def test_rigid_encodings_over_the_same_poses_share_one_octet_function(device):
     x = image.to(device)
     _finufft.drop_octet()
     _finufft.reset_counters()
-    first = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device)
+    first = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device
+    )
     normal = first.normal(x).cpu()
     del first
-    again = tools.rigid_encoding(
+    again = motion_primitives.rigid_encoding(
         2 * maps, masks, VOXEL, turns, shifts, toeplitz=True, device=device
     )
     assert _finufft.octets_kept() == 1
     assert _relative(again.normal(x).cpu(), 4 * normal) < 1e-6
     others = torch.stack([_turn(0, 0.0), _turn(0, 0.06), _turn(1, -0.04)])
-    other = tools.rigid_encoding(maps, masks, VOXEL, others, shifts, toeplitz=True, device=device)
+    other = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, others, shifts, toeplitz=True, device=device
+    )
     assert _finufft.octets_kept() == 1
     exact = _exact_normal(maps, masks, others, image)
     assert _relative(other.normal(x).cpu().to(torch.complex128), exact) < 1e-5
@@ -216,10 +227,12 @@ def test_rigid_encodings_over_the_same_poses_share_one_octet_function(device):
 def test_a_shift_leaves_the_rigid_encoding_normal_as_it_is(device, toeplitz):
     image, maps, masks = _scan()
     turns, shifts = _posed()
-    moved = tools.rigid_encoding(
+    moved = motion_primitives.rigid_encoding(
         maps, masks, VOXEL, turns, shifts, toeplitz=toeplitz, device=device
     )
-    still = tools.rigid_encoding(maps, masks, VOXEL, turns, toeplitz=toeplitz, device=device)
+    still = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, turns, toeplitz=toeplitz, device=device
+    )
     x = image.to(device)
     assert _relative(moved.normal(x).cpu(), still.normal(x).cpu()) < 1e-5
 
@@ -230,12 +243,12 @@ def test_shot_poses_fitted_from_the_image_solved_at_rest_are_the_true_poses(devi
     shifts = torch.tensor(
         [[0, 0, 0], [0.6e-3, -1.0e-3, 0.8e-3], [-0.8e-3, 0.5e-3, -0.6e-3]], dtype=torch.float64
     )
-    kspace = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
+    kspace = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
         image.to(device)
     ).cpu()
-    at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
+    at_rest = motion_primitives.rigid_encoding(maps, masks, VOXEL, device=device)
     start = CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
-    found, moved, solved, residual = tools.estimate_rigid_motion(
+    found, moved, solved, residual = motion_primitives.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, device=device
     )
     angle = torch.arccos(((torch.einsum("sij,sij->s", found, turns) - 1) / 2).clamp(-1, 1))
@@ -249,7 +262,7 @@ def test_a_line_placed_by_two_shots_is_refused():
     image, maps, masks = _scan()
     masks[1, 0, 0] = True
     with pytest.raises(ValueError, match="more than one shot"):
-        tools.rigid_encoding(maps, masks, VOXEL)
+        motion_primitives.rigid_encoding(maps, masks, VOXEL)
 
 
 def test_shot_poses_fitted_on_the_central_half_of_k_space_are_the_true_poses(device):
@@ -258,12 +271,12 @@ def test_shot_poses_fitted_on_the_central_half_of_k_space_are_the_true_poses(dev
     shifts = torch.tensor(
         [[0, 0, 0], [0.6e-3, -1.0e-3, 0.8e-3], [-0.8e-3, 0.5e-3, -0.6e-3]], dtype=torch.float64
     )
-    kspace = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
+    kspace = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
         image.to(device)
     ).cpu()
-    at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
+    at_rest = motion_primitives.rigid_encoding(maps, masks, VOXEL, device=device)
     start = CG(lambda_=1e-3, maxiter=10)(kspace.to(device), at_rest).cpu()
-    found, moved, solved, _ = tools.estimate_rigid_motion(
+    found, moved, solved, _ = motion_primitives.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, centre=0.5, device=device
     )
     angle = torch.arccos(((torch.einsum("sij,sij->s", found, turns) - 1) / 2).clamp(-1, 1))
@@ -278,12 +291,12 @@ def test_shot_poses_of_a_thin_slab_are_true_to_a_fiftieth_of_a_voxel(device):
     masks[0, :, 0::4], masks[1, :, 2::4] = True, True
     turns = torch.stack([_turn(0, 0.0), _turn(0, 0.04)])
     shifts = torch.tensor([[0, 0, 0], [0, 0.6e-3, -0.8e-3]], dtype=torch.float64)
-    kspace = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
+    kspace = motion_primitives.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)(
         image.to(device)
     ).cpu()
-    at_rest = tools.rigid_encoding(maps, masks, VOXEL, device=device)
+    at_rest = motion_primitives.rigid_encoding(maps, masks, VOXEL, device=device)
     start = CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
-    _, moved, _, _ = tools.estimate_rigid_motion(
+    _, moved, _, _ = motion_primitives.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=4, iterations=60, device=device
     )
     assert float((moved - shifts).abs().max()) < 0.02 * min(VOXEL)
@@ -309,10 +322,12 @@ def _turn_errors_deg(fitted, true):
 
 def test_shot_poses_of_an_eightfold_undersampled_slab_are_exact_against_its_image(device):
     image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, rotations, shifts, device=device
+    )
     kspace = encoding(image.to(device)).cpu()
 
-    turns, moves, residual = tools.estimate_shot_poses(
+    turns, moves, residual = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, device=device
     )
 
@@ -323,11 +338,13 @@ def test_shot_poses_of_an_eightfold_undersampled_slab_are_exact_against_its_imag
 
 def test_a_complex_gain_of_the_template_leaves_the_shot_poses_as_they_are(device):
     image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, rotations, shifts, device=device
+    )
     kspace = encoding(image.to(device)).cpu()
 
-    plain = tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, device=device)
-    scaled = tools.estimate_shot_poses(
+    plain = motion_primitives.estimate_shot_poses(kspace, maps, masks, image, VOXEL, device=device)
+    scaled = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, 0.7 * math.e ** (0.4j) * image, VOXEL, device=device
     )
 
@@ -337,14 +354,18 @@ def test_a_complex_gain_of_the_template_leaves_the_shot_poses_as_they_are(device
 
 def test_shot_pose_steps_stop_once_a_step_moves_no_voxel_by_the_tolerance(device):
     image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
-    encoding = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts, device=device)
+    encoding = motion_primitives.rigid_encoding(
+        maps, masks, VOXEL, rotations, shifts, device=device
+    )
     kspace = encoding(image.to(device)).cpu()
 
-    one = tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, steps=1, device=device)
-    loose = tools.estimate_shot_poses(
+    one = motion_primitives.estimate_shot_poses(
+        kspace, maps, masks, image, VOXEL, steps=1, device=device
+    )
+    loose = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, steps=5, tolerance=1e9, device=device
     )
-    tight = tools.estimate_shot_poses(
+    tight = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, steps=20, tolerance=1e-3, device=device
     )
 
@@ -371,9 +392,11 @@ def test_the_motion_operators_apply_the_transform_pair_and_build_no_toeplitz_ker
 
     monkeypatch.setattr(linop, "NoncartesianSense", recorded)
     image, maps, masks, rotations, shifts = _undersampled_slab_with_moving_shots()
-    kspace = tools.rigid_encoding(maps, masks, VOXEL, rotations, shifts)(image)
-    tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, steps=1)
-    tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, steps=1, iterations=2)
+    kspace = motion_primitives.rigid_encoding(maps, masks, VOXEL, rotations, shifts)(image)
+    motion_primitives.estimate_shot_poses(kspace, maps, masks, image, VOXEL, steps=1)
+    motion_primitives.estimate_rigid_motion(
+        kspace, maps, masks, image, VOXEL, steps=1, iterations=2
+    )
 
     assert built and not any(built)
 
@@ -451,12 +474,12 @@ def test_joint_poses_at_r8_from_rest_run_until_the_steps_stop_moving_a_voxel(dev
     # image has unknowns and the image absorbs the motion.
     image, maps, masks, turns, shifts = _r8_caipi_slab()
     voxel = (1.6e-3, 1e-3, 1e-3)
-    kspace = tools.rigid_encoding(maps, masks, voxel, turns, shifts, device=device)(
+    kspace = motion_primitives.rigid_encoding(maps, masks, voxel, turns, shifts, device=device)(
         image.to(device)
     ).cpu()
-    at_rest = tools.rigid_encoding(maps, masks, voxel, device=device)
+    at_rest = motion_primitives.rigid_encoding(maps, masks, voxel, device=device)
     start = CG(lambda_=1e-3, maxiter=20)(kspace.to(device), at_rest).cpu()
-    found, moved, _, _ = tools.estimate_rigid_motion(
+    found, moved, _, _ = motion_primitives.estimate_rigid_motion(
         kspace, maps, masks, start, voxel, steps=20, tolerance=0.02, device=device
     )
     assert _recovered(found, moved, turns, shifts) > 0.95
@@ -487,7 +510,7 @@ def _dot_test(encoding, image, device):
 
 def test_a_shot_sense_at_rest_is_cartesian_sense_over_the_placed_lines(device):
     image, maps, masks = _scan()
-    encoding = tools.ShotSense(maps, masks, VOXEL, device=device).posed()
+    encoding = motion_primitives.ShotSense(maps, masks, VOXEL, device=device).posed()
     assert (
         _relative(encoding(image.to(device)).cpu(), _cartesian(maps, masks, image, device)) < 1e-5
     )
@@ -497,8 +520,8 @@ def test_with_even_sensitivities_a_posed_shot_sense_reads_what_the_rigid_encodin
     image, _, masks = _scan()
     even = torch.ones((1, *image.shape), dtype=torch.complex64)
     turns, shifts = _shot_poses()
-    shear = tools.ShotSense(even, masks, VOXEL, device=device).posed(turns, shifts)
-    nufft = tools.rigid_encoding(even, masks, VOXEL, turns, shifts, device=device)
+    shear = motion_primitives.ShotSense(even, masks, VOXEL, device=device).posed(turns, shifts)
+    nufft = motion_primitives.rigid_encoding(even, masks, VOXEL, turns, shifts, device=device)
     read = shear(image.to(device)).cpu()
     assert _relative(read, nufft(image.to(device)).cpu()) < 2e-3
     assert _relative(read, _cartesian(even, masks, image, device)) > 2e-2
@@ -512,10 +535,12 @@ def test_a_phase_the_object_carries_reads_what_the_rigid_encoding_reads_where_it
     x = torch.linspace(-1, 1, nx)[None, None, :]
     carried = torch.exp(1j * (2.0 * x - 1.5 * y * z + z)).to(torch.complex64)[None]
     turns, shifts = _shot_poses()
-    nufft = tools.rigid_encoding(carried, masks, VOXEL, turns, shifts, device=device)
+    nufft = motion_primitives.rigid_encoding(carried, masks, VOXEL, turns, shifts, device=device)
     expected = nufft(image.to(device)).cpu()
-    moving = tools.ShotSense(carried, masks, VOXEL, device=device, moving_phase=carried[0])
-    fixed = tools.ShotSense(carried, masks, VOXEL, device=device)
+    moving = motion_primitives.ShotSense(
+        carried, masks, VOXEL, device=device, moving_phase=carried[0]
+    )
+    fixed = motion_primitives.ShotSense(carried, masks, VOXEL, device=device)
     assert _relative(moving.posed(turns, shifts)(image.to(device)).cpu(), expected) < 2e-3
     assert _relative(fixed.posed(turns, shifts)(image.to(device)).cpu(), expected) > 2e-2
     at_rest = moving.posed()(image.to(device)).cpu()
@@ -526,7 +551,7 @@ def test_the_shot_sense_adjoint_matches_its_forward_and_its_normal_is_their_prod
     image, maps, masks = _scan()
     image = image.to(device)
     turns, shifts = _shot_poses()
-    base = tools.ShotSense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
+    base = motion_primitives.ShotSense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
     for encoding in (base.posed(turns, shifts), base.posed(turns, shifts, phase=1j * image.sgn())):
         assert _dot_test(encoding, image, device) < 1e-5
         assert _relative(encoding.normal(image), encoding.adjoint(encoding(image))) < 1e-5
@@ -537,7 +562,7 @@ def test_a_phase_posed_with_the_shots_multiplies_the_image_before_the_turn(devic
     image = image.to(device)
     phase = torch.exp(1j * image.abs() * 3)
     turns, shifts = _shot_poses()
-    base = tools.ShotSense(maps, masks, VOXEL, device=device)
+    base = motion_primitives.ShotSense(maps, masks, VOXEL, device=device)
     plain, phased = base.posed(turns, shifts), base.posed(turns, shifts, phase=phase)
     assert _relative(phased(image), plain(phase * image)) < 1e-6
     assert _relative(phased.normal(image), phase.conj() * plain.normal(phase * image)) < 1e-6
@@ -557,7 +582,7 @@ def test_posing_a_shot_sense_again_builds_nothing_at_rest(device, monkeypatch):
         original(self, *args, **kwargs)
 
     monkeypatch.setattr(_shots._ShotLines, "__init__", counted)
-    base = tools.ShotSense(maps, masks, VOXEL, device=device)
+    base = motion_primitives.ShotSense(maps, masks, VOXEL, device=device)
     held = (base.maps.data_ptr(), [id(lines) for lines in base.shots])
     turns, shifts = _shot_poses()
     first = base.posed(turns, shifts)(image.to(device)).cpu()
@@ -581,7 +606,7 @@ def test_the_card_passes_of_a_shot_sense_are_its_torch_passes(monkeypatch, shape
         masks[0, :, 3:43] = True
     image = image.cuda()
     turns, shifts = _shot_poses(shots)
-    encoding = tools.ShotSense(maps, masks, VOXEL, device="cuda").posed(turns, shifts)
+    encoding = motion_primitives.ShotSense(maps, masks, VOXEL, device="cuda").posed(turns, shifts)
     kspace = encoding(image)
     card = (kspace, encoding.adjoint(kspace), encoding.normal(image))
     monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: None)
@@ -593,9 +618,9 @@ def test_the_card_passes_of_a_shot_sense_are_its_torch_passes(monkeypatch, shape
 def test_a_shot_sense_refuses_masks_off_the_grid_of_its_maps():
     _, maps, masks = _scan()
     with pytest.raises(ValueError, match="over the maps' grid"):
-        tools.ShotSense(maps, masks[:, :, :-1], VOXEL)
+        motion_primitives.ShotSense(maps, masks[:, :, :-1], VOXEL)
     with pytest.raises(ValueError, match=r"maps must be \(coils, z, y, x\)"):
-        tools.ShotSense(maps[0], masks, VOXEL)
+        motion_primitives.ShotSense(maps[0], masks, VOXEL)
 
 
 def test_a_shot_without_lines_reads_nothing(device):
@@ -603,10 +628,10 @@ def test_a_shot_without_lines_reads_nothing(device):
     image = image.to(device)
     turns, shifts = _shot_poses()
     empty = torch.cat([masks, torch.zeros_like(masks[:1])])
-    many = tools.ShotSense(maps, empty, VOXEL, device=device).posed(
+    many = motion_primitives.ShotSense(maps, empty, VOXEL, device=device).posed(
         torch.cat([turns, turns[:1]]), torch.cat([shifts, shifts[:1]])
     )
-    few = tools.ShotSense(maps, masks, VOXEL, device=device).posed(turns, shifts)
+    few = motion_primitives.ShotSense(maps, masks, VOXEL, device=device).posed(turns, shifts)
     kspace = few(image)
     assert _relative(many(image), kspace) < 1e-6
     assert _relative(many.adjoint(kspace), few.adjoint(kspace)) < 1e-6
@@ -668,14 +693,14 @@ class _HostRows:
 def test_the_shot_passes_called_through_the_abi_are_the_torch_passes(monkeypatch):
     image, maps, masks = _scan(coils=3)
     turns, shifts = _shot_poses()
-    encoding = tools.ShotSense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
+    encoding = motion_primitives.ShotSense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
     kspace = encoding(image)
     plain = (kspace, encoding.adjoint(kspace), encoding.normal(image))
     batch = torch.stack([image, 1j * image])
     moved = linop.RigidTransform(batch.shape, VOXEL, turns[0], shifts[0])
     plain_moved = (moved(batch), moved.adjoint(batch))
     monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: _HostRows())
-    called = tools.ShotSense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
+    called = motion_primitives.ShotSense(maps, masks, VOXEL, device="cpu").posed(turns, shifts)
     host = (called(image), called.adjoint(kspace), called.normal(image))
     for a, b in zip(host + (moved(batch), moved.adjoint(batch)), plain + plain_moved, strict=True):
         assert _relative(a, b) < 1e-5
@@ -684,7 +709,7 @@ def test_the_shot_passes_called_through_the_abi_are_the_torch_passes(monkeypatch
 def test_a_pass_that_fails_on_the_card_raises(monkeypatch):
     image, maps, masks = _scan(coils=2)
     monkeypatch.setattr(linop._rigid, "card_kernels", lambda device: _HostRows(fail=700))
-    base = tools.ShotSense(maps, masks, VOXEL, device="cpu")
+    base = motion_primitives.ShotSense(maps, masks, VOXEL, device="cpu")
     with pytest.raises(RuntimeError, match="bartorch_rows_read failed with CUDA error 700"):
         base._read(base.shots[0], image)
 
@@ -723,7 +748,7 @@ def _head_in_fixed_coils(device):
         [[0, 0, 0], [1.5e-3, 0, 0.5e-3], [2.5e-3, 0, 1e-3], [0, -1e-3, 1e-3]], dtype=torch.float64
     )
     kspace = (
-        tools.ShotSense(maps, masks, VOXEL, device=device)
+        motion_primitives.ShotSense(maps, masks, VOXEL, device=device)
         .posed(rotations, shifts)(image.to(device))
         .cpu()
     )
@@ -733,7 +758,7 @@ def _head_in_fixed_coils(device):
 def test_shot_poses_of_a_head_turning_in_fixed_coils_are_exact_when_fitted_with_fixed_coils(device):
     image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
 
-    turns, moves, residual = tools.estimate_shot_poses(
+    turns, moves, residual = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, steps=8, fixed_coils=True, device=device
     )
 
@@ -745,7 +770,7 @@ def test_shot_poses_of_a_head_turning_in_fixed_coils_are_exact_when_fitted_with_
 def test_a_head_turning_in_fixed_coils_fitted_with_moving_coils_reads_less_than_its_motion(device):
     image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
 
-    _, moves, _ = tools.estimate_shot_poses(
+    _, moves, _ = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, steps=8, device=device
     )
 
@@ -756,18 +781,20 @@ def test_a_moving_phase_is_refused_without_fixed_coils():
     image, maps, masks = _scan()
     kspace = torch.zeros((maps.shape[0], *image.shape), dtype=torch.complex64)
     with pytest.raises(ValueError, match="fixed coils"):
-        tools.estimate_shot_poses(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+        motion_primitives.estimate_shot_poses(
+            kspace, maps, masks, image, VOXEL, moving_phase=maps[0]
+        )
 
 
 def test_shot_poses_of_a_head_carrying_a_moving_phase_in_fixed_coils_are_exact(device):
     image, maps, masks, rotations, shifts, _ = _head_in_fixed_coils(device)
     kspace = (
-        tools.ShotSense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
+        motion_primitives.ShotSense(maps, masks, VOXEL, device=device, moving_phase=maps[0])
         .posed(rotations, shifts)(image.to(device))
         .cpu()
     )
 
-    turns, moves, _ = tools.estimate_shot_poses(
+    turns, moves, _ = motion_primitives.estimate_shot_poses(
         kspace,
         maps,
         masks,
@@ -788,7 +815,7 @@ def test_shot_poses_in_fixed_coils_fitted_on_the_central_k_space_are_true_to_a_t
 ):
     image, maps, masks, rotations, shifts, kspace = _head_in_fixed_coils(device)
 
-    turns, moves, _ = tools.estimate_shot_poses(
+    turns, moves, _ = motion_primitives.estimate_shot_poses(
         kspace, maps, masks, image, VOXEL, steps=8, centre=0.75, fixed_coils=True, device=device
     )
 
@@ -805,14 +832,14 @@ def test_shot_poses_and_image_of_a_head_turning_in_fixed_coils_are_jointly_exact
     for line in range(masks.shape[2]):
         masks[line % 4, :, line] = True
     kspace = (
-        tools.ShotSense(maps, masks, VOXEL, device=device)
+        motion_primitives.ShotSense(maps, masks, VOXEL, device=device)
         .posed(rotations, shifts)(image.to(device))
         .cpu()
     )
     rotations = rotations @ rotations[0].T
-    start = tools.ShotSense(maps, masks, VOXEL).posed().H(kspace)
+    start = motion_primitives.ShotSense(maps, masks, VOXEL).posed().H(kspace)
 
-    turns, moves, solved, residual = tools.estimate_rigid_motion(
+    turns, moves, solved, residual = motion_primitives.estimate_rigid_motion(
         kspace, maps, masks, start, VOXEL, steps=10, iterations=60, fixed_coils=True, device=device
     )
 
@@ -825,7 +852,9 @@ def test_a_joint_fit_refuses_a_moving_phase_without_fixed_coils():
     image, maps, masks, _, _, kspace = _head_in_fixed_coils("cpu")
 
     with pytest.raises(ValueError, match="moving phase"):
-        tools.estimate_rigid_motion(kspace, maps, masks, image, VOXEL, moving_phase=maps[0])
+        motion_primitives.estimate_rigid_motion(
+            kspace, maps, masks, image, VOXEL, moving_phase=maps[0]
+        )
 
 
 def _phase_moving_with_the_head(shape):
@@ -840,12 +869,12 @@ def test_a_joint_fit_reads_a_phase_moving_with_the_head_and_returns_the_image_wi
     for line in range(masks.shape[2]):
         masks[line % 4, :, line] = True
     phase = _phase_moving_with_the_head(image.shape)
-    encoding = tools.ShotSense(maps, masks, VOXEL, device=device, moving_phase=phase)
+    encoding = motion_primitives.ShotSense(maps, masks, VOXEL, device=device, moving_phase=phase)
     kspace = encoding.posed(rotations, shifts)(image.to(device)).cpu()
     rotations = rotations @ rotations[0].T
-    start = tools.ShotSense(maps, masks, VOXEL, moving_phase=phase).posed().H(kspace)
+    start = motion_primitives.ShotSense(maps, masks, VOXEL, moving_phase=phase).posed().H(kspace)
 
-    turns, moves, solved, residual = tools.estimate_rigid_motion(
+    turns, moves, solved, residual = motion_primitives.estimate_rigid_motion(
         kspace,
         maps,
         masks,
@@ -868,7 +897,7 @@ def test_a_joint_fit_on_the_central_k_space_takes_the_moving_phase_onto_its_grid
     image, maps, masks, _, _, kspace = _head_in_fixed_coils(device)
     phase = _phase_moving_with_the_head(image.shape)
 
-    turns, moves, solved, residual = tools.estimate_rigid_motion(
+    turns, moves, solved, residual = motion_primitives.estimate_rigid_motion(
         kspace,
         maps,
         masks,
