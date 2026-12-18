@@ -176,9 +176,7 @@ def test_a_toeplitz_rigid_encoding_has_the_adjoint_of_its_normal(device):
     image, maps, masks = _scan(shape=(6, 9, 9))
     turns, shifts = _posed()
     before = _finufft.tolerance()
-    encoding = tools.rigid_encoding(
-        maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device
-    )
+    encoding = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, toeplitz=None, device=device)
     assert _finufft.tolerance() == before
     with _finufft.planned_at(1e-6, 2.0):
         accurate = tools.rigid_encoding(maps, masks, VOXEL, turns, shifts, device=device)
