@@ -395,8 +395,8 @@ class ShotSense:
         ``maps``.
     moving_phase : torch.Tensor, default=None
         ``(z, y, x)`` complex image whose phase :math:`\phi` moves with the
-        object rather than with the coils; ``None`` leaves the sensitivity maps unchanged. Zero-valued voxels
-        do not contribute a phase factor.
+        object rather than with the coils; ``None`` leaves the sensitivity maps unchanged.
+        Zero-valued voxels do not contribute a phase factor.
 
     Raises
     ------
@@ -794,8 +794,8 @@ def estimate_rigid_motion(
     :math:`-2\pi i\, k`. The normal is evaluated with consecutive forward and adjoint transforms to
     avoid discrepancies between the Toeplitz approximation and the derivative.
     The first shot defines the reference frame and its pose remains fixed.
-    Data are normalized to unit peak magnitude before fitting. With ``centre`` below one, the fit runs on the
-    central fraction of k-space along each axis, on the coarser grid of the
+    Data are normalized to unit peak magnitude before fitting. With ``centre`` below one,
+    the fit runs on the central fraction of k-space along each axis, on the coarser grid of the
     same field of view, the maps and the starting image resampled onto it.
     The steps stop early once two successive steps each move no voxel of the
     grid by more than ``tolerance`` voxels.
@@ -1018,8 +1018,8 @@ def estimate_shot_poses(
     more than ``tolerance`` voxels.
 
     With ``fixed_coils=True``, the fit uses :class:`ShotSense` and the
-    Jacobian of the rigidly transformed image under stationary coil maps. Assuming that scanner-fixed coil
-    sensitivities move with the object can bias the estimated motion where coil
+    Jacobian of the rigidly transformed image under stationary coil maps. Assuming that
+    scanner-fixed coil sensitivities move with the object can bias the estimated motion where coil
     profiles vary spatially.
 
     Parameters

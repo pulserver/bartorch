@@ -90,8 +90,14 @@ def test_tools_reference_is_organized_by_reconstruction_task():
     """The Tools index contains topic links rather than a flat object catalogue."""
     index = API / "tools.md"
     topics = [
-        "tools-coils", "tools-parallel-imaging", "tools-sampling",
-        "correct", "motion", "tools-image", "tools-test-data", "tools-compatibility",
+        "tools-coils",
+        "tools-parallel-imaging",
+        "tools-sampling",
+        "correct",
+        "motion",
+        "tools-image",
+        "tools-test-data",
+        "tools-compatibility",
     ]
     assert _toctree(index) == topics
     assert not _api_objects()._OBJECT.search(index.read_text(encoding="utf-8"))
