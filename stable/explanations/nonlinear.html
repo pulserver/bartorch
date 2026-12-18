@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Performance" href="performance.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -536,15 +536,10 @@
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
 <li><p>A nonlinear model is linearized at each Gauss-Newton step, and each step is a regularized linear solve of the earlier pages.</p></li>
-<li><p>The iteration count and the decaying weight regularize the estimate.</p></li>
+<li><p>The regularization weight and stopping iteration affect stability and bias.</p></li>
 </ul>
 </div>
-<p>The coil maps of the slice were estimated once from its calibration lines and then held fixed. Estimating them jointly with the image removes that step, but the product of two unknowns makes the model nonlinear. The same holds when the unknowns are relaxation times fitted to a series of images.</p>
-<p>A forward model is nonlinear when the coil sensitivities are unknowns
-alongside the image, or when the image is a function of tissue parameters such
-as <span class="math notranslate nohighlight">\(T_1\)</span> or <span class="math notranslate nohighlight">\(T_2\)</span>. Model-based reconstruction fits the parameter maps directly
-to k-space, <span class="math notranslate nohighlight">\(y_{c,e} = P_e F (S_c \cdot M_e(\theta))\)</span>, so every contrast
-constrains the same few maps.</p>
+<p>When the unknowns include both the image and coil sensitivities, their product makes MRI reconstruction nonlinear. Quantitative MRI adds a signal model relating the tissue parameters to the measured contrasts. Model-based reconstruction fits parameter maps directly to k-space through the forward model <span class="math notranslate nohighlight">\(y_{c,e}=P_eF(S_c M_e(\theta))\)</span>, where <span class="math notranslate nohighlight">\(c\)</span> indexes receive coils and <span class="math notranslate nohighlight">\(e\)</span> indexes contrasts, rather than reconstructing each contrast independently and fitting thereafter.</p>
 <img alt="Left, the eight echoes of one voxel with the decay fitted after Gauss-Newton steps 2, 6 and 16; right, the median relative T2 error over sixteen steps beside the Tikhonov weight, which halves each step" class="plot" src="../_images/model-irgnm.svg" />
 <p>A <span class="math notranslate nohighlight">\(T_2\)</span> decay fitted voxel by voxel by <a class="reference internal" href="../generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock" title="bartorch.nlop.IRGNMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">IRGNMBlock</span></code></a>
 from a start of 80 ms, regularized towards the middle of the <span class="math notranslate nohighlight">\(T_2\)</span> bound
@@ -557,8 +552,7 @@ dominate.</p>
 depends on them through the sequence: a multi-echo acquisition has the signal
 <span class="math notranslate nohighlight">\(S(\mathrm{TE}) = M_0\, e^{-\mathrm{TE}/T_2}\)</span>, an inversion-recovery
 acquisition a recovery curve in <span class="math notranslate nohighlight">\(T_1\)</span>. The conventional route reconstructs one
-image per echo or inversion time and fits each voxel afterwards, so every image
-must be good on its own. Model-based reconstruction puts the signal model
+image per echo or inversion time and fits each voxel afterwards, so artefacts in individual images can bias that fit. Model-based reconstruction puts the signal model
 <span class="math notranslate nohighlight">\(M_e(\theta)\)</span> in the forward model and fits the parameter maps <span class="math notranslate nohighlight">\(\theta\)</span> to the
 k-space data of all contrasts at once, so the contrasts share the maps and may
 be undersampled differently. The forward model is nonlinear because the signal
@@ -583,7 +577,7 @@ x_{k+1} = x_k + (DF^H DF + \alpha_k I)^{-1}\left[DF^H (y - F(x_k)) - \alpha_k (x
 <p>The weight decays geometrically,
 <span class="math notranslate nohighlight">\(\alpha_{k+1} = (\alpha_k - \alpha_{\min})/q + \alpha_{\min}\)</span>, with <span class="math notranslate nohighlight">\(q = 2\)</span> by
 default.<a class="footnote-reference brackets" href="#bakushinsky" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> Here <span class="math notranslate nohighlight">\(\alpha_{\min}\)</span> is the smallest weight and <span class="math notranslate nohighlight">\(q\)</span> the decay factor. The number of steps
-is a regularization parameter: stopping early gives a smoother estimate.</p>
+is a regularization parameter: early stopping can suppress noise amplification but may retain bias from the initial estimate or reference.</p>
 </section>
 <section id="sobolev-weighting">
 <h2>Sobolev weighting<a class="headerlink" href="#sobolev-weighting" title="Link to this heading">#</a></h2>
@@ -597,13 +591,10 @@ and <code class="docutils literal notranslate"><span class="pre">apps.moba(smoot
 <section id="bounded-parameters">
 <h2>Bounded parameters<a class="headerlink" href="#bounded-parameters" title="Link to this heading">#</a></h2>
 <p>A bounded parameter is solved for through a transformed variable: a scaled
-sigmoid for a two-sided bound, a softplus for a one-sided one. Every iterate
-then maps inside the bound, and a millisecond relaxation time and a
-dimensionless fraction take steps of comparable size. The data term remains
+sigmoid for a two-sided bound, a softplus for a one-sided one. The transformed variables keep iterates inside the bounds; sensible scaling can also improve conditioning when parameters have different units. The data term remains
 nonconvex in <span class="math notranslate nohighlight">\(\theta\)</span>, so the result depends on the start.<a class="footnote-reference brackets" href="#sumpf" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> Which
 command lines the apps answer, and why the others go to BART, is listed in
 <a class="reference internal" href="../developer-guide/internals/model-based.html"><span class="doc">Model-based command routing</span></a>.</p>
-<p>The penalties so far were formulas tuned by hand; the next page learns them.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

@@ -22,38 +22,18 @@
 GRAPPA, SPIRiT, POCSENSE and SENSE unfolding
 ============================================
 
-In this tour you reconstruct one undersampled Cartesian scan by three methods
-that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and
-POCSENSE. You compare them with the SENSE reconstruction of the course, and
-with SENSE solved in closed form on a periodic pattern.
-
-SENSE needs explicit coil sensitivities. GRAPPA [#grappa]_ needs none: it
-fits, on the fully sampled calibration lines, the weights that predict a
-missing sample of every coil from the acquired samples around it, and applies
-them across k-space. SPIRiT [#spirit]_ fits a kernel that predicts every
-sample, acquired or not, from its neighbourhood, and solves for the k-space
-that agrees with both that kernel and the data. POCSENSE [#pocsense]_
-alternates projections onto the measured samples and onto the range of the
-coil sensitivities.
+Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_
+and iterative SENSE on simulated accelerated Cartesian data. GRAPPA
+and SPIRiT use kernels fitted to multicoil calibration k-space rather
+than explicit sensitivity maps. POCSENSE and SENSE use maps estimated
+by ESPIRiT. In addition, compare the noniterative SENSE solution on a
+strictly periodic sampling lattice.
 
 Prerequisites: lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 
-**Learning objectives**
-
-- Fit GRAPPA kernels on a calibration region with
-  :func:`bartorch.tools.grappa_kernel` and fill the skipped lines with
-  :func:`bartorch.tools.grappa`.
-- Fit a SPIRiT kernel with :func:`bartorch.tools.spirit_kernel` and solve the
-  SPIRiT problem by conjugate gradients with
-  :func:`bartorch.linop.spirit_consistency` as a quadratic penalty.
-- Reconstruct with :func:`bartorch.apps.pocsense`.
-- Solve SENSE in closed form on a periodic pattern with
-  :class:`bartorch.apps.SenseUnfolding`.
-- Compare the four with iterative SENSE on the same data.
-
-.. GENERATED FROM PYTHON SOURCE LINES 39-59
+.. GENERATED FROM PYTHON SOURCE LINES 19-39
 
 
 
@@ -62,15 +42,18 @@ Prerequisites: lessons 2 and 3,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 60-65
+.. GENERATED FROM PYTHON SOURCE LINES 40-48
 
 Acquisition
 -----------
 
-An analytical phantom seen by eight coils, sampled at every third
-phase-encoding line plus 24 central calibration lines, with noise.
+Sample every third phase-encoding line of an analytical phantom
+observed by eight simulated coils. Retain 24 central autocalibration
+lines and add complex Gaussian noise. Use a matrix size divisible by
+three so the periodic lattice is compatible with the discrete Fourier
+grid used by the direct unfolding comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 65-89
+.. GENERATED FROM PYTHON SOURCE LINES 48-72
 
 .. code-block:: Python
 
@@ -81,7 +64,7 @@ phase-encoding line plus 24 central calibration lines, with noise.
 
     from bartorch import apps, linop, optim
 
-    SIZE = 128
+    SIZE = 126
     COILS = 8
     ACCELERATION = 3
     CALIBRATION = 24
@@ -106,23 +89,22 @@ phase-encoding line plus 24 central calibration lines, with noise.
 
  .. code-block:: none
 
-    59 of 128 lines acquired
+    58 of 126 lines acquired
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-98
+.. GENERATED FROM PYTHON SOURCE LINES 73-80
 
 GRAPPA
 ------
 
-The lattice repeats a cell of three lines with the first acquired.
-:func:`bartorch.tools.grappa_kernel` fits one kernel for each skipped
-position of the cell on the calibration lines, and
-:func:`bartorch.tools.grappa` applies them to the lattice samples. The
-calibration lines are then put back in place of their GRAPPA estimates.
+:func:`bartorch.tools.grappa_kernel` fits a kernel for each missing
+position in the period-three sampling lattice using the calibration
+region. :func:`bartorch.tools.grappa` interpolates the missing
+samples; replace the interpolated central lines with their measured values.
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-105
+.. GENERATED FROM PYTHON SOURCE LINES 80-87
 
 .. code-block:: Python
 
@@ -140,28 +122,26 @@ calibration lines are then put back in place of their GRAPPA estimates.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 106-124
-
-- ``kernels`` holds one ``(position, offsets, weights)`` entry per skipped
-  line of the cell, two here.
-- ``filled`` is the coil k-space with every line present; the coils are
-  combined by root sum of squares, as for a fully sampled scan.
+.. GENERATED FROM PYTHON SOURCE LINES 88-104
 
 SPIRiT
 ------
 
-SPIRiT looks for the coil k-space :math:`k` that matches the measured
-samples and is consistent with its kernel :math:`G`:
+SPIRiT reconstructs coil k-space :math:`k` by matching measured
+samples and enforcing a convolutional self-consistency operator
+:math:`G` fitted to calibration data:
 
 .. math::
 
-   \hat k = \arg\min_k \lVert P k - y \rVert_2^2 + \lambda \lVert (G - I) k \rVert_2^2.
+   \hat k = \arg\min_k \lVert Pk-y\rVert_2^2
+      +\lambda\lVert (G-I)k\rVert_2^2,
 
-:math:`P` keeps the acquired samples. Both terms are quadratic, so
-:func:`bartorch.optim.cg` solves the problem with the consistency term as a
-:class:`bartorch.optim.Tikhonov` penalty.
+where :math:`P` retains measured samples. Both terms are quadratic;
+solve with :func:`bartorch.optim.cg` and a
+:class:`bartorch.optim.Tikhonov` penalty using the consistency operator
+:func:`bartorch.linop.spirit_consistency`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-130
+.. GENERATED FROM PYTHON SOURCE LINES 104-110
 
 .. code-block:: Python
 
@@ -178,21 +158,18 @@ samples and is consistent with its kernel :math:`G`:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 131-142
-
-- ``kernel`` is ``(coils, coils, 5, 5)``: every coil's sample from the 5 x 5
-  neighbourhood in all coils, the centre excluded.
-- ``consistency`` is :math:`G - I` on ``(coils, y, x)`` k-space.
-- The result is coil k-space, combined as for GRAPPA.
+.. GENERATED FROM PYTHON SOURCE LINES 111-119
 
 POCSENSE and SENSE
 ------------------
 
-Both need sensitivities, here from ESPIRiT on the same calibration lines.
-:func:`bartorch.apps.pocsense` returns coil k-space;
-:func:`bartorch.apps.pics` returns the image.
+Estimate coil sensitivity maps from the same calibration region.
+:func:`bartorch.apps.pocsense` alternates projections onto the
+measured data and sensitivity-compatible coil images, returning coil
+k-space. :func:`bartorch.apps.pics` solves the reconstruction in
+image space.
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-147
+.. GENERATED FROM PYTHON SOURCE LINES 119-124
 
 .. code-block:: Python
 
@@ -208,24 +185,24 @@ Both need sensitivities, here from ESPIRiT on the same calibration lines.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 148-158
+.. GENERATED FROM PYTHON SOURCE LINES 125-134
 
-SENSE in closed form
---------------------
+Direct SENSE unfolding
+----------------------
 
-On a pattern that repeats with a period, here every third line without the
-calibration lines, Tikhonov-regularized SENSE separates into one small
-system per aliasing set: the voxels a third of the field of view apart.
-:class:`bartorch.apps.SenseUnfolding` forms the inverses of those systems
-once, from the sensitivities and the pattern, and each application is one
-adjoint and a batched matrix product: the converged solution of the
-conjugate-gradient solve, without iterations.
+On a period-three lattice (without the additional ACS lines in the
+reconstruction), the Tikhonov-regularized SENSE problem separates by
+aliasing sets of three voxels spaced one third of the FOV apart.
+:class:`bartorch.apps.SenseUnfolding` precomputes the corresponding
+small-system inverses. This gives the converged least-squares solution
+on that lattice without iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 158-184
+.. GENERATED FROM PYTHON SOURCE LINES 134-161
 
 .. code-block:: Python
 
     unfold = apps.SenseUnfolding(maps, lattice[:, None].expand(SIZE, SIZE), 0.001)
+    assert unfold.periods == (ACCELERATION, 1)
     unfolded_image = unfold(full * lattice[:, None]).abs()
 
     results = {
@@ -252,23 +229,22 @@ conjugate-gradient solve, without iterations.
 
  .. code-block:: none
 
-       GRAPPA: NRMSE 0.194
-       SPIRiT: NRMSE 0.271
-     POCSENSE: NRMSE 0.355
-        SENSE: NRMSE 0.359
-    SENSE, closed form: NRMSE 0.370
+       GRAPPA: NRMSE 0.191
+       SPIRiT: NRMSE 0.267
+     POCSENSE: NRMSE 0.353
+        SENSE: NRMSE 0.357
+    SENSE, closed form: NRMSE 0.367
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 185-204
+.. GENERATED FROM PYTHON SOURCE LINES 162-180
 
-All five unfold the threefold aliasing. GRAPPA and SPIRiT work without
-sensitivities, and their images keep the root-sum-of-squares shading of the
-coils; the SENSE variants and POCSENSE use the ESPIRiT maps. The closed-form
-SENSE has no calibration lines, so it uses fewer samples than the others. The NRMSE values printed
-above compare each with the fully sampled image after a least-squares
-scaling.
+Compare the five images with a fully sampled RSS reconstruction after
+least-squares amplitude scaling. GRAPPA and SPIRiT use no explicit
+sensitivity maps. The direct SENSE reconstruction uses fewer imaging
+samples than the others, since the additional ACS lines are used only
+to estimate the sensitivities.
 
 References
 ----------
@@ -286,7 +262,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.849 seconds)
+   **Total running time of the script:** (0 minutes 1.724 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_09-grappa-and-spirit.py:

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Encoding operators" href="encoding.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -536,16 +536,11 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation equalizes the sampling only for gridding.</p></li>
-<li><p>The normal operator of a trajectory is a convolution, applied exactly on a doubled grid.</p></li>
+<li><p>The NUFFT replaces the FFT in the encoding; its adjoint is not its inverse, and density compensation corrects nonuniform sampling density in an adjoint reconstruction.</p></li>
+<li><p>The discrete Fourier normal operator is a Toeplitz convolution, evaluated by FFT on an extended grid.</p></li>
 </ul>
 </div>
-<p>A radial acquisition of the same slice samples spokes through the centre of k-space, off the grid. Only the transform <span class="math notranslate nohighlight">\(T\)</span> in the encoding changes: the FFT becomes a non-uniform FFT.</p>
-<p>A radial, spiral or other non-Cartesian readout samples k-space off the grid,
-so its Fourier transform is a non-uniform FFT (NUFFT) rather than an FFT. It
-runs in <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a> and
-<a class="reference internal" href="../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>, and inside <code class="docutils literal notranslate"><span class="pre">nufft</span></code>, <code class="docutils literal notranslate"><span class="pre">pics</span></code>, <code class="docutils literal notranslate"><span class="pre">nlinv</span></code>
-and <code class="docutils literal notranslate"><span class="pre">moba</span></code> whenever a trajectory is passed.</p>
+<p>Non-Cartesian acquisitions sample Fourier coefficients at locations that generally do not coincide with a Cartesian grid. In the MRI encoding model, the NUFFT replaces the FFT to evaluate the discrete Fourier transform at these locations. Its adjoint accumulates samples onto an image grid but is not, in general, an inverse. These operations are available through <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a> and <a class="reference internal" href="../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>, and in reconstructions using a trajectory.</p>
 <a class="plot reference internal image-reference" href="../_images/nufft-accuracy.svg"><img alt="Left, the point spread function of 32 radial spokes on a 128 grid in log magnitude, a central peak with radial streaks. Right, the relative error of the forward transform of a 64 by 64 phantom on 48 spokes against the explicit sum, falling with the tolerance at oversampling 1.25 and 2, with BART's gridder as a horizontal line" class="plot" src="../_images/nufft-accuracy.svg" style="width: 100%;" />
 </a>
 <p>The figure is computed with bartorch by <code class="docutils literal notranslate"><span class="pre">scripts/figures/nufft.py</span></code>. Left, the
@@ -556,18 +551,8 @@ single-precision round-off, at either oversampling; BART’s own gridder is
 drawn for comparison.</p>
 <section id="sampling-off-the-grid">
 <h2>Sampling off the grid<a class="headerlink" href="#sampling-off-the-grid" title="Link to this heading">#</a></h2>
-<p>A Cartesian acquisition samples k-space on a regular grid, so an FFT relates the
-samples to the image. A radial, spiral or other readout follows a curve through
-k-space that the gradients trace, and its samples lie between grid points. Such
-trajectories cover k-space efficiently, tolerate motion better and allow short
-echo times, but the FFT no longer applies. The exact transform is a sum over
-every voxel for every sample, with a cost of the number of voxels times the
-number of samples. The NUFFT approximates it to a chosen tolerance at the cost
-of an oversampled FFT plus a local interpolation per sample, which is what makes
-iterative reconstruction of non-Cartesian data practical. The transform of
-samples back to an image has a further difficulty, treated under density
-compensation: a trajectory samples some regions of k-space more densely than
-others.</p>
+<p>For each non-Cartesian sample the exact discrete transform evaluates a sum over all image voxels. Its computational cost is proportional to the product of the number of voxels and samples. A NUFFT approximates the sum using an FFT on an oversampled grid and local interpolation, reducing the cost sufficiently for iterative reconstruction. Non-Cartesian trajectories can provide different sampling efficiency, motion sensitivity and echo-time constraints than Cartesian acquisitions; these properties depend on the sequence and trajectory design.</p>
+<p>Non-uniform sampling density also changes the contribution of individual samples to the adjoint, as discussed below.</p>
 </section>
 <section id="spreading-fft-and-deapodization">
 <h2>Spreading, FFT and deapodization<a class="headerlink" href="#spreading-fft-and-deapodization" title="Link to this heading">#</a></h2>
@@ -594,10 +579,7 @@ throughout makes the transform two-dimensional.</p>
 sampled regions are weighted more, and a radial adjoint is blurred by the
 <span class="math notranslate nohighlight">\(1/\lvert k \rvert\)</span> density. Weights <span class="math notranslate nohighlight">\(d_j \approx 1/\rho(k_j)\)</span> from
 <a class="reference internal" href="../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_density()</span></code></a>, the fixed-point iteration of Pipe and
-Menon,<a class="footnote-reference brackets" href="#pipe" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> equalize it for a gridding reconstruction. A regularized
-reconstruction needs none; weights passed to the operator multiply the samples
-on the forward pass and their conjugate on the adjoint, so the normal is built
-over <span class="math notranslate nohighlight">\(\lvert w_j \rvert^2\)</span>.</p>
+Menon,<a class="footnote-reference brackets" href="#pipe" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> equalize it for a gridding reconstruction. Iterative least-squares or regularized reconstruction need not use density compensation: the forward model already represents the sampling positions. Density compensation may be used for initialization or preconditioning. When used as a data weight in the objective, the operator applies <span class="math notranslate nohighlight">\(w_j\)</span> on the forward pass and its conjugate on the adjoint, so its normal contains <span class="math notranslate nohighlight">\(\lvert w_j \rvert^2\)</span>. For weighted least squares with weights <span class="math notranslate nohighlight">\(d_j\)</span>, multiply both the predicted and measured samples by <span class="math notranslate nohighlight">\(\sqrt{d_j}\)</span>.</p>
 </section>
 <section id="toeplitz-normal">
 <h2>Toeplitz normal<a class="headerlink" href="#toeplitz-normal" title="Link to this heading">#</a></h2>
@@ -612,8 +594,7 @@ h(m) = \frac{1}{N} \sum_j \lvert w_j \rvert^2 \exp\!\Big(2\pi i \sum_d \frac{k_{
 <li><p><span class="math notranslate nohighlight">\(N\)</span> is the number of image voxels, <span class="math notranslate nohighlight">\(n_d\)</span> the image size along axis <span class="math notranslate nohighlight">\(d\)</span>.</p></li>
 <li><p><span class="math notranslate nohighlight">\(w_j\)</span> is the weight of sample <span class="math notranslate nohighlight">\(j\)</span> and <span class="math notranslate nohighlight">\(k_{j,d}\)</span> its position along axis <span class="math notranslate nohighlight">\(d\)</span> in cycles per image.</p></li>
 </ul>
-<p>The function spans twice the image. The normal operator is applied exactly on a grid doubled
-along each axis: zero-pad, FFT, multiply by the transfer function, inverse FFT,
+<p>The displacement kernel has support from <span class="math notranslate nohighlight">\(-(n_d-1)\)</span> to <span class="math notranslate nohighlight">\(n_d-1\)</span>. The Toeplitz product can be computed without circular wrap-around on a grid doubled along each axis (up to numerical transform accuracy): zero-pad, FFT, multiply by the transfer function, inverse FFT,
 crop.<a class="footnote-reference brackets" href="#fessler" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> FINUFFT computes <span class="math notranslate nohighlight">\(h\)</span> as an adjoint transform of
 <span class="math notranslate nohighlight">\(\lvert w_j \rvert^2\)</span>, and BART stores and multiplies its transfer function in
 whichever form <code class="docutils literal notranslate"><span class="pre">--nufft-conf</span></code> selects. <code class="docutils literal notranslate"><span class="pre">toeplitz=False</span></code>, or
@@ -623,8 +604,7 @@ storage forms and the compressed function’s mask are in
 </section>
 <section id="samples-on-the-grid">
 <h2>Samples on the grid<a class="headerlink" href="#samples-on-the-grid" title="Link to this heading">#</a></h2>
-<p>Samples moved onto the grid beforehand, by GROG-type gridding for example,
-need no NUFFT. <a class="reference internal" href="../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a> takes them as
+<p>Samples assigned to integer grid locations beforehand (for example by GROG) can be reconstructed using an FFT encoding on that grid. <a class="reference internal" href="../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a> takes them as
 <code class="docutils literal notranslate"><span class="pre">positions</span></code> with one index more than the phase encodes, <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> in 3D,
 and a weight per sample: its square root of the density compensation, say.
 Integer positions make <span class="math notranslate nohighlight">\(h\)</span> periodic over the image itself, so the normal is a
@@ -633,8 +613,7 @@ kernel, <span class="math notranslate nohighlight">\(\sum_t \lvert w \rvert^2 \o
 each place’s samples, is summed straight from the samples and kept only at the
 places they reach; on a card it runs through the same cuFFT callbacks, coil
 kernels and coil slabs as the Cartesian normal.</p>
-<p>Both the Cartesian and the radial reconstructions took the coil maps from a separate calibration step and treated them as exact. Errors in the maps, from too few calibration samples or from motion between calibration and scan, pass straight into the image.</p>
-<p>With the operators in place, the next question is what the image is expected to look like.</p>
+<p>Sensitivity-map errors, such as those caused by inadequate calibration or motion relative to the coils, can propagate to the reconstructed image.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

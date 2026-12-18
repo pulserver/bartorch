@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Homepage" href="../index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -554,8 +554,8 @@
 <tr class="row-even"><td><p>NumPy, SciPy</p></td>
 <td><p>2.2 and 1.13 or later</p></td>
 </tr>
-<tr class="row-odd"><td><p>blochsim, MRI-NUFFT</p></td>
-<td><p>0.0.10 and 1.0 or later</p></td>
+<tr class="row-odd"><td><p>BlochSim, MRI-NUFFT</p></td>
+<td><p>0.0.29 and 1.0 or later</p></td>
 </tr>
 <tr class="row-even"><td><p>SimpleITK</p></td>
 <td><p>2.3 or later</p></td>
@@ -570,7 +570,7 @@
 install PyTorch first with the command from the
 <a class="reference external" href="https://pytorch.org/get-started/locally/">PyTorch installation selector</a>.</p>
 <p>Extras are comma-separated:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'bartorch[mkl,io]'</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'bartorch[mkl,learning]'</span>
 </pre></div>
 </div>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -614,8 +614,7 @@ extra.</p>
 </div>
 <section id="gpu-builds">
 <span id="id1"></span><h3>GPU builds<a class="headerlink" href="#gpu-builds" title="Link to this heading">#</a></h3>
-<p>A CUDA device needs a CUDA build of PyTorch and the bartorch library compiled
-for the same CUDA major version, installed by an extra. Linux x86-64 only.</p>
+<p>GPU execution requires both a CUDA-enabled PyTorch build and the bartorch CUDA package for the same CUDA major version. CUDA packages are available for Linux x86-64.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>PyTorch build (<code class="docutils literal notranslate"><span class="pre">torch.version.cuda</span></code>)</p></th>
@@ -639,7 +638,7 @@ for the same CUDA major version, installed by an extra. Linux x86-64 only.</p>
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'bartorch[cu12]'</span>
 </pre></div>
 </div>
-<p>Install the extra whose CUDA major version matches <code class="docutils literal notranslate"><span class="pre">torch.version.cuda</span></code>; on a mismatch, import raises an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code> naming the extra to install.</p>
+<p>Install the extra whose CUDA major version matches <code class="docutils literal notranslate"><span class="pre">torch.version.cuda</span></code>; if a CUDA package is installed but its version is incompatible, it cannot be loaded.</p>
 </section>
 </section>
 <section id="platforms">
@@ -675,8 +674,8 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 <li><p>Apple MPS devices are not supported.</p></li>
 <li><p>CUDA builds exist for Linux x86-64 only.</p></li>
 <li><p>A call whose tensors sit on different devices raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
-<li><p>BART’s <code class="docutils literal notranslate"><span class="pre">niht</span></code> solver cannot run: <code class="docutils literal notranslate"><span class="pre">WaveletNIHT</span></code> and <code class="docutils literal notranslate"><span class="pre">ImageNIHT</span></code> terms raise
-<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code> at solve time.</p></li>
+<li><p>BART’s <code class="docutils literal notranslate"><span class="pre">niht</span></code> solver and its hard-thresholding terms (<code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">H</span></code>, <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>) are
+not offered: BART’s own iteration cannot run them.</p></li>
 </ul>
 </section>
 <section id="getting-help">
@@ -697,7 +696,7 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </tbody>
 </table>
 </div>
-<p>A bug report contains the traceback, a minimal script on synthetic data
+<p>Include the traceback, a minimal reproducible script using synthetic data
 (<a class="reference internal" href="../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.phantom()</span></code></a>), <code class="docutils literal notranslate"><span class="pre">bartorch.__version__</span></code>, the output of
 <a class="reference internal" href="../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a>, and the Python, PyTorch and operating-system
 versions.</p>

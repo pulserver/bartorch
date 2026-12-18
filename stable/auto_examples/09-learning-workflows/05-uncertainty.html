@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Annealed plug-and-play" href="04-annealed-plug-and-play.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -515,9 +515,8 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data">Data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#monte-carlo-dropout">Monte Carlo dropout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-spread">Reconstruction spread</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration">Calibration</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-target-coverage">Exercise: target coverage</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#empirical-interval-calibration">Empirical interval calibration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#target-coverage">Target coverage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -537,40 +536,33 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="uncertainty-estimation">
 <span id="sphx-glr-auto-examples-09-learning-workflows-05-uncertainty-py"></span><h1>Uncertainty estimation<a class="headerlink" href="#uncertainty-estimation" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/09-learning-workflows/05-uncertainty.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/09-learning-workflows/05-uncertainty.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>A learned reconstruction returns an image without saying where it may be
-wrong. Where the undersampling leaves the image underdetermined, the network
-fills in what its training data suggest, and a hallucinated structure looks
-like real anatomy. In this tour you attach a voxel-wise error bar to the
-unrolled reconstruction of <a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>, calibrate it so that it
-contains the true error in a stated fraction of voxels, and look at where in
-the head the reconstruction is least certain.</p>
-<p>The method has two parts. First, you randomize the reconstruction and
-repeat it: leave dropout active in the network (Monte Carlo dropout
-<a class="footnote-reference brackets" href="#gal" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>), reconstruct from random subsets of the acquired phase encodes, or
-shift a patch grid. The spread of the repeats measures one source of
-variability, and none of them is the error itself. Second, split conformal
-calibration <a class="footnote-reference brackets" href="#angelopoulos" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> relates the spread to the error on held-out
-slices with fully sampled references: it finds the factor by which you must
-multiply the spread for the interval to contain the error at a chosen rate,
-a guarantee that holds whatever the spread measures.</p>
-<p>Prerequisites: lesson 11, <a class="reference internal" href="../06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a>, and the
-tour <a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Obtain a spread from Monte Carlo dropout and from k-space subsets with
-<a class="reference internal" href="../../generated/bartorch.learning.moments.html#bartorch.learning.moments" title="bartorch.learning.moments"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.learning.moments()</span></code></a>.</p></li>
-<li><p>Calibrate it to a coverage with <a class="reference internal" href="../../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.learning.calibrate()</span></code></a>, and
-check the coverage on other slices.</p></li>
-<li><p>Compare the calibrated interval with the error made.</p></li>
-</ul>
+<p>Estimate the variability of an unrolled reconstruction under Monte
+Carlo dropout <a class="footnote-reference brackets" href="#gal" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> and random subsampling of its measured k-space.
+Calibrate these two variability measures against known reference
+images using an empirical conformal-style score quantile
+<a class="footnote-reference brackets" href="#angelopoulos" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> and evaluate coverage on separate slices.</p>
+<p>The spread of randomized predictions is not the reconstruction error,
+nor necessarily a calibrated posterior uncertainty. Split conformal
+prediction can provide marginal coverage under exchangeability of the
+calibration and test scores. Pooling correlated MRI voxels, including
+slices from the same subject as in this illustrative simulation, does
+not establish that assumption. The reported coverage is empirical on
+these slices, not a population or voxel-specific guarantee.</p>
+<p>Prerequisites: lesson 11, <a class="reference internal" href="../06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a>,
+and <a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>.</p>
 <section id="data">
 <h2>Data<a class="headerlink" href="#data" title="Link to this heading">#</a></h2>
-<p>You use the slices, coils and fourfold undersampling of
-<a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>, with BrainWeb <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> subject 0 to train on
-and sixteen slices of subject 4: the first eight to calibrate on, the last
-eight to check the calibration on.</p>
+<p>Train on BrainWeb <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> subject 0 with the Cartesian
+acquisition of <a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>. Split sixteen slices of
+subject 4 into eight calibration and eight evaluation slices.
+This restricts the empirical test to one subject; it does not yield
+independent subject-level calibration and test cohorts.
+Each subject uses its own dataset’s tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">lightning</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
@@ -609,7 +601,7 @@ eight to check the calibration on.</p>
 </span><span class="w">
 </span><span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">noise</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">oshape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span><span class="w">
-</span>    <span class="k">return</span> <span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span><span class="w">
+</span>    <span class="k">return</span> <span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span> <span class="o">*</span> <span class="n">pattern</span><span class="w">
 </span><span class="w">
 </span><span class="w">
 </span><span class="n">kspace</span> <span class="o">=</span> <span class="p">{</span><span class="w">
@@ -620,11 +612,10 @@ eight to check the calibration on.</p>
 </section>
 <section id="monte-carlo-dropout">
 <h2>Monte Carlo dropout<a class="headerlink" href="#monte-carlo-dropout" title="Link to this heading">#</a></h2>
-<p>The network is the iteration-conditioned unrolled network of
-<a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>, with dropout in every residual block of its
-U-Net, trained end to end against references. During training dropout is a
-regularizer; left active at inference it makes each reconstruction one draw
-from a family of networks.</p>
+<p>Train the iteration-conditioned unrolled network against reference
+images, using dropout in its U-Net residual blocks. At inference,
+retaining dropout creates stochastic reconstructions from the same
+data.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">torch</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">network</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">learning</span><span class="o">.</span><span class="n">UNet</span></a><span class="p">(</span><span class="w">
 </span>    <span class="mi">2</span><span class="p">,</span><span class="w">
@@ -666,10 +657,9 @@ from a family of networks.</p>
 </section>
 <section id="reconstruction-spread">
 <h2>Reconstruction spread<a class="headerlink" href="#reconstruction-spread" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.learning.moments.html#bartorch.learning.moments" title="bartorch.learning.moments"><code class="xref py py-func docutils literal notranslate"><span class="pre">moments()</span></code></a> calls a randomized reconstruction a
-number of times and returns the voxel-wise mean and variance. Your first
-randomized reconstruction leaves the dropout modules in training mode and
-everything else in evaluation mode:</p>
+<p><a class="reference internal" href="../../generated/bartorch.learning.moments.html#bartorch.learning.moments" title="bartorch.learning.moments"><code class="xref py py-func docutils literal notranslate"><span class="pre">moments()</span></code></a> returns the mean and voxel-wise
+sample variance across repeated calls. Keep the network in
+evaluation mode except for dropout modules, which remain stochastic.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">model</span></a><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="n">dropouts</span> <span class="o">=</span> <span class="p">[</span><span class="n">m</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">model</span></a><span class="o">.</span><span class="n">modules</span><span class="p">(</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">nn</span><span class="o">.</span><span class="n">Dropout</span><span class="p">)</span><span class="p">]</span><span class="w">
 </span><span class="w">
@@ -683,10 +673,10 @@ everything else in evaluation mode:</p>
 </span>        <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="n">dropouts</span><span class="p">:</span><span class="w">
 </span>            <span class="n">module</span><span class="o">.</span><span class="n">eval</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>The second keeps the network deterministic and reconstructs each time from a
-random eighty per cent of the acquired lines, drawn by
-<a class="reference internal" href="../../generated/bartorch.learning.split.html#bartorch.learning.split" title="bartorch.learning.split"><code class="xref py py-func docutils literal notranslate"><span class="pre">split()</span></code></a>. It measures how much the image depends on
-individual samples.</p>
+<p>For the second variability measure, use the deterministic network
+and random subsets of the acquired lines selected by
+<a class="reference internal" href="../../generated/bartorch.learning.split.html#bartorch.learning.split" title="bartorch.learning.split"><code class="xref py py-func docutils literal notranslate"><span class="pre">split()</span></code></a>. This tests sensitivity to data
+subsampling and does not model all sources of measurement uncertainty.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">acquired</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="w">
 </span><span class="w">
 </span><span class="w">
@@ -713,15 +703,16 @@ individual samples.</p>
 </span><span class="n">head</span> <span class="o">=</span> <span class="n">truth</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">0.05</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="calibration">
-<h2>Calibration<a class="headerlink" href="#calibration" title="Link to this heading">#</a></h2>
-<p>On the first eight slices, whose references you know,
-<a class="reference internal" href="../../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a> finds the factor that makes
-<code class="docutils literal notranslate"><span class="pre">|error|</span> <span class="pre">&lt;=</span> <span class="pre">factor</span> <span class="pre">*</span> <span class="pre">spread</span></code> hold for ninety per cent of the voxels in the
-head. On the other eight you measure the fraction of voxels whose error
-falls within <code class="docutils literal notranslate"><span class="pre">factor</span> <span class="pre">*</span> <span class="pre">spread</span></code>. Split conformal calibration guarantees
-that fraction on average over voxels and subjects drawn alike, not voxel by
-voxel.</p>
+<section id="empirical-interval-calibration">
+<h2>Empirical interval calibration<a class="headerlink" href="#empirical-interval-calibration" title="Link to this heading">#</a></h2>
+<p>For each spread, calculate the absolute error divided by spread
+within the calibration mask. <a class="reference internal" href="../../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a>
+returns the corresponding finite-sample corrected empirical quantile.
+Multiply this factor by the spread and evaluate the fraction of
+errors within the resulting interval on the other slices.
+The conformal marginal guarantee requires exchangeable scores;
+this voxel-pooled, single-subject experiment does not validate
+that requirement.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">COVERAGE</span> <span class="o">=</span> <span class="mf">0.9</span><span class="w">
 </span><span class="n">calibration</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="p">,</span> <span class="nb">slice</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -738,62 +729,42 @@ voxel.</p>
 </span>    <span class="n">inside</span> <span class="o">=</span> <span class="n">error</span><span class="p">[</span><span class="n">test</span><span class="p">]</span> <span class="o">&lt;</span><span class="o">=</span> <span class="n">factor</span> <span class="o">*</span> <span class="n">deviation</span><span class="p">[</span><span class="n">test</span><span class="p">]</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">factor</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">inside</span><span class="p">[</span><span class="n">off</span><span class="p">]</span><span class="o">.</span><span class="n">float</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>        dropout: factor   8.57, coverage 0.906 (asked 0.9), correlation of error and spread 0.26
-k-space subsets: factor   3.82, coverage 0.897 (asked 0.9), correlation of error and spread 0.23
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>        dropout: factor   9.95, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
+k-space subsets: factor   4.24, coverage 0.883 (asked 0.9), correlation of error and spread 0.07
 </pre></div>
 </div>
-<p>Both spreads reach close to 90 per cent coverage on the test slices,
-although their factors differ by more than a factor of two: the calibration
-absorbs whatever scale the spread has. What differs between them is how well
-the spread follows the error voxel by voxel, which the correlation measures
-and the maps below show. A spread that is large where the error is large
-gives narrow intervals where the reconstruction is reliable and wide ones
-where it is not; a spread unrelated to the error gives intervals of the right
-average width in the wrong places.</p>
-<img src="../../_images/sphx_glr_05-uncertainty_001.png" srcset="../../_images/sphx_glr_05-uncertainty_001.png" alt="dropout mean, |error|, 90% interval, dropout, 90% interval, k-space subsets" class = "sphx-glr-single-img"/><p>The two spreads measure different things. The dropout interval is diffuse
-over the brain and follows neither its anatomy nor the error. The
-k-space-subset interval is largest at the scalp and in horizontal bands, the
-pattern of aliasing along the phase-encode direction (vertical): removing
-lines moves the aliasing, and that is the variability it records. The error
-itself is concentrated in the cortex. Both correlations are weak, about 0.2,
-so the intervals are wider than the error over much of the white matter and
-narrower than it in parts of the cortex. The coverage holds on average over
-voxels, as the calibration guarantees, not voxel by voxel.</p>
+<p>Compare measured coverage, interval width and error-spread
+correlation. A calibration factor rescales the spread globally
+and can achieve appropriate aggregate coverage even if the
+individual interval widths are weakly associated with absolute
+error.</p>
+<img src="../../_images/sphx_glr_05-uncertainty_001.png" srcset="../../_images/sphx_glr_05-uncertainty_001.png" alt="dropout mean, |error|, 90% interval, dropout, 90% interval, k-space subsets" class = "sphx-glr-single-img"/><p>Dropout and k-space subsampling induce different spatial patterns
+of variability. Compare their maps with absolute error. Limited
+error-spread correlation means that the intervals can be too wide
+in some regions and too narrow in others, even if aggregate
+coverage is close to its target.</p>
 </section>
-<section id="exercise-target-coverage">
-<h2>Exercise: target coverage<a class="headerlink" href="#exercise-target-coverage" title="Link to this heading">#</a></h2>
-<p>The calibration works for any coverage you ask for. Calibrate the
-k-space-subset spread at 50, 80 and 95 per cent and check what the test
-slices reach; nothing is reconstructed again:</p>
+<section id="target-coverage">
+<h2>Target coverage<a class="headerlink" href="#target-coverage" title="Link to this heading">#</a></h2>
+<p>Recompute the calibration factor for three target coverage levels
+and evaluate each on the held-out slices. No new reconstruction
+is required.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mean</span><span class="p">,</span> <span class="n">deviation</span> <span class="o">=</span> <span class="n">spreads</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">k-space subsets</span><span class="s2">&quot;</span><span class="p">]</span><span class="w">
 </span><span class="k">for</span> <span class="n">coverage</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">factor</span><span class="p">,</span> <span class="n">reached</span> <span class="o">=</span> <span class="n">calibrated</span><span class="p">(</span><span class="n">mean</span><span class="p">,</span> <span class="n">deviation</span><span class="p">,</span> <span class="n">coverage</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">asked </span><span class="si">{</span><span class="n">coverage</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">: factor </span><span class="si">{</span><span class="n">factor</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2">, reached </span><span class="si">{</span><span class="n">reached</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>asked 0.50: factor  1.36, reached 0.505
-asked 0.80: factor  2.70, reached 0.794
-asked 0.95: factor  5.16, reached 0.951
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>asked 0.50: factor  1.27, reached 0.473
+asked 0.80: factor  2.79, reached 0.777
+asked 0.95: factor  6.11, reached 0.938
 </pre></div>
 </div>
-<p>The coverage reached on the test slices follows the one asked for at every
-level, and the factor grows with it: the calibration is a quantile of the
-ratio of error to spread on the calibration slices, read off at the level
-you ask for.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Train the 4-iteration unrolled ISTA network of the staged-training tour
-with dropout 0.1 in its UNet, end to end for 8 epochs, on 2D Cartesian
-SENSE data (8 coils, R = 4, noise 0.02). On 16 test slices, compute a
-voxel-wise mean and standard deviation with learning.moments over 8
-draws, twice: with only the dropout modules in training mode, and from
-random 80 per cent subsets of the acquired lines (learning.split, 8
-central lines kept). Calibrate each with learning.calibrate to 90 per
-cent coverage of the head voxels on the first 8 slices, and report the
-coverage reached on the other 8 and the error-spread correlation.
-</pre></div>
-</div>
+<p>The calibration factor increases with the target quantile.
+Test coverage is measured rather than guaranteed for these
+correlated voxels. Assess coverage on genuinely independent
+subjects and choose a calibration unit and score matched to
+the intended prediction claim before drawing population-level
+conclusions.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -818,7 +789,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 48.592 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 5.860 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-09-learning-workflows-05-uncertainty-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b0c4b17f29e521c0ae6c17aae969d21c/05-uncertainty.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">05-uncertainty.ipynb</span></code></a></p>
@@ -884,9 +855,8 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data">Data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#monte-carlo-dropout">Monte Carlo dropout</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reconstruction-spread">Reconstruction spread</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration">Calibration</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-target-coverage">Exercise: target coverage</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#empirical-interval-calibration">Empirical interval calibration</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#target-coverage">Target coverage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

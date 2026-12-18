@@ -7,7 +7,7 @@
 - Products of diagonals around one encoding are lowered into the encoding form; other combinations run as a chain.
 ```
 
-Encodings and penalty transforms are linear operators, and a reconstruction often needs combinations of them: a field-map correction multiplied into the encoding, two encodings stacked, a gradient in front of a penalty. bartorch operators combine with Python operators, and a combination stays one BART operator.
+A reconstruction may combine several linear operations: coil sensitivities, Fourier transforms, sampling, field correction and regularizer transforms. Their algebra specifies a composite operator without assembling a matrix. bartorch recognizes structured MRI encodings and can evaluate them together as a native operator.
 
 ## Composition, sums and adjoints
 
@@ -19,22 +19,21 @@ adjoint, `A.T` the adjoint without conjugation, `A.gram()` is $A^H A$ and
 to one input, {func}`~bartorch.linop.hstack` splits the input and adds the
 outputs, and {func}`~bartorch.linop.block_diag` gives each operator its own
 part of both. A user-defined operator defines `forward` and `adjoint`, and each
-application crosses into Python once. Check any adjoint with the dot-product
-test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
+application crosses into Python once. For complex-linear operators, verify the adjoint numerically with the dot-product test, $\langle A x, y \rangle = \langle x, A^H y \rangle$ for random $x$, $y$:
 
 ```python
 lhs = torch.vdot(A(x).flatten(), y.flatten())
 rhs = torch.vdot(x.flatten(), A.H(y).flatten())
+torch.testing.assert_close(lhs, rhs, rtol=1e-4, atol=1e-5)
 ```
+
+For real-linear operators on complex arrays (for example, complex conjugation), compare the real parts of these inner products.
 
 A product of diagonals around one encoding, or a sum of such products sharing
 the encoding, is lowered into the form when the operator is first applied,
-solved, or asked for `.plan`. Anything else is built as BART's chain of
-operators, with the same result at a higher cost; `plan.contraction` is then
+solved, or asked for `.plan`. Other compositions are evaluated as an operator chain, which may require more intermediate storage or work; `plan.contraction` is then
 `"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
 field of the plan are in {doc}`../developer-guide/internals/encoding`.
-
-An objective is now a set of operators and penalties. Which algorithm minimizes it depends on how they are arranged.
 
 :::{note}
 - {doc}`../api/linop`: {func}`~bartorch.linop.concatenate`, {func}`~bartorch.linop.hstack`, {func}`~bartorch.linop.block_diag` and the operator classes.

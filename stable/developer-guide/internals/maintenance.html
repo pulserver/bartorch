@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Source builds" href="source-builds.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -576,7 +576,7 @@ directories.</p>
 <section id="bart-submodule-updates">
 <h2>BART submodule updates<a class="headerlink" href="#bart-submodule-updates" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">external/bart</span></code> pins a revision of the downstream fork <code class="docutils literal notranslate"><span class="pre">pulserver/bart</span></code>
-(<a class="reference internal" href="bart-fork.html"><span class="doc">BART fork</span></a>).  Moving it is a change of its own: sync the fork, update the
+(<a class="reference internal" href="bart-fork.html"><span class="doc">BART fork</span></a>). Update the pin in a dedicated change: sync the fork, update the
 submodule pointer, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">scripts/gen_catalogue.py</span></code>, and review the
 resulting API differences.  <code class="docutils literal notranslate"><span class="pre">tests/test_tools.py</span></code> requires every BART command
 to be wrapped by hand, generated into <a class="reference internal" href="../../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a>, or listed as
@@ -584,8 +584,7 @@ private with a reason in <code class="docutils literal notranslate"><span class=
 </section>
 <section id="finufft-submodule-updates">
 <h2>FINUFFT submodule updates<a class="headerlink" href="#finufft-submodule-updates" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">external/finufft</span></code> is upstream FINUFFT at one commit, unmodified.  Moving it is
-a change of its own: choose a commit whose upstream CI passed, update the
+<p><code class="docutils literal notranslate"><span class="pre">external/finufft</span></code> pins an unmodified upstream FINUFFT commit. Update it in a dedicated change: choose a commit whose upstream CI passed, update the
 submodule pointer, record the commit and the reason in the pull request, and
 run the suite on every platform.  <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code> holds the transform
 against explicit discrete Fourier sums and against BART’s gridder.  A change

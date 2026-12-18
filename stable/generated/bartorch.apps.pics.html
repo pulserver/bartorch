@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -529,32 +529,35 @@
 <dt class="sig sig-object py" id="bartorch.apps.pics">
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">pics</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.pics" title="Link to this definition">#</a></dt>
 <dd><p>Parallel-imaging compressed-sensing reconstruction, BART’s <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code>.</p>
-<p>The steps of the command: the sampling pattern applied to the k-space, on
-a grid the modulation into BART’s uncentred convention, division by the
-data scaling, the solve with an encoding from <a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> and an
-iteration from <a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>, and multiplication of the image by
-the scaling.  Regularization weights are therefore relative to the scaled
-data, and the image is in the units of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>.  On a grid the result
-equals the command’s to the bit.</p>
+<p>Applies the sampling pattern or weights, converts Cartesian measurements to
+BART’s uncentred convention, and normalizes the data. The inverse problem is
+solved with an encoding from <a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> and a solver from
+<a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>. Regularization weights refer to normalized data; by
+default the returned image is rescaled to the input intensity units. The
+implementation is tested against BART’s <code class="docutils literal notranslate"><span class="pre">pics</span></code> command for supported
+configurations.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>kspace</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – k-space, C order: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> on a grid,
 <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code> along a trajectory.</p></li>
-<li><p><strong>sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Coil sensitivities <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[1,]</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, as
-<a class="reference internal" href="bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> returns them.</p></li>
+<li><p><strong>sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Coil sensitivities <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[1,]</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">z,</span>
+<span class="pre">y,</span> <span class="pre">x)</span></code> for more than one set, as <a class="reference internal" href="bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a>
+returns them.  With sets the image carries a leading sets axis.</p></li>
 <li><p><strong>regularizers</strong> (<a class="reference internal" href="bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Regularizer</span></code></a> or <code class="xref py py-class docutils literal notranslate"><span class="pre">iterable</span></code> of <a class="reference internal" href="bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Regularizer</span></code></a>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Terms from <a class="reference internal" href="../api/priors.html#module-bartorch.priors" title="bartorch.priors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.priors</span></code></a>; their axes index the image.</p></li>
 <li><p><strong>l2</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Tikhonov weight.</p></li>
-<li><p><strong>solver</strong> (<code class="docutils literal notranslate"><span class="pre">{'cg',</span> <span class="pre">'ist',</span> <span class="pre">'fista',</span> <span class="pre">'admm',</span> <span class="pre">'pridu',</span> <span class="pre">'niht'}</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Iteration.  <code class="docutils literal notranslate"><span class="pre">None</span></code> chooses as the command does: ADMM when
-<code class="docutils literal notranslate"><span class="pre">admm_rho</span></code> is given, otherwise from the terms.</p></li>
+<li><p><strong>solver</strong> (<code class="docutils literal notranslate"><span class="pre">{'cg',</span> <span class="pre">'ist',</span> <span class="pre">'fista',</span> <span class="pre">'admm',</span> <span class="pre">'pridu'}</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Solver selection. <code class="docutils literal notranslate"><span class="pre">None</span></code> follows BART’s default (ADMM if
+<code class="docutils literal notranslate"><span class="pre">admm_rho</span></code> is specified, otherwise based on the regularizers).</p></li>
 <li><p><strong>maxiter</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Iterations; <code class="docutils literal notranslate"><span class="pre">None</span></code> is BART’s 30.</p></li>
 <li><p><strong>step</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Step size of the gradient iterations.</p></li>
 <li><p><strong>admm_rho</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – ADMM penalty.</p></li>
 <li><p><strong>cg_maxiter</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Conjugate-gradient iterations inside each ADMM step.</p></li>
-<li><p><strong>traj</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Trajectory <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">samples,</span> <span class="pre">3)</span></code> in grid units; selects the
-non-Cartesian encoding.</p></li>
+<li><p><strong>traj</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Trajectory <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples,</span> <span class="pre">3)</span></code> in grid units; selects
+the non-Cartesian encoding.  The image carries the encoding axes.</p></li>
 <li><p><strong>pattern</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Sampling pattern. On a grid, <code class="docutils literal notranslate"><span class="pre">None</span></code> takes the support of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>.</p></li>
-<li><p><strong>basis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Subspace basis, along a trajectory only.</p></li>
+<li><p><strong>basis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Subspace basis <code class="docutils literal notranslate"><span class="pre">(coeffs,</span> <span class="pre">frames)</span></code> for non-Cartesian data. The last
+trajectory encoding axis indexes frames; in the image this axis
+indexes coefficients instead.</p></li>
 <li><p><strong>initial</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Starting image, in the units of the result: of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>
 with <code class="docutils literal notranslate"><span class="pre">rescale</span></code>, of the scaled data without.</p></li>
 <li><p><strong>toeplitz</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Along a trajectory, <code class="docutils literal notranslate"><span class="pre">False</span></code> applies the NUFFT and its adjoint instead
@@ -571,13 +574,14 @@ image of the scaled data.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Image of the shape <code class="docutils literal notranslate"><span class="pre">image_shape</span></code> gives.</p>
+<dd class="field-even"><p>Reconstructed image on the sensitivity maps’ spatial grid, with leading
+set and non-Cartesian encoding axes when present.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">solver</span></code> is unknown; if <code class="docutils literal notranslate"><span class="pre">basis</span></code> is given on a grid; if <code class="docutils literal notranslate"><span class="pre">'cg'</span></code>
+<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">solver</span></code> is unknown or NIHT is requested; if <code class="docutils literal notranslate"><span class="pre">basis</span></code> is given on a grid; if <code class="docutils literal notranslate"><span class="pre">'cg'</span></code>
     gets more than one L2 term, or both <code class="docutils literal notranslate"><span class="pre">l2</span></code> and an L2 term; if
     <code class="docutils literal notranslate"><span class="pre">eigen_step</span></code> is set with <code class="docutils literal notranslate"><span class="pre">'cg'</span></code>; if <code class="docutils literal notranslate"><span class="pre">'ist'</span></code> or <code class="docutils literal notranslate"><span class="pre">'fista'</span></code> gets a
     first term over a transform other than the identity, such as
@@ -587,11 +591,12 @@ image of the scaled data.</p></li>
 </dl>
 <p class="rubric">Notes</p>
 <p>Without <code class="docutils literal notranslate"><span class="pre">solver</span></code>, the algorithm follows BART’s <code class="docutils literal notranslate"><span class="pre">pics</span></code>: no term or an
-L2 term alone gives conjugate gradients;
-<code class="xref py py-class docutils literal notranslate"><span class="pre">WaveletNIHT</span></code> and <code class="xref py py-class docutils literal notranslate"><span class="pre">ImageNIHT</span></code>
-give normalized iterative hard thresholding; total variation, the terms
-with a transform, and any second term give ADMM; any other first term
-gives FISTA.</p>
+L2 term alone gives conjugate gradients; total variation, the terms with a
+transform, and any second term give ADMM; any other first term gives
+FISTA.  BART’s normalized iterative hard thresholding (<code class="docutils literal notranslate"><span class="pre">niht</span></code>, terms
+<code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">H</span></code> and <code class="docutils literal notranslate"><span class="pre">-R</span> <span class="pre">N</span></code>) is not offered: it applies the normal operator in
+place (<code class="docutils literal notranslate"><span class="pre">iter/niht.c</span></code>), which the operator it is handed asserts against
+(<code class="docutils literal notranslate"><span class="pre">iter/lsqr.c</span></code>).</p>
 <p><code class="docutils literal notranslate"><span class="pre">pattern</span></code>: Along a trajectory it weights the data term, <code class="docutils literal notranslate"><span class="pre">||W</span> <span class="pre">(A</span> <span class="pre">x</span> <span class="pre">-</span> <span class="pre">y)||^2</span></code>,
 and is typically the square root of <a class="reference internal" href="bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_density()</span></code></a>.</p>
 <p class="rubric">Examples</p>
@@ -608,25 +613,25 @@ and is typically the square root of <a class="reference internal" href="bartorch
 
 <section id="examples-using-pics">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">pics</span></code><a class="headerlink" href="#examples-using-pics" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 you saw how BART&#x27;s arrays look as tensors and how its FFT takes a fully sampled k-space to an image. A real scan is rarely fully sampled: you skip phase-encoding lines to shorten it, and the image folds onto itself. In this lesson you reconstruct such a scan, one step at a time, and after each step you look at what it did to the image."><img alt="" src="../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian acquisition. You will compress the receive channels, estimate coil sensitivity maps, and reconstruct using SENSE with and without explicit regularization."><img alt="" src="../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a></p>
   <div class="sphx-glr-thumbnail-title">2. From k-space to an image</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of 24 central lines and passed them to pics without examining them. SENSE [#sense]_ solves"><img alt="" src="../_images/sphx_glr_01-coil-calibration_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction. The SENSE [#sense]_ model is"><img alt="" src="../_images/sphx_glr_01-coil-calibration_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a></p>
   <div class="sphx-glr-thumbnail-title">3. Coil sensitivities</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you built SENSE from its operator and conjugate gradients, and handed pics a wavelet penalty. In this lesson you assemble the penalized reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the solver on it, and obtain exactly what pics returns, bit for bit. Then you extend the operator with one written in Python, and differentiate through it."><img alt="" src="../_images/sphx_glr_01-operators-and-solvers_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="A reconstruction consists of an encoding operator, regularization terms and a numerical solver. bartorch.apps.pics assembles these components; this lesson reconstructs the same data with the individual operators and a solver, checks the adjoint, and introduces a Python-defined operator and automatic differentiation. This approach supports custom encoding models, outer optimization loops and learned reconstruction."><img alt="" src="../_images/sphx_glr_01-operators-and-solvers_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html"><span class="doc">5. Custom encoding and solver</span></a></p>
   <div class="sphx-glr-thumbnail-title">5. Custom encoding and solver</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a weight of 0.004, both fixed without justification. In this lesson you choose them. You reconstruct one noisy, undersampled SENSE acquisition with three different penalties, sweep the weight of each, and compare under- and over-regularized images. Then you combine two penalties in one reconstruction."><img alt="" src="../_images/sphx_glr_02-regularized-reconstruction_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the same undersampled, noisy data and varies their weights before combining two terms."><img alt="" src="../_images/sphx_glr_02-regularized-reconstruction_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html"><span class="doc">6. Choosing a regularizer</span></a></p>
   <div class="sphx-glr-thumbnail-title">6. Choosing a regularizer</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 you computed radial trajectories, the NUFFT, density compensation and the point spread function, and saw that omitting spokes produces streak artefacts. In this lesson you reconstruct an undersampled golden-angle radial scan with eight receive coils: you estimate the coil sensitivities from the radial data, then reconstruct by gridding, by iterative SENSE, and by SENSE with a total-variation penalty."><img alt="" src="../_images/sphx_glr_02-radial-sense_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here you reconstruct multichannel undersampled golden-angle radial data: estimate the coil sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and TV-regularized SENSE, and verify the corresponding operator-based solution."><img alt="" src="../_images/sphx_glr_02-radial-sense_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html"><span class="doc">8. Radial SENSE</span></a></p>
   <div class="sphx-glr-thumbnail-title">8. Radial SENSE</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how much signal-to-noise ratio (SNR) a SENSE reconstruction loses when the noise of the receive channels is correlated, and how much of it you get back by prewhitening with a noise-only acquisition."><img alt="" src="../_images/sphx_glr_08-noise-prewhitening_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Measure the effect of receive-channel noise prewhitening on Cartesian SENSE reconstruction using a simulated correlated complex Gaussian noise model. Estimate the covariance from a noise-only acquisition and compare voxel-wise SNR through repeated noisy reconstructions (pseudo-replicas [#robson]_)."><img alt="" src="../_images/sphx_glr_08-noise-prewhitening_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html"><span class="doc">Noise prewhitening</span></a></p>
   <div class="sphx-glr-thumbnail-title">Noise prewhitening</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html"><span class="doc">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</span></a></p>
   <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
 </div></div></section>

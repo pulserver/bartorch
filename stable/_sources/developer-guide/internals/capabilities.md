@@ -1,18 +1,18 @@
 # Capabilities
 
-The behaviours of each public interface that a test holds, and what BART and bartorch each do. The concepts are in {doc}`../../explanations/index`.
+Tested public API capabilities and the division of implementation responsibilities. The underlying concepts are introduced in {doc}`../../explanations/index`.
 
 ## Execution model
 
 :::{container} capabilities
 
-- **Runs every BART command as a function of tensors, in this process.**
+- **Exposes supported BART commands as in-process tensor functions.**
 
   Code: {mod}`bartorch.tools`. Tests: *every command is curated, derived or private* (`test_tools.py`); *fft matches numpy on two axes* (`test_core.py`).
 - **Turns an error or a failed assertion inside BART into {class}`~bartorch.BartError`, with BART's message, and leaves the library ready for the next call.**
 
   Code: `bartorch_command` in `src/csrc/abi/api.c`. Tests: *a failing tool raises with BART's message*; *a failed assertion inside BART reaches the caller*; *a failed command leaves the next one free to run* (`test_core.py`).
-- **Hands BART an operator's tensors without copying them, and copies a command's inputs because some commands write into theirs.**
+- **Passes compatible operator tensors directly and copies command inputs by default to protect against in-place modifications.**
 
   Code: `_dispatch.py`. Tests: *inputs are left untouched by a tool that writes into them*; *scratch inputs skip the copy* (`test_core.py`).
 - **Runs an app with the same result as BART's command: bit for bit on a Cartesian grid, to round-off along a trajectory.**
@@ -49,7 +49,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
 
 :::{container} capabilities
 
-- **Hands BART a tensor as its data pointer and its reversed shape, so a command works in the tensor's own memory.**
+- **Passes compatible contiguous tensors by pointer and reversed dimension vector.**
 
   Code: `_dispatch.py`, `_buffer.py`. Tests: *scratch inputs skip the copy*; *phantom shape follows c order* (`test_core.py`).
 - **Takes tensor axis indices, negative ones included, wherever BART takes a bitmask or a dimension number.**
@@ -82,8 +82,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
   NUFFT conventions of its commands.
 - **bartorch**: the reversal at the boundary, axis indices, the compact operator
   layout, and the file readers.
-- **Other libraries**: `ismrmrd`, `pydicom` and `nibabel` parse the files (the
-  `io` extra); a trajectory from `mri-nufft` or `sigpy` is rescaled by the caller.
+- **Other libraries**: `ismrmrd`, `pydicom` and `nibabel` parse the files; a trajectory from `mri-nufft` or `sigpy` is rescaled by the caller.
 
 ## Encoding operators
 
@@ -136,7 +135,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
 - **Computes the forward and adjoint NUFFT with FINUFFT on the CPU and cuFINUFFT on a CUDA device, to the transform's tolerance.**
 
   Code: {class}`~bartorch.linop.NUFFT`, `src/csrc/substitute/finufft.c`. Tests: *matches an explicit dft on a radial trajectory*; *adjoint identity holds*; *a trajectory on a card is transformed by cufinufft* (`test_finufft.py`).
-- **Answers every NUFFT BART's commands build, and builds BART's gridder zero times.**
+- **Replaces the NUFFT used by BART commands with the embedded FINUFFT implementation.**
 
   Code: `src/csrc/substitute/nufft_finufft.c`. Tests: *nothing builds barts own nufft*; *barts nufft tool matches an explicit dft with finufft underneath*; *pics reconstructs the same image either way* (`test_finufft.py`).
 - **Refuses a transform FINUFFT cannot serve, with the reason, instead of falling back to BART's gridder.**
@@ -225,9 +224,9 @@ The behaviours of each public interface that a test holds, and what BART and bar
 - **Chooses the iteration from the terms in `apps.pics`, as BART's `pics` chooses it.**
 
   Code: `_chosen` in `apps/_pics.py`. Tests: *the iteration is the one the terms choose*; *the app is the tool to the last bit* (`test_apps.py`).
-- **Refuses hard-thresholding terms in `apps.pics` with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
+- **Refuses NIHT in `apps.pics` and `pics -R H` / `-R N` on the command line, with a message naming the cause: BART's NIHT iteration applies the normal operator in place, which the operator it is handed asserts against.**
 
-  Code: `_NIHT` in `apps/_pics.py`. Tests: *niht cannot run because bart asserts against its own iteration* (`test_solve.py`); *the iteration is the one the terms choose* (`test_apps.py`).
+  Code: `_NO_NIHT` in `apps/_pics.py`, `Refused` in `cli/_argv.py`. Tests: *niht is refused by name* (`test_apps.py`); *a hard thresholding term fails the command line and says why* (`test_cli.py`).
 - **Refuses a term on a transform in IST and FISTA, which BART would threshold on the image instead.**
 
   Code: `_refuse_transform` in `optim/_blocks.py`. Tests: *the thresholding iterations refuse a term over a transform*; *the proximal iterations take one term* (`test_optim_iterators.py`); *a first term over a transform is not thresholded on the image* (`test_apps.py`).
@@ -245,7 +244,7 @@ The behaviours of each public interface that a test holds, and what BART and bar
   Code: {class}`~bartorch.optim.FISTABlock` and the other blocks. Tests: *a stack with nothing learned is the solver to the bit* (`test_optim_blocks.py`).
 - **Solves a nonlinear model by IRGNM, with any of these solvers inside each Gauss-Newton step.**
 
-  Code: {class}`~bartorch.nlop.IRGNM`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
+  Code: {func}`~bartorch.nlop.irgnm`. Tests: *the python loop with conjugate gradients is the library to the last bit*; *a proximal inner solver reaches the same answer at no threshold* (`test_nlop_irgnm.py`).
 
 :::
 
@@ -267,10 +266,10 @@ The behaviours of each public interface that a test holds, and what BART and bar
   Code: {mod}`bartorch.nlop`. Tests: *a derivative agrees with a finite difference*; *a Jacobian is a linear operator with the adjoint identity*; *a linear operator still composes with a nonlinear one* (`test_nlop_algebra.py`).
 - **Runs iteratively regularized Gauss-Newton with the same arithmetic as BART's own loop, to the last bit.**
 
-  Code: {class}`~bartorch.nlop.IRGNM`, {class}`~bartorch.nlop.IRGNMBlock`. Tests: *the loop without an inner solver is the first form to the last bit*; *the Python loop with conjugate gradients is the library to the last bit* (`test_nlop_irgnm.py`).
+  Code: {func}`~bartorch.nlop.irgnm`, {class}`~bartorch.nlop.IRGNMBlock`. Tests: *the loop without an inner solver is the first form to the last bit*; *the Python loop with conjugate gradients is the library to the last bit* (`test_nlop_irgnm.py`).
 - **Solves each linearized problem with any solver of {mod}`bartorch.optim`, whose regularization terms then penalize the step.**
 
-  Code: `IRGNM(inner=...)`. Tests: *an unregularized inner solver reaches the same answer*; *a threshold pulls the answer away from the unregularized one* (`test_nlop_irgnm.py`).
+  Code: `irgnm(..., inner=...)`. Tests: *an unregularized inner solver reaches the same answer*; *a threshold pulls the answer away from the unregularized one* (`test_nlop_irgnm.py`).
 - **Estimates image and coil sensitivities jointly, as `nlinv` does, with the coils under a Sobolev weighting.**
 
   Code: {class}`~bartorch.nlop.NonlinearSense`, {func}`~bartorch.tools.nlinv`. Tests: *a Cartesian fit is the nlinv tool to the last bit*; *the coil weighting damps high spatial frequencies* (`test_nlop_mri.py`).

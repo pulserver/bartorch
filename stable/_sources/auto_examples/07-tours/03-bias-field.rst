@@ -22,32 +22,16 @@
 Receive bias field
 ==================
 
-When you combine the images of a receive array by root sum of squares, what
-you get is the object weighted by the root sum of squares of the coil
-sensitivities. That weight is smooth, multiplicative and largest near the
-elements, so it shades the image: the same tissue looks brighter near the
-array than far from it. The shading biases segmentation, intensity-based
-registration and any quantitative comparison across the field of view.
-
-In this tour you shade a T1-weighted head with a head array that has no
-anterior elements, estimate the field with N4 [#tustison]_ through
-:func:`bartorch.tools.bias_field_correct`, and compare the corrected image
-and the estimated field with the object and the true field.
+Estimate the receive bias field of a root-sum-of-squares (RSS) MR image
+using N4 [#tustison]_ through
+:func:`bartorch.tools.bias_field_correct`. A simulated head image and
+receive array provide a reference image and known bias field for
+measuring the effects of the mask, downsampling and field strength on
+the correction.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
-**Learning objectives**
-
-- Relate the shading of a root-sum-of-squares image to the receive
-  sensitivities.
-- Estimate and remove the bias field with N4, and judge the result by the
-  uniformity of a tissue class and by the intensity histogram.
-- Choose the mask and the fitting grid of the estimate.
-- Recognise what N4 does not recover: the scale of the field, the steep part
-  of a field of large range, and a smooth intensity variation that belongs to
-  the object.
-
-.. GENERATED FROM PYTHON SOURCE LINES 33-84
+.. GENERATED FROM PYTHON SOURCE LINES 17-69
 
 .. code-block:: Python
 
@@ -64,17 +48,18 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-92
+
+.. GENERATED FROM PYTHON SOURCE LINES 70-77
 
 The object
 ----------
 
-Your object is an axial slice of the BrainWeb T1-weighted head [#brainweb]_
-through the lateral ventricles, 128 x 128 over a 220 mm field of view. The
-BrainWeb tissue model also tells you which voxels are at least 90 % white or
-grey matter, and you measure the uniformity of each class over those.
+The BrainWeb T1-weighted phantom [#brainweb]_ is an axial slice through
+the lateral ventricles on a 128 x 128 grid with a 220 mm FOV.
+Tissue probability maps identify voxels containing at least 90 % white
+or grey matter for evaluating signal uniformity.
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-98
+.. GENERATED FROM PYTHON SOURCE LINES 77-83
 
 .. code-block:: Python
 
@@ -88,19 +73,27 @@ grey matter, and you measure the uniformity of each class over those.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 99-108
+.. GENERATED FROM PYTHON SOURCE LINES 84-101
 
-The shaded image
-----------------
+Receive sensitivity modulation
+------------------------------
 
-The array is BART's analytical eight-element head coil with its two anterior
-elements removed, as in an open-face head coil: six elements. Each coil
-image is the object weighted by one element's sensitivity :math:`S_c`, plus
-independent complex Gaussian noise. Their root sum of squares is the object
-weighted by the bias field :math:`B = \sqrt{\sum_c |S_c|^2}`, and the noise
-adds a Rician floor in the background.
+The simulated receive array uses six elements of BART's eight-element head
+coil; two anterior elements are excluded. For coil sensitivity
+:math:`S_c` and noiseless object :math:`x`, the RSS coil combination
+is
 
-.. GENERATED FROM PYTHON SOURCE LINES 108-127
+.. math::
+
+   \left(\sum_c |S_c x|^2\right)^{1/2}
+   = |x|B,\qquad B = \left(\sum_c |S_c|^2\right)^{1/2}.
+
+The smooth multiplicative field :math:`B` makes otherwise similar tissue
+intensities depend on position. Independent complex Gaussian noise in the
+coil images produces a noncentral-chi distribution in the RSS magnitude
+image, including a positive noise floor in the background.
+
+.. GENERATED FROM PYTHON SOURCE LINES 101-120
 
 .. code-block:: Python
 
@@ -132,24 +125,21 @@ adds a Rician floor in the background.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 128-142
+.. GENERATED FROM PYTHON SOURCE LINES 121-132
 
 N4 correction
 -------------
 
-N4 works on the logarithm of the image, where the field is no longer a
-factor but an additive term: the log of the object plus a smooth field,
-represented by cubic B-splines. It estimates the field by alternately
-sharpening the histogram of the log intensities and fitting the splines to
-what the sharpening removed, over a hierarchy of control-point grids. It
-knows nothing about the coil; all it needs is an object whose intensities
-form classes.
+N4 estimates a smooth additive field in the log-intensity image by
+iteratively sharpening its intensity histogram and fitting cubic B-splines
+to the estimated log-bias field on successively refined control-point
+grids. No explicit coil sensitivities are required; the method assumes
+a slowly varying field and sufficient intensity structure within the mask.
 
-The field is fitted on the image shrunk by ``shrink_factor``. The default
-of 4 would leave a 32 x 32 grid of this 128 matrix, so you pass 2, which
-keeps 64 x 64. Ask for the field as well as the corrected image:
+Downsampling by a factor of two leaves a 64 x 64 fitting grid. Request
+the estimated bias field as well as the corrected image.
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-148
+.. GENERATED FROM PYTHON SOURCE LINES 132-138
 
 .. code-block:: Python
 
@@ -166,14 +156,13 @@ keeps 64 x 64. Ask for the field as well as the corrected image:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 149-153
+.. GENERATED FROM PYTHON SOURCE LINES 139-142
 
-You measure the uniformity of a tissue class by its coefficient of
-variation, the standard deviation over the mean. The object has some too,
-from partial volume at the class boundaries, so that is the floor to
-compare with.
+Measure tissue signal uniformity with the coefficient of variation
+(standard deviation divided by the mean). The reference coefficients
+are nonzero because partial-volume voxels contribute to the tissue masks.
 
-.. GENERATED FROM PYTHON SOURCE LINES 153-169
+.. GENERATED FROM PYTHON SOURCE LINES 142-158
 
 
 
@@ -190,17 +179,14 @@ compare with.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 170-177
+.. GENERATED FROM PYTHON SOURCE LINES 159-163
 
-The correction takes the white-matter variation from more than ten times
-the object's to about three times it, and keeps the white/grey contrast of
-the object.
+The tissue-class statistics quantify the improvement in uniformity and
+any change in white/grey contrast. The bias field is only identifiable
+up to a global multiplicative constant, so normalize the true and
+estimated fields to unit brain mean before comparing them.
 
-A multiplicative field is only determined up to a constant factor, and the
-correction leaves that factor in the image. So you compare the estimate with
-the true field after scaling both to unit mean over the brain:
-
-.. GENERATED FROM PYTHON SOURCE LINES 177-263
+.. GENERATED FROM PYTHON SOURCE LINES 163-249
 
 .. code-block:: Python
 
@@ -251,26 +237,22 @@ the true field after scaling both to unit mean over the brain:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 264-280
+.. GENERATED FROM PYTHON SOURCE LINES 250-262
 
-The images share one window, each scaled to its white-matter mean. In the
-shaded image you see the frontal lobes darker than the occipital lobes.
-Along the dashed line the ratio of the shaded image to the object follows
-the field, and the histogram of the brain has no separate grey- and
-white-matter peaks. After correction the ratio stays close to one except at
-the frontal pole, where the estimated field does not fall as far as the
-true one, and the two peaks separate again. Over the brain the estimated
-field is within 10 % of the true one in more than nine voxels out of ten.
+All images are scaled by their white-matter mean. The frontal region of
+the uncorrected image is darker than the posterior region, and the white
+and grey matter intensity distributions overlap. N4 reduces this variation.
+The profile and normalized field difference show the residual bias at the
+frontal pole.
 
-The mask
---------
+Mask selection
+--------------
 
-N4 fits the field only over a mask, by default Otsu's threshold of the
-image. You can give it a mask of the whole head instead, which adds the
-scalp and the skull, or a brain mask such as a skull-stripping tool gives
-you; here the BrainWeb tissue model provides it.
+The bias field is fitted over a mask. By default the mask comes from Otsu
+thresholding. Compare it with a whole-head mask and a brain-only mask
+derived from the synthetic tissue maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-290
+.. GENERATED FROM PYTHON SOURCE LINES 262-272
 
 .. code-block:: Python
 
@@ -296,20 +278,19 @@ you; here the BrainWeb tissue model provides it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 291-301
+.. GENERATED FROM PYTHON SOURCE LINES 273-282
 
-N4 sharpens one histogram over the whole mask. The scalp and the skull
-bring intensity classes of their own, so the fit over the head mask is the
-least uniform. The brain mask, which holds only the classes you judge the
-field by, gives the most uniform white matter.
+The skull and scalp introduce additional intensity classes into the
+histogram used for estimating the field. The class-specific statistics
+indicate the effect of mask selection for this example.
 
 Residual bias
 -------------
 
-The estimate gets worse as the range of the field grows. Keep only the four
-posterior elements, and the field falls steeply towards the frontal pole:
+Retain only the four posterior receive elements to increase the spatial
+range of the receive bias field.
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-328
+.. GENERATED FROM PYTHON SOURCE LINES 282-309
 
 .. code-block:: Python
 
@@ -340,31 +321,28 @@ posterior elements, and the field falls steeply towards the frontal pole:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 329-350
+.. GENERATED FROM PYTHON SOURCE LINES 310-328
 
-N4 overestimates the field at the frontal pole: its estimate does not fall
-as far as the true one, so the corrected frontal cortex stays darker than
-the occipital cortex. A residual like this is why you still compare a
-corrected image across regions with care.
+A rapidly varying or very low sensitivity can leave residual bias; in the
+frontal brain in this configuration the estimated field is too large.
 
-There is a second limit, and it is not a failure of the fit. N4 removes any
-smooth intensity variation, whatever its origin: a receive field, a transmit
-field in a gradient-echo image, or a genuine slow change of the tissue
-signal. In a SENSE reconstruction the sensitivities are normalized to unit
-root sum of squares, which removes the receive shading inside the
-reconstruction. N4 is for images whose sensitivities you do not have, such
-as a root-sum-of-squares combination, and for the transmit field, which no
-receive calibration measures.
+A smooth spatial variation attributable to anatomy or transmit
+inhomogeneity may also be interpreted as a bias field by N4. SENSE with
+correctly scaled physical receive sensitivities can estimate the
+unmodulated object, but normalizing sensitivity maps to unit RSS
+absorbs the RSS receive field into the reconstructed image. Hence a
+SENSE image with conventionally normalized maps may still require
+bias-field correction. N4 cannot distinguish receive from transmit or
+intrinsic tissue intensity variation.
 
-Exercise: B-spline fitting grid
--------------------------------
+Downsampling
+------------
 
-The field is fitted on the shrunk image and evaluated on the full grid. A
-field that is smooth on the scale of the head needs few grid points, and
-each N4 iteration gets cheaper as their number falls. Vary
-``shrink_factor`` and watch the white-matter uniformity:
+Compare N4 fitting-grid resolutions by varying ``shrink_factor``.
+Coarser fitting reduces computation but also the number of tissue voxels
+available to determine the field.
 
-.. GENERATED FROM PYTHON SOURCE LINES 350-355
+.. GENERATED FROM PYTHON SOURCE LINES 328-333
 
 .. code-block:: Python
 
@@ -389,27 +367,13 @@ each N4 iteration gets cheaper as their number falls. Vary
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 356-373
+.. GENERATED FROM PYTHON SOURCE LINES 334-337
 
-Factors of 1 to 4 do about equally well here. At 8 the shrunk image is 16 x
-16 and holds too few voxels of each tissue class, and the variation rises.
+The coarsest fitting grid has only 16 x 16 voxels. Compare the
+white-matter coefficient of variation for each grid rather than assuming
+that additional downsampling is harmless.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Correct the receive bias field of a 2D root-sum-of-squares magnitude
-   image with bt.bias_field_correct (N4), shrink_factor 2, returning the
-   field. Compare a mask of None (Otsu), the whole head and the brain.
-   Report the coefficient of variation over white and grey matter before
-   and after, the white/grey contrast, and the fraction of brain voxels
-   where the estimated field, scaled to unit brain mean, is within 10 % of
-   the true field.
-
-.. GENERATED FROM PYTHON SOURCE LINES 375-386
+.. GENERATED FROM PYTHON SOURCE LINES 339-350
 
 References
 ----------
@@ -426,7 +390,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.945 seconds)
+   **Total running time of the script:** (0 minutes 2.981 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_03-bias-field.py:

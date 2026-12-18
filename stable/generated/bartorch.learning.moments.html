@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -529,16 +529,13 @@
 <dt class="sig sig-object py" id="bartorch.learning.moments">
 <span class="sig-prename descclassname"><span class="pre">bartorch.learning.</span></span><span class="sig-name descname"><span class="pre">moments</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.learning.moments" title="Link to this definition">#</a></dt>
 <dd><p>Mean and variance of a randomized reconstruction, voxel by voxel.</p>
-<p><code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> is called <code class="docutils literal notranslate"><span class="pre">samples</span></code> times without gradient, and each
-result is folded into running moments (Welford’s update), so memory holds
-the mean, the sum of squares and one result whatever <code class="docutils literal notranslate"><span class="pre">samples</span></code> is.  The
-spread measures whatever randomness the reconstruction draws: the patch
-grid of a <a class="reference internal" href="bartorch.learning.Patchwise.html#bartorch.learning.Patchwise" title="bartorch.learning.Patchwise"><code class="xref py py-class docutils literal notranslate"><span class="pre">Patchwise</span></code></a> network with
-<code class="docutils literal notranslate"><span class="pre">shift=True</span></code>, dropout left active in a network, or the acquired samples
-a reconstruction from a <a class="reference internal" href="bartorch.learning.split.html#bartorch.learning.split" title="bartorch.learning.split"><code class="xref py py-func docutils literal notranslate"><span class="pre">split()</span></code></a> of them keeps.
-Each is a distinct and partial measure of the error, and none is a
-posterior; <a class="reference internal" href="bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a> relates the spread to the error actually
-made on references.</p>
+<p>Evaluates <code class="docutils literal notranslate"><span class="pre">reconstruct</span></code> repeatedly without autograd, accumulating the
+sample mean and variance online with Welford’s algorithm. Memory use is
+independent of the number of repetitions. The variance quantifies
+variability under the chosen randomization (for example, patch-grid shifts,
+dropout, or sampling-mask partitions); it is not a posterior variance or an
+estimate of all sources of reconstruction error. See <a class="reference internal" href="bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a> for
+empirical calibration against reference reconstructions.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -567,10 +564,10 @@ real, <code class="docutils literal notranslate"><span class="pre">E|x</span> <s
 
 <section id="examples-using-moments">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">moments</span></code><a class="headerlink" href="#examples-using-moments" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lessons 10 and 11 your network denoised one complex 2D slice. The data you most need a learned reconstruction for are larger: a 3D volume of several contrasts, the subspace coefficients of MR fingerprinting, the frames of a cine. In this tour you train a 3D denoiser on patches of a complex, multi-contrast brain volume, apply it to the whole volume of another subject patch by patch, the way it would run on a scanner GPU too small for the volume, and check that the patch boundaries leave no seams."><img alt="" src="../_images/sphx_glr_01-networks-for-complex-volumes_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Train a 3D denoising network for multi-contrast complex MR volumes. Evaluate the trained network on a different simulated subject using whole-volume and patchwise inference. Compare the magnitude and spatial distribution of residual errors at patch boundaries."><img alt="" src="../_images/sphx_glr_01-networks-for-complex-volumes_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/01-networks-for-complex-volumes.html"><span class="doc">Networks for complex volumes</span></a></p>
   <div class="sphx-glr-thumbnail-title">Networks for complex volumes</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="A learned reconstruction returns an image without saying where it may be wrong. Where the undersampling leaves the image underdetermined, the network fills in what its training data suggest, and a hallucinated structure looks like real anatomy. In this tour you attach a voxel-wise error bar to the unrolled reconstruction of 02-staged-training, calibrate it so that it contains the true error in a stated fraction of voxels, and look at where in the head the reconstruction is least certain."><img alt="" src="../_images/sphx_glr_05-uncertainty_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the variability of an unrolled reconstruction under Monte Carlo dropout [#gal]_ and random subsampling of its measured k-space. Calibrate these two variability measures against known reference images using an empirical conformal-style score quantile [#angelopoulos]_ and evaluate coverage on separate slices."><img alt="" src="../_images/sphx_glr_05-uncertainty_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/05-uncertainty.html"><span class="doc">Uncertainty estimation</span></a></p>
   <div class="sphx-glr-thumbnail-title">Uncertainty estimation</div>
 </div></div></section>

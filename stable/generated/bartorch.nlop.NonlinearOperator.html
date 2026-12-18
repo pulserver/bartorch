@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -632,9 +632,8 @@ derivative and adjoint are taken until the next evaluation.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>oshape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The codomain’s shape, C order.  A sequence of shapes gives that many</p></li>
-<li><p><strong>ishape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – The domain’s shape, C order.  A sequence of shapes gives that many
-outputs or inputs.</p></li>
+<li><p><strong>oshape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Output shape, C order, or one shape per output.</p></li>
+<li><p><strong>ishape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>) – Input shape, C order, or one shape per input.</p></li>
 <li><p><strong>forward</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>) – <code class="docutils literal notranslate"><span class="pre">forward(*xs)</span></code>, one tensor per input, returning one tensor per
 output.  Each call sets the point at which <code class="docutils literal notranslate"><span class="pre">derivative</span></code> and
 <code class="docutils literal notranslate"><span class="pre">adjoint</span></code> are taken.</p></li>
@@ -709,10 +708,10 @@ evaluations.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.link">
 <span class="sig-name descname"><span class="pre">link</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.link" title="Link to this definition">#</a></dt>
-<dd><p>Tie an output back into an input; both arguments go away.</p>
-<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_link</span></code>.  What is left is <code class="docutils literal notranslate"><span class="pre">f(...,</span> <span class="pre">g(...),</span> <span class="pre">...)</span></code> with the
-intermediate hidden.  The output has to be computed before the input is
-read: in a <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.combine" title="bartorch.nlop.NonlinearOperator.combine"><code class="xref py py-meth docutils literal notranslate"><span class="pre">combine()</span></code></a>, the output belongs to the second operator.</p>
+<dd><p>Connect an output to an input of the same composed operator.</p>
+<p>Uses BART’s <code class="docutils literal notranslate"><span class="pre">nlop_link</span></code>. The connected output and input are removed from
+the external interface. The producer must be evaluated before the consumer;
+for a <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.combine" title="bartorch.nlop.NonlinearOperator.combine"><code class="xref py py-meth docutils literal notranslate"><span class="pre">combine()</span></code></a> the output therefore belongs to the second operator.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -732,10 +731,10 @@ read: in a <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.reshape_input">
 <span class="sig-name descname"><span class="pre">reshape_input</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.reshape_input" title="Link to this definition">#</a></dt>
-<dd><p>This operator with one input’s shape written differently.</p>
-<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_reshape_in</span></code>.  The number of entries is unchanged; what
-changes is how BART reads them, which lets two arguments of the same
-size but different rank meet in <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.chain" title="bartorch.nlop.NonlinearOperator.chain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">chain()</span></code></a> or <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.link" title="bartorch.nlop.NonlinearOperator.link"><code class="xref py py-meth docutils literal notranslate"><span class="pre">link()</span></code></a>.</p>
+<dd><p>Return an operator with a reshaped input.</p>
+<p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_reshape_in</span></code>.  The number of elements and their memory order
+are unchanged, allowing arguments of equal size but different rank to be
+connected with <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.chain" title="bartorch.nlop.NonlinearOperator.chain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">chain()</span></code></a> or <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.link" title="bartorch.nlop.NonlinearOperator.link"><code class="xref py py-meth docutils literal notranslate"><span class="pre">link()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -752,7 +751,7 @@ size but different rank meet in <a class="reference internal" href="#bartorch.nl
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.reshape_output">
 <span class="sig-name descname"><span class="pre">reshape_output</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.reshape_output" title="Link to this definition">#</a></dt>
-<dd><p>This operator with one output’s shape written differently.</p>
+<dd><p>Return an operator with a reshaped output.</p>
 <p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_reshape_out</span></code>; see <a class="reference internal" href="#bartorch.nlop.NonlinearOperator.reshape_input" title="bartorch.nlop.NonlinearOperator.reshape_input"><code class="xref py py-meth docutils literal notranslate"><span class="pre">reshape_input()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -819,7 +818,7 @@ order.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="bartorch.nlop.NonlinearOperator.combine">
 <span class="sig-name descname"><span class="pre">combine</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.NonlinearOperator.combine" title="Link to this definition">#</a></dt>
-<dd><p>Place <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">other</span></code> side by side, sharing no argument.</p>
+<dd><p>Combine two operators into one with disjoint inputs and outputs.</p>
 <p>BART’s <code class="docutils literal notranslate"><span class="pre">nlop_combine</span></code>.  BART applies <code class="docutils literal notranslate"><span class="pre">other</span></code> first, so an output
 of <code class="docutils literal notranslate"><span class="pre">other</span></code> can be linked into an input of <code class="docutils literal notranslate"><span class="pre">self</span></code>.</p>
 <dl class="field-list simple">
@@ -871,7 +870,7 @@ outputs of <code class="docutils literal notranslate"><span class="pre">other</s
 
 <section id="examples-using-nonlinearoperator">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">NonlinearOperator</span></code><a class="headerlink" href="#examples-using-nonlinearoperator" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 3 you saw ESPIRiT fail with eight ACS lines while nonlinear inversion kept working, because it fits the sensitivities to every acquired sample rather than to the ACS block alone. In this lesson you keep only six central lines, too few for any separate calibration, and reconstruct the image and the sensitivities together."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a></p>
   <div class="sphx-glr-thumbnail-title">4. Joint reconstruction of image and sensitivity maps</div>
 </div></div></section>

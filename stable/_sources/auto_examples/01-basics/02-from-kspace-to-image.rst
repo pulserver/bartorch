@@ -22,14 +22,11 @@
 2. From k-space to an image
 ===========================
 
-In lesson 1 you saw how BART's arrays look as tensors and how its FFT takes a
-fully sampled k-space to an image. A real scan is rarely fully sampled: you
-skip phase-encoding lines to shorten it, and the image folds onto itself. In
-this lesson you reconstruct such a scan, one step at a time, and after each
-step you look at what it did to the image.
+This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian
+acquisition. You will compress the receive channels, estimate coil sensitivity maps, and
+reconstruct using SENSE with and without explicit regularization.
 
-The pipeline is the one most of the course builds on: compress the channels,
-estimate the coil sensitivities, and solve the SENSE model
+The parallel-imaging model is
 
 .. math::
 
@@ -55,7 +52,7 @@ Previous: :doc:`01-tensors-and-commands`. Next:
 :doc:`../02-parallel-imaging/01-coil-calibration`, where you look more closely
 at where the coil sensitivities come from.
 
-.. GENERATED FROM PYTHON SOURCE LINES 41-165
+.. GENERATED FROM PYTHON SOURCE LINES 38-161
 
 
 
@@ -64,19 +61,18 @@ at where the coil sensitivities come from.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 166-175
+.. GENERATED FROM PYTHON SOURCE LINES 162-170
 
 Simulated acquisition
 ---------------------
 
 The object is a slice of the BrainWeb brain [#brainweb]_, rendered as a
-:math:`T_1`-weighted spin-echo image; how it is built does not matter here,
-so that code is hidden. You acquire it with BART's analytical eight-channel
-head coil: every channel sees the image through its own sensitivity, and
+:math:`T_1`-weighted spin-echo image. The acquisition uses BART's
+analytical eight-channel head coil: every channel sees the image through its own sensitivity, and
 the scanner records the Fourier transform of each channel image, plus
 thermal noise.
 
-.. GENERATED FROM PYTHON SOURCE LINES 175-201
+.. GENERATED FROM PYTHON SOURCE LINES 170-196
 
 .. code-block:: Python
 
@@ -115,7 +111,7 @@ thermal noise.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 202-221
+.. GENERATED FROM PYTHON SOURCE LINES 197-216
 
 On the right is one channel's sensitivity: brightness is its magnitude,
 colour its phase. It is strong near its coil element and weak across the
@@ -123,21 +119,21 @@ head. Because every channel sees a different part of the head, the eight of
 them together carry spatial information that a single coil does not, and
 that is what lets you skip lines below.
 
-Dividing the sensitivities by their root sum of squares makes the best
-combination of the channel images equal to the image itself, so you can
-compare every reconstruction below directly with ``image``.
+Normalizing the sensitivities by their root sum of squares gives unit total
+receive sensitivity at every voxel. In the fully sampled, noiseless case,
+the adjoint sensitivity-weighted coil combination then recovers ``image``.
 
 Undersampling
 -------------
 
-You keep every readout sample, since they cost no scan time, and acquire one
-phase-encoding line in three. The lines are drawn at random, more densely
+The number of readout samples is unchanged. The example reduces the scan's
+phase encodes to one third of the original number. The lines are drawn at random, more densely
 near the centre of k-space where most of the signal is, around a fully
 sampled block of 24 central lines: the autocalibration (ACS) region, from
 which you will estimate the coil sensitivities. The pattern is a column, so
 it broadcasts over the readout and the channels.
 
-.. GENERATED FROM PYTHON SOURCE LINES 221-228
+.. GENERATED FROM PYTHON SOURCE LINES 216-223
 
 .. code-block:: Python
 
@@ -156,18 +152,17 @@ it broadcasts over the readout and the channels.
 
  .. code-block:: none
 
-    63 of 192 lines acquired
+    64 of 192 lines acquired
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 229-232
+.. GENERATED FROM PYTHON SOURCE LINES 224-226
 
-The simplest thing you can do with these data is to transform each channel
-back as it is, with zeros in the missing lines, and combine the channels by
-root sum of squares:
+The zero-filled reconstruction applies an inverse FFT per channel, then
+combines the coil-image magnitudes by root sum of squares:
 
-.. GENERATED FROM PYTHON SOURCE LINES 232-244
+.. GENERATED FROM PYTHON SOURCE LINES 226-238
 
 .. code-block:: Python
 
@@ -187,23 +182,23 @@ root sum of squares:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 245-258
+.. GENERATED FROM PYTHON SOURCE LINES 239-252
 
-Readout runs horizontally, phase encoding vertically. The zero-filled image
-is the aliasing you have to remove: every missing line leaves a faint copy
-of the head, smeared along the phase-encoding direction.
+Readout runs horizontally and phase encoding vertically. The zero-filled
+image exhibits aliasing distributed along the phase-encoding direction by
+the undersampling pattern.
 
 Coil compression
 ----------------
 
-Eight channels carry less than eight images' worth of information, because
-their sensitivities overlap. :func:`bartorch.tools.cc` finds the
-combinations of channels that carry most of it [#huangcc]_ and
+Overlapping receive sensitivities correlate the coil images, allowing
+compression into a smaller number of virtual channels. :func:`bartorch.tools.cc` finds the
+dominant linear combinations of the receive channels [#huangcc]_ and
 :func:`bartorch.tools.ccapply` projects the data onto them. Six virtual
 channels lose almost nothing, and every later step works on six channels
 instead of eight.
 
-.. GENERATED FROM PYTHON SOURCE LINES 258-264
+.. GENERATED FROM PYTHON SOURCE LINES 252-258
 
 .. code-block:: Python
 
@@ -226,16 +221,16 @@ instead of eight.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 265-271
+.. GENERATED FROM PYTHON SOURCE LINES 259-265
 
 Coil sensitivities
 ------------------
 
 ESPIRiT [#espirit]_ estimates the sensitivities from the ACS region alone.
-``crop`` sets them to zero where ESPIRiT finds no signal, which keeps the
-background out of the reconstruction. Lesson 3 looks inside this step.
+``crop`` masks maps where the ESPIRiT eigenvalue is below the selected
+threshold. Lesson 3 looks inside this step.
 
-.. GENERATED FROM PYTHON SOURCE LINES 271-287
+.. GENERATED FROM PYTHON SOURCE LINES 265-281
 
 .. code-block:: Python
 
@@ -261,7 +256,7 @@ background out of the reconstruction. Lesson 3 looks inside this step.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 288-295
+.. GENERATED FROM PYTHON SOURCE LINES 282-289
 
 SENSE
 -----
@@ -271,7 +266,7 @@ With the sensitivities you can solve the model at the top of the page.
 takes an image of ``(y, x)`` to the k-space of every channel, zero on the
 lines you skipped.
 
-.. GENERATED FROM PYTHON SOURCE LINES 295-297
+.. GENERATED FROM PYTHON SOURCE LINES 289-291
 
 .. code-block:: Python
 
@@ -290,7 +285,7 @@ lines you skipped.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-309
+.. GENERATED FROM PYTHON SOURCE LINES 292-303
 
 SENSE [#sense]_ is the image whose predicted k-space is closest to the
 measured one, with a small Tikhonov weight :math:`\lambda` against noise:
@@ -304,7 +299,7 @@ first divided by the scale :func:`bartorch.optim.data_scaling` estimates,
 so that the weight does not depend on the units of the k-space, and the
 image is multiplied back:
 
-.. GENERATED FROM PYTHON SOURCE LINES 309-311
+.. GENERATED FROM PYTHON SOURCE LINES 303-305
 
 .. code-block:: Python
 
@@ -317,12 +312,12 @@ image is multiplied back:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 312-314
+.. GENERATED FROM PYTHON SOURCE LINES 306-308
 
 :func:`bartorch.apps.pics` runs these steps in one call, as BART's ``pics``
 command does; with only ``l2`` it is the same conjugate-gradient SENSE:
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-326
+.. GENERATED FROM PYTHON SOURCE LINES 308-320
 
 .. code-block:: Python
 
@@ -343,17 +338,16 @@ command does; with only ``l2`` it is the same conjugate-gradient SENSE:
 
  .. code-block:: none
 
-    relative difference to pics: 7.0e-05
+    relative difference to pics: 8.7e-05
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 327-340
+.. GENERATED FROM PYTHON SOURCE LINES 321-333
 
-The folded copies are gone. What is left is noise, strongest in the middle
-of the head where the coils are least distinct and the inversion amplifies
-it most (the g-factor), and a speckle of residual aliasing from the random
-sampling.
+SENSE reduces aliasing substantially. Noise amplification is most evident
+where coil sensitivity profiles are less distinct. Residual incoherent
+aliasing may remain.
 
 Compressed sensing
 ------------------
@@ -364,7 +358,7 @@ image is sparse in a wavelet basis while noise is not. So you can ask
 coefficients [#lustig]_: give it a :class:`bartorch.priors.Wavelet` term
 over the two image axes, and let FISTA [#beck]_ solve it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 340-364
+.. GENERATED FROM PYTHON SOURCE LINES 333-357
 
 .. code-block:: Python
 
@@ -401,14 +395,14 @@ over the two image axes, and let FISTA [#beck]_ solve it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 365-369
+.. GENERATED FROM PYTHON SOURCE LINES 358-362
 
 The error maps are on one scale. The wavelet penalty removes most of the
 noise and the speckle; in the enlarged region behind the ventricles the
 cortex is sharp and the white matter smooth. The NRMSE and SSIM say the
 same:
 
-.. GENERATED FROM PYTHON SOURCE LINES 369-374
+.. GENERATED FROM PYTHON SOURCE LINES 362-367
 
 .. code-block:: Python
 
@@ -425,14 +419,14 @@ same:
 
  .. code-block:: none
 
-     zero-filled: NRMSE 0.130, SSIM 0.520
-           SENSE: NRMSE 0.101, SSIM 0.737
-      wavelet CS: NRMSE 0.044, SSIM 0.926
+     zero-filled: NRMSE 0.123, SSIM 0.531
+           SENSE: NRMSE 0.100, SSIM 0.732
+      wavelet CS: NRMSE 0.042, SSIM 0.927
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 375-388
+.. GENERATED FROM PYTHON SOURCE LINES 368-381
 
 ``scaled=True`` fits one global factor before comparing, so that only the
 shape of the error counts and not the overall scale of the image. You
@@ -448,7 +442,7 @@ Exercise: acceleration factor
 How far can you push the acceleration? Rerun the same two reconstructions
 with every third, fourth, fifth and sixth line, keeping the ACS block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 388-416
+.. GENERATED FROM PYTHON SOURCE LINES 381-409
 
 .. code-block:: Python
 
@@ -481,17 +475,15 @@ with every third, fourth, fifth and sixth line, keeping the ACS block:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 417-437
+.. GENERATED FROM PYTHON SOURCE LINES 410-428
 
 Both errors grow with the acceleration. The wavelet penalty stays ahead
 everywhere, but its lead shrinks: with fewer lines there is less incoherence
 for it to exploit and more of the image itself is missing. Try another
 weight, or a smaller ACS block, and see which one breaks first.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -504,7 +496,7 @@ What this lesson built, stated the way you would ask an agent for it:
    FISTA, 100 iterations). Report NRMSE and SSIM of both magnitudes against
    the reference after a global least-squares scale.
 
-.. GENERATED FROM PYTHON SOURCE LINES 439-468
+.. GENERATED FROM PYTHON SOURCE LINES 430-459
 
 References
 ----------
@@ -539,7 +531,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.715 seconds)
+   **Total running time of the script:** (0 minutes 4.680 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_02-from-kspace-to-image.py:

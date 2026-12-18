@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="5. Custom encoding and solver" href="01-operators-and-solvers.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -519,7 +519,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-regularization-weight">The regularization weight</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#combined-penalties">Combined penalties</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-noise-level-and-weight">Exercise: noise level and weight</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -539,25 +539,20 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="choosing-a-regularizer">
 <span id="sphx-glr-auto-examples-03-regularization-02-regularized-reconstruction-py"></span><h1>6. Choosing a regularizer<a class="headerlink" href="#choosing-a-regularizer" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/03-regularization/02-regularized-reconstruction.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/03-regularization/02-regularized-reconstruction.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a
-weight of 0.004, both fixed without justification. In this lesson you
-choose them. You reconstruct one noisy, undersampled SENSE
-acquisition with three different penalties, sweep the weight of each, and
-compare under- and over-regularized images. Then you
-combine two penalties in one reconstruction.</p>
-<p>The mental model: at high acceleration or low SNR, the SENSE problem is
-ill-conditioned: the data do not determine the image uniquely, and a plain
-least-squares fit amplifies the noise by the g-factor. You therefore add prior
-knowledge about the image as a penalty,</p>
+<p>Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the
+same undersampled, noisy data and varies their weights before combining two terms.</p>
+<p>With insufficient sampling or poorly conditioned coil encoding, inversion can amplify noise or
+leave ambiguities. A regularized objective incorporates prior information about the image:</p>
 <div class="math notranslate nohighlight">
 \[\hat{x} = \arg\min_x \tfrac12 \| A x - y \|_2^2 + \lambda\, g(G x),\]</div>
 <p>where <span class="math notranslate nohighlight">\(A\)</span> is the SENSE encoding, <span class="math notranslate nohighlight">\(g\)</span> a convex function,
 <span class="math notranslate nohighlight">\(G\)</span> a linear transform and <span class="math notranslate nohighlight">\(\lambda\)</span> the regularization weight.
-Tikhonov regularization favours a small image; a wavelet <span class="math notranslate nohighlight">\(\ell_1\)</span>
+Tikhonov regularization penalizes the image’s squared norm; a wavelet <span class="math notranslate nohighlight">\(\ell_1\)</span>
 penalty favours an image that is sparse in a wavelet basis, as in compressed
-sensing; total variation (TV) favours one that is piecewise constant. The
+sensing; total variation (TV) penalizes spatial finite differences, favouring piecewise-smooth
+or piecewise-constant images. The
 weight sets the balance between data consistency and the penalty.
 <a class="reference internal" href="../../explanations/regularizers.html"><span class="doc">Regularizers</span></a> introduces the penalties and
 <a class="reference internal" href="../../explanations/solvers.html"><span class="doc">Solvers</span></a> the algorithms.</p>
@@ -654,9 +649,9 @@ image axes. You run each penalty over four weights:</p>
 <li><img src="../../_images/sphx_glr_02-regularized-reconstruction_002.png" srcset="../../_images/sphx_glr_02-regularized-reconstruction_002.png" alt="Tikhonov error, wavelet error, total variation error" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_02-regularized-reconstruction_003.png" srcset="../../_images/sphx_glr_02-regularized-reconstruction_003.png" alt="the object, enlarged, Tikhonov, wavelet, total variation" class = "sphx-glr-multi-img"/></li>
 </ul>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>       Tikhonov: best weight 0.03, NRMSE 0.082
-        wavelet: best weight 0.006, NRMSE 0.056
-total variation: best weight 0.006, NRMSE 0.059
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>       Tikhonov: best weight 0.03, NRMSE 0.080
+        wavelet: best weight 0.006, NRMSE 0.054
+total variation: best weight 0.006, NRMSE 0.057
 </pre></div>
 </div>
 <p>You see each penalty at its best weight, then the error maps on one scale,
@@ -708,7 +703,7 @@ is wavelet plus TV, each at half its best weight:</p>
 </span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">wavelet + TV: NRMSE </span><span class="si">{</span><span class="n">nrmse</span><span class="p">(</span><span class="n">combined</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>wavelet + TV: NRMSE 0.058
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>wavelet + TV: NRMSE 0.056
 </pre></div>
 </div>
 <p>The sum reaches an error comparable to either penalty alone. Whether a
@@ -742,9 +737,8 @@ noise the minimum lies at the smallest weight of the sweep, so the best
 weight there may be smaller still; extend the sweep downwards to find it. A
 weight chosen for one SNR is therefore not the best for another.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, reconstruct a 2D Cartesian 8-channel k-space, undersampled
 3-fold along y around a 24-line ACS block, with ESPIRiT maps (bt.ecalib,
 crop 0.8) and apps.pics, 100 iterations each: Tikhonov (l2) at
@@ -791,7 +785,7 @@ statistical learning via the alternating direction method of multipliers.
 <em>Found Trends Mach Learn</em> 3(1):1-122 (2011). <a class="reference external" href="https://doi.org/10.1561/2200000016">https://doi.org/10.1561/2200000016</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 11.379 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 11.715 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-03-regularization-02-regularized-reconstruction-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/bb996b8391382c6eb318005428dd3109/02-regularized-reconstruction.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-regularized-reconstruction.ipynb</span></code></a></p>
@@ -859,7 +853,7 @@ statistical learning via the alternating direction method of multipliers.
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-regularization-weight">The regularization weight</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#combined-penalties">Combined penalties</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-noise-level-and-weight">Exercise: noise level and weight</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

@@ -22,42 +22,22 @@
 Parameter maps from scanner images
 ==================================
 
-In this tour you estimate a :math:`T_2` map from the magnitude images a
-scanner exports, without the raw data: you read a multi-echo spin-echo
-series from DICOM, fit the decay voxel by voxel, and write the map back as a
-DICOM series of the same study and as a NIfTI volume. The geometry and the
-echo times pass from the scanner's files through the fit to the output
-unchanged, so the map overlays the images it was computed from.
+Fit voxel-wise T2 from a simulated multi-echo DICOM export, then save
+the map as a derived DICOM series and a NIfTI volume. This illustrates
+the workflow for images exported by a scanner when raw k-space is
+unavailable.
 
-Besides the pixel values, the fit needs the contrast timings and the geometry,
-and both are stored in the DICOM headers. Many protocols export each echo of a
-multi-echo acquisition, or each inversion time of an inversion-recovery
-experiment, as a DICOM series of its own. :func:`bartorch.io.read_dicom` reads
-several series as one, sorts the images into contrasts by their echo,
-inversion and repetition times, and returns those times with the images: they
-are the sampling points of the signal model. The fit is that of lesson 9
-without the Fourier encoding: :func:`bartorch.apps.mobafit` runs
-Levenberg-Marquardt on the signal equation alone, one voxel at a time.
-
-The noise of a magnitude image is Rician where the signal is small and has a
-positive floor, which a decay model fitted to it reads as a longer
-:math:`T_2`. With ``magnitude=True``, :func:`~bartorch.apps.mobafit` fits the
-magnitude of the model to the magnitude of the data, which takes the phase out
-of the problem but not the floor; here the echoes stay above it.
+:func:`bartorch.io.read_dicom` combines series with common spatial
+geometry and returns their contrast timings.
+:func:`bartorch.apps.mobafit` then fits the signal model without a
+Fourier encoding. Magnitude fitting is not itself a correction for
+the positive magnitude-noise floor: data formed from complex Gaussian
+noise can have biased magnitude at low SNR. The simulated echoes
+here have relatively high SNR.
 
 Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
-**Learning objectives**
-
-- Read a multi-echo series stored as one DICOM series per echo, with its
-  echo times and its voxel-to-world affine.
-- Fit BlochSim's multi-echo decay, wrapped by :func:`bartorch.nlop.BlochSignalModel`,
-  to magnitude images with
-  :func:`bartorch.apps.mobafit`.
-- Write the map as a DICOM series of the same study, and as NIfTI, in the
-  geometry of the input.
-
-.. GENERATED FROM PYTHON SOURCE LINES 43-111
+.. GENERATED FROM PYTHON SOURCE LINES 23-95
 
 
 
@@ -66,27 +46,28 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 112-129
+.. GENERATED FROM PYTHON SOURCE LINES 96-114
 
-DICOM export
-------------
+Synthetic DICOM export
+----------------------
 
-The input is a scanner export: a CPMG multi-echo spin-echo acquisition of
-eight echoes, 10 ms apart, stored as one DICOM series per echo, numbered 101
-to 108. The slice is a simple head phantom of scalp fat, grey and white
-matter and two ventricles of cerebrospinal fluid, tilted by 12 degrees about
-the left-right axis, as a slice aligned to the AC-PC line is. The code that
-writes the export is hidden; ``scanner`` is its folder.
+Simulate eight echoes of a monoexponential spin-echo decay, spaced
+10 ms apart, in a head phantom. Add complex Gaussian noise before
+taking the magnitude. Save the images as DICOM series 101–108
+with a shared study and frame of reference, distinct echo times
+and the same geometry (a single slice rotated 12° about the
+left-right axis). The data are synthetic rather than a patient
+acquisition.
 
 Series import
 -------------
 
-:func:`~bartorch.io.read_dicom` reads all eight series at once. It returns
-the images as ``(contrasts, slices, rows, columns)`` in order of echo time,
-the echo times themselves in milliseconds, and the affine from voxel
-indices to RAS millimetres. Every echo has to cover the same slices.
+:func:`~bartorch.io.read_dicom` returns the images grouped by contrast,
+as ``(contrasts, slices, rows, columns)``. Echo times are in ms;
+the affine maps voxel indices to RAS millimetres. All series
+must cover consistent slice locations and geometry.
 
-.. GENERATED FROM PYTHON SOURCE LINES 129-152
+.. GENERATED FROM PYTHON SOURCE LINES 114-137
 
 .. code-block:: Python
 
@@ -122,25 +103,23 @@ indices to RAS millimetres. Every echo has to cover the same slices.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 153-168
-
-Three of the echoes, on one window. The cerebrospinal fluid in the
-ventricles, with the longest :math:`T_2`, keeps its signal across the train,
-while the scalp fat loses most of it.
+.. GENERATED FROM PYTHON SOURCE LINES 138-151
 
 Decay fitting
 -------------
 
-Wrap BlochSim's ``MultiEchoSimulator`` with :func:`bartorch.nlop.BlochSignalModel`, on
-the echo times the files state
-and on the in-plane shape of the slice. The fit is voxel by voxel, so you
-can drop the slice axis; for a volume, build the model on
-``(slices, rows, columns)`` instead. DICOM intensities are in arbitrary
-units: the fit scales the echoes to unit peak and returns the amplitude in
-the units of the files. The map is set to zero where the first echo is
-below 5 % of the peak, outside the head.
+Build a BlochSim multi-echo decay model on the echo times supplied
+by the DICOM metadata, wrapped with
+:func:`bartorch.nlop.BlochSignalModel`. The fitted T2 is constrained
+to 1–1000 ms, initialized at 80 ms. In magnitude mode the fit
+compares the signal model magnitude to observed magnitudes without
+explicitly modelling their noise distribution.
 
-.. GENERATED FROM PYTHON SOURCE LINES 168-184
+Exclude the slice axis from the single-slice model. For volumetric
+data it would be included in the spatial shape. Set the fitted T2
+to zero where the first-echo signal is below 5 % of the peak.
+
+.. GENERATED FROM PYTHON SOURCE LINES 151-167
 
 .. code-block:: Python
 
@@ -176,18 +155,19 @@ below 5 % of the peak, outside the head.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 185-193
+.. GENERATED FROM PYTHON SOURCE LINES 168-177
 
-DICOM output
-------------
+DICOM and NIfTI export
+----------------------
 
-You write the map back to DICOM as a series of the same study: passing the
-first echo's dataset as ``header`` lends the new series its patient, study
-and frame of reference, and you give it a number and a description of its
-own. ``ImageType`` marks it as derived. NIfTI stores the same affine, and
-that is what a registration or segmentation package reads.
+Save a new derived DICOM series in the input study and frame of
+reference by passing the first echo's header; the new series has
+its own series number and description. Save a NIfTI volume using
+the same affine. These are illustrative exports; for clinical
+interoperability, verify quantitative-map metadata and physical-value
+units required by the intended consuming system.
 
-.. GENERATED FROM PYTHON SOURCE LINES 193-209
+.. GENERATED FROM PYTHON SOURCE LINES 177-193
 
 .. code-block:: Python
 
@@ -216,22 +196,27 @@ that is what a registration or segmentation package reads.
  .. code-block:: none
 
 
-    PosixPath('/tmp/tmpts8g7z_6/t2-map.nii.gz')
+    PosixPath('/tmp/tmp_ce6_gj6/t2-map.nii.gz')
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-211
+.. GENERATED FROM PYTHON SOURCE LINES 194-197
 
-Reading the series back confirms the study and the geometry:
+Verify that the exported DICOM can be read and that patient, study,
+frame of reference and geometry are preserved. Report equality without
+printing identifiers.
 
-.. GENERATED FROM PYTHON SOURCE LINES 211-235
+.. GENERATED FROM PYTHON SOURCE LINES 197-224
 
 .. code-block:: Python
 
     written = io.read_dicom(output / "t2-map")
+    patient = written.header.PatientID == echoes.header.PatientID
     study = written.header.StudyInstanceUID == echoes.header.StudyInstanceUID
+    frame = written.header.FrameOfReferenceUID == echoes.header.FrameOfReferenceUID
     shift = float((written.affine - echoes.affine).abs().max())
-    print(f"patient {written.header.PatientID}, same study {study}")
+    assert patient and study and frame and shift < 1e-4
+    print(f"same patient {patient}, same study {study}, same frame of reference {frame}")
     print(f"largest affine difference {shift:.1e} mm")
 
 
@@ -260,41 +245,22 @@ Reading the series back confirms the study and the geometry:
 
  .. code-block:: none
 
-    patient P0001, same study True
+    same patient True, same study True, same frame of reference True
     largest affine difference 2.0e-06 mm
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 236-258
+.. GENERATED FROM PYTHON SOURCE LINES 225-228
 
-The map you read back from DICOM, beside the :math:`T_2` the images were
-simulated with, and the difference between the two. The error is largest
-in the cerebrospinal fluid, where eight echoes over 80 ms sample only the
-start of a 250 ms decay.
-
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Estimate a T2 map from a multi-echo spin-echo exported as one DICOM
-   series per echo (series 101-108), with bartorch. Read all series with
-   io.read_dicom, taking the echo times from echoes.timings["echo_time"]
-   and the geometry from echoes.affine. Fit
-   nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2") on those echo times with
-   apps.mobafit(magnitude=True, T2=80.0), and zero the map where the first
-   echo is below 5 % of the peak. Write the map with
-   io.write_dicom as series 201 of the same study (header=echoes.header,
-   ImageType DERIVED) and with io.write_nifti, both in the input affine.
-   Read the DICOM back and check the study UID and the affine.
+Compare the fitted T2 map in ms with the simulated values. Long
+T2 estimates are more sensitive to noise here because the last
+echo at 80 ms is still early in their decay.
 
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.682 seconds)
+   **Total running time of the script:** (0 minutes 0.704 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_03-maps-from-scanner-images.py:

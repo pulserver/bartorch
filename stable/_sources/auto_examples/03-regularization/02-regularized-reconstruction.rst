@@ -22,17 +22,11 @@
 6. Choosing a regularizer
 =========================
 
-In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a
-weight of 0.004, both fixed without justification. In this lesson you
-choose them. You reconstruct one noisy, undersampled SENSE
-acquisition with three different penalties, sweep the weight of each, and
-compare under- and over-regularized images. Then you
-combine two penalties in one reconstruction.
+Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the
+same undersampled, noisy data and varies their weights before combining two terms.
 
-The mental model: at high acceleration or low SNR, the SENSE problem is
-ill-conditioned: the data do not determine the image uniquely, and a plain
-least-squares fit amplifies the noise by the g-factor. You therefore add prior
-knowledge about the image as a penalty,
+With insufficient sampling or poorly conditioned coil encoding, inversion can amplify noise or
+leave ambiguities. A regularized objective incorporates prior information about the image:
 
 .. math::
 
@@ -40,9 +34,10 @@ knowledge about the image as a penalty,
 
 where :math:`A` is the SENSE encoding, :math:`g` a convex function,
 :math:`G` a linear transform and :math:`\lambda` the regularization weight.
-Tikhonov regularization favours a small image; a wavelet :math:`\ell_1`
+Tikhonov regularization penalizes the image's squared norm; a wavelet :math:`\ell_1`
 penalty favours an image that is sparse in a wavelet basis, as in compressed
-sensing; total variation (TV) favours one that is piecewise constant. The
+sensing; total variation (TV) penalizes spatial finite differences, favouring piecewise-smooth
+or piecewise-constant images. The
 weight sets the balance between data consistency and the penalty.
 :doc:`/explanations/regularizers` introduces the penalties and
 :doc:`/explanations/solvers` the algorithms.
@@ -61,7 +56,7 @@ Previous: :doc:`01-operators-and-solvers`. Next:
 :doc:`../04-non-cartesian/01-trajectories-and-transforms`, where you replace
 the FFT with a NUFFT and leave the Cartesian grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 47-175
+.. GENERATED FROM PYTHON SOURCE LINES 42-169
 
 
 
@@ -70,7 +65,7 @@ the FFT with a NUFFT and leave the Cartesian grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 176-186
+.. GENERATED FROM PYTHON SOURCE LINES 170-180
 
 Simulated acquisition
 ---------------------
@@ -83,7 +78,7 @@ three times stronger: complex Gaussian noise of variance
 whose peak is one. At this level the noise amplified by the inversion, and
 not only the aliasing, sets the error of an unregularized reconstruction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-202
+.. GENERATED FROM PYTHON SOURCE LINES 180-196
 
 .. code-block:: Python
 
@@ -110,7 +105,7 @@ not only the aliasing, sets the error of an unregularized reconstruction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 203-221
+.. GENERATED FROM PYTHON SOURCE LINES 197-215
 
 Tikhonov, wavelet and TV penalties
 ----------------------------------
@@ -131,7 +126,7 @@ solver:
 The first argument of a term is the tensor axes it acts along, here the two
 image axes. You run each penalty over four weights:
 
-.. GENERATED FROM PYTHON SOURCE LINES 221-277
+.. GENERATED FROM PYTHON SOURCE LINES 215-271
 
 .. code-block:: Python
 
@@ -200,14 +195,14 @@ image axes. You run each penalty over four weights:
 
  .. code-block:: none
 
-            Tikhonov: best weight 0.03, NRMSE 0.082
-             wavelet: best weight 0.006, NRMSE 0.056
-     total variation: best weight 0.006, NRMSE 0.059
+            Tikhonov: best weight 0.03, NRMSE 0.080
+             wavelet: best weight 0.006, NRMSE 0.054
+     total variation: best weight 0.006, NRMSE 0.057
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 278-298
+.. GENERATED FROM PYTHON SOURCE LINES 272-292
 
 You see each penalty at its best weight, then the error maps on one scale,
 then the occipital cortex enlarged. Tikhonov leaves the amplified noise and
@@ -230,7 +225,7 @@ it. You can do that here because you know the truth; for measured data you
 choose the weight by a criterion that needs no reference, or fix it once
 for a protocol.
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-319
+.. GENERATED FROM PYTHON SOURCE LINES 292-313
 
 
 
@@ -256,7 +251,7 @@ for a protocol.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 320-336
+.. GENERATED FROM PYTHON SOURCE LINES 314-330
 
 Each curve has its minimum inside the sweep. You cannot compare weights
 across penalties, because the functions differ; only where each minimum
@@ -275,7 +270,7 @@ the variable once per term with a transform of its own, so it takes any
 combination; FISTA takes only terms whose transform is the identity. Here
 is wavelet plus TV, each at half its best weight:
 
-.. GENERATED FROM PYTHON SOURCE LINES 336-348
+.. GENERATED FROM PYTHON SOURCE LINES 330-342
 
 .. code-block:: Python
 
@@ -299,12 +294,12 @@ is wavelet plus TV, each at half its best weight:
 
  .. code-block:: none
 
-    wavelet + TV: NRMSE 0.058
+    wavelet + TV: NRMSE 0.056
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 349-361
+.. GENERATED FROM PYTHON SOURCE LINES 343-355
 
 The sum reaches an error comparable to either penalty alone. Whether a
 combination beats its parts depends on the image and the weights, and you
@@ -319,7 +314,7 @@ Exercise: noise level and weight
 Does the best weight depend on the noise? Sweep the wavelet weights again on
 the same scan with a third of the noise and with three times as much:
 
-.. GENERATED FROM PYTHON SOURCE LINES 361-385
+.. GENERATED FROM PYTHON SOURCE LINES 355-379
 
 .. code-block:: Python
 
@@ -353,7 +348,7 @@ the same scan with a third of the noise and with three times as much:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 386-408
+.. GENERATED FROM PYTHON SOURCE LINES 380-400
 
 The best weight moves with the noise: in this sweep it is 0.003 at a third
 of the noise, 0.006 at the level used above, and 0.012 at three times the
@@ -362,10 +357,8 @@ noise the minimum lies at the smallest weight of the sweep, so the best
 weight there may be smaller still; extend the sweep downwards to find it. A
 weight chosen for one SNR is therefore not the best for another.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -378,7 +371,7 @@ What this lesson built, stated the way you would ask an agent for it:
    images and error maps at the best weights, and run wavelet + TV at half
    of each best weight with ADMM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 410-433
+.. GENERATED FROM PYTHON SOURCE LINES 402-425
 
 References
 ----------
@@ -407,7 +400,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 11.379 seconds)
+   **Total running time of the script:** (0 minutes 11.715 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_02-regularized-reconstruction.py:

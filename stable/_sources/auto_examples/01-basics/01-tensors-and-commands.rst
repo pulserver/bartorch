@@ -22,17 +22,13 @@
 1. Your data as tensors
 =======================
 
-If you have used BART before, you know its arrays as CFL files on disk and its
-commands as programs you call from a shell. bartorch runs the same BART inside
-your Python process: every command is a Python function that takes and returns
-:class:`torch.Tensor` objects, with no files and no subprocess in between. In
-this lesson you see what your data look like on that side: how a multichannel
-image and its k-space are laid out as tensors, which Fourier transform takes
-one to the other, and how a BART command line maps onto a function call.
+bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead
+of passing arrays through CFL files and invoking a separate executable. This lesson introduces
+the layout of MRI data, centred Fourier transforms and their normalization, and the
+correspondence between a Python call and a BART command line.
 
-Every later lesson relies on these conventions. A reconstruction that is off
-by a factor of :math:`\sqrt{N}`, or shifted by half a voxel because the
-k-space centre is misplaced, usually results from misreading one of them.
+These conventions are essential when comparing data or reconstructed images across software
+libraries.
 
 **Learning objectives**
 
@@ -48,7 +44,7 @@ k-space centre is misplaced, usually results from misreading one of them.
 Next: :doc:`02-from-kspace-to-image`, where you reconstruct an undersampled
 scan with the functions you meet here.
 
-.. GENERATED FROM PYTHON SOURCE LINES 34-58
+.. GENERATED FROM PYTHON SOURCE LINES 30-54
 
 
 
@@ -57,7 +53,7 @@ scan with the functions you meet here.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-75
+.. GENERATED FROM PYTHON SOURCE LINES 55-71
 
 A multichannel image
 --------------------
@@ -66,8 +62,8 @@ BART stores an array in Fortran order and describes it by a dimension vector
 whose first entry varies fastest: readout (``x``), then the phase-encoding
 directions (``y``, ``z``), then the receive channels in BART's dimension 3,
 then further dimensions for sets of maps, echoes, frames and so on. A torch
-tensor holding the same bytes in C order has the reversed shape, so no copy
-is made between the two. A 2D multichannel image is therefore
+tensor with compatible contiguous storage uses the reversed shape without
+transposing the data. A 2D multichannel image is therefore
 ``(coils, 1, y, x)``: the 1 is BART's ``z``, and the readout is the last
 axis. :doc:`/explanations/data-layout` lists the layouts you meet in the rest
 of the course.
@@ -76,7 +72,7 @@ of the course.
 gives you the Shepp-Logan image; with ``coils`` it gives you that image as
 seen by each channel of BART's analytical eight-channel head coil.
 
-.. GENERATED FROM PYTHON SOURCE LINES 75-102
+.. GENERATED FROM PYTHON SOURCE LINES 71-98
 
 .. code-block:: Python
 
@@ -117,7 +113,7 @@ seen by each channel of BART's analytical eight-channel head coil.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 103-115
+.. GENERATED FROM PYTHON SOURCE LINES 99-111
 
 Each channel sees the object through its own sensitivity: bright next to its
 coil element, dark on the far side of the head. The channel axis, first in
@@ -132,7 +128,7 @@ sum of squares (RSS) over the channels, :math:`\sqrt{\sum_c |x_c|^2}`.
 :func:`bartorch.rss` takes the channel axis as a tensor axis, as every
 function in bartorch does, rather than as BART's bitmask:
 
-.. GENERATED FROM PYTHON SOURCE LINES 115-118
+.. GENERATED FROM PYTHON SOURCE LINES 111-114
 
 .. code-block:: Python
 
@@ -152,7 +148,7 @@ function in bartorch does, rather than as BART's bitmask:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 119-127
+.. GENERATED FROM PYTHON SOURCE LINES 115-123
 
 Fourier transform
 -----------------
@@ -160,10 +156,10 @@ Fourier transform
 What a channel measures is the Fourier transform of its coil image, sampled
 on the k-space grid. :func:`bartorch.fft` is BART's *centred* transform: the
 k-space centre (DC) and the image centre both sit at index ``n // 2``, which
-is how scanners deliver k-space and how you display it. It is unnormalized
+is the centred convention used in this example. It is unnormalized
 unless you ask for ``unitary=True``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 127-129
+.. GENERATED FROM PYTHON SOURCE LINES 123-125
 
 .. code-block:: Python
 
@@ -176,12 +172,12 @@ unless you ask for ``unitary=True``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 130-132
+.. GENERATED FROM PYTHON SOURCE LINES 126-128
 
 You can check this against NumPy. For an even matrix size, the centred
 transform is NumPy's transform between an ``ifftshift`` and an ``fftshift``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 132-154
+.. GENERATED FROM PYTHON SOURCE LINES 128-150
 
 .. code-block:: Python
 
@@ -216,7 +212,7 @@ transform is NumPy's transform between an ``ifftshift`` and an ``fftshift``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 155-178
+.. GENERATED FROM PYTHON SOURCE LINES 151-174
 
 The two transforms differ by single-precision round-off. The unitary
 transform keeps the :math:`\ell_2` norm (Parseval's theorem), which is why
@@ -236,13 +232,13 @@ Analytical k-space
 The k-space above is the discrete transform of a sampled image, so
 transforming it back gives you that image exactly. A scanner does not
 measure that. It measures the continuous object, whose spectrum never ends,
-and keeps only the part inside :math:`\pm k_{\max}`. ``kspace=True`` asks
+and samples a finite region of its spectrum. ``kspace=True`` asks
 ``phantom`` for exactly that: the Fourier transform of its ellipses,
 evaluated analytically at the sample positions. Simulating data with the
 same discrete model you then invert is the *inverse crime* [#guerquin]_;
-analytical k-space avoids it, and is the more realistic test data.
+analytical k-space avoids this particular model-matching shortcut.
 
-.. GENERATED FROM PYTHON SOURCE LINES 178-211
+.. GENERATED FROM PYTHON SOURCE LINES 174-207
 
 .. code-block:: Python
 
@@ -283,7 +279,7 @@ analytical k-space avoids it, and is the more realistic test data.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 212-232
+.. GENERATED FROM PYTHON SOURCE LINES 208-228
 
 The difference is largest at the edges of the ellipses and fades away from
 them. The profile through the centre shows the ringing itself: the image
@@ -306,7 +302,7 @@ for the ``bart`` executable runs against the same library.
 :func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
 the array in BART's order, which is the transpose of a C-order array:
 
-.. GENERATED FROM PYTHON SOURCE LINES 232-246
+.. GENERATED FROM PYTHON SOURCE LINES 228-242
 
 .. code-block:: Python
 
@@ -338,7 +334,7 @@ the array in BART's order, which is the transpose of a C-order array:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 247-264
+.. GENERATED FROM PYTHON SOURCE LINES 243-260
 
 ``-u`` asks for the unitary transform, and ``3`` is BART's bitmask for its
 dimensions 0 and 1 (readout and the first phase encoding), which are the last
@@ -358,7 +354,7 @@ Exercise: matrix size
 Does acquiring more of k-space get rid of the ringing? Repeat the comparison
 with analytical k-space at a few matrix sizes:
 
-.. GENERATED FROM PYTHON SOURCE LINES 264-287
+.. GENERATED FROM PYTHON SOURCE LINES 260-283
 
 .. code-block:: Python
 
@@ -395,10 +391,10 @@ with analytical k-space at a few matrix sizes:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 288-314
+.. GENERATED FROM PYTHON SOURCE LINES 284-308
 
-The relative difference falls by about :math:`\sqrt{2}` for every doubling
-of the matrix: the ringing occupies a band of a few voxels along each edge,
+In this example the relative difference decreases approximately as the inverse
+square root of the matrix size: the ringing occupies a band of a few voxels along each edge,
 a shrinking fraction of the image. The overshoot does not decrease: the
 brightest voxel stays more than a tenth above the phantom's peak at every
 size. This is the Gibbs phenomenon: truncating the spectrum of an object
@@ -407,10 +403,8 @@ matrix size. Try multiplying the analytical k-space
 by a Hann window along both axes before the inverse, and see which of the
 two numbers changes.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -424,7 +418,7 @@ What this lesson built, stated the way you would ask an agent for it:
    phantom. Finally run "fft -u 3" through bartorch.cli.main on CFL files
    and check the result equals bartorch.fft's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 316-322
+.. GENERATED FROM PYTHON SOURCE LINES 310-316
 
 References
 ----------
@@ -436,7 +430,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.826 seconds)
+   **Total running time of the script:** (0 minutes 0.825 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_01-tensors-and-commands.py:

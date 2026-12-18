@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -511,6 +511,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.irgnm"><code class="docutils literal notranslate"><span class="pre">irgnm()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-irgnm">Examples using <code class="docutils literal notranslate"><span class="pre">irgnm</span></code></a></li>
 </ul>
             </nav>
         </div>
@@ -528,7 +529,12 @@
 <dt class="sig sig-object py" id="bartorch.nlop.irgnm">
 <span class="sig-prename descclassname"><span class="pre">bartorch.nlop.</span></span><span class="sig-name descname"><span class="pre">irgnm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.nlop.irgnm" title="Link to this definition">#</a></dt>
 <dd><p>Solve <code class="docutils literal notranslate"><span class="pre">F(x)</span> <span class="pre">=</span> <span class="pre">y</span></code> by iteratively regularized Gauss-Newton.</p>
-<p>Functional form of <a class="reference internal" href="bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">IRGNM</span></code></a>.</p>
+<p>Each step linearizes <code class="docutils literal notranslate"><span class="pre">F</span></code> at the current iterate and solves</p>
+<p><code class="docutils literal notranslate"><span class="pre">min_u</span> <span class="pre">||DF</span> <span class="pre">u</span> <span class="pre">-</span> <span class="pre">r||^2</span> <span class="pre">+</span> <span class="pre">alpha</span> <span class="pre">||u||^2</span> <span class="pre">+</span> <span class="pre">R(u)</span></code></p>
+<p>for the residual <code class="docutils literal notranslate"><span class="pre">r</span></code> carried to the linearization; <code class="docutils literal notranslate"><span class="pre">alpha</span></code> is then
+decayed towards <code class="docutils literal notranslate"><span class="pre">alpha_min</span></code> by <code class="docutils literal notranslate"><span class="pre">redu</span></code>.  <code class="docutils literal notranslate"><span class="pre">R</span></code> is the regularization of
+the inner solver, and absent for conjugate gradients.  Each step is one
+<a class="reference internal" href="bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock" title="bartorch.nlop.IRGNMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">IRGNMBlock</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -537,13 +543,19 @@
 <li><p><strong>x0</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Start; <code class="docutils literal notranslate"><span class="pre">None</span></code> starts with the first input ones and the others zero,
 as <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> does.  See <a class="reference internal" href="bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.start" title="bartorch.nlop.IRGNMBlock.start"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IRGNMBlock.start()</span></code></a>.</p></li>
 <li><p><strong>xref</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Regularization centre; <code class="docutils literal notranslate"><span class="pre">None</span></code> regularizes towards zero.</p></li>
+<li><p><strong>iterations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">8</span></code>) – Gauss-Newton steps.</p></li>
+<li><p><strong>alpha</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) – Tikhonov weight of the first step.</p></li>
+<li><p><strong>alpha_min</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Limit the weight decays towards.</p></li>
+<li><p><strong>alpha_min0</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Lower bound on the decayed weight; used only with <code class="docutils literal notranslate"><span class="pre">inner</span></code>.</p></li>
+<li><p><strong>redu</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">2.0</span></code>) – Decay factor of the weight per step.</p></li>
+<li><p><strong>cg_maxiter</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">30</span></code>) – Conjugate-gradient iterations per step without <code class="docutils literal notranslate"><span class="pre">inner</span></code>.</p></li>
+<li><p><strong>cg_tol</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Conjugate-gradient tolerance per step without <code class="docutils literal notranslate"><span class="pre">inner</span></code>.</p></li>
 <li><p><strong>inner</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Solver function of <a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a> (<code class="docutils literal notranslate"><span class="pre">optim.cg</span></code>, <code class="docutils literal notranslate"><span class="pre">optim.fista</span></code>,
 …) for the linearized problem; <code class="docutils literal notranslate"><span class="pre">None</span></code> uses conjugate gradients
-inside the library.</p></li>
+inside the library, as <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> does.</p></li>
 <li><p><strong>inner_settings</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Keyword settings of <code class="docutils literal notranslate"><span class="pre">inner</span></code>, such as <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> and <code class="docutils literal notranslate"><span class="pre">regularizers</span></code>.</p></li>
-<li><p><strong>**settings</strong> – Other parameters of <a class="reference internal" href="bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">IRGNM</span></code></a>: <code class="docutils literal notranslate"><span class="pre">iterations</span></code>, <code class="docutils literal notranslate"><span class="pre">alpha</span></code>,
-<code class="docutils literal notranslate"><span class="pre">alpha_min</span></code>, <code class="docutils literal notranslate"><span class="pre">alpha_min0</span></code>, <code class="docutils literal notranslate"><span class="pre">redu</span></code>, <code class="docutils literal notranslate"><span class="pre">cg_maxiter</span></code>, <code class="docutils literal notranslate"><span class="pre">cg_tol</span></code>,
-<code class="docutils literal notranslate"><span class="pre">fuse</span></code>.</p></li>
+<li><p><strong>fuse</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Apply the encoding of a coil model as its normal operator; see
+<a class="reference internal" href="bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock.plan" title="bartorch.nlop.IRGNMBlock.plan"><code class="xref py py-meth docutils literal notranslate"><span class="pre">IRGNMBlock.plan()</span></code></a>.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -553,18 +565,39 @@ inside the library.</p></li>
 <dd class="field-odd"><p><code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code></p>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>The two forms agree in exact arithmetic but not to the bit: without
+<code class="docutils literal notranslate"><span class="pre">inner</span></code> the result matches BART’s <code class="docutils literal notranslate"><span class="pre">iter4_irgnm</span></code>, and with
+<code class="docutils literal notranslate"><span class="pre">inner=optim.cg</span></code> it matches <code class="docutils literal notranslate"><span class="pre">iter4_irgnm2</span></code>.</p>
 <p class="rubric">Examples</p>
+<p>A mono-exponential decay <code class="docutils literal notranslate"><span class="pre">exp(-t</span> <span class="pre">p)</span></code> fitted for <code class="docutils literal notranslate"><span class="pre">p</span></code>:</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nlop</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">nlop</span><span class="p">,</span> <span class="n">optim</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">F</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">Exp</span><span class="p">((</span><span class="mi">8</span><span class="p">,))</span> <span class="o">@</span> <span class="n">nlop</span><span class="o">.</span><span class="n">Multiply</span><span class="p">((</span><span class="mi">8</span><span class="p">,),</span> <span class="p">(</span><span class="mi">8</span><span class="p">,))</span><span class="o">.</span><span class="n">partial</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">t</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">irgnm</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">t</span> <span class="o">*</span> <span class="mf">0.7</span><span class="p">),</span> <span class="n">F</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">8</span><span class="p">,),</span> <span class="mf">0.1</span> <span class="o">+</span> <span class="mi">0</span><span class="n">j</span><span class="p">),</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">y</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">t</span> <span class="o">*</span> <span class="mf">0.7</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">irgnm</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">F</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">8</span><span class="p">,),</span> <span class="mf">0.1</span> <span class="o">+</span> <span class="mi">0</span><span class="n">j</span><span class="p">),</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">2</span><span class="p">)</span>
+<span class="go">0.69</span>
+</pre></div>
+</div>
+<p>The linearized problem can go to any solver in <a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">p</span> <span class="o">=</span> <span class="n">nlop</span><span class="o">.</span><span class="n">irgnm</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">F</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">8</span><span class="p">,),</span> <span class="mf">0.1</span> <span class="o">+</span> <span class="mi">0</span><span class="n">j</span><span class="p">),</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">inner</span><span class="o">=</span><span class="n">optim</span><span class="o">.</span><span class="n">cg</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">2</span><span class="p">)</span>
 <span class="go">0.69</span>
 </pre></div>
 </div>
 </dd></dl>
 
+<section id="examples-using-irgnm">
+<h2>Examples using <code class="docutils literal notranslate"><span class="pre">irgnm</span></code><a class="headerlink" href="#examples-using-irgnm" title="Link to this heading">#</a></h2>
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Lesson 3 compared separate calibration methods as the autocalibration region became smaller. Here the central region contains only six lines; instead of estimating maps separately, you reconstruct the image and coil sensitivities jointly."><img alt="" src="../_images/sphx_glr_02-nonlinear-inversion_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a></p>
+  <div class="sphx-glr-thumbnail-title">4. Joint reconstruction of image and sensitivity maps</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding of earlier lessons. You estimate a T_2 map from simulated multi-echo spin-echo data by two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly to k-space."><img alt="" src="../_images/sphx_glr_01-quantitative-models_thumb.png" />
+<p><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a></p>
+  <div class="sphx-glr-thumbnail-title">9. Nonlinear inversion for T2 mapping</div>
+</div></div></section>
 </section>
 
 
@@ -597,6 +630,7 @@ inside the library.</p></li>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bartorch.nlop.irgnm"><code class="docutils literal notranslate"><span class="pre">irgnm()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#examples-using-irgnm">Examples using <code class="docutils literal notranslate"><span class="pre">irgnm</span></code></a></li>
 </ul>
   </nav></div>
 

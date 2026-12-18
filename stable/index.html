@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="_static/documentation_options.js?v=0d9f2321"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
     <link rel="next" title="User guide" href="user-guide/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -279,7 +279,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/optim.html">Optimization</a></li>
@@ -514,7 +514,7 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#main-features">Main features</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-works">How it works</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture">Architecture</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#documentation">Documentation</a></li>
@@ -535,8 +535,7 @@
   <section class="tex2jax_ignore mathjax_ignore" id="homepage">
 <h1>Homepage<a class="headerlink" href="#homepage" title="Link to this heading">#</a></h1>
 <p align="center"><img class="only-light" src="_static/bartorch-logo.svg" alt="bartorch" width="440"><img class="only-dark" src="_static/bartorch-logo-dark.svg" alt="bartorch" width="440"></p>
-<p><strong>bartorch is a Python library for running</strong> <a class="reference external" href="https://mrirecon.github.io/bart/"><strong>BART</strong></a> <strong>reconstructions on</strong> <a class="reference external" href="https://pytorch.org/"><strong>PyTorch</strong></a> <strong>tensors, on the CPU and on CUDA devices.</strong></p>
-<p>BART runs inside the Python process, and its operators are differentiable.</p>
+<p><strong>bartorch</strong> embeds the <a class="reference external" href="https://mrirecon.github.io/bart/">Berkeley Advanced Reconstruction Toolbox (BART)</a> in Python for MRI reconstruction on <a class="reference external" href="https://pytorch.org/">PyTorch</a> tensors. It provides CPU and CUDA implementations of conventional and advanced reconstruction, with differentiable operators and solvers for learned reconstruction.</p>
 <ul class="simple">
 <li><p><strong>Documentation:</strong> <a class="reference external" href="https://pulserver.github.io/bartorch/stable/">https://pulserver.github.io/bartorch/stable/</a></p></li>
 <li><p><strong>Source code:</strong> <img src="https://raw.githubusercontent.com/primer/octicons/main/icons/mark-github-16.svg" alt="GitHub" height="16"> <a class="reference external" href="https://github.com/pulserver/bartorch">pulserver/bartorch</a></p></li>
@@ -546,27 +545,17 @@
 <section id="main-features">
 <h2>Main features<a class="headerlink" href="#main-features" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><strong>Every BART command as a function.</strong> Tools take and return PyTorch tensors, on
-the CPU or on a CUDA device, with options named in words.</p></li>
-<li><p><strong>BART’s reconstructions.</strong> <code class="docutils literal notranslate"><span class="pre">pics</span></code>, <code class="docutils literal notranslate"><span class="pre">moba</span></code>, <code class="docutils literal notranslate"><span class="pre">mobafit</span></code> and <code class="docutils literal notranslate"><span class="pre">pocsense</span></code> as
-functions of k-space, bit-identical to the command on a Cartesian grid.</p></li>
-<li><p><strong>Composable encoding operators.</strong> SENSE, NUFFT, wave and field-corrected
-encodings combine with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> and <code class="docutils literal notranslate"><span class="pre">+</span></code> and are solved by BART’s iterations.</p></li>
-<li><p><strong>Differentiable.</strong> An operator applied to a tensor that requires a gradient
-is recorded by autograd, so a network trains through a reconstruction.</p></li>
-<li><p><strong>Fast non-uniform FFT.</strong> <a class="reference external" href="https://finufft.readthedocs.io/">FINUFFT</a> on the host and cuFINUFFT on a card.</p></li>
-<li><p><strong>In process.</strong> No <code class="docutils literal notranslate"><span class="pre">.cfl</span></code> files, no <code class="docutils literal notranslate"><span class="pre">bart</span></code> executable, no subprocess.</p></li>
+<li><p><strong>BART command wrappers and reconstruction pipelines.</strong> Run commands on PyTorch tensors without intermediate files, and use reconstruction pipelines including <code class="docutils literal notranslate"><span class="pre">pics</span></code>, <code class="docutils literal notranslate"><span class="pre">moba</span></code>, <code class="docutils literal notranslate"><span class="pre">mobafit</span></code> and <code class="docutils literal notranslate"><span class="pre">pocsense</span></code>.</p></li>
+<li><p><strong>Composable MRI encoding.</strong> Construct Cartesian and non-Cartesian SENSE, wave encoding, and off-resonance-corrected models using linear and nonlinear operators.</p></li>
+<li><p><strong>Differentiable reconstruction.</strong> Integrate MRI operators and numerical solvers with PyTorch autograd.</p></li>
+<li><p><strong>Non-uniform FFT.</strong> Use <a class="reference external" href="https://finufft.readthedocs.io/">FINUFFT</a> on CPUs and cuFINUFFT on CUDA devices.</p></li>
+<li><p><strong>Native execution.</strong> BART runs in the Python process without an external <code class="docutils literal notranslate"><span class="pre">bart</span></code> executable or subprocess.</p></li>
 </ul>
 <p align="center"><img class="only-light" src="_static/architecture.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760"><img class="only-dark" src="_static/architecture-dark.svg" alt="bartorch architecture: tools, apps, and operators with solvers over one embedded BART" width="760"></p>
 </section>
-<section id="how-it-works">
-<h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h2>
-<ol class="arabic simple">
-<li><p>A PyTorch tensor goes into a BART tool, app or operator, on the host or on a card.</p></li>
-<li><p>BART runs in the same process; an error in BART raises <code class="docutils literal notranslate"><span class="pre">bartorch.BartError</span></code>.</p></li>
-<li><p>FINUFFT, cuFINUFFT and the system’s BLAS, LAPACK and FFT libraries serve the transforms.</p></li>
-<li><p>The result is a tensor, and autograd records it through operators and solvers.</p></li>
-</ol>
+<section id="architecture">
+<h2>Architecture<a class="headerlink" href="#architecture" title="Link to this heading">#</a></h2>
+<p>bartorch passes compatible tensor buffers to BART’s C interface; BART uses FINUFFT, cuFINUFFT and compiled BLAS, LAPACK and FFT backends. Errors from BART are reported as Python exceptions (<code class="docutils literal notranslate"><span class="pre">bartorch.BartError</span></code>). Differentiable operators and solvers expose the backward computations to PyTorch autograd; direct BART command wrappers are not differentiable.</p>
 </section>
 <section id="installation">
 <h2>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h2>
@@ -574,8 +563,7 @@ is recorded by autograd, so a network trains through a reconstruction.</p></li>
 pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"bartorch[cu12]"</span><span class="w">  </span><span class="c1"># CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8</span>
 </pre></div>
 </div>
-<p>Python 3.10 or later and PyTorch 2.2 or later; wheels for Linux x86-64 and
-Windows x86-64, a source distribution elsewhere.</p>
+<p>Python 3.10 or later. The minimum PyTorch version is 2.7.1 on Linux, 2.3 on macOS and 2.2 on Windows. Wheels are available for Linux and Windows x86-64; other supported platforms build from the source distribution. CUDA wheels are available for Linux x86-64.</p>
 </section>
 <section id="usage">
 <h2>Usage<a class="headerlink" href="#usage" title="Link to this heading">#</a></h2>
@@ -583,11 +571,13 @@ Windows x86-64, a source distribution elsewhere.</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">apps</span><span class="p">,</span> <span class="n">priors</span>
 
 <span class="n">kspace</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># (coils, z, y, x)</span>
-<span class="n">maps</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">ecalib</span><span class="p">(</span><span class="n">bt</span><span class="o">.</span><span class="n">cc</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">compressed</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">cc</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">maps</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">ecalib</span><span class="p">(</span><span class="n">compressed</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 
-<span class="n">image</span> <span class="o">=</span> <span class="n">apps</span><span class="o">.</span><span class="n">pics</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">regularizers</span><span class="o">=</span><span class="n">priors</span><span class="o">.</span><span class="n">Wavelet</span><span class="p">((</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">),</span> <span class="mf">0.005</span><span class="p">))</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">apps</span><span class="o">.</span><span class="n">pics</span><span class="p">(</span><span class="n">compressed</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">regularizers</span><span class="o">=</span><span class="n">priors</span><span class="o">.</span><span class="n">Wavelet</span><span class="p">((</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">),</span> <span class="mf">0.005</span><span class="p">))</span>
 </pre></div>
 </div>
+<p>The example simulates coil k-space, compresses eight channels into four virtual channels, estimates their coil sensitivities with ESPIRiT and reconstructs an image with wavelet regularization. The same compressed data must be used for calibration and reconstruction.</p>
 </section>
 <section id="documentation">
 <h2>Documentation<a class="headerlink" href="#documentation" title="Link to this heading">#</a></h2>
@@ -665,7 +655,7 @@ related marks are trademarks of The Linux Foundation.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#main-features">Main features</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-it-works">How it works</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#architecture">Architecture</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#usage">Usage</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#documentation">Documentation</a></li>

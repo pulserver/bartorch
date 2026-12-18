@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Off-resonance correction of spiral imaging" href="05-spiral-deblurring.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -514,11 +514,10 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-head">The head</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-navigator">The navigator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#head-volume-and-coordinates">Head volume and coordinates</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#navigator-acquisition">Navigator acquisition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pose-estimation">Pose estimation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motion-over-a-scan">Motion over a scan</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-motion">Dynamic motion</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -538,61 +537,38 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="rigid-head-motion-from-navigators">
 <span id="sphx-glr-auto-examples-07-tours-06-navigator-motion-py"></span><h1>Rigid head motion from navigators<a class="headerlink" href="#rigid-head-motion-from-navigators" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/07-tours/06-navigator-motion.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/07-tours/06-navigator-motion.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you measure how a head moves during a scan, from navigators. If
-the head moves, the anatomy is in a different place for the readouts that
-encode it, and the image is blurred and ghosted. Prospective correction
-moves the imaging field of view with the head before each readout, and for
-that it needs the rigid pose of the head, six degrees of freedom, measured
-again and again during the scan. A navigator is a short, low-resolution
-acquisition interleaved with the imaging readouts; registering it against
-the first navigator of the scan tells you how the head has moved since
-<a class="footnote-reference brackets" href="#ehman" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>.</p>
-<p>A 2D navigator plane, registered against its reference, measures three
-degrees of freedom: two shifts in the plane and one rotation about its
-normal. Three orthogonal planes give nine measurements of the six degrees of
-freedom of the pose, which a least-squares fit combines. Over a scan, a
-Kalman filter smooths the poses, as in PROMO <a class="footnote-reference brackets" href="#promo" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>, which tracks the
-head with three orthogonal spiral navigators.</p>
+<p>Estimate the rigid head pose from three low-resolution radial navigator
+planes acquired orthogonally to one another. A simulated motion trajectory
+provides ground truth for comparing pose estimates before and after
+Kalman filtering.</p>
+<p>This is an illustration of navigator-based pose estimation for
+prospective motion correction <a class="footnote-reference brackets" href="#ehman" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>, similar in principle to
+PROMO <a class="footnote-reference brackets" href="#promo" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>. It does not simulate or modify the imaging acquisition.</p>
 <p>Prerequisites: lesson 7,
 <a class="reference internal" href="../04-non-cartesian/01-trajectories-and-transforms.html"><span class="doc">7. Basics of non-Cartesian imaging</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Relate each navigator plane to the three degrees of freedom it measures,
-and the rigid pose to the nine measurements of three orthogonal planes.</p></li>
-<li><p>Reconstruct radial navigator planes with
-<a class="reference internal" href="../../generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><code class="xref py py-func docutils literal notranslate"><span class="pre">reconstruct_navigator()</span></code></a> and measure the pose with
-<a class="reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><code class="xref py py-class docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code></a>.</p></li>
-<li><p>Check a measured pose by comparing the navigator of the moved head with
-the navigator of the head moved by that pose.</p></li>
-<li><p>Set the filter’s process and measurement noise against the precision of
-the navigator and the dynamics of the motion.</p></li>
-</ul>
-<section id="the-head">
-<h2>The head<a class="headerlink" href="#the-head" title="Link to this heading">#</a></h2>
-<p>Your head is the BrainWeb T1-weighted volume <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>, downsampled to
-2 mm isotropic and padded to <span class="math notranslate nohighlight">\(112^3\)</span>. Array axis 0 runs inferior to
-superior (S/I), axis 1 posterior to anterior (A/P) and axis 2 left to
-right (L/R). You state poses in that frame: a rotation vector in radians
-about the centre of the volume, printed in degrees, and a translation in
-millimetres. <code class="docutils literal notranslate"><span class="pre">move(rotvec,</span> <span class="pre">translation_mm)</span></code>, hidden on this page, returns
-the volume after such a motion.</p>
+<section id="head-volume-and-coordinates">
+<h2>Head volume and coordinates<a class="headerlink" href="#head-volume-and-coordinates" title="Link to this heading">#</a></h2>
+<p>The BrainWeb T1-weighted head <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> is downsampled to 2 mm
+isotropic resolution and padded to <span class="math notranslate nohighlight">\(112^3\)</span>. Pose coordinates
+follow array axes: inferior-to-superior, posterior-to-anterior and
+left-to-right. The rotation vector is expressed in radians about the
+volume centre, with translations in mm along the same axes.</p>
 </section>
-<section id="the-navigator">
-<h2>The navigator<a class="headerlink" href="#the-navigator" title="Link to this heading">#</a></h2>
-<p>Each navigator is three central planes, axial, coronal and sagittal, each
-acquired along 96 golden-angle radial spokes of 56 samples. The trajectory
-is in grid units of a <span class="math notranslate nohighlight">\(56^2\)</span> matrix, so the spokes reach half the
-imaging resolution and you reconstruct each plane at 4 mm over the full
-field of view. <a class="reference internal" href="../../generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><code class="xref py py-func docutils literal notranslate"><span class="pre">reconstruct_navigator()</span></code></a> grids a plane
-by the density-compensated adjoint NUFFT, with weights from
-<a class="reference internal" href="../../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.estimate_density()</span></code></a>.</p>
+<section id="navigator-acquisition">
+<h2>Navigator acquisition<a class="headerlink" href="#navigator-acquisition" title="Link to this heading">#</a></h2>
+<p>Three orthogonal central planes (axial, coronal and sagittal) are
+sampled along 96 golden-angle radial spokes of 56 samples each. The
+trajectories are in grid units of the 56 x 56 navigator matrix; the
+resulting resolution is 4 mm over the same FOV.
+<a class="reference internal" href="../../generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><code class="xref py py-func docutils literal notranslate"><span class="pre">reconstruct_navigator()</span></code></a> computes a
+density-compensated adjoint NUFFT with Pipe-Menon weights.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
-</span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">scipy</span><span class="nn">.</span><span class="nn">spatial</span><span class="nn">.</span><span class="nn">transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">Rotation</span><span class="w">
 </span><span class="w">
@@ -604,9 +580,9 @@ by the density-compensated adjoint NUFFT, with weights from
 </span><span class="n">trajectory</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">spokes</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span><span class="w">
 </span><span class="n">density</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><span class="n">bartorch</span><span class="o">.</span><span class="n">estimate_density</span></a><span class="p">(</span><span class="n">trajectory</span><span class="p">,</span> <span class="p">(</span><span class="n">NAV</span><span class="p">,</span> <span class="n">NAV</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p><code class="docutils literal notranslate"><span class="pre">AXES</span></code> tells the tracker, for each plane, which direction in the volume
-its image’s rows and columns run along. That is what relates each plane’s
-in-plane measurement to the 3D pose.</p>
+<p>The two direction vectors in each entry of <code class="docutils literal notranslate"><span class="pre">AXES</span></code> map plane
+row and column coordinates to the volume axes. They determine the
+relationship between the in-plane registrations and the 3D pose fit.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">AXES</span> <span class="o">=</span> <span class="p">[</span><span class="w">
 </span>    <span class="p">(</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># axial: rows A/P, columns L/R</span><span class="w">
 </span>    <span class="p">(</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span>  <span class="c1"># coronal: rows S/I, columns L/R</span><span class="w">
@@ -629,7 +605,7 @@ in-plane measurement to the 3D pose.</p>
 </span>                <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">,</span><span class="w">
 </span>                <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">,</span><span class="w">
 </span>            <span class="p">)</span><span class="w">
-</span>        <span class="n">nav</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><span class="n">bt</span><span class="o">.</span><span class="n">reconstruct_navigator</span></a><span class="p">(</span><span class="w">
+</span>        <span class="n">nav</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.reconstruct_navigator.html#bartorch.tools.reconstruct_navigator" title="bartorch.tools.reconstruct_navigator"><span class="n">tools</span><span class="o">.</span><span class="n">reconstruct_navigator</span></a><span class="p">(</span><span class="w">
 </span>            <span class="n">samples</span><span class="p">,</span><span class="w">
 </span>            <span class="n">trajectory</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span><span class="p">,</span><span class="w">
 </span>            <span class="p">(</span><span class="n">NAV</span><span class="p">,</span> <span class="n">NAV</span><span class="p">)</span><span class="p">,</span><span class="w">
@@ -641,23 +617,20 @@ in-plane measurement to the 3D pose.</p>
 </span><span class="w">
 </span><span class="n">reference</span> <span class="o">=</span> <span class="n">navigator</span><span class="p">(</span><span class="n">volume</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_06-navigator-motion_001.png" srcset="../../_images/sphx_glr_06-navigator-motion_001.png" alt="axial, coronal, sagittal" class = "sphx-glr-single-img"/><p>These are the three reference planes at 4 mm resolution. Rigid
-registration relies on the outline of the head and the large structures,
-which this resolution retains.</p>
-</section>
+<img src="../../_images/sphx_glr_06-navigator-motion_001.png" srcset="../../_images/sphx_glr_06-navigator-motion_001.png" alt="axial, coronal, sagittal" class = "sphx-glr-single-img"/></section>
 <section id="pose-estimation">
 <h2>Pose estimation<a class="headerlink" href="#pose-estimation" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><code class="xref py py-class docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code></a> takes the first navigator
-you give it as the reference and returns the pose of every later one
-relative to it. It registers each plane in 2D with
-<a class="reference internal" href="../../generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration" title="bartorch.tools.RigidRegistration"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidRegistration</span></code></a>, and solves for the pose that
-fits the three planes in the least-squares sense. You move the head by a
-few degrees and millimetres along every axis and see what the tracker
-measures.</p>
+<p><a class="reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><code class="xref py py-class docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code></a> uses the first navigator
+as reference. Each plane is registered in 2D with
+<a class="reference internal" href="../../generated/bartorch.tools.RigidRegistration.html#bartorch.tools.RigidRegistration" title="bartorch.tools.RigidRegistration"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidRegistration</span></code></a> to estimate two in-plane
+translations and rotation about its normal. A least-squares fit combines
+the estimates from all three planes into a 3D rigid pose. Motion outside
+the plane changes its anatomy as well as its apparent pose, so these
+measurements need not be exactly consistent with a 3D rigid transformation.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">rotvec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="p">[</span><span class="mf">0.02</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.03</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">]</span><span class="p">)</span>  <span class="c1"># rad</span><span class="w">
 </span><span class="n">translation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="p">[</span><span class="mf">3.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]</span><span class="p">)</span>  <span class="c1"># mm</span><span class="w">
 </span><span class="w">
-</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tracker</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">bt</span><span class="o">.</span><span class="n">NavigatorMotionTracker</span></a><span class="p">(</span><span class="n">measurement_noise</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span><span class="w">
+</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tracker</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tools</span><span class="o">.</span><span class="n">NavigatorMotionTracker</span></a><span class="p">(</span><span class="n">measurement_noise</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-method reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.track" title="bartorch.tools.NavigatorMotionTracker.track"><span class="n">tracker</span><span class="o">.</span><span class="n">track</span></a><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">AXES</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="n">SPACING_MM</span><span class="p">)</span><span class="w">
 </span><span class="n">moved</span> <span class="o">=</span> <span class="n">navigator</span><span class="p">(</span><span class="n">move</span><span class="p">(</span><span class="n">rotvec</span><span class="p">,</span> <span class="n">translation</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate" title="bartorch.tools.RigidMotionEstimate"><span class="n">pose</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-method reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker.track" title="bartorch.tools.NavigatorMotionTracker.track"><span class="n">tracker</span><span class="o">.</span><span class="n">track</span></a><span class="p">(</span><span class="n">moved</span><span class="p">,</span> <span class="n">AXES</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="n">SPACING_MM</span><span class="p">)</span><span class="w">
@@ -667,41 +640,34 @@ measures.</p>
 </span><span class="n">measured_translation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.tools.RigidMotionEstimate.html#bartorch.tools.RigidMotionEstimate.translation" title="bartorch.tools.RigidMotionEstimate.translation"><span class="n">pose</span><span class="o">.</span><span class="n">translation</span></a><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>                 truth  measured
-rotation   S/I   1.15°     1.41°
-rotation   A/P  -1.72°    -1.44°
+rotation   S/I   1.15°     1.47°
+rotation   A/P  -1.72°    -1.45°
 rotation   L/R   2.86°     2.51°
 shift      S/I   3.0 mm   3.37 mm
 shift      A/P  -2.0 mm  -2.66 mm
 shift      L/R   4.0 mm   3.65 mm
 </pre></div>
 </div>
-<p>In a real scan the true pose is unknown, so you check a measured pose on
-the navigator itself: move the head by the measured pose, acquire
-its navigator, and compare that with the navigator after the real motion.
-Without any correction, the difference is that of the motion; with the
-measured pose, what is left is the error of the pose.</p>
+<p>For this simulation compare the navigator from the prescribed motion
+with that simulated using the estimated pose. This comparison checks
+residual registration error; measured navigator data alone cannot
+supply an independent motion ground truth.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">realigned</span> <span class="o">=</span> <span class="n">navigator</span><span class="p">(</span><span class="n">move</span><span class="p">(</span><span class="n">measured_rotvec</span><span class="p">,</span> <span class="n">measured_translation</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <img src="../../_images/sphx_glr_06-navigator-motion_002.png" srcset="../../_images/sphx_glr_06-navigator-motion_002.png" alt="axial, coronal, sagittal" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>   axial: NRMSE against the moved navigator, reference 0.335, measured pose 0.051
  coronal: NRMSE against the moved navigator, reference 0.332, measured pose 0.049
-sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.066
+sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.067
 </pre></div>
 </div>
-<p>The top row is the motion as the navigator sees it: strong edges all
-around the head. In the bottom row, after the measured pose, only a faint
-difference at the edges of the head is left. The pose is off by a fraction
-of a degree and of a millimetre, a small fraction of the 4 mm navigator
-voxel. That error has two sources: the coarse resolution of the
-navigator, and the through-plane motion, which each plane sees as a change
-of the anatomy in it rather than as a rigid motion within it.</p>
+<p>The residual differences in the lower row reflect pose error and the
+limits of through-plane motion estimation from 2D registrations.</p>
 </section>
-<section id="motion-over-a-scan">
-<h2>Motion over a scan<a class="headerlink" href="#motion-over-a-scan" title="Link to this heading">#</a></h2>
-<p>Over a scan, the head nods, a rotation about the
-left-right axis, by up to 2.3° with a period of 8 s, and drifts by 3 mm
-along the superior-inferior axis over 12 s. You acquire a navigator every
-0.5 s, and each one carries complex Gaussian k-space noise, so each
-measured pose carries registration error.</p>
+<section id="dynamic-motion">
+<h2>Dynamic motion<a class="headerlink" href="#dynamic-motion" title="Link to this heading">#</a></h2>
+<p>Simulate a sinusoidal rotation about the left-right axis (amplitude
+2.3°, period 8 s) and a 3 mm drift along the superior-inferior axis
+over 12 s. Add complex Gaussian k-space noise to the navigators sampled
+every 0.5 s.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">DT</span><span class="p">,</span> <span class="n">COUNT</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">24</span><span class="w">
 </span><span class="n">seconds</span> <span class="o">=</span> <span class="n">DT</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">COUNT</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span><span class="w">
 </span><span class="n">nod</span> <span class="o">=</span> <span class="mf">0.04</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">seconds</span> <span class="o">/</span> <span class="mi">8</span><span class="p">)</span>  <span class="c1"># rad, about L/R</span><span class="w">
@@ -715,14 +681,13 @@ measured pose carries registration error.</p>
 </span>    <span class="n">head</span> <span class="o">=</span> <span class="n">move</span><span class="p">(</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span>    <span class="n">scan</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">navigator</span><span class="p">(</span><span class="n">head</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p>The tracker filters the poses with a constant-velocity extended Kalman
-filter, and two numbers set it. <code class="docutils literal notranslate"><span class="pre">process_noise</span></code> is the variance of the
-acceleration the filter allows between navigators, per pose coordinate, in
-rad²/s⁴ and mm²/s⁴. <code class="docutils literal notranslate"><span class="pre">measurement_noise</span></code> is the variance it assigns to
-each measured coordinate. You filter the same scan with three values of
-<code class="docutils literal notranslate"><span class="pre">process_noise</span></code>; the largest one leaves the filter at the measurements.</p>
+<p>Filter the estimated poses with the constant-velocity extended Kalman
+filter. <code class="docutils literal notranslate"><span class="pre">process_noise</span></code> controls the assumed acceleration variance
+per pose coordinate (rad²/s⁴ for rotational and mm²/s⁴ for translational
+coordinates); <code class="docutils literal notranslate"><span class="pre">measurement_noise</span></code> is the corresponding measurement
+variance (rad² or mm²). Compare three process-noise settings.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">def</span><span class="w"> </span><span class="nf">track</span><span class="p">(</span><span class="n">process_noise</span><span class="p">)</span><span class="p">:</span><span class="w">
-</span>    <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tracker</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">bt</span><span class="o">.</span><span class="n">NavigatorMotionTracker</span></a><span class="p">(</span><span class="w">
+</span>    <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tracker</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.tools.NavigatorMotionTracker.html#bartorch.tools.NavigatorMotionTracker" title="bartorch.tools.NavigatorMotionTracker"><span class="n">tools</span><span class="o">.</span><span class="n">NavigatorMotionTracker</span></a><span class="p">(</span><span class="w">
 </span>        <span class="n">process_noise</span><span class="o">=</span><span class="n">process_noise</span><span class="p">,</span><span class="w">
 </span>        <span class="n">measurement_noise</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span><span class="w">
 </span>    <span class="p">)</span><span class="w">
@@ -735,37 +700,17 @@ each measured coordinate. You filter the same scan with three values of
 </span><span class="w">
 </span><span class="n">traces</span> <span class="o">=</span> <span class="p">{</span><span class="n">noise</span><span class="p">:</span> <span class="n">track</span><span class="p">(</span><span class="n">noise</span><span class="p">)</span> <span class="k">for</span> <span class="n">noise</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">1e2</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-4</span><span class="p">)</span><span class="p">}</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_06-navigator-motion_003.png" srcset="../../_images/sphx_glr_06-navigator-motion_003.png" alt="nod, about L/R, drift, along S/I" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>process_noise 100    rms error: rotation S/I 0.47°, A/P 0.37°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
-process_noise 0.001  rms error: rotation S/I 0.44°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
-process_noise 0.0001 rms error: rotation S/I 0.40°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
+<img src="../../_images/sphx_glr_06-navigator-motion_003.png" srcset="../../_images/sphx_glr_06-navigator-motion_003.png" alt="nod, about L/R, drift, along S/I" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>process_noise 100    rms error: rotation S/I 0.47°, A/P 0.36°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
+process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.30°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
+process_noise 0.0001 rms error: rotation S/I 0.42°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
 </pre></div>
 </div>
-<p>A large <code class="docutils literal notranslate"><span class="pre">process_noise</span></code> leaves the filter at the measurements (the
-dots). A small one makes it trust its constant-velocity prediction, which
-smooths the registration error but lags a change of direction: at <code class="docutils literal notranslate"><span class="pre">1e-4</span></code>
-the error of the nod grows while that of the other coordinates falls. An
-error common to every navigator, such as the offset of the A/P shift, is a
-bias of the measurement, and no value of <code class="docutils literal notranslate"><span class="pre">process_noise</span></code> reduces it. The
-value that gives the smallest error depends on the motion and on the
-navigator’s precision, so you set it against a motion trace of your own
-application.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Track rigid head motion from navigators with bartorch. Each navigator
-is three orthogonal central planes (axial, coronal, sagittal), each 96
-golden-angle radial spokes of 56 samples, reconstructed on a 56^2 grid
-with bt.reconstruct_navigator and bartorch.estimate_density weights.
-Pass the plane orientations as row and column directions in the volume
-(S/I, A/P, L/R) and the pixel spacing in mm to
-bt.NavigatorMotionTracker; the first navigator is the reference.
-Report each pose as a rotation vector and a translation in mm, check it
-by re-navigating the head moved by the measured pose, and filter a
-24-navigator scan (one every 0.5 s) with process_noise 1e2, 1e-3 and
-1e-4, reporting the RMS error per coordinate against the true motion.
-</pre></div>
-</div>
+<p>Smaller process noise suppresses random registration variation but
+delays the response to changes in motion velocity. Larger process noise
+gives greater weight to the measured pose. Systematic registration bias
+is not removed by changing this parameter. Use motion dynamics and
+navigator precision relevant to the intended application when choosing
+filter settings.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -791,7 +736,7 @@ brain phantom. <em>IEEE Trans Med Imaging</em> 17(3):463-468 (1998).
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 3.799 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.062 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-06-navigator-motion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/0237a94056ab625458d97bb6b88710fb/06-navigator-motion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">06-navigator-motion.ipynb</span></code></a></p>
@@ -854,11 +799,10 @@ brain phantom. <em>IEEE Trans Med Imaging</em> 17(3):463-468 (1998).
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-head">The head</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-navigator">The navigator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#head-volume-and-coordinates">Head volume and coordinates</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#navigator-acquisition">Navigator acquisition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pose-estimation">Pose estimation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#motion-over-a-scan">Motion over a scan</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#dynamic-motion">Dynamic motion</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

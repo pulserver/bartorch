@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="GRAPPA, SPIRiT, POCSENSE and SENSE unfolding" href="09-grappa-and-spirit.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -534,34 +534,20 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="partial-fourier-homodyne-and-pocs">
 <span id="sphx-glr-auto-examples-07-tours-10-partial-fourier-py"></span><h1>Partial Fourier: homodyne and POCS<a class="headerlink" href="#partial-fourier-homodyne-and-pocs" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/07-tours/10-partial-fourier.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/07-tours/10-partial-fourier.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you complete an image from partial-Fourier k-space, where the
-scan skips one end of the phase-encoding axis, by the two classical methods:
-homodyne detection and projection onto convex sets (POCS).</p>
-<p>The k-space of a real image is conjugate symmetric, so half of it determines
-the rest. A measured image is not real: it carries a phase, mostly smooth.
-Both methods estimate that phase from the central lines, which are sampled on
-both sides of the centre. Homodyne <a class="footnote-reference brackets" href="#noll" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> weights the acquired lines and
-removes the phase, returning a real image. POCS <a class="footnote-reference brackets" href="#haacke" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> alternates two
-projections: onto images with the estimated phase, and onto images that keep
-the measured k-space. It returns a complex image whose acquired lines are the
-measured ones.</p>
+<p>Reconstruct partial-Fourier data using homodyne detection <a class="footnote-reference brackets" href="#noll" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> and
+projection onto convex sets (POCS) <a class="footnote-reference brackets" href="#haacke" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>. A real image has
+conjugate-symmetric k-space; for a complex MR image, a low-resolution
+phase estimate from the symmetric central lines provides an additional
+constraint. This example compares both methods with zero filling and
+with POCS using the known simulated phase.</p>
 <p>Prerequisites: lesson 1, <a class="reference internal" href="../01-basics/01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Find the acquired range of a partial-Fourier axis with
-<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier_range()</span></code></a>.</p></li>
-<li><p>Complete the image by homodyne detection with
-<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier()</span></code></a>.</p></li>
-<li><p>Complete it by POCS, with the phase estimated by
-<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier_phase()</span></code></a> or given from a reference.</p></li>
-<li><p>Read the blurring and ringing each method leaves.</p></li>
-</ul>
 <section id="acquisition">
 <h2>Acquisition<a class="headerlink" href="#acquisition" title="Link to this heading">#</a></h2>
-<p>An analytical phantom with a smooth phase, as off-resonance and coil phase
-leave it, sampled on 5/8 of the phase-encoding lines (axis <code class="docutils literal notranslate"><span class="pre">-2</span></code>).</p>
+<p>Use an analytical phantom with a known smooth quadratic phase.
+Retain 5/8 of the phase-encoding lines (axis <code class="docutils literal notranslate"><span class="pre">-2</span></code>), including
+a symmetric region about the zero frequency; discard the remainder.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
@@ -589,29 +575,26 @@ leave it, sampled on 5/8 of the phase-encoding lines (axis <code class="docutils
 acquired lines along x: None
 </pre></div>
 </div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">partial_fourier_range</span></code> returns the first and last acquired line of an
-axis, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the axis is complete or only undersampled.</p></li>
-<li><p>The zero-filled image is the input of both methods: the transform is
-centred, with the zero frequency at index <code class="docutils literal notranslate"><span class="pre">SIZE</span> <span class="pre">//</span> <span class="pre">2</span></code>.</p></li>
-</ul>
 </section>
 <section id="homodyne">
 <h2>Homodyne<a class="headerlink" href="#homodyne" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier()</span></code></a> with the default <code class="docutils literal notranslate"><span class="pre">method=&quot;homodyne&quot;</span></code>
-runs <a class="reference internal" href="../../generated/bartorch.tools.homodyne.html#bartorch.tools.homodyne" title="bartorch.tools.homodyne"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.homodyne()</span></code></a> along every partial-Fourier axis. The
-result is real: its phase was estimated from the symmetric central lines
-and removed.</p>
+<p><a class="reference internal" href="../../generated/bartorch.apps.partial_fourier_range.html#bartorch.apps.partial_fourier_range" title="bartorch.apps.partial_fourier_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier_range()</span></code></a> detects the truncation
+of each axis and returns its inclusive acquired range.
+<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier()</span></code></a>, with the default
+<code class="docutils literal notranslate"><span class="pre">method=&quot;homodyne&quot;</span></code>, weights the acquired k-space and removes
+the low-resolution phase before taking the real component.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">homodyne</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><span class="n">apps</span><span class="o">.</span><span class="n">partial_fourier</span></a><span class="p">(</span><span class="n">zero_filled</span><span class="p">,</span> <span class="n">sampled</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
 <section id="pocs">
 <h2>POCS<a class="headerlink" href="#pocs" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">method=&quot;pocs&quot;</span></code> takes the phase from
-<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier_phase()</span></code></a> (the image of the symmetric
-central lines) unless <code class="docutils literal notranslate"><span class="pre">phase</span></code> is given, and runs <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> sweeps of
-<a class="reference internal" href="../../generated/bartorch.optim.pocs.html#bartorch.optim.pocs" title="bartorch.optim.pocs"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.pocs()</span></code></a>. Given the true phase, as from a fully sampled
-low-resolution reference, POCS fills the missing lines exactly up to noise.</p>
+<p><code class="docutils literal notranslate"><span class="pre">method=&quot;pocs&quot;</span></code> alternates the phase constraint and restoration
+of acquired k-space samples, for the specified number of sweeps.
+Its default phase is estimated from the symmetric central region by
+<a class="reference internal" href="../../generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier_phase()</span></code></a>. Supplying the true
+phase in this simulation helps isolate error due to phase estimation
+from noise and finite iteration count; it is not generally available
+from a low-resolution reference.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">estimated</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.partial_fourier_phase.html#bartorch.apps.partial_fourier_phase" title="bartorch.apps.partial_fourier_phase"><span class="n">apps</span><span class="o">.</span><span class="n">partial_fourier_phase</span></a><span class="p">(</span><span class="n">zero_filled</span><span class="p">,</span> <span class="n">sampled</span><span class="p">)</span><span class="w">
 </span><span class="n">pocs</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><span class="n">apps</span><span class="o">.</span><span class="n">partial_fourier</span></a><span class="p">(</span><span class="n">zero_filled</span><span class="p">,</span> <span class="n">sampled</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">pocs</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span><span class="w">
 </span><span class="n">pocs_reference</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><span class="n">apps</span><span class="o">.</span><span class="n">partial_fourier</span></a><span class="p">(</span><span class="w">
@@ -633,11 +616,11 @@ low-resolution reference, POCS fills the missing lines exactly up to noise.</p>
 POCS, true phase: NRMSE 0.004
 </pre></div>
 </div>
-<p>Zero filling blurs along <code class="docutils literal notranslate"><span class="pre">y</span></code> and rings at the edges, since the missing
-lines carry high frequencies. Homodyne and POCS restore the resolution;
-both leave a residue where the phase varies faster than the central lines
-can describe, and POCS with the true phase leaves only noise. The bottom
-row shows the magnitude of each difference to the fully sampled image.</p>
+<p>Compare blurring along the phase-encoding axis and residual errors
+at edges. The estimated phase can be inaccurate where it varies on
+spatial scales not resolved by the symmetric central lines. The
+true-phase POCS comparison indicates the improvement possible from
+more accurate phase information in this simulation.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -654,7 +637,7 @@ partial-Fourier technique capable of local phase recovery. <em>J Magn Reson</em>
 92(1):126-145 (1991).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.211 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.231 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-10-partial-fourier-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/d7c19338e2c3d6286cce8f8da4f84af6/10-partial-fourier.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">10-partial-fourier.ipynb</span></code></a></p>

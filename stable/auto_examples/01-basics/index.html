@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -514,17 +514,11 @@
                   
   <section id="basics">
 <span id="sphx-glr-auto-examples-01-basics"></span><h1>Basics<a class="headerlink" href="#basics" title="Link to this heading">#</a></h1>
-<p>You start from the data a scanner gives you, multichannel k-space, and end
-with an image. Lesson 1 shows how BART’s arrays look as PyTorch tensors and how
-you call a BART command on them. Lesson 2 reconstructs an undersampled
-Cartesian scan through the three steps the rest of the Course builds on:
-channel compression, coil sensitivities from ESPIRiT, and a regularized SENSE
-reconstruction. <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a> derives the signal model, and
-<a class="reference internal" href="../../explanations/data-layout.html"><span class="doc">Data layout</span></a> lists the array layouts.</p>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="If you have used BART before, you know its arrays as CFL files on disk and its commands as programs you call from a shell. bartorch runs the same BART inside your Python process: every command is a Python function that takes and returns torch.Tensor objects, with no files and no subprocess in between. In this lesson you see what your data look like on that side: how a multichannel image and its k-space are laid out as tensors, which Fourier transform takes one to the other, and how a BART command line maps onto a function call."><img alt="" src="../../_images/sphx_glr_01-tensors-and-commands_thumb.png" />
+<p>The first two lessons introduce BART tensor conventions and command wrappers, then reconstruct undersampled Cartesian data by coil compression, ESPIRiT sensitivity estimation and regularized SENSE. <a class="reference internal" href="../../explanations/encoding.html"><span class="doc">Encoding operators</span></a> derives the signal model, and <a class="reference internal" href="../../explanations/data-layout.html"><span class="doc">Data layout</span></a> defines the array conventions.</p>
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead of passing arrays through CFL files and invoking a separate executable. This lesson introduces the layout of MRI data, centred Fourier transforms and their normalization, and the correspondence between a Python call and a BART command line."><img alt="" src="../../_images/sphx_glr_01-tensors-and-commands_thumb.png" />
 <p><a class="reference internal" href="01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a></p>
   <div class="sphx-glr-thumbnail-title">1. Your data as tensors</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 you saw how BART&#x27;s arrays look as tensors and how its FFT takes a fully sampled k-space to an image. A real scan is rarely fully sampled: you skip phase-encoding lines to shorten it, and the image folds onto itself. In this lesson you reconstruct such a scan, one step at a time, and after each step you look at what it did to the image."><img alt="" src="../../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian acquisition. You will compress the receive channels, estimate coil sensitivity maps, and reconstruct using SENSE with and without explicit regularization."><img alt="" src="../../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
 <p><a class="reference internal" href="02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a></p>
   <div class="sphx-glr-thumbnail-title">2. From k-space to an image</div>
 </div></div><div class="toctree-wrapper compound">

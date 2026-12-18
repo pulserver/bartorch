@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Explanations" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -533,26 +533,15 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>A tensor’s axes are BART’s dimensions reversed; no copy is made.</p></li>
+<li><p>A contiguous compatible tensor uses BART dimensions in reverse order.</p></li>
 <li><p>Trajectories are in multiples of <span class="math notranslate nohighlight">\(1/\mathrm{FOV}\)</span>.</p></li>
-<li><p>Centred transforms, unnormalized unless <code class="docutils literal notranslate"><span class="pre">unitary=True</span></code>; affines in RAS millimetres.</p></li>
+<li><p>Centred FFT functions are unnormalized by default; image affines use RAS millimetres.</p></li>
 </ul>
 </div>
-<p>Before anything is reconstructed, the data have to be in the form bartorch expects: k-space <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> with the readout last, trajectories in grid units, centred FFTs. Every snippet on the following pages uses these conventions.</p>
-<p>These conventions apply whenever data enters or leaves bartorch: k-space
-read from a scanner file, a trajectory designed in another package, an image
-compared against another reconstruction. Two reconstructions of the same data
-agree only if they agree on where each axis lies in memory, on the units of the
-trajectory, and on the centring and scaling of the Fourier transform.</p>
+<p>Array layout, trajectory units and Fourier-transform conventions define how numerical arrays represent measured k-space and reconstructed images. These conventions must be consistent when exchanging data with other libraries; otherwise identical byte sequences or coordinate values may represent different physical data.</p>
 <img alt="Twelve memory cells of a complex64 tensor of shape (2, 2, 3), each labelled with its tensor index (c, y, x) above and its BART index (x, y, c) below; the same offset carries both indices, reversed" class="plot" src="../_images/layout-memory.svg" />
-<p>BART stores an array column-major and gives each dimension a role in
-<code class="docutils literal notranslate"><span class="pre">misc/mri.h</span></code>: 0 readout, 1 and 2 phase encoding, 3 coils, 4 sets of maps, 5
-echoes, 6 subspace coefficients, 10 time, 13 slices, 15 batch. Reversed, the
-readout is the last tensor axis and the coils the fourth from last, so a
-command’s Cartesian coil k-space is <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>. The operators of
-<a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> drop the singleton dimensions a problem does not use:
-k-space is <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>. Every layout is
-listed in <a class="reference internal" href="../developer-guide/internals/data-layout.html"><span class="doc">Array layouts and file conventions</span></a>.</p>
+<p>BART stores arrays in column-major order and assigns semantic roles to its dimensions (<code class="docutils literal notranslate"><span class="pre">misc/mri.h</span></code>): 0 readout, 1 and 2 phase encoding, 3 coils, 4 sets of sensitivity maps, 5 echoes, 6 subspace coefficients, 10 time, 13 slices and 15 batch. A contiguous PyTorch tensor uses the reversed shape in row-major order. For example, conventional Cartesian coil k-space has shape <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, with readout along the last axis. Reinterpreting contiguous compatible memory requires no transposition or data copy; incompatible dtypes or strides can require conversion.</p>
+<p>The high-level operators in <a class="reference internal" href="../api/linop.html#module-bartorch.linop" title="bartorch.linop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.linop</span></code></a> omit unused singleton dimensions and distinguish batch and encoding axes. Non-Cartesian k-space thus has shape <code class="docutils literal notranslate"><span class="pre">(*batches,</span> <span class="pre">coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code>; see <a class="reference internal" href="../developer-guide/internals/data-layout.html"><span class="doc">Array layouts and file conventions</span></a> for the individual layouts. BART commands retain the spatial singleton axes: for 2D data, <a class="reference internal" href="../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> returns <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for one set of maps and <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for multiple sets. <a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> accepts both and reconstructs one image per set.</p>
 <section id="trajectory-units">
 <h2>Trajectory units<a class="headerlink" href="#trajectory-units" title="Link to this heading">#</a></h2>
 <p>A trajectory is in grid units, multiples of <span class="math notranslate nohighlight">\(1/\mathrm{FOV}\)</span>, so the Nyquist
@@ -611,7 +600,7 @@ depends on the backend.</p>
 </tbody>
 </table>
 </div>
-<p>A centred transform is <code class="docutils literal notranslate"><span class="pre">fftshift(fftn(ifftshift(x)))</span></code> over the transformed
+<p>A centred forward transform is equivalent to <code class="docutils literal notranslate"><span class="pre">fftshift(fftn(ifftshift(x)))</span></code> over the transformed
 axes, so <code class="docutils literal notranslate"><span class="pre">bartorch.ifft(bartorch.fft(x,</span> <span class="pre">axes),</span> <span class="pre">axes)</span></code> returns <span class="math notranslate nohighlight">\(N x\)</span>, where
 <span class="math notranslate nohighlight">\(N\)</span> is the product of the sizes of the transformed axes; NumPy’s pair returns <span class="math notranslate nohighlight">\(x\)</span>.</p>
 </section>
@@ -621,7 +610,6 @@ axes, so <code class="docutils literal notranslate"><span class="pre">bartorch.i
 affine from voxel indices <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y,</span> <span class="pre">z)</span></code>, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and <code class="docutils literal notranslate"><span class="pre">nibabel</span></code> define it. MRD and DICOM state
 positions in LPS, and the readers convert them.</p>
-<p>With the data in this layout, the next page builds the model that relates them to the image.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

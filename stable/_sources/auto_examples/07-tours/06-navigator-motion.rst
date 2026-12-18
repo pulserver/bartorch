@@ -22,39 +22,19 @@
 Rigid head motion from navigators
 =================================
 
-In this tour you measure how a head moves during a scan, from navigators. If
-the head moves, the anatomy is in a different place for the readouts that
-encode it, and the image is blurred and ghosted. Prospective correction
-moves the imaging field of view with the head before each readout, and for
-that it needs the rigid pose of the head, six degrees of freedom, measured
-again and again during the scan. A navigator is a short, low-resolution
-acquisition interleaved with the imaging readouts; registering it against
-the first navigator of the scan tells you how the head has moved since
-[#ehman]_.
+Estimate the rigid head pose from three low-resolution radial navigator
+planes acquired orthogonally to one another. A simulated motion trajectory
+provides ground truth for comparing pose estimates before and after
+Kalman filtering.
 
-A 2D navigator plane, registered against its reference, measures three
-degrees of freedom: two shifts in the plane and one rotation about its
-normal. Three orthogonal planes give nine measurements of the six degrees of
-freedom of the pose, which a least-squares fit combines. Over a scan, a
-Kalman filter smooths the poses, as in PROMO [#promo]_, which tracks the
-head with three orthogonal spiral navigators.
+This is an illustration of navigator-based pose estimation for
+prospective motion correction [#ehman]_, similar in principle to
+PROMO [#promo]_. It does not simulate or modify the imaging acquisition.
 
 Prerequisites: lesson 7,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms`.
 
-**Learning objectives**
-
-- Relate each navigator plane to the three degrees of freedom it measures,
-  and the rigid pose to the nine measurements of three orthogonal planes.
-- Reconstruct radial navigator planes with
-  :func:`~bartorch.tools.reconstruct_navigator` and measure the pose with
-  :class:`~bartorch.tools.NavigatorMotionTracker`.
-- Check a measured pose by comparing the navigator of the moved head with
-  the navigator of the head moved by that pose.
-- Set the filter's process and measurement noise against the precision of
-  the navigator and the dynamics of the motion.
-
-.. GENERATED FROM PYTHON SOURCE LINES 40-85
+.. GENERATED FROM PYTHON SOURCE LINES 20-65
 
 
 
@@ -63,31 +43,28 @@ Prerequisites: lesson 7,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-107
+.. GENERATED FROM PYTHON SOURCE LINES 66-84
 
-The head
---------
+Head volume and coordinates
+---------------------------
 
-Your head is the BrainWeb T1-weighted volume [#brainweb]_, downsampled to
-2 mm isotropic and padded to :math:`112^3`. Array axis 0 runs inferior to
-superior (S/I), axis 1 posterior to anterior (A/P) and axis 2 left to
-right (L/R). You state poses in that frame: a rotation vector in radians
-about the centre of the volume, printed in degrees, and a translation in
-millimetres. ``move(rotvec, translation_mm)``, hidden on this page, returns
-the volume after such a motion.
+The BrainWeb T1-weighted head [#brainweb]_ is downsampled to 2 mm
+isotropic resolution and padded to :math:`112^3`. Pose coordinates
+follow array axes: inferior-to-superior, posterior-to-anterior and
+left-to-right. The rotation vector is expressed in radians about the
+volume centre, with translations in mm along the same axes.
 
-The navigator
--------------
+Navigator acquisition
+---------------------
 
-Each navigator is three central planes, axial, coronal and sagittal, each
-acquired along 96 golden-angle radial spokes of 56 samples. The trajectory
-is in grid units of a :math:`56^2` matrix, so the spokes reach half the
-imaging resolution and you reconstruct each plane at 4 mm over the full
-field of view. :func:`~bartorch.tools.reconstruct_navigator` grids a plane
-by the density-compensated adjoint NUFFT, with weights from
-:func:`bartorch.estimate_density`.
+Three orthogonal central planes (axial, coronal and sagittal) are
+sampled along 96 golden-angle radial spokes of 56 samples each. The
+trajectories are in grid units of the 56 x 56 navigator matrix; the
+resulting resolution is 4 mm over the same FOV.
+:func:`~bartorch.tools.reconstruct_navigator` computes a
+density-compensated adjoint NUFFT with Pipe-Menon weights.
 
-.. GENERATED FROM PYTHON SOURCE LINES 107-123
+.. GENERATED FROM PYTHON SOURCE LINES 84-100
 
 .. code-block:: Python
 
@@ -95,7 +72,7 @@ by the density-compensated adjoint NUFFT, with weights from
     import torch
 
     import bartorch
-    import bartorch.tools as bt
+    from bartorch import tools
 
     from scipy.spatial.transform import Rotation
 
@@ -114,13 +91,13 @@ by the density-compensated adjoint NUFFT, with weights from
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-127
+.. GENERATED FROM PYTHON SOURCE LINES 101-104
 
-``AXES`` tells the tracker, for each plane, which direction in the volume
-its image's rows and columns run along. That is what relates each plane's
-in-plane measurement to the 3D pose.
+The two direction vectors in each entry of ``AXES`` map plane
+row and column coordinates to the volume axes. They determine the
+relationship between the in-plane registrations and the 3D pose fit.
 
-.. GENERATED FROM PYTHON SOURCE LINES 127-171
+.. GENERATED FROM PYTHON SOURCE LINES 104-148
 
 .. code-block:: Python
 
@@ -146,7 +123,7 @@ in-plane measurement to the 3D pose.
                     dtype=torch.complex64,
                     generator=generator,
                 )
-            nav = bt.reconstruct_navigator(
+            nav = tools.reconstruct_navigator(
                 samples,
                 trajectory[None],
                 (NAV, NAV),
@@ -171,31 +148,27 @@ in-plane measurement to the 3D pose.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 172-186
-
-These are the three reference planes at 4 mm resolution. Rigid
-registration relies on the outline of the head and the large structures,
-which this resolution retains.
+.. GENERATED FROM PYTHON SOURCE LINES 149-159
 
 Pose estimation
 ---------------
 
-:class:`~bartorch.tools.NavigatorMotionTracker` takes the first navigator
-you give it as the reference and returns the pose of every later one
-relative to it. It registers each plane in 2D with
-:class:`~bartorch.tools.RigidRegistration`, and solves for the pose that
-fits the three planes in the least-squares sense. You move the head by a
-few degrees and millimetres along every axis and see what the tracker
-measures.
+:class:`~bartorch.tools.NavigatorMotionTracker` uses the first navigator
+as reference. Each plane is registered in 2D with
+:class:`~bartorch.tools.RigidRegistration` to estimate two in-plane
+translations and rotation about its normal. A least-squares fit combines
+the estimates from all three planes into a 3D rigid pose. Motion outside
+the plane changes its anatomy as well as its apparent pose, so these
+measurements need not be exactly consistent with a 3D rigid transformation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-210
+.. GENERATED FROM PYTHON SOURCE LINES 159-183
 
 .. code-block:: Python
 
     rotvec = np.array([0.02, -0.03, 0.05])  # rad
     translation = np.array([3.0, -2.0, 4.0])  # mm
 
-    tracker = bt.NavigatorMotionTracker(measurement_noise=1e-3)
+    tracker = tools.NavigatorMotionTracker(measurement_noise=1e-3)
     tracker.track(reference, AXES, spacing=SPACING_MM)
     moved = navigator(move(rotvec, translation))
     pose = tracker.track(moved, AXES, spacing=SPACING_MM)
@@ -214,8 +187,8 @@ measures.
  .. code-block:: none
 
                      truth  measured
-    rotation   S/I   1.15°     1.41°
-    rotation   A/P  -1.72°    -1.44°
+    rotation   S/I   1.15°     1.47°
+    rotation   A/P  -1.72°    -1.45°
     rotation   L/R   2.86°     2.51°
     shift      S/I   3.0 mm   3.37 mm
     shift      A/P  -2.0 mm  -2.66 mm
@@ -224,15 +197,14 @@ measures.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 211-216
+.. GENERATED FROM PYTHON SOURCE LINES 184-188
 
-In a real scan the true pose is unknown, so you check a measured pose on
-the navigator itself: move the head by the measured pose, acquire
-its navigator, and compare that with the navigator after the real motion.
-Without any correction, the difference is that of the motion; with the
-measured pose, what is left is the error of the pose.
+For this simulation compare the navigator from the prescribed motion
+with that simulated using the estimated pose. This comparison checks
+residual registration error; measured navigator data alone cannot
+supply an independent motion ground truth.
 
-.. GENERATED FROM PYTHON SOURCE LINES 216-243
+.. GENERATED FROM PYTHON SOURCE LINES 188-215
 
 .. code-block:: Python
 
@@ -254,31 +226,25 @@ measured pose, what is left is the error of the pose.
 
        axial: NRMSE against the moved navigator, reference 0.335, measured pose 0.051
      coronal: NRMSE against the moved navigator, reference 0.332, measured pose 0.049
-    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.066
+    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.067
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 244-260
+.. GENERATED FROM PYTHON SOURCE LINES 216-226
 
-The top row is the motion as the navigator sees it: strong edges all
-around the head. In the bottom row, after the measured pose, only a faint
-difference at the edges of the head is left. The pose is off by a fraction
-of a degree and of a millimetre, a small fraction of the 4 mm navigator
-voxel. That error has two sources: the coarse resolution of the
-navigator, and the through-plane motion, which each plane sees as a change
-of the anatomy in it rather than as a rigid motion within it.
+The residual differences in the lower row reflect pose error and the
+limits of through-plane motion estimation from 2D registrations.
 
-Motion over a scan
-------------------
+Dynamic motion
+--------------
 
-Over a scan, the head nods, a rotation about the
-left-right axis, by up to 2.3° with a period of 8 s, and drifts by 3 mm
-along the superior-inferior axis over 12 s. You acquire a navigator every
-0.5 s, and each one carries complex Gaussian k-space noise, so each
-measured pose carries registration error.
+Simulate a sinusoidal rotation about the left-right axis (amplitude
+2.3°, period 8 s) and a 3 mm drift along the superior-inferior axis
+over 12 s. Add complex Gaussian k-space noise to the navigators sampled
+every 0.5 s.
 
-.. GENERATED FROM PYTHON SOURCE LINES 260-273
+.. GENERATED FROM PYTHON SOURCE LINES 226-239
 
 .. code-block:: Python
 
@@ -302,23 +268,22 @@ measured pose carries registration error.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-280
+.. GENERATED FROM PYTHON SOURCE LINES 240-245
 
-The tracker filters the poses with a constant-velocity extended Kalman
-filter, and two numbers set it. ``process_noise`` is the variance of the
-acceleration the filter allows between navigators, per pose coordinate, in
-rad²/s⁴ and mm²/s⁴. ``measurement_noise`` is the variance it assigns to
-each measured coordinate. You filter the same scan with three values of
-``process_noise``; the largest one leaves the filter at the measurements.
+Filter the estimated poses with the constant-velocity extended Kalman
+filter. ``process_noise`` controls the assumed acceleration variance
+per pose coordinate (rad²/s⁴ for rotational and mm²/s⁴ for translational
+coordinates); ``measurement_noise`` is the corresponding measurement
+variance (rad² or mm²). Compare three process-noise settings.
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-325
+.. GENERATED FROM PYTHON SOURCE LINES 245-290
 
 .. code-block:: Python
 
 
 
     def track(process_noise):
-        tracker = bt.NavigatorMotionTracker(
+        tracker = tools.NavigatorMotionTracker(
             process_noise=process_noise,
             measurement_noise=1e-4,
         )
@@ -345,45 +310,23 @@ each measured coordinate. You filter the same scan with three values of
 
  .. code-block:: none
 
-    process_noise 100    rms error: rotation S/I 0.47°, A/P 0.37°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
-    process_noise 0.001  rms error: rotation S/I 0.44°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
-    process_noise 0.0001 rms error: rotation S/I 0.40°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
+    process_noise 100    rms error: rotation S/I 0.47°, A/P 0.36°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
+    process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.30°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
+    process_noise 0.0001 rms error: rotation S/I 0.42°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-354
+.. GENERATED FROM PYTHON SOURCE LINES 291-297
 
-A large ``process_noise`` leaves the filter at the measurements (the
-dots). A small one makes it trust its constant-velocity prediction, which
-smooths the registration error but lags a change of direction: at ``1e-4``
-the error of the nod grows while that of the other coordinates falls. An
-error common to every navigator, such as the offset of the A/P shift, is a
-bias of the measurement, and no value of ``process_noise`` reduces it. The
-value that gives the smallest error depends on the motion and on the
-navigator's precision, so you set it against a motion trace of your own
-application.
+Smaller process noise suppresses random registration variation but
+delays the response to changes in motion velocity. Larger process noise
+gives greater weight to the measured pose. Systematic registration bias
+is not removed by changing this parameter. Use motion dynamics and
+navigator precision relevant to the intended application when choosing
+filter settings.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Track rigid head motion from navigators with bartorch. Each navigator
-   is three orthogonal central planes (axial, coronal, sagittal), each 96
-   golden-angle radial spokes of 56 samples, reconstructed on a 56^2 grid
-   with bt.reconstruct_navigator and bartorch.estimate_density weights.
-   Pass the plane orientations as row and column directions in the volume
-   (S/I, A/P, L/R) and the pixel spacing in mm to
-   bt.NavigatorMotionTracker; the first navigator is the reference.
-   Report each pose as a rotation vector and a translation in mm, check it
-   by re-navigating the head moved by the measured pose, and filter a
-   24-navigator scan (one every 0.5 s) with process_noise 1e2, 1e-3 and
-   1e-4, reporting the RMS error per coordinate against the true motion.
-
-.. GENERATED FROM PYTHON SOURCE LINES 356-372
+.. GENERATED FROM PYTHON SOURCE LINES 299-315
 
 References
 ----------
@@ -405,7 +348,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.799 seconds)
+   **Total running time of the script:** (0 minutes 4.062 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_06-navigator-motion.py:

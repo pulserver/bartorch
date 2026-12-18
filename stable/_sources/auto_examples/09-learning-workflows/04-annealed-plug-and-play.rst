@@ -22,40 +22,25 @@
 Annealed plug-and-play
 ======================
 
-In lesson 10 you plugged a denoiser someone else had trained, on
-photographs, into ADMM at one noise level you chose. In this tour you train
-the denoiser yourself, on MR images alone and without any encoding, and use
-it as the regularizer of an ADMM reconstruction whose denoising strength
-decreases over the iterations. You then apply the same network, unchanged, at an
-acceleration where CG-SENSE breaks down.
+Train a noise-conditioned image denoiser and use it in
+plug-and-play ADMM reconstruction [#pnp]_. Compare fixed
+denoising strengths with a schedule that decreases the strength
+over iterations, and apply the same denoiser to a different
+undersampling pattern without retraining.
 
-A plug-and-play reconstruction [#pnp]_ replaces the proximal step of an
-iterative algorithm by a denoiser. Because the denoiser is trained on images,
-not on k-space, one network serves every protocol whose images resemble its
-training images: a change of acceleration, sampling pattern or coil array
-needs no retraining. The proximal step of a regularizer :math:`\lambda\phi`
-with ADMM penalty :math:`\rho` is a Gaussian denoiser of noise variance
-:math:`\sigma^2 = \lambda/\rho`. The first iterates carry the strong
-incoherent aliasing of the undersampling and the last are nearly consistent
-with the data, so a noise level that decreases from one to the other [#dpir]_
-removes the aliasing first and preserves fine anatomy at the end. The penalty
-follows as :math:`\rho_k = \lambda/\sigma_k^2`, which keeps the balance
-between data consistency and denoising that :math:`\lambda` sets.
+A proximal step for a regularizer :math:`\lambda\phi(x)` has
+a Gaussian maximum-a-posteriori interpretation with noise variance
+:math:`\sigma^2=\lambda/\rho` if :math:`\phi` is a negative
+log-prior. This motivates the schedule
+:math:`\rho_k=\lambda/\sigma_k^2` [#dpir]_. An arbitrary learned
+denoiser need not be the proximal map of any regularizer; the
+resulting plug-and-play iteration does not in general minimize
+that explicit objective.
 
-Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`, and
-lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`,
+and lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
-**Learning objectives**
-
-- Train a denoiser conditioned on the noise level, ``noise=True`` in
-  :class:`bartorch.learning.UNet`, with
-  :class:`bartorch.learning.Reconstruction`.
-- Give :class:`bartorch.priors.ImplicitPrior` a schedule of noise levels and
-  :class:`bartorch.optim.ADMMBlock` the matching schedule of penalties.
-- Compare an annealed schedule with a fixed noise level, iteration by
-  iteration, and apply the same denoiser at a higher acceleration.
-
-.. GENERATED FROM PYTHON SOURCE LINES 41-189
+.. GENERATED FROM PYTHON SOURCE LINES 26-203
 
 
 
@@ -64,17 +49,20 @@ lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 190-197
+.. GENERATED FROM PYTHON SOURCE LINES 204-214
 
-Data
-----
+Simulated data
+--------------
 
-You use the slices, coils and fourfold undersampling of
-:doc:`02-staged-training`: BrainWeb [#brainweb]_ subject 0 to train the
-denoiser on, subject 4 to reconstruct. The acquisition is wrapped in a
-function, because you will change the acceleration at the end.
+Train on BrainWeb [#brainweb]_ subject 0 and evaluate reconstructions
+of subject 4 using eight simulated coils. Use the Cartesian
+acquisition generator to vary acceleration in the later comparison.
+Each subject uses its own dataset's tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 197-245
+.. GENERATED FROM PYTHON SOURCE LINES 214-262
 
 .. code-block:: Python
 
@@ -111,20 +99,20 @@ function, because you will change the acceleration at the end.
         lines[SIZE // 2 - 4 : SIZE // 2 + 4] = True
         pattern = lines.to(torch.complex64)[:, None].expand(SIZE, SIZE)
         pattern = pattern.contiguous()
-        return linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern)
+        return linop.CartesianSense(sensitivities, (SIZE, SIZE), pattern=pattern), pattern
 
 
-    def measure(A, generator):
+    def measure(A, pattern, generator):
         made = []
         for x in valid_images:
             shape, kind = A.oshape, torch.complex64
             noise = torch.randn(shape, dtype=kind, generator=generator)
-            made.append(A(x) + NOISE * noise)
+            made.append(A(x) + NOISE * noise * pattern)
         return made
 
 
-    A = acquisition(4, seed=1)
-    kspace = measure(A, torch.Generator().manual_seed(3))
+    A, pattern = acquisition(4, seed=1)
+    kspace = measure(A, pattern, torch.Generator().manual_seed(3))
 
 
 
@@ -133,20 +121,21 @@ function, because you will change the acceleration at the end.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-256
+.. GENERATED FROM PYTHON SOURCE LINES 263-274
 
 Noise-conditioned denoiser
 --------------------------
 
-With ``noise=True`` the U-Net takes the noise level as an input and
-modulates its features with it, so one network covers a range of SNRs. You
-train it on pairs of a slice and the same slice with complex white Gaussian
-noise, at a standard deviation drawn log-uniformly between 0.5 and 20 per
-cent of the image's peak for each pair
-(:class:`~bartorch.learning.ComplexNet` scales each image to unit peak). No
-coil sensitivities, sampling pattern or k-space enter the training.
+With ``noise=True``, the U-Net conditions feature modulation
+on the noise level. Train on complex image pairs corrupted by
+complex white Gaussian noise, with a standard deviation drawn
+log-uniformly between 0.005 and 0.2 in the normalization of the
+example images. :class:`~bartorch.learning.ComplexNet` normalizes
+the input peak magnitude around the network. The conditioning
+parameter is interpreted relative to this scaling. No encoding
+operator is needed to generate the training pairs.
 
-.. GENERATED FROM PYTHON SOURCE LINES 256-285
+.. GENERATED FROM PYTHON SOURCE LINES 274-303
 
 .. code-block:: Python
 
@@ -194,12 +183,12 @@ coil sensitivities, sampling pattern or k-space enter the training.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 286-288
+.. GENERATED FROM PYTHON SOURCE LINES 304-306
 
-You score every image by the mean PSNR of its magnitude over the eight
-slices of subject 4. First the denoiser on its own, at three noise levels:
+Evaluate standalone denoising at three noise levels using mean
+magnitude PSNR over the eight validation slices.
 
-.. GENERATED FROM PYTHON SOURCE LINES 288-305
+.. GENERATED FROM PYTHON SOURCE LINES 306-323
 
 .. code-block:: Python
 
@@ -228,34 +217,29 @@ slices of subject 4. First the denoiser on its own, at three noise levels:
 
  .. code-block:: none
 
-    sigma 0.01: 41.46 dB noisy, 42.77 denoised
-    sigma 0.05: 27.17 dB noisy, 32.80 denoised
-    sigma 0.1: 21.06 dB noisy, 28.53 denoised
+    sigma 0.01: 41.31 dB noisy, 39.51 denoised
+    sigma 0.05: 27.17 dB noisy, 31.35 denoised
+    sigma 0.1: 21.11 dB noisy, 28.23 denoised
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-323
-
-The gain grows with the noise level: about 2 dB at 0.01, about 8 dB at 0.1.
-One set of weights covers the whole range, which is what lets the noise
-level change from one iteration to the next below.
+.. GENERATED FROM PYTHON SOURCE LINES 324-336
 
 Annealing schedules
 -------------------
 
-:class:`~bartorch.priors.ImplicitPrior` takes a sequence of noise levels,
-one per iteration, and :class:`~bartorch.optim.ADMMBlock` a sequence of
-penalties; the last value of each is repeated past its end. The annealed
-schedule decreases the noise level geometrically from 0.1 to 0.01 of the
-peak over twelve iterations, and the penalty follows as
-:math:`\rho_k = \lambda/\sigma_k^2`. When the penalty changes, the block
-rescales ADMM's scaled dual variable by the ratio of the old penalty to the
-new, so the unscaled one carries over. The two fixed schedules hold the
-noise level at 0.03 and at 0.01, with the penalty given by the same
-:math:`\lambda`.
+:class:`~bartorch.priors.ImplicitPrior` and
+:class:`~bartorch.optim.ADMMBlock` accept schedules of denoiser
+noise levels and ADMM penalty parameters respectively. Their
+last values are reused if iterations exceed the schedule length.
+Decrease :math:`\sigma_k` geometrically from 0.1 to 0.01 over
+twelve iterations and set :math:`\rho_k=\lambda/\sigma_k^2`.
+The ADMM block rescales the dual variable on each penalty change
+to preserve the unscaled multiplier. Compare with fixed noise
+levels of 0.03 and 0.01 at the same :math:`\lambda`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 323-339
+.. GENERATED FROM PYTHON SOURCE LINES 336-352
 
 .. code-block:: Python
 
@@ -282,12 +266,12 @@ noise level at 0.03 and at 0.01, with the penalty given by the same
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 340-342
+.. GENERATED FROM PYTHON SOURCE LINES 353-355
 
-:meth:`~bartorch.learning.Unrolled.steps` yields every iterate, so you can
-follow each schedule iteration by iteration:
+Use :meth:`~bartorch.learning.Unrolled.steps` to calculate
+image quality for each iterate.
 
-.. GENERATED FROM PYTHON SOURCE LINES 342-366
+.. GENERATED FROM PYTHON SOURCE LINES 355-379
 
 .. code-block:: Python
 
@@ -315,29 +299,24 @@ follow each schedule iteration by iteration:
 
  .. code-block:: none
 
-       annealed, 0.1 to 0.01   PSNR 30.80 dB
-                 fixed, 0.03   PSNR 30.67 dB
-                 fixed, 0.01   PSNR 30.06 dB
-     CG SENSE, 20 iterations   PSNR 24.21 dB
+       annealed, 0.1 to 0.01   PSNR 30.09 dB
+                 fixed, 0.03   PSNR 30.00 dB
+                 fixed, 0.01   PSNR 29.19 dB
+     CG SENSE, 20 iterations   PSNR 23.82 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 367-378
+.. GENERATED FROM PYTHON SOURCE LINES 380-386
 
-The fixed level of 0.03 converges within about four iterations, to an image
-limited by the smoothing the denoiser applies at that level. The fixed level
-of 0.01 preserves more detail, but its large penalty makes each ADMM step
-move little from the previous one: it starts far below CG-SENSE and is still
-rising after twelve iterations. The annealed schedule is ahead from the
-first iteration, and ends slightly ahead of the better fixed level, without
-a level having been tuned for this acquisition.
+Large denoising levels can suppress aliasing and noise at the
+expense of smoothing; smaller levels can preserve detail but
+with the selected penalty may require more iterations.
+Compare the PSNR curves and error maps over the finite iteration
+budget. These curves quantify reference-image fidelity, not
+proof of convergence.
 
-In the error maps of one slice, the CG-SENSE error is spread over the whole
-field of view; the plug-and-play error is confined to the head and largest
-at the cortex.
-
-.. GENERATED FROM PYTHON SOURCE LINES 378-391
+.. GENERATED FROM PYTHON SOURCE LINES 386-399
 
 
 
@@ -355,7 +334,7 @@ at the cortex.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
-         :alt: CG-SENSE NRMSE 0.124, annealed plug-and-play NRMSE 0.058
+         :alt: CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.096
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
          :class: sphx-glr-multi-img
 
@@ -363,20 +342,23 @@ at the cortex.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 392-397
+.. GENERATED FROM PYTHON SOURCE LINES 400-408
 
-Transfer to another acquisition
--------------------------------
+Transfer to a different acquisition
+-----------------------------------
 
-You trained the denoiser without an encoding, so it applies unchanged to
-:math:`R = 6`, a sampling pattern it has never been used with:
+Repeat reconstruction at nominal acceleration 6 with the
+same image-trained denoiser and annealing schedule. Acquisition
+independence of the training loss makes this technically possible,
+but reconstruction quality depends on the new encoding and
+how its iterates relate to the training distribution.
 
-.. GENERATED FROM PYTHON SOURCE LINES 397-415
+.. GENERATED FROM PYTHON SOURCE LINES 408-426
 
 .. code-block:: Python
 
-    A6 = acquisition(6, seed=2)
-    kspace6 = measure(A6, torch.Generator().manual_seed(4))
+    A6, pattern6 = acquisition(6, seed=2)
+    kspace6 = measure(A6, pattern6, torch.Generator().manual_seed(4))
     annealed_pnp = plug_and_play(schedules["annealed, 0.1 to 0.01"])
     with torch.no_grad():
         annealed = torch.stack([annealed_pnp(y, A6) for y in kspace6])
@@ -401,7 +383,7 @@ You trained the denoiser without an encoding, so it applies unchanged to
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
-         :alt: CG-SENSE, R = 6 NRMSE 0.168, annealed, R = 6 NRMSE 0.062
+         :alt: CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.091
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
          :class: sphx-glr-multi-img
 
@@ -410,29 +392,26 @@ You trained the denoiser without an encoding, so it applies unchanged to
 
  .. code-block:: none
 
-    R = 6: annealed plug-and-play 30.57 dB
-    R = 6: CG SENSE 21.98 dB
+    R = 6: annealed plug-and-play 30.43 dB
+    R = 6: CG SENSE 22.38 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 416-429
+.. GENERATED FROM PYTHON SOURCE LINES 427-437
 
-At this acceleration eight coils no longer unfold the aliasing well:
-CG-SENSE loses about 2 dB with respect to :math:`R = 4`, and its error map
-shows the folded outline of the head on top of the g-factor noise. The
-plug-and-play reconstruction loses a fraction of a decibel and keeps the
-anatomy.
+At higher acceleration the encoding is less well determined.
+Compare residual artifacts and PSNR of CG-SENSE and plug-and-play
+for this sampling realization.
 
-Exercise: the weight :math:`\lambda`
-------------------------------------
+Effect of the penalty schedule
+------------------------------
 
-:math:`\lambda` sets the weight of the denoising step relative to data
-consistency at every noise level. Rerun the annealed schedule at
-:math:`R = 4` with a tenth and ten times the weight above; the denoiser stays
-as it is:
+Vary :math:`\lambda` by a factor of ten in each direction while
+holding the denoiser and noise schedule fixed; this scales the
+penalties in all data-consistency updates.
 
-.. GENERATED FROM PYTHON SOURCE LINES 429-435
+.. GENERATED FROM PYTHON SOURCE LINES 437-443
 
 .. code-block:: Python
 
@@ -450,39 +429,23 @@ as it is:
 
  .. code-block:: none
 
-    lambda 1e-05: PSNR 29.84 dB
-    lambda 1e-04: PSNR 30.80 dB
-    lambda 1e-03: PSNR 28.48 dB
+    lambda 1e-05: PSNR 29.36 dB
+    lambda 1e-04: PSNR 30.09 dB
+    lambda 1e-03: PSNR 28.60 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 436-458
+.. GENERATED FROM PYTHON SOURCE LINES 444-450
 
-Both a tenth and ten times the weight score more than 1 dB below
-:math:`\lambda = 10^{-4}`. A smaller :math:`\lambda` lowers every penalty
-:math:`\rho_k`, so the denoiser's output enters the data-consistency step
-with less weight; a larger one weights it more, and the reconstruction moves
-away from the measured data.
+Smaller :math:`\lambda` lowers every :math:`\rho_k` and hence
+the influence of the auxiliary-variable estimate on the
+data-consistency step. Larger values increase that influence.
+The measured PSNR depends on the resulting trajectory of the
+plug-and-play iteration and cannot be inferred solely from
+the denoising strengths.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Train a noise-conditioned denoiser, ComplexNet(UNet(2, spatial=2,
-   widths=(16, 32, 64), noise=True)), on clean complex brain slices with
-   complex Gaussian noise of a log-uniform level in [0.005, 0.2], 30 epochs
-   of learning.Reconstruction(..., "denoiser", lr=2e-3). Use it as the
-   proximal step of 12 ADMM iterations (optim.ADMMBlock, 5 CG steps) for 2D
-   Cartesian SENSE at R = 4: priors.ImplicitPrior with sigma decreasing
-   geometrically from 0.1 to 0.01 and rho_k = 1e-4 / sigma_k^2. Compare it
-   with fixed sigma 0.03 and 0.01 and with CG-SENSE by PSNR per iteration,
-   and rerun it unchanged at R = 6.
-
-.. GENERATED FROM PYTHON SOURCE LINES 460-476
+.. GENERATED FROM PYTHON SOURCE LINES 452-468
 
 References
 ----------
@@ -504,7 +467,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 21.466 seconds)
+   **Total running time of the script:** (0 minutes 34.181 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_04-annealed-plug-and-play.py:

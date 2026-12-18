@@ -1,42 +1,16 @@
-"""
+r"""
 ================================
 Susceptibility distortion in EPI
 ================================
 
-In this tour you correct the susceptibility distortion of a measured EPI
-pair. In an echo-planar image, the phase-encoding
-direction is sampled once per echo spacing rather than once per dwell time,
-so its bandwidth per pixel is only a few tens of hertz. A spin off resonance
-by :math:`\\Delta f` is displaced along phase encoding by :math:`\\Delta f`
-divided by that bandwidth, which near the frontal sinus and the petrous bone
-comes to several millimetres at 3 T. The orbitofrontal cortex and the
-temporal poles are compressed or stretched, and signal piles up where
-neighbouring voxels are displaced onto the same place.
-
-The displacement changes sign with the direction in which you traverse
-k-space. Two acquisitions with opposite phase-encoding polarity, *blip-up*
-and *blip-down*, are distorted in opposite directions, and the displacement
-field that brings them into register is the correction [#andersson]_. You
-correct such a pair, measured at 3 T and published on OpenNeuro
-[#ds001600]_, with :func:`bartorch.tools.correct_susceptibility`, which runs
-PyHySCO [#pyhysco]_, and you check the estimated displacement against a
-gradient-echo field map of the same subject.
+Estimate and correct EPI distortion using a pair of gradient-echo EPI
+series acquired with opposite phase-encoding polarity [#ds001600]_.
+The BIDS sidecars and NIfTI geometry specify the phase-encoding axis and
+bandwidth per pixel. Compare the corrected images with each other, and
+the estimated displacement field with an independently acquired gradient-echo
+field map.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
-
-**Learning objectives**
-
-- Read a BIDS EPI series and its sidecar, and compute the bandwidth per
-  pixel along phase encoding and the displacement per hertz of
-  off-resonance.
-- Tell the direction of the displacement in anatomical terms from the
-  phase-encoding direction and the image orientation.
-- Recognise the compression, stretching and pile-up of susceptibility
-  distortion, and their reversal between the two polarities.
-- Estimate the displacement field from a reversed phase-encoding pair and
-  correct both images, intensity included.
-- Check the estimate against an independent field map, and the correction
-  by the agreement of the two corrected images.
 """
 
 # %%
@@ -127,23 +101,20 @@ def correlation(first, second, region):
 # sphinx_gallery_end_ignore
 
 # %%
-# The data
-# --------
+# Data and geometry
+# -----------------
 #
-# The dataset holds gradient-echo EPI series of one subject acquired on a
-# Siemens Prisma at 3 T: a 64 x 64 matrix, 44 axial slices, 3.75 x 3.75 x
-# 4 mm, with the same protocol and shim and opposite phase-encoding
-# polarity, and a dual-echo gradient-echo field map on the same grid. Each
-# EPI series has five volumes, and you average them to raise the
-# signal-to-noise ratio. :func:`~bartorch.io.read_nifti` returns the volumes
-# as ``(volumes, z, y, x)`` together with the affine from voxel indices
-# ``(x, y, z)`` to RAS millimetres. The JSON sidecars hold the timings of the
-# readout. The download into ``CACHE`` is hidden.
+# The dataset contains a reversed-phase-encoding pair at 3 T (64 x 64,
+# 44 axial slices, 3.75 x 3.75 x 4 mm) and a dual-echo gradient-echo
+# field map. Average the five volumes of each EPI series to reduce random
+# noise. :func:`~bartorch.io.read_nifti` returns the volumes in
+# ``(volumes, z, y, x)`` order and the affine mapping voxel indices
+# ``(x, y, z)`` to RAS world coordinates in mm.
 import json
 
 import torch
 
-import bartorch.tools as bt
+from bartorch import tools
 
 from bartorch.io import read_nifti
 from nibabel.orientations import aff2axcodes
@@ -170,31 +141,31 @@ for label, sidecar in (("blip-up", sidecar_up), ("blip-down", sidecar_down)):
 # sphinx_gallery_end_ignore
 
 # %%
-# The voxel axis ``x`` points to the subject's left and ``y`` to anterior,
-# so ``PhaseEncodingDirection`` ``j`` is posterior to anterior and ``j-``
-# anterior to posterior. Phase encoding is along the anterior-posterior axis
-# of the head, and the readout is left-right. The figures show the slices
-# with anterior at the top and the subject's left on the right.
+# The NIfTI voxel axes and BIDS phase-encoding directions identify
+# ``j`` with the posterior-to-anterior direction and ``j-`` with
+# anterior-to-posterior for these files. The phase-encoding direction
+# corresponds to tensor axis 1; the readout is left-right.
 #
-# Displacement along phase encoding
-# ---------------------------------
+# Phase-encoding displacement
+# ---------------------------
 #
-# You acquire :math:`N` phase-encoding lines at the effective echo spacing
-# :math:`\Delta t_{esp}`, the echo spacing divided by any parallel-imaging
-# acceleration. Off resonance, the phase you accrue is linear in
-# :math:`k_y`, and a linear phase in k-space is a shift in the image:
+# For a Cartesian EPI train, a constant off-resonance frequency induces
+# a linear phase across the phase-encoding samples. With :math:`N` the
+# reconstructed phase-encoding matrix size and :math:`\Delta t_{esp}`
+# the effective echo spacing (including acceleration), the displacement
+# magnitude in voxels is
 #
 # .. math::
 #
-#    d = \frac{\Delta f}{\mathrm{BW}_{PE}}\ \text{voxels}, \qquad
-#    \mathrm{BW}_{PE} = \frac{1}{N\, \Delta t_{esp}},
+#    d = \frac{\Delta f}{\mathrm{BW}_{PE}},\qquad
+#    \mathrm{BW}_{PE} = \frac{1}{N\Delta t_{esp}},
 #
-# with :math:`\mathrm{BW}_{PE}` the bandwidth per pixel along phase
-# encoding. BIDS writes :math:`(N - 1)\,\Delta t_{esp}` as
-# ``TotalReadoutTime``. For a positive :math:`\Delta f` the displacement is
-# along ``PhaseEncodingDirection``, and reversing the blips reverses it. The
-# readout, at a bandwidth per pixel of ``PixelBandwidth``, is displaced by a
-# fraction of a voxel, and you neglect it.
+# using the displacement sign convention of this dataset and correction.
+# BIDS defines ``TotalReadoutTime`` as
+# :math:`(N-1)\Delta t_{esp}`. Reversing the phase-encoding polarity
+# reverses the displacement. Readout distortion is neglected in this example
+# because its bandwidth per pixel is substantially larger. The acquisition
+# and reconstructed phase-encoding matrix sizes coincide for these data.
 lines = sidecar_up["AcquisitionMatrixPE"]
 echo_spacing = sidecar_up["EffectiveEchoSpacing"]
 bandwidth_pe = 1 / (lines * echo_spacing)
@@ -214,21 +185,17 @@ print(
 # sphinx_gallery_end_ignore
 
 # %%
-# The bandwidth you compute agrees with the one the sidecar states. Along the
-# readout the bandwidth per pixel is about seventy times larger, which is
-# why only phase encoding is distorted.
-#
 # The reference field map
 # -----------------------
 #
-# To check the correction you need an independent measurement of the field.
-# The gradient-echo field map is the phase difference :math:`\Delta\phi`
-# between two echoes, stored by the scanner as integers from 0 to 4095 for
-# :math:`-\pi` to :math:`\pi`, and the off-resonance is
-# :math:`\Delta f = \Delta\phi / (2\pi\, \Delta\mathrm{TE})`. You smooth the
-# phase over one voxel (as a complex exponential, hidden below). The
-# displacement it predicts for the blip-up image is
-# :math:`\Delta f / \mathrm{BW}_{PE}` voxels towards anterior.
+# The phase-difference image encodes :math:`[-\pi,\pi)` using integers
+# from 0 to 4095. Divide the phase difference by
+# :math:`2\pi\Delta\mathrm{TE}` to estimate off resonance in Hz,
+# with the echo separation in seconds. Smooth the magnitude-weighted
+# complex phasor over one voxel before taking its phase. The displacement
+# prediction is in mm, along the positive phase-encoding voxel axis for
+# the blip-up image. This conversion assumes an unwrapped phase difference
+# within the field map's unambiguous frequency range.
 phase_file = CACHE / "sub-1/fmap/sub-1_acq-v4_phasediff"
 magnitude_file = CACHE / "sub-1/fmap/sub-1_acq-v4_magnitude1"
 sidecar_phase = json.loads(Path(f"{phase_file}.json").read_text())
@@ -261,39 +228,28 @@ print(
 
 # %%
 # Reversed-gradient correction
-# ----------------------------
+# -----------------------------
 #
-# PyHySCO looks for the displacement field :math:`b` for which the blip-up
-# image sampled at :math:`y + b` and the blip-down image sampled at
-# :math:`y - b`, each multiplied by the Jacobian determinant of its
-# transformation, :math:`1 \pm \partial b / \partial y`, agree. The Jacobian
-# factor restores the intensity of voxels compressed into a pile-up or
-# stretched over several voxels. A smoothness penalty on :math:`b`, and a
-# constraint that keeps both transformations invertible, regularise the
-# problem.
+# PyHySCO [#pyhysco]_ estimates a displacement :math:`b` such that the
+# two images agree after resampling at :math:`y+b(y)` and
+# :math:`y-b(y)`, and correcting intensity by the respective Jacobian
+# determinants :math:`1\pm\partial b/\partial y`. A smoothness
+# penalty and invertibility constraint regularize the deformation.
+# The estimated displacement is defined on voxel faces along the
+# phase-encoding axis in mm. Average adjacent faces to obtain a
+# voxel-centred estimate for comparison with the field map.
 #
-# The estimation is three-dimensional: you pass the volumes with their voxel
-# size and the phase-encoding axis ``y``. You get :math:`b` back in
-# millimetres along the voxel axis ``y``, that is towards anterior, on the
-# faces between voxels, and average neighbouring faces to put it at the
-# voxel centres.
-#
-# In a gradient-echo pair the field gradient also moves each voxel's echo
-# along the train, by
-# :math:`TE\,\partial b / \partial y` and in opposite directions in the two
-# images, so T2* decay weakens their contrast to about
-# :math:`1 \pm (1 - TE/T_2^*)\,\partial b / \partial y`. Fitting the full
-# Jacobian then returns a field that is too small. ``jacobian_weight`` sets
-# that factor :math:`\kappa`, or ``echo_time`` and ``t2star`` derive it. A
-# simulated 7 T gradient-echo pair at 14 ms echo time recovers 0.82 of the
-# field slope at :math:`\kappa = 0.4` against 0.63 at the default of 1. For
-# a pair whose T2* is well above its echo time the default stands.
-# A scan read at the pair's echo time piles up only that weighted Jacobian
-# too, so :func:`~bartorch.tools.apply_susceptibility` takes the same
-# ``jacobian_weight``: in a simulated 7 T 2D EPI stack at 22 ms, the field
-# weighted alone makes the unwarped images worse, and weighting both the
-# field and the unwarp makes them closer to a gradient echo than neither.
-result = bt.correct_susceptibility(
+# The full Jacobian intensity model is appropriate for the idealized
+# spin-echo formulation [#andersson]_. In gradient-echo EPI, local shifts
+# of the echo time may also affect T2* weighting. The implementation
+# offers a first-order adjustment of the form
+# :math:`1\pm\kappa\partial b/\partial y`, with
+# :math:`\kappa=1-\mathrm{TE}/T_2^*` if both times are supplied;
+# ``jacobian_weight`` can also be specified directly. Its benefit
+# depends on the validity of that approximation; the correction below uses
+# the default unweighted Jacobian. Applying a field to another acquisition
+# requires a Jacobian model appropriate to that acquisition.
+result = tools.correct_susceptibility(
     up,
     down,
     voxel_size=voxel_mm,
@@ -317,13 +273,14 @@ peak = float(corrected[brain].quantile(0.95))
 # sphinx_gallery_end_ignore
 
 # %%
-# The corrected pair
-# ------------------
+# Corrected image comparison
+# --------------------------
 #
-# If the correction is right, the two corrected images are the same image.
-# You measure their agreement over the brain, where the corrected EPI and
-# the field map's magnitude both have signal, as the correlation coefficient
-# and as the root-mean-square difference relative to the mean image.
+# Evaluate the agreement between the corrected images within a brain
+# mask common to the EPI and field-map magnitude. The metrics are the
+# correlation coefficient and the RMS difference normalized to the
+# mean image. Agreement is a consistency check, not an independent
+# geometric ground truth.
 
 # sphinx_gallery_start_ignore
 for label, pair in (("acquired", (up, down)), ("corrected", (corrected_up, corrected_down))):
@@ -340,19 +297,10 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Slice 21 passes through the orbitofrontal cortex and slice 14 through the
-# temporal poles and the cerebellum. The lower row of each figure enlarges
-# the anterior part of the slice, in the box, with its own grey scale.
-#
-# Above the frontal sinus the off-resonance is positive. The blip-up image,
-# phase-encoded from posterior to anterior, displaces the orbitofrontal
-# cortex anteriorly and compresses its anterior edge into a bright rim; the
-# blip-down image displaces it posteriorly and flattens it. At the temporal
-# poles, above the petrous bone and the mastoid air cells, the off-resonance
-# is negative and the directions swap: the blip-down image stretches the
-# poles anteriorly into streaks, and the blip-up image compresses them into
-# a few dark voxels. The corrected image, the mean of the two corrected
-# images, puts the cortex between the two and restores its intensity.
+# The orbitofrontal and temporal slices show the opposing spatial
+# distortions: regions compressed in one polarity are expanded in the
+# other. The enlarged views highlight these differences and the
+# geometry of the averaged corrected pair.
 
 # sphinx_gallery_start_ignore
 figure, axes = plt.subplots(2, 2, figsize=(7.2, 7.4))
@@ -367,25 +315,19 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# In these overlays the blip-up image is magenta and the blip-down image
-# green, so tissue where the two agree is grey. Before correction the
-# frontal, temporal and occipital edges carry a magenta fringe on one side
-# and a green fringe on the other; after correction they are grey. What is
-# left is green at the temporal poles, where the blip-up image has lost the
-# signal that the blip-down image still has: signal lost within a voxel in
-# one acquisition cannot be brought back by a displacement.
+# Magenta and green represent the two polarities in the overlays;
+# grey indicates agreement. Signal loss in one polarity, for example
+# through intravoxel dephasing at an air-tissue interface, cannot be
+# restored by an image-domain coordinate transformation.
 #
-# Comparison with the field map
-# -----------------------------
+# Independent field-map comparison
+# --------------------------------
 #
-# Now you compare the estimate with the displacement the gradient-echo field
-# map predicts. You do it over the whole brain, and over the brain voxels
-# where the field map predicts a displacement of more than one voxel,
-# :math:`|\Delta f| > \mathrm{BW}_{PE}`: that is where there is a distortion
-# to measure. Over the rest of the brain the field is close to zero, and a
-# correlation there measures mostly noise. The field map was acquired with
-# its own shim, so the two fields may also differ by a smooth field of first
-# and second order.
+# Compare the estimated displacement with the dual-echo field-map
+# prediction both throughout the brain mask and in regions with predicted
+# displacement exceeding one voxel. The field map's phase wrapping,
+# spatial resolution, signal loss and shim differences can affect the
+# comparison.
 distorted = brain & (off_resonance.abs() > bandwidth_pe)
 
 # sphinx_gallery_start_ignore
@@ -448,40 +390,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The estimate follows the pattern of the field-map prediction: anterior
-# displacement above the frontal sinus and in the cerebellum, posterior
-# displacement at the temporal poles. It is smaller in amplitude: the
-# fitted slope is about 0.3, and in the joint histograms the voxels lie
-# flatter than the diagonal.
-# Two likely causes, neither established here, are the smoothness penalty
-# on the displacement field, which at 3.75 mm voxels flattens a displacement
-# that changes within a few voxels, and the difference between the shims of
-# the two acquisitions. Neither EPI image has signal in the voids above the
-# sinus, where the field map predicts the largest displacement, so the
-# estimate there is an extrapolation by the smoothness penalty.
+# The displacement maps and joint histograms show the sign and amplitude
+# of the estimated distortion relative to the field-map prediction.
+# Interpret the fitted slope as agreement with an independent estimate,
+# not absolute accuracy. Differences can arise from the smoothness penalty,
+# shim differences and extrapolation in regions of severe signal loss.
 #
-# In practice you acquire the pair as two short series of a few volumes,
-# estimate the displacement field once, and apply it to every volume of the
-# functional or diffusion series acquired with one of the two polarities.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Correct the susceptibility distortion of a reversed phase-encoding EPI
-#    pair (BIDS, 3 T, phase encoding along y) with bartorch. Read both
-#    series with bartorch.io.read_nifti and average their volumes; compute
-#    the bandwidth per pixel along phase encoding as
-#    1 / (AcquisitionMatrixPE * EffectiveEchoSpacing) from the sidecar.
-#    Run bt.correct_susceptibility(up, down, voxel_size=(z, y, x) in mm,
-#    phase_encoding_axis=1) and move the returned displacement (mm, on the
-#    faces between voxels) to the voxel centres. Report the correlation and
-#    RMS difference of the two images over the brain before and after, and
-#    compare the displacement with the one a dual-echo GRE field map
-#    predicts (correlation and slope).
+# For a functional or diffusion series with matching geometry and field
+# conditions, estimate the displacement from a short reversed-polarity
+# pair and apply it to subsequent volumes with the appropriate polarity.
+# Changes in head pose or field may invalidate a static correction.
 
 # %%
 #

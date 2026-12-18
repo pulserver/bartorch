@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -530,20 +530,19 @@
 <dt class="sig sig-object py" id="bartorch.optim.mean_diagonal">
 <span class="sig-prename descclassname"><span class="pre">bartorch.optim.</span></span><span class="sig-name descname"><span class="pre">mean_diagonal</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.optim.mean_diagonal" title="Link to this definition">#</a></dt>
 <dd><p>Estimate the mean of the diagonal of <span class="math notranslate nohighlight">\(A^H A\)</span> from random probes (Hutchinson).</p>
-<p>For a probe <span class="math notranslate nohighlight">\(v\)</span> of independent standard complex normal entries,
-<span class="math notranslate nohighlight">\(\operatorname{Re} v^H A^H A v / \lVert v \rVert^2\)</span> estimates the
-trace of the normal operator over its size.  A penalty stated relative to
-this value, <span class="math notranslate nohighlight">\(\rho = \lambda d\)</span>, keeps its meaning however the data,
-the density weights or a subspace basis scale the encoding, which a
-plug-and-play penalty annealed as <span class="math notranslate nohighlight">\(\lambda d / \sigma_k^2\)</span> needs.</p>
+<p>For a random probe <span class="math notranslate nohighlight">\(v\)</span> with independent standard complex normal
+entries, the Rayleigh quotient <span class="math notranslate nohighlight">\(\operatorname{Re}(v^H A^H A v) /
+\lVert v \rVert^2\)</span> estimates the mean diagonal value <span class="math notranslate nohighlight">\(d\)</span> of the normal
+operator. This provides a reference scale for regularization parameters, for
+example <span class="math notranslate nohighlight">\(\rho=\lambda d\)</span> or an annealed plug-and-play penalty
+<span class="math notranslate nohighlight">\(\lambda d/\sigma_k^2\)</span>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>A</strong> (<a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.LinearOperator</span></code></a>) – Encoding operator; its <a class="reference internal" href="bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.normal" title="bartorch.linop.LinearOperator.normal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">normal()</span></code></a> is
 applied once per probe.</p></li>
-<li><p><strong>probes</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1</span></code>) – Probes averaged.  The relative spread of one probe is about
-<span class="math notranslate nohighlight">\(1/\sqrt{n}\)</span> for an operator of <span class="math notranslate nohighlight">\(n\)</span> unknowns with a flat
-diagonal, so a volume needs one.</p></li>
+<li><p><strong>probes</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1</span></code>) – Number of probes to average. Additional probes reduce sampling
+variability, which depends on the spectrum of the normal operator.</p></li>
 <li><p><strong>seed</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0</span></code>) – Seed of the generator the probes are drawn from.</p></li>
 <li><p><strong>device</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.device</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Where the probes are drawn and applied; the host when omitted.</p></li>
 </ul>

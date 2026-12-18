@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -541,7 +541,8 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="bartorch.tools.Gradunwarp">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">Gradunwarp</span></span><a class="headerlink" href="#bartorch.tools.Gradunwarp" title="Link to this definition">#</a></dt>
-<dd><p>Gradient nonlinearity correction of images from a coil’s coefficient table.</p>
+<dd><p>Image-domain gradient nonlinearity correction from spherical-harmonic
+coefficients.</p>
 <p>The coil’s spherical-harmonic field is evaluated at the scanner position
 <span class="math notranslate nohighlight">\(r\)</span> of every voxel of the target grid, giving the position
 <span class="math notranslate nohighlight">\(r + d(r)\)</span> at which that voxel was acquired, and the image is
@@ -562,9 +563,9 @@ the acquired field of view.</p></li>
 vector along which array axis <code class="docutils literal notranslate"><span class="pre">i</span></code> increases.  <code class="docutils literal notranslate"><span class="pre">None</span></code> is the
 identity’s first <code class="docutils literal notranslate"><span class="pre">ndim</span></code> columns.</p></li>
 <li><p><strong>center_mm</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-class docutils literal notranslate"><span class="pre">(0.0</span></code>, <code class="docutils literal notranslate"><span class="pre">0.0</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">0.0)</span></code>) – Scanner position of the image centre.</p></li>
-<li><p><strong>target_shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Matrix of the grid corrected onto; <code class="docutils literal notranslate"><span class="pre">shape</span></code> if <code class="docutils literal notranslate"><span class="pre">None</span></code>.  The target
-grid shares <code class="docutils literal notranslate"><span class="pre">orientation</span></code> and <code class="docutils literal notranslate"><span class="pre">center_mm</span></code>, and correction and
-reslicing are one interpolation.</p></li>
+<li><p><strong>target_shape</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Output grid shape; defaults to <code class="docutils literal notranslate"><span class="pre">shape</span></code>. Its orientation and centre
+match the input grid; distortion correction and resampling use a single
+interpolation.</p></li>
 <li><p><strong>target_fov_mm</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">sequence</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Field of view of the target grid; <code class="docutils literal notranslate"><span class="pre">fov_mm</span></code> if <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p></li>
 <li><p><strong>jacobian</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Multiply by the Jacobian determinant of the mapping, which conserves
 the signal of a voxel whose volume the nonlinearity changes.</p></li>
@@ -709,7 +710,7 @@ parts are resampled separately.</p>
 
 <section id="examples-using-gradunwarp">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">Gradunwarp</span></code><a class="headerlink" href="#examples-using-gradunwarp" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Spatial encoding assumes that every gradient field changes linearly with position. A real gradient coil departs from that more and more with the distance from isocentre, so each spin is encoded at a position displaced from its true one. The image is warped, by a few millimetres at the edge of a head-sized field of view and by centimetres at the edge of a body-sized one, and the voxel volume changes with the warp. The displacement is a property of the coil: the manufacturer states it as the coefficients of a spherical-harmonic expansion of each gradient field [#janke]_. To correct it you evaluate that expansion at every voxel and resample the image at the positions where the voxels were actually encoded."><img alt="" src="../_images/sphx_glr_04-gradient-nonlinearity_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Correct the geometric warping and intensity modulation produced by nonlinear gradient fields. The example uses a synthetic spherical-harmonic description of a gradient coil [#janke]_ and a coronal grid phantom acquired over a 450 mm FOV; no proprietary gradient coefficients are required."><img alt="" src="../_images/sphx_glr_04-gradient-nonlinearity_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/04-gradient-nonlinearity.html"><span class="doc">Gradient nonlinearity</span></a></p>
   <div class="sphx-glr-thumbnail-title">Gradient nonlinearity</div>
 </div></div></section>

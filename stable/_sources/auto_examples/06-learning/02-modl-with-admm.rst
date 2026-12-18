@@ -22,18 +22,13 @@
 11. Training an unrolled network
 ================================
 
-In lesson 10 the proximal step of ADMM was a denoiser pretrained on
-photographs, never trained on MR images or on the residual aliasing of an
-undersampled scan. In this lesson you train the denoiser through the
-iteration: a fixed number of ADMM steps is unrolled into one network, which
-is fitted end to end against fully sampled images.
+Lesson 10 used a pretrained denoiser in an iterative reconstruction. Here you train the
+denoiser end to end by unrolling a fixed number of ADMM iterations and minimizing
+reconstruction error against fully sampled images.
 
-This is MoDL [#modl]_. The encoding model, the SENSE operator :math:`A` with
-its coil sensitivities, Fourier transform and sampling pattern, stays fixed,
-and the network is trained only for the part of the image that the data
-leave undetermined. As
-published, MoDL alternates a learned denoiser :math:`D_w` and a
-data-consistency step (half-quadratic splitting):
+This is a MoDL-style reconstruction [#modl]_ with a fixed SENSE encoding model :math:`A`. The
+published MoDL algorithm alternates a learned denoiser :math:`D_w` with a data-consistency step
+(half-quadratic splitting):
 
 .. math::
 
@@ -50,10 +45,10 @@ splitting with a dual variable :math:`u` carried along,
    z^{k+1} &= D_w(x^{k+1} + u^{k}) \\
    u^{k+1} &= u^{k} + x^{k+1} - z^{k+1},
 
-so MoDL is ADMM with :math:`u` held at zero. The dual variable accumulates
-the mismatch between the data-consistent and the denoised image, so that a
-fixed point satisfies the data constraint rather than a penalized version of
-it.
+The half-quadratic splitting of MoDL corresponds to omitting the dual update. In ADMM, the dual
+variable accumulates the mismatch between the image and auxiliary variable. At a converged
+fixed point these two variables agree; the data term is still a least-squares fidelity term,
+not a hard equality constraint.
 
 :class:`bartorch.optim.ADMMBlock` is one step of BART's ``admm.c``,
 conjugate-gradient x-update included, and :class:`bartorch.learning.Unrolled`
@@ -76,7 +71,7 @@ cover networks for complex volumes,
 staged and self-supervised training, annealed plug-and-play and
 uncertainty.
 
-.. GENERATED FROM PYTHON SOURCE LINES 62-178
+.. GENERATED FROM PYTHON SOURCE LINES 57-168
 
 
 
@@ -85,7 +80,7 @@ uncertainty.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 179-192
+.. GENERATED FROM PYTHON SOURCE LINES 169-181
 
 Training images
 ---------------
@@ -94,14 +89,13 @@ You need fully sampled images to train against. Here they are 32 axial
 slices of one BrainWeb subject [#brainweb]_, rendered as
 :math:`T_1`-weighted spin-echo images with a smooth phase, as in lesson 2;
 the code is hidden. You split them by position, not at random: the first 24
-train and the last 8 validate, so that no validation slice has a
-near-duplicate neighbour in the training set.
+train and the last 8 validate. This reduces overlap relative to a random
+slice-wise split, but neither adjacent slices nor subjects are independent.
 
-One subject, 24 slices and one sampling pattern are a phantom, not a
-training set. The trained weights are not expected to generalise; the
-lesson is about the construction.
+The small simulated training set demonstrates the implementation; it does
+not establish generalization to independent subjects or acquisitions.
 
-.. GENERATED FROM PYTHON SOURCE LINES 192-214
+.. GENERATED FROM PYTHON SOURCE LINES 181-203
 
 .. code-block:: Python
 
@@ -141,7 +135,7 @@ lesson is about the construction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 215-223
+.. GENERATED FROM PYTHON SOURCE LINES 204-212
 
 The acquisition
 ---------------
@@ -152,7 +146,7 @@ pattern is the same for every slice, so one operator serves the whole
 dataset. If each item had its own pattern, you would need one operator per
 item.
 
-.. GENERATED FROM PYTHON SOURCE LINES 223-244
+.. GENERATED FROM PYTHON SOURCE LINES 212-233
 
 .. code-block:: Python
 
@@ -184,15 +178,16 @@ item.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 245-250
+.. GENERATED FROM PYTHON SOURCE LINES 234-240
 
-The k-space of a slice is :math:`A x` plus complex Gaussian noise. ``A`` is
+The k-space of a slice is :math:`A x` plus complex Gaussian noise on acquired
+samples only. ``A`` is
 built for one image, so you apply it to a batch item by item. The blocks in
 :mod:`bartorch.optim` do the same inside, which is why the network below
 accepts a batch even though the operator does not. ``measure`` also returns
 :math:`A^H y`, the image the unrolled network starts from.
 
-.. GENERATED FROM PYTHON SOURCE LINES 250-275
+.. GENERATED FROM PYTHON SOURCE LINES 240-265
 
 .. code-block:: Python
 
@@ -204,7 +199,7 @@ accepts a batch even though the operator does not. ``measure`` also returns
         x = torch.stack(list(images)).to(DEVICE)
         y = torch.stack([A(item) for item in x])
         noise = torch.randn(y.shape, dtype=torch.complex64, generator=generator).to(DEVICE)
-        y = y + NOISE * noise
+        y = y + NOISE * noise * pattern
         return x, y, torch.stack([A.H(item) for item in y])
 
 
@@ -221,7 +216,7 @@ accepts a batch even though the operator does not. ``measure`` also returns
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 276-295
+.. GENERATED FROM PYTHON SOURCE LINES 266-285
 
 Two training slices, the sampling pattern (phase encoding vertical), and
 what the network starts from on a validation slice: :math:`A^H y`, with the
@@ -243,7 +238,7 @@ transformed with it. Here each subject holds one image, and the transform is
 a flip and a rotation of at most eight degrees: the tissue the denoiser
 learns stays the same, its orientation varies.
 
-.. GENERATED FROM PYTHON SOURCE LINES 295-332
+.. GENERATED FROM PYTHON SOURCE LINES 285-322
 
 .. code-block:: Python
 
@@ -291,12 +286,12 @@ learns stays the same, its orientation varies.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 333-352
+.. GENERATED FROM PYTHON SOURCE LINES 323-342
 
 The network
 -----------
 
-Three objects:
+The model combines a denoiser, a proximal interface and an unrolled solver:
 
 * ``deepinv``'s ``DnCNN`` [#dncnn]_, a residual convolutional denoiser of
   the family MoDL's own five-layer network belongs to. It is a plain
@@ -313,7 +308,7 @@ Three objects:
 written at the top; ``cg_maxiter`` is the budget of the x-update, MoDL's
 ten conjugate-gradient steps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 352-371
+.. GENERATED FROM PYTHON SOURCE LINES 342-361
 
 .. code-block:: Python
 
@@ -350,7 +345,7 @@ ten conjugate-gradient steps.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 372-380
+.. GENERATED FROM PYTHON SOURCE LINES 362-370
 
 Training
 --------
@@ -361,7 +356,7 @@ a forward pass, a loss against the fully sampled image, and metrics from
 reconstruction that produced it. The gradient is propagated through the
 denoiser, the conjugate-gradient solves and :math:`\rho`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 380-426
+.. GENERATED FROM PYTHON SOURCE LINES 370-416
 
 .. code-block:: Python
 
@@ -422,15 +417,15 @@ denoiser, the conjugate-gradient solves and :math:`\rho`.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
-    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:08 • 0:00:00 1.48it/s loss: 0.000 psnr:
-                                                                   32.766 ssim:     
-                                                                   0.888            
+    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:08 • 0:00:00 1.46it/s loss: 0.000 psnr:
+                                                                   32.793 ssim:     
+                                                                   0.882            
     rho ended at 0.027
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 427-434
+.. GENERATED FROM PYTHON SOURCE LINES 417-424
 
 Results
 -------
@@ -440,7 +435,7 @@ validation k-space: the adjoint it starts from; conjugate-gradient SENSE,
 which fits the data term alone; and the same ADMM iteration with a wavelet
 penalty in place of the network, run for fifty iterations rather than five.
 
-.. GENERATED FROM PYTHON SOURCE LINES 434-484
+.. GENERATED FROM PYTHON SOURCE LINES 424-474
 
 .. code-block:: Python
 
@@ -499,15 +494,15 @@ penalty in place of the network, run for fifty iterations rather than five.
 
  .. code-block:: none
 
-             adjoint   PSNR 23.71 dB   SSIM 0.679
-            CG SENSE   PSNR 29.69 dB   SSIM 0.681
-       ADMM, wavelet   PSNR 31.64 dB   SSIM 0.898
-           MoDL, K=5   PSNR 32.77 dB   SSIM 0.887
+             adjoint   PSNR 23.69 dB   SSIM 0.680
+            CG SENSE   PSNR 29.79 dB   SSIM 0.684
+       ADMM, wavelet   PSNR 31.77 dB   SSIM 0.900
+           MoDL, K=5   PSNR 32.80 dB   SSIM 0.882
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 485-534
+.. GENERATED FROM PYTHON SOURCE LINES 475-524
 
 The error maps share one scale. CG SENSE removes most of the aliasing but
 amplifies the noise, which covers the whole field of view. The wavelet
@@ -518,9 +513,9 @@ slightly higher SSIM. Training also lowered :math:`\rho` from 0.05 to about
 0.026, which weights the network's output less against the data in each
 x-update than at the start.
 
-Do not read the table as a comparison of methods. Fifteen epochs over 24
-slices of one subject, against a wavelet penalty with a hand-picked weight,
-says nothing about either on measured data. For that you would need many
+This comparison is illustrative rather than a validated comparison of
+reconstruction methods. The training sample is small and the wavelet
+penalty weight is fixed without independent tuning. For that you would need many
 subjects, validation on subjects left out of training, and a fixed
 reconstruction time.
 
@@ -559,7 +554,7 @@ Compare the gradient of ``rho`` with and without checkpointing. ``rho``
 enters every iteration and every conjugate-gradient solve, so its gradient
 is propagated through all of them:
 
-.. GENERATED FROM PYTHON SOURCE LINES 534-550
+.. GENERATED FROM PYTHON SOURCE LINES 524-540
 
 .. code-block:: Python
 
@@ -587,12 +582,12 @@ is propagated through all of them:
 
  .. code-block:: none
 
-    rho's gradient: 0.000198312 recorded, 0.000198312 recomputed
+    rho's gradient: 0.00075443 recorded, 0.00075443 recomputed
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 551-566
+.. GENERATED FROM PYTHON SOURCE LINES 541-556
 
 The two gradients agree to every printed digit: checkpointing changes the
 memory, not the result.
@@ -610,7 +605,7 @@ The block was trained for five iterations. Wrap the same trained block in
 a new :class:`~bartorch.learning.Unrolled` with fewer or more iterations
 and evaluate it on the validation slices; this needs forward passes only.
 
-.. GENERATED FROM PYTHON SOURCE LINES 566-585
+.. GENERATED FROM PYTHON SOURCE LINES 556-575
 
 .. code-block:: Python
 
@@ -634,19 +629,17 @@ and evaluate it on the validation slices; this needs forward passes only.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 586-613
+.. GENERATED FROM PYTHON SOURCE LINES 576-601
 
 PSNR rises up to the five iterations the block was trained for and falls
 beyond them: at 8 and 12 iterations it is below the wavelet penalty again.
 Training fitted the block to the iterates of a five-step stack and
-constrained nothing after the fifth, so the unrolled network is not a
-convergent iteration. If the iteration count has to be free at inference,
-:class:`~bartorch.optim.FixedPoint` is the formulation that trains for it.
+explicitly targets neither iterates beyond the fifth step nor convergence.
+:class:`~bartorch.optim.FixedPoint` instead supports a fixed-point training
+formulation for convergent iterations.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -664,7 +657,7 @@ What this lesson built, stated the way you would ask an agent for it:
    SSIM on validation). Compare against CG SENSE and wavelet ADMM, and check
    that checkpoint=True reproduces the gradient of rho.
 
-.. GENERATED FROM PYTHON SOURCE LINES 615-644
+.. GENERATED FROM PYTHON SOURCE LINES 603-632
 
 References
 ----------
@@ -699,7 +692,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (2 minutes 34.670 seconds)
+   **Total running time of the script:** (2 minutes 34.734 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_02-modl-with-admm.py:

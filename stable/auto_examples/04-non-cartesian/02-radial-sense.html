@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="7. Basics of non-Cartesian imaging" href="01-trajectories-and-transforms.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -519,10 +519,10 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gridding">Gridding</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cg-sense">CG-SENSE</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense-with-total-variation">SENSE with total variation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cg-sense-from-an-operator-and-a-solver">CG-SENSE from an operator and a solver</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tv-regularized-sense-from-operators-and-a-solver">TV-regularized SENSE from operators and a solver</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-normal-operator">The normal operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-early-stopping-of-cg">Exercise: early stopping of CG</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -542,25 +542,22 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="radial-sense">
 <span id="sphx-glr-auto-examples-04-non-cartesian-02-radial-sense-py"></span><h1>8. Radial SENSE<a class="headerlink" href="#radial-sense" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/04-non-cartesian/02-radial-sense.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/04-non-cartesian/02-radial-sense.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 7 you computed radial trajectories, the NUFFT, density
-compensation and the point spread function, and saw that omitting spokes
-produces streak artefacts. In this lesson you reconstruct an undersampled
-golden-angle radial scan with eight receive coils: you estimate the coil
-sensitivities from the radial data, then reconstruct by gridding, by
-iterative SENSE, and by SENSE with a total-variation penalty.</p>
-<p>The forward model is the SENSE model of lesson 2 with the FFT replaced by a
-NUFFT <a class="footnote-reference brackets" href="#pruessmann2001" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>:</p>
+<p>Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here
+you reconstruct multichannel undersampled golden-angle radial data: estimate the coil
+sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and
+TV-regularized SENSE, and verify the corresponding operator-based solution.</p>
+<p>The non-Cartesian SENSE model replaces the Cartesian FFT with a NUFFT <a class="footnote-reference brackets" href="#pruessmann2001" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>:</p>
 <div class="math notranslate nohighlight">
 \[y = W \, \mathrm{NUFFT} \, S x + \varepsilon,\]</div>
 <p>where <span class="math notranslate nohighlight">\(S\)</span> multiplies by the coil sensitivities, the NUFFT samples each
 coil image along the trajectory, <span class="math notranslate nohighlight">\(W\)</span> is an optional weighting of the
-samples and <span class="math notranslate nohighlight">\(\varepsilon\)</span> is noise. <span class="math notranslate nohighlight">\(A^H A\)</span> is not diagonal in
-any basis, so the model is solved iteratively, with one NUFFT and one adjoint
-NUFFT (or an equivalent convolution) per iteration.</p>
-<p>Every spoke passes through the centre of k-space, so the low spatial
-frequencies remain fully sampled. The angular gaps between spokes alias into
+samples and <span class="math notranslate nohighlight">\(\varepsilon\)</span> is noise. The normal operator is generally not diagonal in the
+image basis. Iterative solvers apply the NUFFT and its adjoint, or the Toeplitz equivalent of
+the transform normal.</p>
+<p>Every spoke passes through the centre of k-space, producing high sampling density at low
+spatial frequencies. The angular gaps between spokes alias into
 streaks distributed over the whole field of view, not into the discrete
 fold-over of Cartesian undersampling. The coil encoding and the penalty act
 on this incoherent aliasing.</p>
@@ -624,9 +621,8 @@ and the estimated sensitivities, not from a model mismatch.</p>
 Plan(transform=nufft, image=sensitivities, normal=kernel, coil_batch=1, streamed=coils, executor=slab)
 </pre></div>
 </div>
-<p>Each golden-angle increment places the new spoke inside the largest
-angular gap left by the previous ones, so the angular coverage is nearly
-uniform after any number of spokes. Near the centre the 48 spokes sample
+<p>Golden-angle ordering distributes contiguous groups of spokes across
+angular directions with approximately uniform coverage. Near the centre the 48 spokes sample
 k-space more densely than the Nyquist rate; towards the edge the azimuthal
 distance between spokes exceeds one grid unit, and this undersampling of the
 high spatial frequencies produces the streaks.</p>
@@ -645,7 +641,7 @@ gridded first. <a class="reference internal" href="../../generated/bartorch.tool
 samples directly: it runs the nonlinear inversion of lesson 4 <a class="footnote-reference brackets" href="#nlinv" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> at
 low resolution, with the densely sampled centre of the radial scan as the
 calibration region.</p>
-<p><code class="docutils literal notranslate"><span class="pre">N=True</span></code> divides the maps by their root sum of squares, as was done for
+<p><code class="docutils literal notranslate"><span class="pre">normalize=True</span></code> divides the maps by their root sum of squares, as for
 the simulated maps above. SENSE recovers the image <span class="math notranslate nohighlight">\(x\)</span> for which
 <span class="math notranslate nohighlight">\(Sx\)</span> explains the data, so a root sum of squares that varies across
 the field of view appears in the image as its reciprocal, a smooth intensity
@@ -678,7 +674,7 @@ NUFFT, and combine the channels by root sum of squares.</p>
 </span><span class="p">)</span><span class="w">
 </span><span class="n">gridded</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><span class="n">channels</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-radial-sense_003.png" srcset="../../_images/sphx_glr_02-radial-sense_003.png" alt="reference, gridding, gridding error" class = "sphx-glr-single-img"/><p>The anatomy is sharp, since the centre of k-space is fully sampled, but
+<img src="../../_images/sphx_glr_02-radial-sense_003.png" srcset="../../_images/sphx_glr_02-radial-sense_003.png" alt="reference, gridding, gridding error" class = "sphx-glr-single-img"/><p>Density compensation improves the contrast and edge depiction, but
 streaks cover the whole field of view, including the region outside the
 head where the object has no signal. They are the image convolved with the
 point spread function of lesson 7. Gridding uses no model of the coil
@@ -727,7 +723,7 @@ ADMM.</p>
 <li><img src="../../_images/sphx_glr_02-radial-sense_006.png" srcset="../../_images/sphx_glr_02-radial-sense_006.png" alt="gridding error, CG-SENSE error, SENSE + TV error" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_02-radial-sense_007.png" srcset="../../_images/sphx_glr_02-radial-sense_007.png" alt="enlarged, reference, gridding, CG-SENSE, SENSE + TV" class = "sphx-glr-multi-img"/></li>
 </ul>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>pics: 0.63 s
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>pics: 0.57 s
 </pre></div>
 </div>
 <p>The penalty suppresses the noise as well as the streaks. Its residual
@@ -742,8 +738,8 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:</p>
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;12</span><span class="si">}</span><span class="s2">: NRMSE </span><span class="si">{</span><span class="n">nrmse</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">, SSIM </span><span class="si">{</span><span class="n">ssim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  gridding: NRMSE 0.324, SSIM 0.418
-  CG-SENSE: NRMSE 0.087, SSIM 0.565
-SENSE + TV: NRMSE 0.084, SSIM 0.864
+  CG-SENSE: NRMSE 0.087, SSIM 0.567
+SENSE + TV: NRMSE 0.084, SSIM 0.861
 </pre></div>
 </div>
 <p>CG-SENSE and SENSE with TV have nearly the same NRMSE but different SSIM.
@@ -753,8 +749,8 @@ means, variances and covariances, and is higher for the TV reconstruction.
 <code class="docutils literal notranslate"><span class="pre">scaled=True</span></code> fits one global factor before comparing, so the metric
 compares shapes, not overall scale.</p>
 </section>
-<section id="cg-sense-from-an-operator-and-a-solver">
-<h2>CG-SENSE from an operator and a solver<a class="headerlink" href="#cg-sense-from-an-operator-and-a-solver" title="Link to this heading">#</a></h2>
+<section id="tv-regularized-sense-from-operators-and-a-solver">
+<h2>TV-regularized SENSE from operators and a solver<a class="headerlink" href="#tv-regularized-sense-from-operators-and-a-solver" title="Link to this heading">#</a></h2>
 <p>The same reconstruction can be assembled from its parts, as in lesson 5:
 the encoding operator over the estimated maps, and the ADMM solver with the
 same term. <code class="docutils literal notranslate"><span class="pre">pics</span></code> also divides the data by a scale before solving and
@@ -762,7 +758,7 @@ multiplies the image back by it; off the grid it estimates the scale from
 the adjoint reconstruction, so <a class="reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.data_scaling()</span></code></a> takes the
 operator.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">NoncartesianSense</span></a><span class="p">(</span><span class="n">maps</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <span class="n">traj</span><span class="o">=</span><span class="n">trajectory</span><span class="p">)</span><span class="w">
-</span><span class="n">scale</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><span class="n">optim</span><span class="o">.</span><span class="n">data_scaling</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="o">.</span><span class="o">.</span><span class="o">.</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="p">)</span><span class="w">
+</span><span class="n">scale</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><span class="n">optim</span><span class="o">.</span><span class="n">data_scaling</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><span class="n">A</span></a><span class="p">)</span><span class="w">
 </span><span class="n">data</span> <span class="o">=</span> <span class="n">measured</span> <span class="o">/</span> <span class="n">scale</span><span class="w">
 </span><span class="w">
 </span><span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">(</span><span class="p">)</span><span class="w">
@@ -773,7 +769,7 @@ operator.</p>
 </span><span class="n">relative</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">difference</span> <span class="o">/</span> <span class="n">reconstruction</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference from pics: </span><span class="si">{</span><span class="n">relative</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>operator and solver: 0.61 s
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>operator and solver: 0.56 s
 relative difference from pics: 0.0e+00
 </pre></div>
 </div>
@@ -786,7 +782,7 @@ can differ at the level of floating-point round-off.</p>
 <h2>The normal operator<a class="headerlink" href="#the-normal-operator" title="Link to this heading">#</a></h2>
 <p>Every iteration applies <span class="math notranslate nohighlight">\(A^H A\)</span>. For one coil that is a convolution
 with the point spread function of the trajectory, so it can be computed
-exactly by FFTs on a grid of twice the matrix size, the Toeplitz embedding
+using FFTs on a grid of twice the matrix size, the Toeplitz embedding
 <a class="footnote-reference brackets" href="#fessler" id="id7" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a>, instead of by a NUFFT followed by an adjoint NUFFT; with coils
 it is that convolution between multiplications by the sensitivities. The
 operator uses the convolution by default (<code class="docutils literal notranslate"><span class="pre">normal=kernel</span></code> in the plan
@@ -805,12 +801,14 @@ printed above), and <code class="docutils literal notranslate"><span class="pre"
 </span><span class="n">relative</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="p">(</span><span class="n">paired</span> <span class="o">-</span> <span class="n">assembled</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span> <span class="o">/</span> <span class="n">assembled</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference </span><span class="si">{</span><span class="n">relative</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>without the Toeplitz normal: 0.26 s
-relative difference 3.2e-02
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>without the Toeplitz normal: 0.34 s
+relative difference 3.0e-02
 </pre></div>
 </div>
-<p>The two normal operators differ by the tolerance of the transforms, and
-the iterations propagate that difference into the images. Their costs scale
+<p>The Toeplitz normal and the explicit pair both approximate the discrete
+Fourier normal within numerical accuracy. A difference at the normal-operator
+level can be amplified in an ill-conditioned inverse problem, so the final
+reconstruction discrepancy can exceed a single NUFFT tolerance. Their costs scale
 differently. The convolution is an FFT, a pointwise multiplication and an
 inverse FFT on the doubled grid per coil, independent of the number of
 samples. The transform pair is two non-uniform transforms, whose spreading
@@ -829,10 +827,10 @@ of iteration counts and compute the NRMSE of each.</p>
 </span>    <span class="n">estimate</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">traj</span><span class="o">=</span><span class="n">trajectory</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="n">count</span><span class="p">)</span><span class="w">
 </span>    <span class="n">scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">estimate</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span> <span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_02-radial-sense_008.png" srcset="../../_images/sphx_glr_02-radial-sense_008.png" alt="02 radial sense" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span> 5 iterations: NRMSE 0.192
-10 iterations: NRMSE 0.108
-20 iterations: NRMSE 0.091
-40 iterations: NRMSE 0.090
+<img src="../../_images/sphx_glr_02-radial-sense_008.png" srcset="../../_images/sphx_glr_02-radial-sense_008.png" alt="02 radial sense" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span> 5 iterations: NRMSE 0.189
+10 iterations: NRMSE 0.107
+20 iterations: NRMSE 0.090
+40 iterations: NRMSE 0.089
 60 iterations: NRMSE 0.100
 </pre></div>
 </div>
@@ -842,9 +840,8 @@ image, reaches its minimum between 20 and 40 iterations, and rises again at
 TV reconstruction. Repeat the experiment with fewer spokes, or a higher
 noise level in <code class="docutils literal notranslate"><span class="pre">bt.noise</span></code>, and see where the minimum moves.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Reconstruct a 2D golden-angle radial multichannel acquisition (8 coils,
 48 spokes of 192 samples, 192x192 matrix) with bartorch. Simulate it with
 linop.NoncartesianSense and bt.noise. Estimate normalized sensitivities
@@ -904,7 +901,7 @@ inhomogeneity. <em>IEEE Trans Signal Process</em> 53(9):3393-3402 (2005).
 <a class="reference external" href="https://doi.org/10.1109/TSP.2005.853152">https://doi.org/10.1109/TSP.2005.853152</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.398 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.313 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-04-non-cartesian-02-radial-sense-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/bc84ed3e92e55e20c8e03a42ea2633b5/02-radial-sense.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-radial-sense.ipynb</span></code></a></p>
@@ -972,10 +969,10 @@ inhomogeneity. <em>IEEE Trans Signal Process</em> 53(9):3393-3402 (2005).
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gridding">Gridding</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cg-sense">CG-SENSE</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense-with-total-variation">SENSE with total variation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cg-sense-from-an-operator-and-a-solver">CG-SENSE from an operator and a solver</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#tv-regularized-sense-from-operators-and-a-solver">TV-regularized SENSE from operators and a solver</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-normal-operator">The normal operator</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-early-stopping-of-cg">Exercise: early stopping of CG</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -578,37 +578,37 @@ backward pass is a second solve with the same normal operator.</p>
 
 <section id="examples-using-cg">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">cg</span></code><a class="headerlink" href="#examples-using-cg" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 1 you saw how BART&#x27;s arrays look as tensors and how its FFT takes a fully sampled k-space to an image. A real scan is rarely fully sampled: you skip phase-encoding lines to shorten it, and the image folds onto itself. In this lesson you reconstruct such a scan, one step at a time, and after each step you look at what it did to the image."><img alt="" src="../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian acquisition. You will compress the receive channels, estimate coil sensitivity maps, and reconstruct using SENSE with and without explicit regularization."><img alt="" src="../_images/sphx_glr_02-from-kspace-to-image_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a></p>
   <div class="sphx-glr-thumbnail-title">2. From k-space to an image</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 8 you reconstructed one image from undersampled radial data, and in lesson 4 you solved a model that is nonlinear in its unknowns, image times coil sensitivities, by Gauss-Newton. In this lesson you apply both to quantitative imaging. You estimate a T_2 map from an undersampled multi-echo spin-echo scan twice: first by reconstructing an image per echo and fitting the decay voxel by voxel, then by fitting the signal model directly to the k-space data, and you compare the accuracy of the two at the same undersampling."><img alt="" src="../_images/sphx_glr_01-quantitative-models_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding of earlier lessons. You estimate a T_2 map from simulated multi-echo spin-echo data by two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly to k-space."><img alt="" src="../_images/sphx_glr_01-quantitative-models_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a></p>
   <div class="sphx-glr-thumbnail-title">9. Nonlinear inversion for T2 mapping</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 the proximal step of ADMM was a denoiser pretrained on photographs, never trained on MR images or on the residual aliasing of an undersampled scan. In this lesson you train the denoiser through the iteration: a fixed number of ADMM steps is unrolled into one network, which is fitted end to end against fully sampled images."><img alt="" src="../_images/sphx_glr_02-modl-with-admm_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Lesson 10 used a pretrained denoiser in an iterative reconstruction. Here you train the denoiser end to end by unrolling a fixed number of ADMM iterations and minimizing reconstruction error against fully sampled images."><img alt="" src="../_images/sphx_glr_02-modl-with-admm_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a></p>
   <div class="sphx-glr-thumbnail-title">11. Training an unrolled network</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the blurring that B_0 off-resonance causes in a spiral image. A spiral readout reaches each k-space radius at its own time, so a spin off resonance by f picks up a phase 2\pi f\, t(k) that grows from the centre of k-space outwards. In a Cartesian scan the same phase is linear along the readout and only shifts the spin; on a spiral it is radial, and it spreads the spin into a ring. With a readout of tens of milliseconds, the field near the sinuses and the ear canals is enough to smear the orbitofrontal and temporal cortex over several voxels."><img alt="" src="../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare multifrequency interpolation (MFI) with model-based time-segmented reconstruction for correcting off-resonance blurring in a simulated interleaved spiral acquisition. A known 3 T field map permits direct comparison with corresponding on-resonance reconstructions."><img alt="" src="../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html"><span class="doc">Off-resonance correction of spiral imaging</span></a></p>
   <div class="sphx-glr-thumbnail-title">Off-resonance correction of spiral imaging</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice."><img alt="" src="../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html"><span class="doc">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</span></a></p>
   <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8."><img alt="" src="../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare radial SENSE reconstruction using a NUFFT with a Cartesian SENSE reconstruction after implicit GRAPPA operator gridding (iGROG). GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes interpolation coefficients from the source sample displacements and a Cartesian calibration region. After gridding, Cartesian operators can evaluate the normal operator directly on the image grid."><img alt="" src="../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html"><span class="doc">Radial samples on the Cartesian grid</span></a></p>
   <div class="sphx-glr-thumbnail-title">Radial samples on the Cartesian grid</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave."><img alt="" src="../_images/sphx_glr_13-wave-encoding_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare Cartesian SENSE with its wave-encoded counterpart for fourfold undersampling. Oscillating phase-encoding gradients introduce a position-dependent point spread function along the readout, helping the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines this principle with three-dimensional controlled aliasing [#bilgic]_."><img alt="" src="../_images/sphx_glr_13-wave-encoding_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html"><span class="doc">Wave encoding</span></a></p>
   <div class="sphx-glr-thumbnail-title">Wave encoding</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate relative shot phases and reconstruct a common image from a two-shot segmented Cartesian acquisition, as in MUSE [#muse]_. Shot-dependent phase variations, such as those caused by motion during diffusion encoding, produce inconsistent k-space and ghosting even when the combined pattern samples the entire grid."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html"><span class="doc">Multi-shot phase correction</span></a></p>
   <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 11 you trained an unrolled network end to end, which keeps the activations of every iteration in memory for the backward pass. For a 2D slice that memory is affordable; for a 3D volume, or a series of them, it exceeds a single GPU. In this tour you train an unrolled network for fourfold undersampled, eight-channel Cartesian brain data in three stages whose memory is bounded by one iteration, and you check that it removes the residual aliasing and the g-factor noise that CG-SENSE leaves at this acceleration."><img alt="" src="../_images/sphx_glr_02-staged-training_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Train a four-iteration unrolled reconstruction network for simulated accelerated Cartesian SENSE with staged training [#urman]_. Each iteration applies a data-fidelity gradient step followed by an iteration-conditioned convolutional network:"><img alt="" src="../_images/sphx_glr_02-staged-training_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a></p>
   <div class="sphx-glr-thumbnail-title">Staged training of an unrolled network</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="The networks of lesson 11 and of 02-staged-training learn from fully sampled reference images. Dynamic and high-dimensional acquisitions -- a cine, a functional run, a fingerprinting series -- are rarely acquired fully sampled: undersampling is what makes them fit in a breath-hold or a scan time, so you have no reference to train against. In this tour you train the unrolled network of 02-staged-training from undersampled k-space alone and measure how much of the supervised network&#x27;s image quality it keeps."><img alt="" src="../_images/sphx_glr_03-self-supervised-training_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Train an unrolled SENSE network from undersampled k-space without using fully sampled targets. Self-supervised learning via data undersampling (SSDU) [#ssdu]_ splits the acquired phase encodes \Omega into disjoint reconstruction and loss subsets \Theta and \Lambda. The latter defines a held-out k-space prediction loss:"><img alt="" src="../_images/sphx_glr_03-self-supervised-training_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/03-self-supervised-training.html"><span class="doc">Training without a reference</span></a></p>
   <div class="sphx-glr-thumbnail-title">Training without a reference</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 you plugged a denoiser someone else had trained, on photographs, into ADMM at one noise level you chose. In this tour you train the denoiser yourself, on MR images alone and without any encoding, and use it as the regularizer of an ADMM reconstruction whose denoising strength decreases over the iterations. You then apply the same network, unchanged, at an acceleration where CG-SENSE breaks down."><img alt="" src="../_images/sphx_glr_04-annealed-plug-and-play_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Train a noise-conditioned image denoiser and use it in plug-and-play ADMM reconstruction [#pnp]_. Compare fixed denoising strengths with a schedule that decreases the strength over iterations, and apply the same denoiser to a different undersampling pattern without retraining."><img alt="" src="../_images/sphx_glr_04-annealed-plug-and-play_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/04-annealed-plug-and-play.html"><span class="doc">Annealed plug-and-play</span></a></p>
   <div class="sphx-glr-thumbnail-title">Annealed plug-and-play</div>
 </div></div></section>

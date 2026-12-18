@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -514,64 +514,61 @@
                   
   <section id="tours-acquisition-and-corrections">
 <span id="sphx-glr-auto-examples-07-tours"></span><h1>Tours: acquisition and corrections<a class="headerlink" href="#tours-acquisition-and-corrections" title="Link to this heading">#</a></h1>
-<p>Corrections you apply to the data before the reconstruction, or to the image
-after it, each on its own. Most of them simulate the artefact from a known
-truth, so you can see how much the correction recovers; the EPI
-susceptibility tour corrects measured data instead, and checks the result
-against an independent field map.</p>
+<p>These examples cover correction of acquisition artifacts, parallel imaging,
+partial Fourier, phase unwrapping, and specialized encodings. Most use
+simulated data with a known reference; the EPI susceptibility example uses
+measured data and compares the estimated displacement with an independent
+field map.</p>
 <ul class="simple">
-<li><p>Remove readout oversampling, and compare Fermi and Hann apodization.</p></li>
-<li><p>Correct the Nyquist ghost of an EPI train, and regrid a ramp-sampled readout.</p></li>
-<li><p>Estimate the receive bias field of a head array with N4.</p></li>
-<li><p>Undo the distortion of gradient nonlinearity from the coil’s
-spherical-harmonic coefficients.</p></li>
-<li><p>Deblur a spiral image off resonance, by multifrequency interpolation and by
-a time-segmented reconstruction.</p></li>
-<li><p>Track rigid head motion from three orthogonal navigator planes.</p></li>
-<li><p>Correct the susceptibility distortion of a 3 T EPI pair with reversed phase
-encoding, downloaded from OpenNeuro.</p></li>
-<li><p>Prewhiten correlated channel noise, and measure the SNR it buys.</p></li>
+<li><p>Readout oversampling removal and k-space apodization.</p></li>
+<li><p>EPI Nyquist ghost correction and ramp-sampling resampling.</p></li>
+<li><p>N4 bias-field correction and gradient-nonlinearity correction.</p></li>
+<li><p>Off-resonance correction of spiral imaging.</p></li>
+<li><p>Rigid motion estimation from navigator planes.</p></li>
+<li><p>Susceptibility distortion correction of reversed-polarity EPI.</p></li>
+<li><p>Noise prewhitening, parallel imaging and partial Fourier.</p></li>
+<li><p>Phase unwrapping, iGROG, wave encoding and multi-shot phase correction.</p></li>
 </ul>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you apply two corrections to Cartesian k-space before reconstruction. The readout is usually sampled at twice the density the matrix requires; removing that oversampling gives the image the prescribed matrix. And the truncation of k-space at the edge of the acquired matrix causes Gibbs ringing next to every sharp edge, which an apodization window reduces at the cost of resolution."><img alt="" src="../../_images/sphx_glr_01-readout-oversampling-and-apodization_thumb.png" />
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Compare image-domain removal of readout oversampling with k-space truncation, then quantify the trade-off between Gibbs ringing and spatial resolution for Fermi and Hann apodization windows."><img alt="" src="../../_images/sphx_glr_01-readout-oversampling-and-apodization_thumb.png" />
 <p><a class="reference internal" href="01-readout-oversampling-and-apodization.html"><span class="doc">Readout oversampling and apodization</span></a></p>
   <div class="sphx-glr-thumbnail-title">Readout oversampling and apodization</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="An EPI readout acquires k-space as a train of lines with alternating readout gradient polarity, and before those lines make a Cartesian k-space you correct two things. A timing error between the readout gradient and the ADC, and eddy currents, shift the echoes of the reversed lines against the forward ones; the odd/even phase this leaves gives you a Nyquist ghost, a copy of the object shifted by half the field of view along the phase-encoding direction. And if you sample on the ramps of the readout gradient, to shorten the echo spacing, your samples are uniform in time but not in k_x."><img alt="" src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Correct two artifacts of echo-planar imaging (EPI): the Nyquist ghost caused by phase differences between lines acquired with opposite readout polarity, and the nonuniform readout sampling produced by sampling along the gradient ramps. The first example estimates a phase correction from a simulated three-line navigator; the second constructs a resampling operator for a known readout trajectory."><img alt="" src="../../_images/sphx_glr_02-epi-ghost-and-ramp-sampling_thumb.png" />
 <p><a class="reference internal" href="02-epi-ghost-and-ramp-sampling.html"><span class="doc">EPI Nyquist ghost and ramp sampling</span></a></p>
   <div class="sphx-glr-thumbnail-title">EPI Nyquist ghost and ramp sampling</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="When you combine the images of a receive array by root sum of squares, what you get is the object weighted by the root sum of squares of the coil sensitivities. That weight is smooth, multiplicative and largest near the elements, so it shades the image: the same tissue looks brighter near the array than far from it. The shading biases segmentation, intensity-based registration and any quantitative comparison across the field of view."><img alt="" src="../../_images/sphx_glr_03-bias-field_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the receive bias field of a root-sum-of-squares (RSS) MR image using N4 [#tustison]_ through bartorch.tools.bias_field_correct. A simulated head image and receive array provide a reference image and known bias field for measuring the effects of the mask, downsampling and field strength on the correction."><img alt="" src="../../_images/sphx_glr_03-bias-field_thumb.png" />
 <p><a class="reference internal" href="03-bias-field.html"><span class="doc">Receive bias field</span></a></p>
   <div class="sphx-glr-thumbnail-title">Receive bias field</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="Spatial encoding assumes that every gradient field changes linearly with position. A real gradient coil departs from that more and more with the distance from isocentre, so each spin is encoded at a position displaced from its true one. The image is warped, by a few millimetres at the edge of a head-sized field of view and by centimetres at the edge of a body-sized one, and the voxel volume changes with the warp. The displacement is a property of the coil: the manufacturer states it as the coefficients of a spherical-harmonic expansion of each gradient field [#janke]_. To correct it you evaluate that expansion at every voxel and resample the image at the positions where the voxels were actually encoded."><img alt="" src="../../_images/sphx_glr_04-gradient-nonlinearity_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Correct the geometric warping and intensity modulation produced by nonlinear gradient fields. The example uses a synthetic spherical-harmonic description of a gradient coil [#janke]_ and a coronal grid phantom acquired over a 450 mm FOV; no proprietary gradient coefficients are required."><img alt="" src="../../_images/sphx_glr_04-gradient-nonlinearity_thumb.png" />
 <p><a class="reference internal" href="04-gradient-nonlinearity.html"><span class="doc">Gradient nonlinearity</span></a></p>
   <div class="sphx-glr-thumbnail-title">Gradient nonlinearity</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the blurring that B_0 off-resonance causes in a spiral image. A spiral readout reaches each k-space radius at its own time, so a spin off resonance by f picks up a phase 2\pi f\, t(k) that grows from the centre of k-space outwards. In a Cartesian scan the same phase is linear along the readout and only shifts the spin; on a spiral it is radial, and it spreads the spin into a ring. With a readout of tens of milliseconds, the field near the sinuses and the ear canals is enough to smear the orbitofrontal and temporal cortex over several voxels."><img alt="" src="../../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare multifrequency interpolation (MFI) with model-based time-segmented reconstruction for correcting off-resonance blurring in a simulated interleaved spiral acquisition. A known 3 T field map permits direct comparison with corresponding on-resonance reconstructions."><img alt="" src="../../_images/sphx_glr_05-spiral-deblurring_thumb.png" />
 <p><a class="reference internal" href="05-spiral-deblurring.html"><span class="doc">Off-resonance correction of spiral imaging</span></a></p>
   <div class="sphx-glr-thumbnail-title">Off-resonance correction of spiral imaging</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_."><img alt="" src="../../_images/sphx_glr_06-navigator-motion_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate the rigid head pose from three low-resolution radial navigator planes acquired orthogonally to one another. A simulated motion trajectory provides ground truth for comparing pose estimates before and after Kalman filtering."><img alt="" src="../../_images/sphx_glr_06-navigator-motion_thumb.png" />
 <p><a class="reference internal" href="06-navigator-motion.html"><span class="doc">Rigid head motion from navigators</span></a></p>
   <div class="sphx-glr-thumbnail-title">Rigid head motion from navigators</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you correct the susceptibility distortion of a measured EPI pair. In an echo-planar image, the phase-encoding direction is sampled once per echo spacing rather than once per dwell time, so its bandwidth per pixel is only a few tens of hertz. A spin off resonance by \Delta f is displaced along phase encoding by \Delta f divided by that bandwidth, which near the frontal sinus and the petrous bone comes to several millimetres at 3 T. The orbitofrontal cortex and the temporal poles are compressed or stretched, and signal piles up where neighbouring voxels are displaced onto the same place."><img alt="" src="../../_images/sphx_glr_07-epi-susceptibility-distortion_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate and correct EPI distortion using a pair of gradient-echo EPI series acquired with opposite phase-encoding polarity [#ds001600]_. The BIDS sidecars and NIfTI geometry specify the phase-encoding axis and bandwidth per pixel. Compare the corrected images with each other, and the estimated displacement field with an independently acquired gradient-echo field map."><img alt="" src="../../_images/sphx_glr_07-epi-susceptibility-distortion_thumb.png" />
 <p><a class="reference internal" href="07-epi-susceptibility-distortion.html"><span class="doc">Susceptibility distortion in EPI</span></a></p>
   <div class="sphx-glr-thumbnail-title">Susceptibility distortion in EPI</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how much signal-to-noise ratio (SNR) a SENSE reconstruction loses when the noise of the receive channels is correlated, and how much of it you get back by prewhitening with a noise-only acquisition."><img alt="" src="../../_images/sphx_glr_08-noise-prewhitening_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Measure the effect of receive-channel noise prewhitening on Cartesian SENSE reconstruction using a simulated correlated complex Gaussian noise model. Estimate the covariance from a noise-only acquisition and compare voxel-wise SNR through repeated noisy reconstructions (pseudo-replicas [#robson]_)."><img alt="" src="../../_images/sphx_glr_08-noise-prewhitening_thumb.png" />
 <p><a class="reference internal" href="08-noise-prewhitening.html"><span class="doc">Noise prewhitening</span></a></p>
   <div class="sphx-glr-thumbnail-title">Noise prewhitening</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct one undersampled Cartesian scan by three methods that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and POCSENSE. You compare them with the SENSE reconstruction of the course, and with SENSE solved in closed form on a periodic pattern."><img alt="" src="../../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare GRAPPA [#grappa]_, SPIRiT [#spirit]_, POCSENSE [#pocsense]_ and iterative SENSE on simulated accelerated Cartesian data. GRAPPA and SPIRiT use kernels fitted to multicoil calibration k-space rather than explicit sensitivity maps. POCSENSE and SENSE use maps estimated by ESPIRiT. In addition, compare the noniterative SENSE solution on a strictly periodic sampling lattice."><img alt="" src="../../_images/sphx_glr_09-grappa-and-spirit_thumb.png" />
 <p><a class="reference internal" href="09-grappa-and-spirit.html"><span class="doc">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</span></a></p>
   <div class="sphx-glr-thumbnail-title">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you complete an image from partial-Fourier k-space, where the scan skips one end of the phase-encoding axis, by the two classical methods: homodyne detection and projection onto convex sets (POCS)."><img alt="" src="../../_images/sphx_glr_10-partial-fourier_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Reconstruct partial-Fourier data using homodyne detection [#noll]_ and projection onto convex sets (POCS) [#haacke]_. A real image has conjugate-symmetric k-space; for a complex MR image, a low-resolution phase estimate from the symmetric central lines provides an additional constraint. This example compares both methods with zero filling and with POCS using the known simulated phase."><img alt="" src="../../_images/sphx_glr_10-partial-fourier_thumb.png" />
 <p><a class="reference internal" href="10-partial-fourier.html"><span class="doc">Partial Fourier: homodyne and POCS</span></a></p>
   <div class="sphx-glr-thumbnail-title">Partial Fourier: homodyne and POCS</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you unwrap a phase that has passed through several turns, as a gradient-echo image at a long echo time shows it near an air cavity."><img alt="" src="../../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare Laplacian phase unwrapping [#schofield]_ with ROMEO [#romeo]_ on a simulated field distribution. With echo time \mathrm{TE}, the off-resonance phase under the adopted convention is \phi=2\pi f\mathrm{TE}, where f is the frequency in Hz and TE is in seconds. The measured phase is known modulo 2\pi, so spatial or additional temporal information is needed to estimate the unwrapped phase."><img alt="" src="../../_images/sphx_glr_11-phase-unwrapping_thumb.png" />
 <p><a class="reference internal" href="11-phase-unwrapping.html"><span class="doc">Phase unwrapping</span></a></p>
   <div class="sphx-glr-thumbnail-title">Phase unwrapping</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you move radial samples onto the Cartesian grid with iGROG and reconstruct them with a Cartesian SENSE operator, then compare with the NUFFT-based SENSE reconstruction of lesson 8."><img alt="" src="../../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare radial SENSE reconstruction using a NUFFT with a Cartesian SENSE reconstruction after implicit GRAPPA operator gridding (iGROG). GROG [#seiberlich]_ uses multicoil correlations to shift nonuniform samples onto the Cartesian grid. The iGROG variant [#igrog]_ computes interpolation coefficients from the source sample displacements and a Cartesian calibration region. After gridding, Cartesian operators can evaluate the normal operator directly on the image grid."><img alt="" src="../../_images/sphx_glr_12-radial-on-the-grid_thumb.png" />
 <p><a class="reference internal" href="12-radial-on-the-grid.html"><span class="doc">Radial samples on the Cartesian grid</span></a></p>
   <div class="sphx-glr-thumbnail-title">Radial samples on the Cartesian grid</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct an accelerated scan whose readout carries a sinusoidal phase-encoding gradient, as Wave-CAIPI [#bilgic]_ plays it, and compare it with the same lines read out without the wave."><img alt="" src="../../_images/sphx_glr_13-wave-encoding_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare Cartesian SENSE with its wave-encoded counterpart for fourfold undersampling. Oscillating phase-encoding gradients introduce a position-dependent point spread function along the readout, helping the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines this principle with three-dimensional controlled aliasing [#bilgic]_."><img alt="" src="../../_images/sphx_glr_13-wave-encoding_thumb.png" />
 <p><a class="reference internal" href="13-wave-encoding.html"><span class="doc">Wave encoding</span></a></p>
   <div class="sphx-glr-thumbnail-title">Wave encoding</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does."><img alt="" src="../../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Estimate relative shot phases and reconstruct a common image from a two-shot segmented Cartesian acquisition, as in MUSE [#muse]_. Shot-dependent phase variations, such as those caused by motion during diffusion encoding, produce inconsistent k-space and ghosting even when the combined pattern samples the entire grid."><img alt="" src="../../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
 <p><a class="reference internal" href="14-multi-shot-phase.html"><span class="doc">Multi-shot phase correction</span></a></p>
   <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
 </div></div><div class="toctree-wrapper compound">

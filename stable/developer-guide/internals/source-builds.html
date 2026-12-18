@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="prev" title="Capabilities" href="capabilities.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -558,8 +558,7 @@
 </tbody>
 </table>
 </div>
-<p>The compiler is selected with <code class="docutils literal notranslate"><span class="pre">CC</span></code> and <code class="docutils literal notranslate"><span class="pre">CXX</span></code>, and CMake options are passed
-with <code class="docutils literal notranslate"><span class="pre">-C</span> <span class="pre">cmake.define.NAME=VALUE</span></code>:</p>
+<p>Select the compiler with <code class="docutils literal notranslate"><span class="pre">CC</span></code> and <code class="docutils literal notranslate"><span class="pre">CXX</span></code>, and pass CMake options using <code class="docutils literal notranslate"><span class="pre">-C</span> <span class="pre">cmake.define.NAME=VALUE</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">CC</span><span class="o">=</span>clang<span class="w"> </span><span class="nv">CXX</span><span class="o">=</span>clang++<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>bartorch<span class="w"> </span>--no-binary<span class="w"> </span>bartorch
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>bartorch<span class="w"> </span>--no-binary<span class="w"> </span>bartorch<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-C<span class="w"> </span>cmake.define.BARTORCH_CUDA<span class="o">=</span>ON<span class="w"> </span><span class="se">\</span>
@@ -604,11 +603,10 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 </section>
 <section id="finufft-backends">
 <h2>FINUFFT backends<a class="headerlink" href="#finufft-backends" title="Link to this heading">#</a></h2>
-<p>FINUFFT computes every non-uniform FFT, and its CPU transform computes its FFT
-with DUCC0.  On x86-64 Linux and Windows the library carries that transform
+<p>FINUFFT implements non-uniform Fourier transforms; its default CPU FFT backend is DUCC0.  On x86-64 Linux and Windows the library carries that transform
 compiled for any x86-64 processor and, in modules beside it, for the
 x86-64-v2 (SSE4.2), x86-64-v3 (AVX2 and FMA) and x86-64-v4 (AVX-512) levels;
-the newest level the processor supports is used.  The environment variable
+the highest instruction-set level supported by the processor is selected.  The environment variable
 <code class="docutils literal notranslate"><span class="pre">BARTORCH_FINUFFT_SIMD</span></code> selects another level, <code class="docutils literal notranslate"><span class="pre">x86-64</span></code> for the baseline;
 <code class="docutils literal notranslate"><span class="pre">finufft_simd</span></code> in <a class="reference internal" href="../../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.show_config()</span></code></a> lists the levels built.</p>
 <p>On x86-64 Linux each level is also built on oneMKL’s FFT, and that module
@@ -632,9 +630,7 @@ carry: <code class="docutils literal notranslate"><span class="pre">pip</span> <
 </section>
 <section id="local-builds">
 <h2>Local builds<a class="headerlink" href="#local-builds" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">./scripts/run_tests.sh</span></code> builds the library into <code class="docutils literal notranslate"><span class="pre">build/local</span></code> (only what
-changed), regenerates the generated files, and runs the suite against <code class="docutils literal notranslate"><span class="pre">src/</span></code>
-without installing; arguments after its options go to pytest.</p>
+<p><code class="docutils literal notranslate"><span class="pre">./scripts/run_tests.sh</span></code> builds the native library incrementally in <code class="docutils literal notranslate"><span class="pre">build/local</span></code>, regenerates derived files and executes pytest against <code class="docutils literal notranslate"><span class="pre">src/</span></code> without installing the package. Additional arguments are forwarded to pytest.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>./scripts/run_tests.sh
 ./scripts/run_tests.sh<span class="w"> </span>tests/test_solve.py<span class="w"> </span>-k<span class="w"> </span>pics
 <span class="nv">BARTORCH_BUILD_DIR</span><span class="o">=</span><span class="nv">$PWD</span>/build-clang<span class="w"> </span><span class="nv">CC</span><span class="o">=</span>clang<span class="w"> </span><span class="nv">CXX</span><span class="o">=</span>clang++<span class="w"> </span>./scripts/run_tests.sh<span class="w"> </span>--rebuild

@@ -22,15 +22,12 @@
 8. Radial SENSE
 ===============
 
-In lesson 7 you computed radial trajectories, the NUFFT, density
-compensation and the point spread function, and saw that omitting spokes
-produces streak artefacts. In this lesson you reconstruct an undersampled
-golden-angle radial scan with eight receive coils: you estimate the coil
-sensitivities from the radial data, then reconstruct by gridding, by
-iterative SENSE, and by SENSE with a total-variation penalty.
+Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here
+you reconstruct multichannel undersampled golden-angle radial data: estimate the coil
+sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and
+TV-regularized SENSE, and verify the corresponding operator-based solution.
 
-The forward model is the SENSE model of lesson 2 with the FFT replaced by a
-NUFFT [#pruessmann2001]_:
+The non-Cartesian SENSE model replaces the Cartesian FFT with a NUFFT [#pruessmann2001]_:
 
 .. math::
 
@@ -38,12 +35,12 @@ NUFFT [#pruessmann2001]_:
 
 where :math:`S` multiplies by the coil sensitivities, the NUFFT samples each
 coil image along the trajectory, :math:`W` is an optional weighting of the
-samples and :math:`\varepsilon` is noise. :math:`A^H A` is not diagonal in
-any basis, so the model is solved iteratively, with one NUFFT and one adjoint
-NUFFT (or an equivalent convolution) per iteration.
+samples and :math:`\varepsilon` is noise. The normal operator is generally not diagonal in the
+image basis. Iterative solvers apply the NUFFT and its adjoint, or the Toeplitz equivalent of
+the transform normal.
 
-Every spoke passes through the centre of k-space, so the low spatial
-frequencies remain fully sampled. The angular gaps between spokes alias into
+Every spoke passes through the centre of k-space, producing high sampling density at low
+spatial frequencies. The angular gaps between spokes alias into
 streaks distributed over the whole field of view, not into the discrete
 fold-over of Cartesian undersampling. The coil encoding and the penalty act
 on this incoherent aliasing.
@@ -66,7 +63,7 @@ inside the forward operator and fit a :math:`T_2` map straight from k-space.
 The Tour :doc:`../08-workflows/01-dynamic-golden-angle` adds a time axis to
 this encoding.
 
-.. GENERATED FROM PYTHON SOURCE LINES 52-151
+.. GENERATED FROM PYTHON SOURCE LINES 49-143
 
 
 
@@ -75,7 +72,7 @@ this encoding.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 152-170
+.. GENERATED FROM PYTHON SOURCE LINES 144-162
 
 Simulated acquisition
 ---------------------
@@ -96,7 +93,7 @@ noise. The data are generated with the same transform used for the
 reconstruction, so the errors below come from the undersampling, the noise
 and the estimated sensitivities, not from a model mismatch.
 
-.. GENERATED FROM PYTHON SOURCE LINES 170-209
+.. GENERATED FROM PYTHON SOURCE LINES 162-201
 
 .. code-block:: Python
 
@@ -143,11 +140,10 @@ and the estimated sensitivities, not from a model mismatch.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-240
+.. GENERATED FROM PYTHON SOURCE LINES 202-231
 
-Each golden-angle increment places the new spoke inside the largest
-angular gap left by the previous ones, so the angular coverage is nearly
-uniform after any number of spokes. Near the centre the 48 spokes sample
+Golden-angle ordering distributes contiguous groups of spokes across
+angular directions with approximately uniform coverage. Near the centre the 48 spokes sample
 k-space more densely than the Nyquist rate; towards the edge the azimuthal
 distance between spokes exceeds one grid unit, and this undersampling of the
 high spatial frequencies produces the streaks.
@@ -169,14 +165,14 @@ samples directly: it runs the nonlinear inversion of lesson 4 [#nlinv]_ at
 low resolution, with the densely sampled centre of the radial scan as the
 calibration region.
 
-``N=True`` divides the maps by their root sum of squares, as was done for
+``normalize=True`` divides the maps by their root sum of squares, as for
 the simulated maps above. SENSE recovers the image :math:`x` for which
 :math:`Sx` explains the data, so a root sum of squares that varies across
 the field of view appears in the image as its reciprocal, a smooth intensity
 shading. ESPIRiT maps are normalized by construction; nonlinear-inversion
 maps are not.
 
-.. GENERATED FROM PYTHON SOURCE LINES 240-253
+.. GENERATED FROM PYTHON SOURCE LINES 231-244
 
 .. code-block:: Python
 
@@ -195,7 +191,7 @@ maps are not.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 254-270
+.. GENERATED FROM PYTHON SOURCE LINES 245-261
 
 Brightness is magnitude, colour is phase. The estimated maps reproduce the
 magnitude of the simulated ones and their phase pattern across the head.
@@ -214,7 +210,7 @@ applied per channel: weight each sample by its distance from the k-space
 centre (the ramp filter of filtered back-projection), apply the adjoint
 NUFFT, and combine the channels by root sum of squares.
 
-.. GENERATED FROM PYTHON SOURCE LINES 270-289
+.. GENERATED FROM PYTHON SOURCE LINES 261-280
 
 .. code-block:: Python
 
@@ -241,9 +237,9 @@ NUFFT, and combine the channels by root sum of squares.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 290-302
+.. GENERATED FROM PYTHON SOURCE LINES 281-293
 
-The anatomy is sharp, since the centre of k-space is fully sampled, but
+Density compensation improves the contrast and edge depiction, but
 streaks cover the whole field of view, including the region outside the
 head where the object has no signal. They are the image convolved with the
 point spread function of lesson 7. Gridding uses no model of the coil
@@ -256,7 +252,7 @@ CG-SENSE
 gradients on the normal equations :math:`A^H A x = A^H y`: CG-SENSE
 [#pruessmann2001]_.
 
-.. GENERATED FROM PYTHON SOURCE LINES 302-313
+.. GENERATED FROM PYTHON SOURCE LINES 293-304
 
 .. code-block:: Python
 
@@ -275,7 +271,7 @@ gradients on the normal equations :math:`A^H A x = A^H y`: CG-SENSE
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-330
+.. GENERATED FROM PYTHON SOURCE LINES 305-321
 
 The streaks are removed: each coil weights the aliased signal differently,
 and the coil encoding separates it from the anatomy. The residual is noise
@@ -294,7 +290,7 @@ explicitly: noise and streaks have a large total variation, piecewise
 constant anatomy a small one. ``pics`` solves the penalized problem with
 ADMM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 330-371
+.. GENERATED FROM PYTHON SOURCE LINES 321-362
 
 .. code-block:: Python
 
@@ -347,12 +343,12 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 0.63 s
+    pics: 0.57 s
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 372-378
+.. GENERATED FROM PYTHON SOURCE LINES 363-369
 
 The penalty suppresses the noise as well as the streaks. Its residual
 error lies along tissue boundaries, and in the enlarged region behind the
@@ -361,7 +357,7 @@ tissues of similar intensity also has a small total variation and is
 smoothed with the noise. The resolution of all three is limited by the disc
 of k-space the spokes cover. The NRMSE and SSIM against the reference:
 
-.. GENERATED FROM PYTHON SOURCE LINES 378-383
+.. GENERATED FROM PYTHON SOURCE LINES 369-374
 
 .. code-block:: Python
 
@@ -379,13 +375,13 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:
  .. code-block:: none
 
         gridding: NRMSE 0.324, SSIM 0.418
-        CG-SENSE: NRMSE 0.087, SSIM 0.565
-      SENSE + TV: NRMSE 0.084, SSIM 0.864
+        CG-SENSE: NRMSE 0.087, SSIM 0.567
+      SENSE + TV: NRMSE 0.084, SSIM 0.861
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 384-400
+.. GENERATED FROM PYTHON SOURCE LINES 375-391
 
 CG-SENSE and SENSE with TV have nearly the same NRMSE but different SSIM.
 NRMSE sums the squared error over the image: CG-SENSE distributes it as
@@ -394,8 +390,8 @@ means, variances and covariances, and is higher for the TV reconstruction.
 ``scaled=True`` fits one global factor before comparing, so the metric
 compares shapes, not overall scale.
 
-CG-SENSE from an operator and a solver
---------------------------------------
+TV-regularized SENSE from operators and a solver
+------------------------------------------------
 
 The same reconstruction can be assembled from its parts, as in lesson 5:
 the encoding operator over the estimated maps, and the ADMM solver with the
@@ -404,12 +400,12 @@ multiplies the image back by it; off the grid it estimates the scale from
 the adjoint reconstruction, so :func:`bartorch.optim.data_scaling` takes the
 operator.
 
-.. GENERATED FROM PYTHON SOURCE LINES 400-412
+.. GENERATED FROM PYTHON SOURCE LINES 391-403
 
 .. code-block:: Python
 
     A = linop.NoncartesianSense(maps[:, 0], (SIZE, SIZE), traj=trajectory)
-    scale = optim.data_scaling(measured[..., None], A=A)
+    scale = optim.data_scaling(measured, A=A)
     data = measured / scale
 
     start = time.perf_counter()
@@ -428,13 +424,13 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.61 s
+    operator and solver: 0.56 s
     relative difference from pics: 0.0e+00
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 413-428
+.. GENERATED FROM PYTHON SOURCE LINES 404-419
 
 The two run the same iteration over the same operator. They are not
 guaranteed to be bit-identical: the NUFFT spreads samples onto the grid over
@@ -446,13 +442,13 @@ The normal operator
 
 Every iteration applies :math:`A^H A`. For one coil that is a convolution
 with the point spread function of the trajectory, so it can be computed
-exactly by FFTs on a grid of twice the matrix size, the Toeplitz embedding
+using FFTs on a grid of twice the matrix size, the Toeplitz embedding
 [#fessler]_, instead of by a NUFFT followed by an adjoint NUFFT; with coils
 it is that convolution between multiplications by the sensitivities. The
 operator uses the convolution by default (``normal=kernel`` in the plan
 printed above), and ``toeplitz=False`` asks for the transform pair.
 
-.. GENERATED FROM PYTHON SOURCE LINES 428-442
+.. GENERATED FROM PYTHON SOURCE LINES 419-433
 
 .. code-block:: Python
 
@@ -478,16 +474,18 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
 
  .. code-block:: none
 
-    without the Toeplitz normal: 0.26 s
-    relative difference 3.2e-02
+    without the Toeplitz normal: 0.34 s
+    relative difference 3.0e-02
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 443-458
+.. GENERATED FROM PYTHON SOURCE LINES 434-451
 
-The two normal operators differ by the tolerance of the transforms, and
-the iterations propagate that difference into the images. Their costs scale
+The Toeplitz normal and the explicit pair both approximate the discrete
+Fourier normal within numerical accuracy. A difference at the normal-operator
+level can be amplified in an ill-conditioned inverse problem, so the final
+reconstruction discrepancy can exceed a single NUFFT tolerance. Their costs scale
 differently. The convolution is an FFT, a pointwise multiplication and an
 inverse FFT on the doubled grid per coil, independent of the number of
 samples. The transform pair is two non-uniform transforms, whose spreading
@@ -502,7 +500,7 @@ Exercise: early stopping of CG
 Check that the iteration count regularizes CG-SENSE: rerun it with a range
 of iteration counts and compute the NRMSE of each.
 
-.. GENERATED FROM PYTHON SOURCE LINES 458-479
+.. GENERATED FROM PYTHON SOURCE LINES 451-472
 
 .. code-block:: Python
 
@@ -526,16 +524,16 @@ of iteration counts and compute the NRMSE of each.
 
  .. code-block:: none
 
-      5 iterations: NRMSE 0.192
-     10 iterations: NRMSE 0.108
-     20 iterations: NRMSE 0.091
-     40 iterations: NRMSE 0.090
+      5 iterations: NRMSE 0.189
+     10 iterations: NRMSE 0.107
+     20 iterations: NRMSE 0.090
+     40 iterations: NRMSE 0.089
      60 iterations: NRMSE 0.100
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 480-504
+.. GENERATED FROM PYTHON SOURCE LINES 473-495
 
 The error falls steeply over the first iterations, as CG recovers the
 image, reaches its minimum between 20 and 40 iterations, and rises again at
@@ -543,10 +541,8 @@ image, reaches its minimum between 20 and 40 iterations, and rises again at
 TV reconstruction. Repeat the experiment with fewer spokes, or a higher
 noise level in ``bt.noise``, and see where the minimum moves.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -562,7 +558,7 @@ What this lesson built, stated the way you would ask an agent for it:
    report the differences. Report NRMSE and SSIM of the magnitudes against
    the reference after a global least-squares scale.
 
-.. GENERATED FROM PYTHON SOURCE LINES 506-536
+.. GENERATED FROM PYTHON SOURCE LINES 497-527
 
 References
 ----------
@@ -598,7 +594,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 5.398 seconds)
+   **Total running time of the script:** (0 minutes 5.313 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:

@@ -143,9 +143,8 @@ bartorch.nlop
    UnitPhase
    SumOfSquares
    RootSumOfSquares
-   IRGNM
-   IRGNMBlock
    irgnm
+   IRGNMBlock
 
 bartorch.optim
 --------------
@@ -267,6 +266,7 @@ bartorch.tools
    raga
    grog
    igrog
+   GriddedSamples
    psf
    wavepsf
    estdims
@@ -342,10 +342,11 @@ bartorch.tools
    RigidMotionEKF
    NavigatorMotionTracker
    rigid_encoding
-   shot_sense
    ShotSense
    estimate_rigid_motion
    estimate_shot_poses
+   RigidMotionFit
+   ShotPoseFit
 
 bartorch.io
 -----------
@@ -357,8 +358,10 @@ bartorch.io
    :nosignatures:
 
    read_mrd
+   MrdRaw
    read_mrd_stream
    read_dicom
+   Images
    to_dicom
    write_dicom
    read_nifti

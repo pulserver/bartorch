@@ -1,17 +1,8 @@
-# BART commands as functions
+# Tools
 
-`bartorch.tools` exposes BART's command-line applications that have no
-operator or pipeline counterpart here, one function per command, run in this
-process.  Array arguments and results are C-order tensors in BART's dimension
-order reversed ({doc}`../explanations/data-layout`), and axis arguments are
-axis indices rather than BART bitmasks;
-the results of a BART command are not recorded by autograd.  Functions marked *wrapped* have a
-hand-written signature; the others are generated from BART's declaration of the
-command and take its options under their long names.  Reconstructions are
-{mod}`bartorch.apps`, or an encoding from {mod}`bartorch.linop` under a solver
-from {mod}`bartorch.optim`; {doc}`../explanations/execution-model` compares the
-two routes.  The last three sections, corrections and rigid motion, hold
-functions and classes with no BART command behind them.
+`bartorch.tools` provides simulation, sampling, calibration, preprocessing, image and data corrections, and rigid-motion estimation. It exposes supported BART commands as in-process functions alongside native Python tools. Array arguments and results are C-order tensors with reversed BART dimensions ({doc}`../explanations/data-layout`), and axes are specified by indices. Functions marked *wrapped* have hand-written signatures; the others use keyword arguments generated from BART's command declarations. BART command calls are not recorded by autograd.
+
+For differentiable reconstruction pipelines and operators, see {mod}`bartorch.apps`, {mod}`bartorch.linop` and {mod}`bartorch.optim`.
 
 ```{eval-rst}
 .. py:module:: bartorch.tools
@@ -39,6 +30,7 @@ functions and classes with no BART command behind them.
 | {obj}`~bartorch.tools.raga` | Indices of a RAGA (rational approximation of the golden angle) radial ordering |
 | {obj}`~bartorch.tools.grog` | Radial data gridded onto a Cartesian grid by GROG |
 | {obj}`~bartorch.tools.igrog` | Non-Cartesian samples moved onto the grid by closed-form GRAPPA kernels (iGROG) |
+| {obj}`~bartorch.tools.GriddedSamples` | What `igrog` returns: the moved samples, their grid indices and sources, and their noise gains |
 | {obj}`~bartorch.tools.psf` | Point spread function of a trajectory |
 | {obj}`~bartorch.tools.wavepsf` | Wave-CAIPI point spread function in hybrid space |
 | {obj}`~bartorch.tools.estdims` | Image dimensions implied by a non-Cartesian trajectory |
@@ -56,7 +48,7 @@ functions and classes with no BART command behind them.
 | {obj}`~bartorch.tools.caldir` | Sensitivities directly from the low-resolution k-space centre (wrapped) |
 | {obj}`~bartorch.tools.calmat` | Calibration matrix of the k-space centre |
 | {obj}`~bartorch.tools.ecaltwo` | Second stage of ESPIRiT calibration |
-| {obj}`~bartorch.tools.walsh` | Walsh coil combination, for use with {obj}`~bartorch.tools.ecaltwo` |
+| {obj}`~bartorch.tools.walsh` | Packed coil covariance (upper triangle), for use with {obj}`~bartorch.tools.ecaltwo` |
 | {obj}`~bartorch.tools.spirit_kernel` | SPIRiT kernel fitted on a calibration region |
 | {obj}`~bartorch.tools.spirit_weights` | Image-domain coil mixing of a SPIRiT kernel on a grid |
 | {obj}`~bartorch.tools.grappa_kernel` | GRAPPA kernels filling the samples a periodic Cartesian lattice (regular or CAIPI) skips |
@@ -136,7 +128,9 @@ when {obj}`~bartorch.tools.correct_susceptibility` is called
 | {obj}`~bartorch.tools.apply_susceptibility` | An image corrected with a known displacement field, by PyHySCO's model, so one field estimated per slice serves every image of it |
 | {obj}`~bartorch.tools.SusceptibilityCorrection` | Corrected pair and displacement field from {obj}`~bartorch.tools.correct_susceptibility` |
 
-## Rigid motion from navigators
+## Rigid motion
+
+### From navigators
 
 Plane reconstruction by the non-uniform transform of this package, rigid
 registration by SimpleITK, and a
@@ -150,7 +144,7 @@ constant-velocity extended Kalman filter over the registered poses.
 | {obj}`~bartorch.tools.RigidMotionEKF` | Constant-velocity extended Kalman filter over registered rigid poses |
 | {obj}`~bartorch.tools.NavigatorMotionTracker` | Six-degree-of-freedom pose from a navigator's 2D planes, filtered over time |
 
-## Rigid motion between shots
+### Between shots
 
 The shots of a segmented 3D Cartesian acquisition, each read with the object
 in its own rigid pose, two encodings of them, and those poses fitted to the
@@ -163,7 +157,7 @@ kernels apply it; the transforms are the default, since only a solve that
 iterates the normal pays back the function's build.  With the kernels the
 function is made once for a set of poses, and the transforms are planned at
 the function's accuracy so that a solve's right-hand side matches its normal.
-The pose fits chain its two transforms.  `shot_sense`
+The pose fits chain its two transforms.  `ShotSense`
 keeps the sensitivities fixed, as a receive array fixed to the scanner does,
 and moves the image by Fourier shears ({obj}`~bartorch.linop.RigidTransform`):
 what does not change from volume to volume is built once, and each volume's
@@ -173,7 +167,8 @@ its own rows only, so its normal costs in proportion to the rows it reads.
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.tools.rigid_encoding` | SENSE encoding of a segmented 3D acquisition whose shots each see the object in its own rigid pose |
-| {obj}`~bartorch.tools.shot_sense` | The same with the sensitivities fixed, built once at rest to be posed volume by volume |
-| {obj}`~bartorch.tools.ShotSense` | What `shot_sense` returns: the sensitivities and each shot's rows on the device, and `posed` |
+| {obj}`~bartorch.tools.ShotSense` | The same with the sensitivities fixed, built once at rest and posed volume by volume by `posed` |
 | {obj}`~bartorch.tools.estimate_rigid_motion` | Rigid pose of each shot relative to the first, fitted by Levenberg-Marquardt with a closed-form Jacobian |
 | {obj}`~bartorch.tools.estimate_shot_poses` | Rigid pose of each shot against a reference image, fitted shot by shot with a closed-form Jacobian |
+| {obj}`~bartorch.tools.RigidMotionFit` | What `estimate_rigid_motion` returns: rotations, shifts, the fitted image and its residual |
+| {obj}`~bartorch.tools.ShotPoseFit` | What `estimate_shot_poses` returns: rotations, shifts and the residual |

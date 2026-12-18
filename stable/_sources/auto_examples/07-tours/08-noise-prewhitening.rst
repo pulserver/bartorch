@@ -22,45 +22,23 @@
 Noise prewhitening
 ==================
 
-In this tour you measure how much signal-to-noise ratio (SNR) a SENSE
-reconstruction loses when the noise of the receive channels is correlated,
-and how much of it you get back by prewhitening with a noise-only
-acquisition.
+Measure the effect of receive-channel noise prewhitening on Cartesian
+SENSE reconstruction using a simulated correlated complex Gaussian
+noise model. Estimate the covariance from a noise-only acquisition
+and compare voxel-wise SNR through repeated noisy reconstructions
+(pseudo-replicas [#robson]_).
 
-The thermal noise of a receive array is correlated
-between channels, through mutual inductance between the coil elements and
-noise sources shared in the sample, and its level differs from channel to
-channel, with the elements' size, loading and preamplifier gain. Least
-squares is the maximum-likelihood estimate only when the noise is white,
-that is when the channel noise covariance :math:`\Psi` is proportional to
-the identity. A reconstruction that ignores :math:`\Psi` weights every
-channel equally, and does not combine them with the best SNR [#roemer]_.
-Prewhitening multiplies the data by a matrix :math:`W` with
-:math:`W \Psi W^H = I`, which makes the channel noise white; you then
-calibrate the sensitivities on the whitened channels and run SENSE on them
-unchanged [#pruessmann]_. You estimate :math:`\Psi` from a noise scan, an
-acquisition with the RF transmitter off that most vendors run before every
-protocol.
-
-You measure the SNR by the pseudo-replica method [#robson]_: repeat the
-same reconstruction on independent noise realisations added to one
-noise-free acquisition, and take the standard deviation across the
-repetitions as the noise of each voxel. That is how you get SNR and
-g-factor maps for an iterative reconstruction, for which there is no closed
-form of the noise propagation.
+For covariance :math:`\Psi`, multiplying the channels by :math:`W`
+such that :math:`W\Psi W^H=I` gives the ordinary least-squares
+data term the correct noise weighting [#roemer]_, [#pruessmann]_.
+Apply that transformation to the encoding as well as the data (here by
+calibrating coil sensitivities from the whitened data).
 
 Prerequisites: lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 
-**Learning objectives**
-
-- Estimate the channel noise covariance from a noise scan and whiten the
-  data with :func:`bartorch.tools.whiten`.
-- Measure an SNR map by the pseudo-replica method.
-- Quantify the SNR gain that prewhitening gives a SENSE reconstruction.
-
-.. GENERATED FROM PYTHON SOURCE LINES 46-136
+.. GENERATED FROM PYTHON SOURCE LINES 24-114
 
 
 
@@ -69,19 +47,18 @@ Prerequisites: lessons 2 and 3,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 137-146
+.. GENERATED FROM PYTHON SOURCE LINES 115-123
 
 Correlated channel noise
 ------------------------
 
-Your object is the BrainWeb slice of lesson 2, seen by BART's analytical
-eight-channel head coil; how it is built is hidden on this page. The noise
-of your simulated array couples the channels by a correlation coefficient
-that falls as :math:`0.5^{|i-j|}` with the distance between their indices,
-and the channels' noise standard deviations range from 0.6 to 1.6 times a
-common level.
+The BrainWeb slice is observed with an analytical eight-channel
+head coil. Simulate a channel correlation matrix with entries
+:math:`0.5^{|i-j|}`, where :math:`i,j` are channel indices, and
+noise standard deviations ranging from 0.6 to 1.6 times a common
+noise level.
 
-.. GENERATED FROM PYTHON SOURCE LINES 146-178
+.. GENERATED FROM PYTHON SOURCE LINES 123-155
 
 .. code-block:: Python
 
@@ -111,14 +88,15 @@ common level.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 179-183
+.. GENERATED FROM PYTHON SOURCE LINES 156-161
 
-The noise scan records the same channels with no signal.
-:func:`bartorch.tools.whiten` takes the data and the noise scan, estimates
-:math:`\Psi` as the sample covariance of the noise scan, and whitens the
-data with it. Applied to the noise scan itself, it returns white noise:
+Generate a zero-mean noise-only acquisition using the same channel
+covariance. :func:`bartorch.tools.whiten` estimates that covariance
+from the noise data and multiplies channel vectors by the whitening
+matrix. Applying it to the noise-only acquisition itself checks
+the estimated covariance transformation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 183-209
+.. GENERATED FROM PYTHON SOURCE LINES 161-187
 
 .. code-block:: Python
 
@@ -145,25 +123,24 @@ data with it. Applied to the noise scan itself, it returns white noise:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-225
+.. GENERATED FROM PYTHON SOURCE LINES 188-202
 
-The printed number is the mean magnitude of the off-diagonal covariance
-entries relative to the mean diagonal entry, which is zero for
-uncorrelated channels. In the figure, the measured covariance has a strong
-diagonal whose entries grow with the channel index, the unequal noise
-levels, and off-diagonal bands, the correlation. After whitening it is the
-identity.
+The diagonal entries of the original covariance reflect the differing
+channel noise levels; its off-diagonal entries encode correlations.
+The whitened covariance approaches the identity.
 
 Acquisition and calibration
 ---------------------------
 
-You acquire every second phase encode (:math:`R = 2`), with 24 central
-lines kept as the ACS region. Each pseudo-replica adds a new noise
-realisation to the same noise-free k-space. You calibrate the
-sensitivities once per pipeline, from the first replica: from the channels
-as measured, and from the whitened channels.
+Acquire every second phase encode while retaining 24 central
+autocalibration (ACS) lines. Each replica uses the same sampling pattern
+and noiseless k-space with independently drawn channel noise.
+Calibrate ESPIRiT sensitivity maps once from the first replica for each
+pipeline (with and without whitening), then keep the maps fixed across
+replicas. The resulting SNR estimate excludes variation from
+recalibrating the maps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-252
+.. GENERATED FROM PYTHON SOURCE LINES 202-229
 
 .. code-block:: Python
 
@@ -201,16 +178,18 @@ as measured, and from the whitened channels.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 253-259
+.. GENERATED FROM PYTHON SOURCE LINES 230-238
 
-Pseudo-replicas
----------------
+Pseudo-replica reconstruction
+-----------------------------
 
-Both pipelines run the same reconstruction, conjugate-gradient SENSE with
-a small Tikhonov weight and a fixed number of iterations. The only
-difference is whether you whiten the data first.
+Reconstruct each replica using CG-SENSE and identical iteration counts
+and nominal Tikhonov weights. The two pipelines use their respective
+sensitivity calibration and noise weighting. Because calibration and data
+scaling may also differ, this is a comparison of the two full pipelines,
+not solely the effect of the whitened least-squares residual.
 
-.. GENERATED FROM PYTHON SOURCE LINES 259-268
+.. GENERATED FROM PYTHON SOURCE LINES 238-247
 
 .. code-block:: Python
 
@@ -230,13 +209,13 @@ difference is whether you whiten the data first.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 269-272
+.. GENERATED FROM PYTHON SOURCE LINES 248-251
 
-The SNR of a voxel is the magnitude of the mean reconstruction over the
-standard deviation across replicas. You report both pipelines over the
-white matter, where the phantom is homogeneous.
+Compute voxel-wise complex SNR as the magnitude of the mean
+reconstruction divided by its standard deviation across replicas.
+Report the distribution over white matter.
 
-.. GENERATED FROM PYTHON SOURCE LINES 272-318
+.. GENERATED FROM PYTHON SOURCE LINES 251-297
 
 .. code-block:: Python
 
@@ -281,38 +260,16 @@ white matter, where the phantom is homogeneous.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 319-347
+.. GENERATED FROM PYTHON SOURCE LINES 298-304
 
-Prewhitening raises the SNR throughout the head, and the white-matter
-histogram shifts by the ratio printed above. The gain varies in space: it
-is largest in the posterior half of the head (the bottom of the image).
-Both the quietest channels, 0 and 1, and the noisiest, 6 and 7, are most
-sensitive there. Without whitening, the least-squares fit gives them all
-the same weight; after whitening, each channel enters with the weight its
-noise level warrants, and that matters most where channels of very
-different noise levels overlap. How large the gain is depends on the
-array's noise correlation and on the spread of its channel noise levels,
-and what you measured here is for one simulated covariance. With
-uncorrelated channels of equal noise level it is one.
+The SNR maps and histogram compare prewhitened and unwhitened SENSE
+for the simulated channel covariance. The expected benefit depends on
+both the correlation and noise variances and their interaction with
+the spatial coil sensitivities. In an ideal ordinary least-squares
+model with equal, independent channel noise, further whitening gives
+no improvement in optimal linear encoding.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Measure the SNR gain of noise prewhitening for a Cartesian SENSE
-   reconstruction with bartorch. Simulate an 8-channel acquisition with a
-   known channel noise covariance and a noise-only scan; undersample by 2
-   along y with a 24-line ACS block. Calibrate one set of ESPIRiT maps
-   (bt.ecalib, crop 0.8) from the data as measured and from the data
-   whitened by bt.whiten(data, noise_scan). Reconstruct 32 pseudo-replicas
-   with apps.pics (l2=1e-3, 30 iterations) in both pipelines, and report
-   the SNR map (|mean| / std across replicas), its white-matter mean and
-   median, and the median prewhitened / as-measured SNR ratio.
-
-.. GENERATED FROM PYTHON SOURCE LINES 349-365
+.. GENERATED FROM PYTHON SOURCE LINES 306-322
 
 References
 ----------
@@ -334,7 +291,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.155 seconds)
+   **Total running time of the script:** (0 minutes 3.162 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_08-noise-prewhitening.py:

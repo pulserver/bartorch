@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,10 +69,10 @@
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Nonlinear operators" href="nlop.html" />
-    <link rel="prev" title="BART commands as functions" href="tools.html" />
+    <link rel="prev" title="Tools" href="tools.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -685,28 +685,25 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sampling.html#bartorch.linop.Sampling" title="bartorch.linop.Sampling"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sampling</span></code></a></p></td>
-<td><p>Multiplication by a sampling pattern, broadcast over the axes where it is one</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Matrix.html#bartorch.linop.Matrix" title="bartorch.linop.Matrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Matrix</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Matrix.html#bartorch.linop.Matrix" title="bartorch.linop.Matrix"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Matrix</span></code></a></p></td>
 <td><p>Multiplication by a matrix along one axis</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Convolve.html#bartorch.linop.Convolve" title="bartorch.linop.Convolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Convolve</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Convolve.html#bartorch.linop.Convolve" title="bartorch.linop.Convolve"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Convolve</span></code></a></p></td>
 <td><p>Convolution with a fixed kernel</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Gradient.html#bartorch.linop.Gradient" title="bartorch.linop.Gradient"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Gradient</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Gradient.html#bartorch.linop.Gradient" title="bartorch.linop.Gradient"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Gradient</span></code></a></p></td>
 <td><p>Forward finite differences with circular boundary, stacked on a new leading axis</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev" title="bartorch.linop.Sobolev"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sobolev</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Sobolev.html#bartorch.linop.Sobolev" title="bartorch.linop.Sobolev"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Sobolev</span></code></a></p></td>
 <td><p>A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and <code class="docutils literal notranslate"><span class="pre">moba</span></code> fit coils and field maps</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
-<td><p>Lattice GRAPPA: the samples a periodic Cartesian lattice skips filled from calibrated kernels</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Grappa.html#bartorch.linop.Grappa" title="bartorch.linop.Grappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Grappa</span></code></a></p></td>
+<td><p>Lattice GRAPPA interpolation using calibrated kernels</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
-<td><p>Split-slice GRAPPA: the bands of collapsed multiband k-space separated by calibrated kernels</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.SliceGrappa.html#bartorch.linop.SliceGrappa" title="bartorch.linop.SliceGrappa"><code class="xref py py-obj docutils literal notranslate"><span class="pre">SliceGrappa</span></code></a></p></td>
+<td><p>Split-slice GRAPPA separation of collapsed multiband k-space</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_consistency</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-obj docutils literal notranslate"><span class="pre">spirit_consistency</span></code></a></p></td>
 <td><p>SPIRiT inconsistency <code class="docutils literal notranslate"><span class="pre">G</span> <span class="pre">-</span> <span class="pre">I</span></code> of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency</p></td>
 </tr>
 </tbody>
@@ -752,7 +749,7 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Reshape.html#bartorch.linop.Reshape" title="bartorch.linop.Reshape"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Reshape</span></code></a></p></td>
-<td><p>Same elements under another shape</p></td>
+<td><p>Reshape without rearranging elements</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.Transpose.html#bartorch.linop.Transpose" title="bartorch.linop.Transpose"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Transpose</span></code></a></p></td>
 <td><p>Exchange of two axes</p></td>
@@ -767,7 +764,7 @@ implement and <a class="reference internal" href="../explanations/learned-recons
 <td><p>Cyclic shift along one axis</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.linop.RigidTransform.html#bartorch.linop.RigidTransform" title="bartorch.linop.RigidTransform"><code class="xref py py-obj docutils literal notranslate"><span class="pre">RigidTransform</span></code></a></p></td>
-<td><p>Turn about the grid’s centre and shift, by Fourier shears: unitary and circular</p></td>
+<td><p>Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.linop.Pad.html#bartorch.linop.Pad" title="bartorch.linop.Pad"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Pad</span></code></a></p></td>
 <td><p>Zero padding</p></td>
@@ -826,7 +823,7 @@ defines <code class="docutils literal notranslate"><span class="pre">forward</sp
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">BART commands as functions</p>
+        <p class="prev-next-title">Tools</p>
       </div>
     </a>
     <a class="right-next"

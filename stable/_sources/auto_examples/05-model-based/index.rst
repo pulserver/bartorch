@@ -5,14 +5,7 @@
 Model-based reconstruction
 --------------------------
 
-To map :math:`T_2` you usually reconstruct one image per echo and fit a decay
-in every voxel. In lesson 9 you put the decay into the forward model instead,
-and fit the maps directly to the multi-echo k-space, so that every echo
-constrains the same unknowns. The tours
-:doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` and
-:doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` show the linear
-subspace alternative and a fit to DICOM images. :doc:`/explanations/nonlinear`
-compares the formulations.
+Lesson 9 compares voxelwise fitting of reconstructed echo images with model-based :math:`T_2` mapping directly from multi-echo k-space. :doc:`/auto_examples/08-workflows/02-subspace-t1-mapping` demonstrates subspace reconstruction, and :doc:`/auto_examples/08-workflows/03-maps-from-scanner-images` fits measured image data. :doc:`/explanations/nonlinear` explains nonlinear parameter estimation.
 
 
 .. raw:: html
@@ -28,7 +21,7 @@ compares the formulations.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 8 you reconstructed one image from undersampled radial data, and in lesson 4 you solved a model that is nonlinear in its unknowns, image times coil sensitivities, by Gauss-Newton. In this lesson you apply both to quantitative imaging. You estimate a T_2 map from an undersampled multi-echo spin-echo scan twice: first by reconstructing an image per echo and fitting the decay voxel by voxel, then by fitting the signal model directly to the k-space data, and you compare the accuracy of the two at the same undersampling.">
+    <div class="sphx-glr-thumbcontainer" tooltip="This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding of earlier lessons. You estimate a T_2 map from simulated multi-echo spin-echo data by two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly to k-space.">
 
 .. only:: html
 

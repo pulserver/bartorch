@@ -5,17 +5,17 @@
 Tours: learning workflows
 -------------------------
 
-What comes after lessons 10 and 11, when you train and use a learned
-regularizer on real problems.
+These examples extend the learning lessons to network training, inference
+and evaluation of reconstruction variability.
 
-- Networks for complex multi-contrast volumes, applied patch by patch.
-- Training an unrolled network in stages, within the memory of one iteration.
-- Self-supervised training from undersampled data alone.
-- Plug-and-play with a noise level that anneals over the iterations.
-- Voxel-wise uncertainty, calibrated.
+- Patchwise inference for complex multi-contrast volumes.
+- Staged training of unrolled reconstruction networks.
+- Self-supervised learning from undersampled k-space.
+- Plug-and-play reconstruction with scheduled denoising strength.
+- Empirical calibration and evaluation of reconstruction intervals.
 
-:doc:`/explanations/learned-reconstruction` explains where a network enters a
-reconstruction.
+:doc:`/explanations/learned-reconstruction` describes the integration
+of learned models into reconstruction.
 
 
 .. raw:: html
@@ -31,7 +31,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lessons 10 and 11 your network denoised one complex 2D slice. The data you most need a learned reconstruction for are larger: a 3D volume of several contrasts, the subspace coefficients of MR fingerprinting, the frames of a cine. In this tour you train a 3D denoiser on patches of a complex, multi-contrast brain volume, apply it to the whole volume of another subject patch by patch, the way it would run on a scanner GPU too small for the volume, and check that the patch boundaries leave no seams.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a 3D denoising network for multi-contrast complex MR volumes. Evaluate the trained network on a different simulated subject using whole-volume and patchwise inference. Compare the magnitude and spatial distribution of residual errors at patch boundaries.">
 
 .. only:: html
 
@@ -48,7 +48,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 11 you trained an unrolled network end to end, which keeps the activations of every iteration in memory for the backward pass. For a 2D slice that memory is affordable; for a 3D volume, or a series of them, it exceeds a single GPU. In this tour you train an unrolled network for fourfold undersampled, eight-channel Cartesian brain data in three stages whose memory is bounded by one iteration, and you check that it removes the residual aliasing and the g-factor noise that CG-SENSE leaves at this acceleration.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a four-iteration unrolled reconstruction network for simulated accelerated Cartesian SENSE with staged training [#urman]_. Each iteration applies a data-fidelity gradient step followed by an iteration-conditioned convolutional network:">
 
 .. only:: html
 
@@ -65,7 +65,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="The networks of lesson 11 and of 02-staged-training learn from fully sampled reference images. Dynamic and high-dimensional acquisitions -- a cine, a functional run, a fingerprinting series -- are rarely acquired fully sampled: undersampling is what makes them fit in a breath-hold or a scan time, so you have no reference to train against. In this tour you train the unrolled network of 02-staged-training from undersampled k-space alone and measure how much of the supervised network&#x27;s image quality it keeps.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train an unrolled SENSE network from undersampled k-space without using fully sampled targets. Self-supervised learning via data undersampling (SSDU) [#ssdu]_ splits the acquired phase encodes \Omega into disjoint reconstruction and loss subsets \Theta and \Lambda. The latter defines a held-out k-space prediction loss:">
 
 .. only:: html
 
@@ -82,7 +82,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 10 you plugged a denoiser someone else had trained, on photographs, into ADMM at one noise level you chose. In this tour you train the denoiser yourself, on MR images alone and without any encoding, and use it as the regularizer of an ADMM reconstruction whose denoising strength decreases over the iterations. You then apply the same network, unchanged, at an acceleration where CG-SENSE breaks down.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Train a noise-conditioned image denoiser and use it in plug-and-play ADMM reconstruction [#pnp]_. Compare fixed denoising strengths with a schedule that decreases the strength over iterations, and apply the same denoiser to a different undersampling pattern without retraining.">
 
 .. only:: html
 
@@ -99,7 +99,7 @@ reconstruction.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="A learned reconstruction returns an image without saying where it may be wrong. Where the undersampling leaves the image underdetermined, the network fills in what its training data suggest, and a hallucinated structure looks like real anatomy. In this tour you attach a voxel-wise error bar to the unrolled reconstruction of 02-staged-training, calibrate it so that it contains the true error in a stated fraction of voxels, and look at where in the head the reconstruction is least certain.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Estimate the variability of an unrolled reconstruction under Monte Carlo dropout [#gal]_ and random subsampling of its measured k-space. Calibrate these two variability measures against known reference images using an empirical conformal-style score quantile [#angelopoulos]_ and evaluate coverage on separate slices.">
 
 .. only:: html
 

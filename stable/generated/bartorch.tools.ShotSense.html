@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -549,19 +549,16 @@ it is taken out of the sensitivities and applied to the image before the
 turn, <span class="math notranslate nohighlight">\(A_s x = M_s F (S e^{-i\phi})\, T_s (e^{i\phi} x)\)</span>, which at
 rest is the encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code> as given. <code class="docutils literal notranslate"><span class="pre">maps[0]</span></code> moves the phase of
 the first coil.</p>
-<p>What does not change from volume to volume is made here, once: the
-sensitivities on the device and, for each shot, the rows of <span class="math notranslate nohighlight">\(k_y\)</span>
-it reads, the transform onto them and the partitions each row reads.
-<a class="reference internal" href="#bartorch.tools.ShotSense.posed" title="bartorch.tools.ShotSense.posed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">posed()</span></code></a> adds a volume’s poses, the shears and their phase ramps, and
-shares the rest. A shot’s transform along <span class="math notranslate nohighlight">\(y\)</span> is onto its own rows
+<p>Volume-independent components are precomputed, including the sensitivity
+maps and each shot’s partial phase-encoding transform and sampled
+partitions. <a class="reference internal" href="#bartorch.tools.ShotSense.posed" title="bartorch.tools.ShotSense.posed"><code class="xref py py-meth docutils literal notranslate"><span class="pre">posed()</span></code></a> uses these components and adds the rigid
+transformations and phase ramps for the current volume.
+A shot’s transform along <span class="math notranslate nohighlight">\(y\)</span> is onto its own rows
 only, a product with a <code class="docutils literal notranslate"><span class="pre">(rows,</span> <span class="pre">y)</span></code> matrix; the readout is never
 transformed in the normal, and <span class="math notranslate nohighlight">\(z\)</span> is transformed in full, the
-shot’s partitions differing from row to row. On a card the coil images
-are made, transformed and summed in the library’s passes, without being
-written out; on a 36 x 440 x 440 slab of twelve coils in three shots of 28
-rows on an A40 the posed normal takes a third of the time of
-<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a>’s, and at rest less than
-<a class="reference internal" href="bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a>’s.</p>
+shot’s partitions differing from row to row. On a supported CUDA device,
+coil weighting, transforms and summation are fused without materializing the
+full coil-image array.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

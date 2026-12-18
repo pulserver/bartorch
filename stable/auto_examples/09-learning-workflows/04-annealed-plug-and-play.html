@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Training without a reference" href="03-self-supervised-training.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -514,12 +514,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data">Data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-data">Simulated data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noise-conditioned-denoiser">Noise-conditioned denoiser</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#annealing-schedules">Annealing schedules</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transfer-to-another-acquisition">Transfer to another acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-the-weight-lambda">Exercise: the weight <span class="math notranslate nohighlight">\(\lambda\)</span></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transfer-to-a-different-acquisition">Transfer to a different acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#effect-of-the-penalty-schedule">Effect of the penalty schedule</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -539,44 +538,32 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="annealed-plug-and-play">
 <span id="sphx-glr-auto-examples-09-learning-workflows-04-annealed-plug-and-play-py"></span><h1>Annealed plug-and-play<a class="headerlink" href="#annealed-plug-and-play" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/09-learning-workflows/04-annealed-plug-and-play.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/09-learning-workflows/04-annealed-plug-and-play.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 10 you plugged a denoiser someone else had trained, on
-photographs, into ADMM at one noise level you chose. In this tour you train
-the denoiser yourself, on MR images alone and without any encoding, and use
-it as the regularizer of an ADMM reconstruction whose denoising strength
-decreases over the iterations. You then apply the same network, unchanged, at an
-acceleration where CG-SENSE breaks down.</p>
-<p>A plug-and-play reconstruction <a class="footnote-reference brackets" href="#pnp" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> replaces the proximal step of an
-iterative algorithm by a denoiser. Because the denoiser is trained on images,
-not on k-space, one network serves every protocol whose images resemble its
-training images: a change of acceleration, sampling pattern or coil array
-needs no retraining. The proximal step of a regularizer <span class="math notranslate nohighlight">\(\lambda\phi\)</span>
-with ADMM penalty <span class="math notranslate nohighlight">\(\rho\)</span> is a Gaussian denoiser of noise variance
-<span class="math notranslate nohighlight">\(\sigma^2 = \lambda/\rho\)</span>. The first iterates carry the strong
-incoherent aliasing of the undersampling and the last are nearly consistent
-with the data, so a noise level that decreases from one to the other <a class="footnote-reference brackets" href="#dpir" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>
-removes the aliasing first and preserves fine anatomy at the end. The penalty
-follows as <span class="math notranslate nohighlight">\(\rho_k = \lambda/\sigma_k^2\)</span>, which keeps the balance
-between data consistency and denoising that <span class="math notranslate nohighlight">\(\lambda\)</span> sets.</p>
-<p>Prerequisites: lesson 10, <a class="reference internal" href="../06-learning/01-plug-and-play.html"><span class="doc">10. Plug-and-play reconstruction</span></a>, and
-lesson 11, <a class="reference internal" href="../06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Train a denoiser conditioned on the noise level, <code class="docutils literal notranslate"><span class="pre">noise=True</span></code> in
-<a class="reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.learning.UNet</span></code></a>, with
-<a class="reference internal" href="../../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.learning.Reconstruction</span></code></a>.</p></li>
-<li><p>Give <a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.ImplicitPrior</span></code></a> a schedule of noise levels and
-<a class="reference internal" href="../../generated/bartorch.optim.ADMMBlock.html#bartorch.optim.ADMMBlock" title="bartorch.optim.ADMMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.optim.ADMMBlock</span></code></a> the matching schedule of penalties.</p></li>
-<li><p>Compare an annealed schedule with a fixed noise level, iteration by
-iteration, and apply the same denoiser at a higher acceleration.</p></li>
-</ul>
-<section id="data">
-<h2>Data<a class="headerlink" href="#data" title="Link to this heading">#</a></h2>
-<p>You use the slices, coils and fourfold undersampling of
-<a class="reference internal" href="02-staged-training.html"><span class="doc">Staged training of an unrolled network</span></a>: BrainWeb <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> subject 0 to train the
-denoiser on, subject 4 to reconstruct. The acquisition is wrapped in a
-function, because you will change the acceleration at the end.</p>
+<p>Train a noise-conditioned image denoiser and use it in
+plug-and-play ADMM reconstruction <a class="footnote-reference brackets" href="#pnp" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>. Compare fixed
+denoising strengths with a schedule that decreases the strength
+over iterations, and apply the same denoiser to a different
+undersampling pattern without retraining.</p>
+<p>A proximal step for a regularizer <span class="math notranslate nohighlight">\(\lambda\phi(x)\)</span> has
+a Gaussian maximum-a-posteriori interpretation with noise variance
+<span class="math notranslate nohighlight">\(\sigma^2=\lambda/\rho\)</span> if <span class="math notranslate nohighlight">\(\phi\)</span> is a negative
+log-prior. This motivates the schedule
+<span class="math notranslate nohighlight">\(\rho_k=\lambda/\sigma_k^2\)</span> <a class="footnote-reference brackets" href="#dpir" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>. An arbitrary learned
+denoiser need not be the proximal map of any regularizer; the
+resulting plug-and-play iteration does not in general minimize
+that explicit objective.</p>
+<p>Prerequisites: lesson 10, <a class="reference internal" href="../06-learning/01-plug-and-play.html"><span class="doc">10. Plug-and-play reconstruction</span></a>,
+and lesson 11, <a class="reference internal" href="../06-learning/02-modl-with-admm.html"><span class="doc">11. Training an unrolled network</span></a>.</p>
+<section id="simulated-data">
+<h2>Simulated data<a class="headerlink" href="#simulated-data" title="Link to this heading">#</a></h2>
+<p>Train on BrainWeb <a class="footnote-reference brackets" href="#brainweb" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> subject 0 and evaluate reconstructions
+of subject 4 using eight simulated coils. Use the Cartesian
+acquisition generator to vary acceleration in the later comparison.
+Each subject uses its own dataset’s tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">lightning</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
@@ -610,31 +597,32 @@ function, because you will change the acceleration at the end.</p>
 </span>    <span class="n">lines</span><span class="p">[</span><span class="n">SIZE</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="mi">4</span> <span class="p">:</span> <span class="n">SIZE</span> <span class="o">/</span><span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">4</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="w">
 </span>    <span class="n">pattern</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="w">
 </span>    <span class="n">pattern</span> <span class="o">=</span> <span class="n">pattern</span><span class="o">.</span><span class="n">contiguous</span><span class="p">(</span><span class="p">)</span><span class="w">
-</span>    <span class="k">return</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span></a><span class="p">(</span><span class="n">sensitivities</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">pattern</span><span class="p">)</span><span class="w">
+</span>    <span class="k">return</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span></a><span class="p">(</span><span class="n">sensitivities</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="n">pattern</span><span class="p">)</span><span class="p">,</span> <span class="n">pattern</span><span class="w">
 </span><span class="w">
 </span><span class="w">
-</span><span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">generator</span><span class="p">)</span><span class="p">:</span><span class="w">
+</span><span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">generator</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">made</span> <span class="o">=</span> <span class="p">[</span><span class="p">]</span><span class="w">
 </span>    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">valid_images</span><span class="p">:</span><span class="w">
 </span>        <span class="n">shape</span><span class="p">,</span> <span class="n">kind</span> <span class="o">=</span> <span class="n">A</span><span class="o">.</span><span class="n">oshape</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="w">
 </span>        <span class="n">noise</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">kind</span><span class="p">,</span> <span class="n">generator</span><span class="o">=</span><span class="n">generator</span><span class="p">)</span><span class="w">
-</span>        <span class="n">made</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span><span class="p">)</span><span class="w">
+</span>        <span class="n">made</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">NOISE</span> <span class="o">*</span> <span class="n">noise</span> <span class="o">*</span> <span class="n">pattern</span><span class="p">)</span><span class="w">
 </span>    <span class="k">return</span> <span class="n">made</span><span class="w">
 </span><span class="w">
 </span><span class="w">
-</span><span class="n">A</span> <span class="o">=</span> <span class="n">acquisition</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="w">
-</span><span class="n">kspace</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="n">A</span><span class="p">,</span> <span class="n">pattern</span> <span class="o">=</span> <span class="n">acquisition</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="w">
+</span><span class="n">kspace</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
 <section id="noise-conditioned-denoiser">
 <h2>Noise-conditioned denoiser<a class="headerlink" href="#noise-conditioned-denoiser" title="Link to this heading">#</a></h2>
-<p>With <code class="docutils literal notranslate"><span class="pre">noise=True</span></code> the U-Net takes the noise level as an input and
-modulates its features with it, so one network covers a range of SNRs. You
-train it on pairs of a slice and the same slice with complex white Gaussian
-noise, at a standard deviation drawn log-uniformly between 0.5 and 20 per
-cent of the image’s peak for each pair
-(<a class="reference internal" href="../../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexNet</span></code></a> scales each image to unit peak). No
-coil sensitivities, sampling pattern or k-space enter the training.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">noise=True</span></code>, the U-Net conditions feature modulation
+on the noise level. Train on complex image pairs corrupted by
+complex white Gaussian noise, with a standard deviation drawn
+log-uniformly between 0.005 and 0.2 in the normalization of the
+example images. <a class="reference internal" href="../../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexNet</span></code></a> normalizes
+the input peak magnitude around the network. The conditioning
+parameter is interpreted relative to this scaling. No encoding
+operator is needed to generate the training pairs.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">LOW</span><span class="p">,</span> <span class="n">HIGH</span> <span class="o">=</span> <span class="mf">0.005</span><span class="p">,</span> <span class="mf">0.2</span><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">network</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><span class="n">learning</span><span class="o">.</span><span class="n">UNet</span></a><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">spatial</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">widths</span><span class="o">=</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">)</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
@@ -669,8 +657,8 @@ coil sensitivities, sampling pattern or k-space enter the training.</p>
 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
 </pre></div>
 </div>
-<p>You score every image by the mean PSNR of its magnitude over the eight
-slices of subject 4. First the denoiser on its own, at three noise levels:</p>
+<p>Evaluate standalone denoising at three noise levels using mean
+magnitude PSNR over the eight validation slices.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">psnr</span> <span class="o">=</span> <span class="n">PSNRMetric</span><span class="p">(</span><span class="n">max_val</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span><span class="w">
 </span><span class="n">truth</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">valid_images</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="w">
 </span><span class="w">
@@ -688,27 +676,23 @@ slices of subject 4. First the denoiser on its own, at three noise levels:</p>
 </span>        <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">score</span><span class="p">(</span><span class="n">noisy</span><span class="p">)</span><span class="p">,</span> <span class="n">score</span><span class="p">(</span><span class="n">denoised</span><span class="p">)</span><span class="w">
 </span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">sigma </span><span class="si">{</span><span class="n">sigma</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> dB noisy, </span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> denoised</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>sigma 0.01: 41.46 dB noisy, 42.77 denoised
-sigma 0.05: 27.17 dB noisy, 32.80 denoised
-sigma 0.1: 21.06 dB noisy, 28.53 denoised
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>sigma 0.01: 41.31 dB noisy, 39.51 denoised
+sigma 0.05: 27.17 dB noisy, 31.35 denoised
+sigma 0.1: 21.11 dB noisy, 28.23 denoised
 </pre></div>
 </div>
-<p>The gain grows with the noise level: about 2 dB at 0.01, about 8 dB at 0.1.
-One set of weights covers the whole range, which is what lets the noise
-level change from one iteration to the next below.</p>
 </section>
 <section id="annealing-schedules">
 <h2>Annealing schedules<a class="headerlink" href="#annealing-schedules" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> takes a sequence of noise levels,
-one per iteration, and <a class="reference internal" href="../../generated/bartorch.optim.ADMMBlock.html#bartorch.optim.ADMMBlock" title="bartorch.optim.ADMMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">ADMMBlock</span></code></a> a sequence of
-penalties; the last value of each is repeated past its end. The annealed
-schedule decreases the noise level geometrically from 0.1 to 0.01 of the
-peak over twelve iterations, and the penalty follows as
-<span class="math notranslate nohighlight">\(\rho_k = \lambda/\sigma_k^2\)</span>. When the penalty changes, the block
-rescales ADMM’s scaled dual variable by the ratio of the old penalty to the
-new, so the unscaled one carries over. The two fixed schedules hold the
-noise level at 0.03 and at 0.01, with the penalty given by the same
-<span class="math notranslate nohighlight">\(\lambda\)</span>.</p>
+<p><a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> and
+<a class="reference internal" href="../../generated/bartorch.optim.ADMMBlock.html#bartorch.optim.ADMMBlock" title="bartorch.optim.ADMMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">ADMMBlock</span></code></a> accept schedules of denoiser
+noise levels and ADMM penalty parameters respectively. Their
+last values are reused if iterations exceed the schedule length.
+Decrease <span class="math notranslate nohighlight">\(\sigma_k\)</span> geometrically from 0.1 to 0.01 over
+twelve iterations and set <span class="math notranslate nohighlight">\(\rho_k=\lambda/\sigma_k^2\)</span>.
+The ADMM block rescales the dual variable on each penalty change
+to preserve the unscaled multiplier. Compare with fixed noise
+levels of 0.03 and 0.01 at the same <span class="math notranslate nohighlight">\(\lambda\)</span>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">LAMBDA</span> <span class="o">=</span> <span class="mf">1e-4</span><span class="w">
 </span><span class="w">
 </span><span class="n">schedules</span> <span class="o">=</span> <span class="p">{</span><span class="w">
@@ -724,8 +708,8 @@ noise level at 0.03 and at 0.01, with the penalty given by the same
 </span>    <span class="n">block</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.optim.ADMMBlock.html#bartorch.optim.ADMMBlock" title="bartorch.optim.ADMMBlock"><span class="n">optim</span><span class="o">.</span><span class="n">ADMMBlock</span></a><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="n">rho</span><span class="p">,</span> <span class="n">cg_maxiter</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="w">
 </span>    <span class="k">return</span> <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">learning</span><span class="o">.</span><span class="n">Unrolled</span></a><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">ITERATIONS</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p><a class="reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.steps" title="bartorch.learning.Unrolled.steps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">steps()</span></code></a> yields every iterate, so you can
-follow each schedule iteration by iteration:</p>
+<p>Use <a class="reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled.steps" title="bartorch.learning.Unrolled.steps"><code class="xref py py-meth docutils literal notranslate"><span class="pre">steps()</span></code></a> to calculate
+image quality for each iterate.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">curves</span><span class="p">,</span> <span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="p">}</span><span class="p">,</span> <span class="p">{</span><span class="p">}</span><span class="w">
 </span><span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">sigma</span> <span class="ow">in</span> <span class="n">schedules</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
@@ -736,33 +720,32 @@ follow each schedule iteration by iteration:</p>
 </span><span class="n">cg</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="p">[</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">kspace</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">results</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">CG SENSE, 20 iterations</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">cg</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_04-annealed-plug-and-play_001.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_001.png" alt="04 annealed plug and play" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  annealed, 0.1 to 0.01   PSNR 30.80 dB
-            fixed, 0.03   PSNR 30.67 dB
-            fixed, 0.01   PSNR 30.06 dB
-CG SENSE, 20 iterations   PSNR 24.21 dB
+<img src="../../_images/sphx_glr_04-annealed-plug-and-play_001.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_001.png" alt="04 annealed plug and play" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>  annealed, 0.1 to 0.01   PSNR 30.09 dB
+            fixed, 0.03   PSNR 30.00 dB
+            fixed, 0.01   PSNR 29.19 dB
+CG SENSE, 20 iterations   PSNR 23.82 dB
 </pre></div>
 </div>
-<p>The fixed level of 0.03 converges within about four iterations, to an image
-limited by the smoothing the denoiser applies at that level. The fixed level
-of 0.01 preserves more detail, but its large penalty makes each ADMM step
-move little from the previous one: it starts far below CG-SENSE and is still
-rising after twelve iterations. The annealed schedule is ahead from the
-first iteration, and ends slightly ahead of the better fixed level, without
-a level having been tuned for this acquisition.</p>
-<p>In the error maps of one slice, the CG-SENSE error is spread over the whole
-field of view; the plug-and-play error is confined to the head and largest
-at the cortex.</p>
+<p>Large denoising levels can suppress aliasing and noise at the
+expense of smoothing; smaller levels can preserve detail but
+with the selected penalty may require more iterations.
+Compare the PSNR curves and error maps over the finite iteration
+budget. These curves quantify reference-image fidelity, not
+proof of convergence.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_002.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_002.png" alt="reference, CG-SENSE, annealed plug-and-play" class = "sphx-glr-multi-img"/></li>
-<li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_003.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_003.png" alt="CG-SENSE NRMSE 0.124, annealed plug-and-play NRMSE 0.058" class = "sphx-glr-multi-img"/></li>
+<li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_003.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_003.png" alt="CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.096" class = "sphx-glr-multi-img"/></li>
 </ul>
 </section>
-<section id="transfer-to-another-acquisition">
-<h2>Transfer to another acquisition<a class="headerlink" href="#transfer-to-another-acquisition" title="Link to this heading">#</a></h2>
-<p>You trained the denoiser without an encoding, so it applies unchanged to
-<span class="math notranslate nohighlight">\(R = 6\)</span>, a sampling pattern it has never been used with:</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">A6</span> <span class="o">=</span> <span class="n">acquisition</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
-</span><span class="n">kspace6</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">A6</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="p">)</span><span class="w">
+<section id="transfer-to-a-different-acquisition">
+<h2>Transfer to a different acquisition<a class="headerlink" href="#transfer-to-a-different-acquisition" title="Link to this heading">#</a></h2>
+<p>Repeat reconstruction at nominal acceleration 6 with the
+same image-trained denoiser and annealing schedule. Acquisition
+independence of the training loss makes this technically possible,
+but reconstruction quality depends on the new encoding and
+how its iterates relate to the training distribution.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">A6</span><span class="p">,</span> <span class="n">pattern6</span> <span class="o">=</span> <span class="n">acquisition</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
+</span><span class="n">kspace6</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">A6</span><span class="p">,</span> <span class="n">pattern6</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">Generator</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">manual_seed</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">annealed_pnp</span></a> <span class="o">=</span> <span class="n">plug_and_play</span><span class="p">(</span><span class="n">schedules</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">annealed, 0.1 to 0.01</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="n">annealed</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="p">[</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">annealed_pnp</span></a><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">A6</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">kspace6</span><span class="p">]</span><span class="p">)</span><span class="w">
@@ -772,55 +755,38 @@ at the cortex.</p>
 </span></pre></div></div>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_004.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_004.png" alt="reference, CG-SENSE, R = 6, annealed, R = 6" class = "sphx-glr-multi-img"/></li>
-<li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_005.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_005.png" alt="CG-SENSE, R = 6 NRMSE 0.168, annealed, R = 6 NRMSE 0.062" class = "sphx-glr-multi-img"/></li>
+<li><img src="../../_images/sphx_glr_04-annealed-plug-and-play_005.png" srcset="../../_images/sphx_glr_04-annealed-plug-and-play_005.png" alt="CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.091" class = "sphx-glr-multi-img"/></li>
 </ul>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>R = 6: annealed plug-and-play 30.57 dB
-R = 6: CG SENSE 21.98 dB
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>R = 6: annealed plug-and-play 30.43 dB
+R = 6: CG SENSE 22.38 dB
 </pre></div>
 </div>
-<p>At this acceleration eight coils no longer unfold the aliasing well:
-CG-SENSE loses about 2 dB with respect to <span class="math notranslate nohighlight">\(R = 4\)</span>, and its error map
-shows the folded outline of the head on top of the g-factor noise. The
-plug-and-play reconstruction loses a fraction of a decibel and keeps the
-anatomy.</p>
+<p>At higher acceleration the encoding is less well determined.
+Compare residual artifacts and PSNR of CG-SENSE and plug-and-play
+for this sampling realization.</p>
 </section>
-<section id="exercise-the-weight-lambda">
-<h2>Exercise: the weight <span class="math notranslate nohighlight">\(\lambda\)</span><a class="headerlink" href="#exercise-the-weight-lambda" title="Link to this heading">#</a></h2>
-<p><span class="math notranslate nohighlight">\(\lambda\)</span> sets the weight of the denoising step relative to data
-consistency at every noise level. Rerun the annealed schedule at
-<span class="math notranslate nohighlight">\(R = 4\)</span> with a tenth and ten times the weight above; the denoiser stays
-as it is:</p>
+<section id="effect-of-the-penalty-schedule">
+<h2>Effect of the penalty schedule<a class="headerlink" href="#effect-of-the-penalty-schedule" title="Link to this heading">#</a></h2>
+<p>Vary <span class="math notranslate nohighlight">\(\lambda\)</span> by a factor of ten in each direction while
+holding the denoiser and noise schedule fixed; this scales the
+penalties in all data-consistency updates.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="k">for</span> <span class="n">lam</span> <span class="ow">in</span> <span class="p">(</span><span class="n">LAMBDA</span> <span class="o">/</span> <span class="mi">10</span><span class="p">,</span> <span class="n">LAMBDA</span><span class="p">,</span> <span class="n">LAMBDA</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">pnp</span></a> <span class="o">=</span> <span class="n">plug_and_play</span><span class="p">(</span><span class="n">schedules</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">annealed, 0.1 to 0.01</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">lam</span><span class="o">=</span><span class="n">lam</span><span class="p">)</span><span class="w">
 </span>    <span class="k">with</span> <span class="n">torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>        <span class="n">made</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="p">[</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">pnp</span></a><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">A</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">kspace</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">lambda </span><span class="si">{</span><span class="n">lam</span><span class="si">:</span><span class="s2">.0e</span><span class="si">}</span><span class="s2">: PSNR </span><span class="si">{</span><span class="n">score</span><span class="p">(</span><span class="n">made</span><span class="p">)</span><span class="si">:</span><span class="s2">5.2f</span><span class="si">}</span><span class="s2"> dB</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>lambda 1e-05: PSNR 29.84 dB
-lambda 1e-04: PSNR 30.80 dB
-lambda 1e-03: PSNR 28.48 dB
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>lambda 1e-05: PSNR 29.36 dB
+lambda 1e-04: PSNR 30.09 dB
+lambda 1e-03: PSNR 28.60 dB
 </pre></div>
 </div>
-<p>Both a tenth and ten times the weight score more than 1 dB below
-<span class="math notranslate nohighlight">\(\lambda = 10^{-4}\)</span>. A smaller <span class="math notranslate nohighlight">\(\lambda\)</span> lowers every penalty
-<span class="math notranslate nohighlight">\(\rho_k\)</span>, so the denoiser’s output enters the data-consistency step
-with less weight; a larger one weights it more, and the reconstruction moves
-away from the measured data.</p>
-</section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this tour built, stated the way you would ask an agent for it:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Train a noise-conditioned denoiser, ComplexNet(UNet(2, spatial=2,
-widths=(16, 32, 64), noise=True)), on clean complex brain slices with
-complex Gaussian noise of a log-uniform level in [0.005, 0.2], 30 epochs
-of learning.Reconstruction(..., "denoiser", lr=2e-3). Use it as the
-proximal step of 12 ADMM iterations (optim.ADMMBlock, 5 CG steps) for 2D
-Cartesian SENSE at R = 4: priors.ImplicitPrior with sigma decreasing
-geometrically from 0.1 to 0.01 and rho_k = 1e-4 / sigma_k^2. Compare it
-with fixed sigma 0.03 and 0.01 and with CG-SENSE by PSNR per iteration,
-and rerun it unchanged at R = 6.
-</pre></div>
-</div>
+<p>Smaller <span class="math notranslate nohighlight">\(\lambda\)</span> lowers every <span class="math notranslate nohighlight">\(\rho_k\)</span> and hence
+the influence of the auxiliary-variable estimate on the
+data-consistency step. Larger values increase that influence.
+The measured PSNR depends on the resulting trajectory of the
+plug-and-play iteration and cannot be inferred solely from
+the denoising strengths.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -846,7 +812,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 21.466 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 34.181 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-09-learning-workflows-04-annealed-plug-and-play-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/57e953f4a53dcfa50461997155a32462/04-annealed-plug-and-play.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">04-annealed-plug-and-play.ipynb</span></code></a></p>
@@ -909,12 +875,11 @@ Evans AC. Design and construction of a realistic digital brain phantom.
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data">Data</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#simulated-data">Simulated data</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#noise-conditioned-denoiser">Noise-conditioned denoiser</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#annealing-schedules">Annealing schedules</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transfer-to-another-acquisition">Transfer to another acquisition</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-the-weight-lambda">Exercise: the weight <span class="math notranslate nohighlight">\(\lambda\)</span></a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transfer-to-a-different-acquisition">Transfer to a different acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#effect-of-the-penalty-schedule">Effect of the penalty schedule</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

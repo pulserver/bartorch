@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Internals" href="index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -514,7 +514,11 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-outputs">Calibration outputs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivities-in-the-apps">Sensitivities in the apps</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#axis-arguments">Axis arguments</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operators">Operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arrays-from-matlab-and-cfl-files">Arrays from MATLAB and CFL files</a></li>
@@ -532,16 +536,10 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="array-layouts-and-file-conventions">
 <h1>Array layouts and file conventions<a class="headerlink" href="#array-layouts-and-file-conventions" title="Link to this heading">#</a></h1>
-<p>The layouts behind <a class="reference internal" href="../../explanations/data-layout.html"><span class="doc">Data layout</span></a>. The code is
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/_dispatch.py</span></code> (commands), <code class="docutils literal notranslate"><span class="pre">src/bartorch/_layout.py</span></code> (operators),
-<code class="docutils literal notranslate"><span class="pre">axes_flags</span></code> in <code class="docutils literal notranslate"><span class="pre">src/bartorch/_operator.py</span></code> (axis arguments) and
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/io/</span></code> (files); the tests are <code class="docutils literal notranslate"><span class="pre">tests/test_core.py</span></code>,
-<code class="docutils literal notranslate"><span class="pre">tests/test_flags.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_io.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_cfl.py</span></code>.</p>
+<p>This page specifies the array conventions used by command wrappers, compact operators and file interfaces; <a class="reference internal" href="../../explanations/data-layout.html"><span class="doc">Data layout</span></a> introduces their interpretation. Implementations are in <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_layout.py</span></code>, <code class="docutils literal notranslate"><span class="pre">axes_flags</span></code> in <code class="docutils literal notranslate"><span class="pre">_operator.py</span></code>, and <code class="docutils literal notranslate"><span class="pre">io/</span></code> under <code class="docutils literal notranslate"><span class="pre">src/bartorch/</span></code>; tests are in <code class="docutils literal notranslate"><span class="pre">tests/test_core.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_flags.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_io.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_cfl.py</span></code>.</p>
 <section id="commands">
 <h2>Commands<a class="headerlink" href="#commands" title="Link to this heading">#</a></h2>
-<p>A command places data along BART’s dimensions, reversed. A coil axis is
-therefore always the fourth from last and a set of sensitivity maps the fifth
-from last, and these axes stay as singletons where BART expects them:
+<p>Command wrappers preserve BART dimension roles in reversed tensor order. The coil axis is fourth from last and sets of sensitivity maps fifth from last. Singleton axes are retained where required by these conventions:
 <a class="reference internal" href="../../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.phantom()</span></code></a> returns coil k-space of shape <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>
 for a two-dimensional acquisition. A returned shape is the one BART produces,
 with its trailing singleton dimensions, the leading tensor axes, removed.</p>
@@ -571,9 +569,51 @@ with its trailing singleton dimensions, the leading tensor axes, removed.</p>
 <p>A radial acquisition places the readout samples on BART’s dimension 1 and the
 spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.</p>
-<p>Array inputs are converted to contiguous <code class="docutils literal notranslate"><span class="pre">complex64</span></code>. A command works on a copy
-of each input unless <code class="docutils literal notranslate"><span class="pre">bartorch._dispatch.set_copy_inputs(False)</span></code> turns that off, because some
-BART commands write into their inputs.</p>
+<p>A command reads the fourth axis from last as coils whatever the tensor holds:
+<code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> without the singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> is read as <code class="docutils literal notranslate"><span class="pre">coils</span></code> slices of a
+one-coil acquisition.</p>
+<section id="calibration-outputs">
+<h3>Calibration outputs<a class="headerlink" href="#calibration-outputs" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Call</p></th>
+<th class="head"><p>Result</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tools.ecalib(kspace)</span></code>, one set</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> as in <code class="docutils literal notranslate"><span class="pre">kspace</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tools.ecalib(kspace,</span> <span class="pre">maps=n)</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">&gt;</span> <span class="pre">1</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tools.nlinv(kspace,</span> <span class="pre">return_sensitivities=True)</span></code></p></td>
+<td><p>image <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x)</span></code> or <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, sets combined; sensitivities <code class="docutils literal notranslate"><span class="pre">([sets,]</span> <span class="pre">coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tools.walsh(kspace)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(coils</span> <span class="pre">(coils</span> <span class="pre">+</span> <span class="pre">1)</span> <span class="pre">/</span> <span class="pre">2,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>: the coil covariance’s upper triangle, packed, for <code class="docutils literal notranslate"><span class="pre">tools.ecaltwo</span></code>; not sensitivities</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">apps.nlinv_maps(kspace)</span></code></p></td>
+<td><p>the shape of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>; with <code class="docutils literal notranslate"><span class="pre">traj</span></code>, <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*shape)</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> and the leading <code class="docutils literal notranslate"><span class="pre">sets</span></code> axis are BART’s dimensions 2 and 4,
+kept so that the result goes back into a command unchanged.</p>
+</section>
+<section id="sensitivities-in-the-apps">
+<h3>Sensitivities in the apps<a class="headerlink" href="#sensitivities-in-the-apps" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> takes either calibration layout: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[1,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code>
+or <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for one set, <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">[1,]</span> <span class="pre">y,</span> <span class="pre">x)</span></code> or
+<code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> for several. Several sets give one image per set, the
+sets axis first; a singleton <code class="docutils literal notranslate"><span class="pre">z</span></code> is dropped from the image.
+<a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.moba()</span></code></a> takes k-space <code class="docutils literal notranslate"><span class="pre">(contrasts,</span> <span class="pre">coils,</span> <span class="pre">*samples)</span></code> and
+sensitivities <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*voxels)</span></code> whether the trajectory is shared by the
+contrasts or has a contrast axis of its own; the operator layout, in which a
+contrast axis of the trajectory sits behind the coils, is internal.</p>
+<p>Array inputs are converted to contiguous <code class="docutils literal notranslate"><span class="pre">complex64</span></code>. A command copies each input by default because some BART commands modify input buffers. The internal <code class="docutils literal notranslate"><span class="pre">bartorch._dispatch.set_copy_inputs(False)</span></code> disables those protective copies.</p>
+</section>
 </section>
 <section id="axis-arguments">
 <h2>Axis arguments<a class="headerlink" href="#axis-arguments" title="Link to this heading">#</a></h2>
@@ -630,11 +670,7 @@ basis <code class="docutils literal notranslate"><span class="pre">(coeffs,</spa
 coefficients where the samples carry frames. A sampling pattern broadcasts over
 the samples of one coil: a pattern of shape <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">1)</span></code> selects phase encodes for
 every coil, readout sample and batch item.</p>
-<p>No single BART dimension vector describes such an array, because BART’s roles
-put coils before any encoding axis while the tensor has them after the batches.
-One block does: an operator is built for one batch item, each of its axes placed
-on a BART dimension in memory order, and <code class="docutils literal notranslate"><span class="pre">bartorch_linop_blocks</span></code> applies it
-block after block. A block is contiguous in both layouts, so nothing is copied.
+<p>BART dimension roles put coils before encoding axes, whereas compact tensors place coils after batches. A BART operator describes one batch item using dimensions assigned in memory order, and <code class="docutils literal notranslate"><span class="pre">bartorch_linop_blocks</span></code> applies the operator to successive contiguous blocks without copying.
 <a class="reference internal" href="encoding.html"><span class="doc">Encoding form and lowering</span></a> states the cost of each kind of axis.</p>
 </section>
 <section id="arrays-from-matlab-and-cfl-files">
@@ -719,7 +755,11 @@ row index and <code class="docutils literal notranslate"><span class="pre">Image
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#commands">Commands</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#calibration-outputs">Calibration outputs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivities-in-the-apps">Sensitivities in the apps</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#axis-arguments">Axis arguments</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#operators">Operators</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#arrays-from-matlab-and-cfl-files">Arrays from MATLAB and CFL files</a></li>

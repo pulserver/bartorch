@@ -1,16 +1,10 @@
 # Array layouts and file conventions
 
-The layouts behind {doc}`../../explanations/data-layout`. The code is
-`src/bartorch/_dispatch.py` (commands), `src/bartorch/_layout.py` (operators),
-`axes_flags` in `src/bartorch/_operator.py` (axis arguments) and
-`src/bartorch/io/` (files); the tests are `tests/test_core.py`,
-`tests/test_flags.py`, `tests/test_io.py` and `tests/test_cfl.py`.
+This page specifies the array conventions used by command wrappers, compact operators and file interfaces; {doc}`../../explanations/data-layout` introduces their interpretation. Implementations are in `_dispatch.py`, `_layout.py`, `axes_flags` in `_operator.py`, and `io/` under `src/bartorch/`; tests are in `tests/test_core.py`, `tests/test_flags.py`, `tests/test_io.py` and `tests/test_cfl.py`.
 
 ## Commands
 
-A command places data along BART's dimensions, reversed. A coil axis is
-therefore always the fourth from last and a set of sensitivity maps the fifth
-from last, and these axes stay as singletons where BART expects them:
+Command wrappers preserve BART dimension roles in reversed tensor order. The coil axis is fourth from last and sets of sensitivity maps fifth from last. Singleton axes are retained where required by these conventions:
 {func}`bartorch.tools.phantom` returns coil k-space of shape `(coils, 1, y, x)`
 for a two-dimensional acquisition. A returned shape is the one BART produces,
 with its trailing singleton dimensions, the leading tensor axes, removed.
@@ -25,9 +19,35 @@ A radial acquisition places the readout samples on BART's dimension 1 and the
 spokes on dimension 2; dimension 0 of the samples is a singleton matching the
 three trajectory components.
 
-Array inputs are converted to contiguous `complex64`. A command works on a copy
-of each input unless `bartorch._dispatch.set_copy_inputs(False)` turns that off, because some
-BART commands write into their inputs.
+A command reads the fourth axis from last as coils whatever the tensor holds:
+`(coils, y, x)` without the singleton `z` is read as `coils` slices of a
+one-coil acquisition.
+
+### Calibration outputs
+
+| Call | Result |
+| --- | --- |
+| `tools.ecalib(kspace)`, one set | `(coils, z, y, x)`, `z` as in `kspace` |
+| `tools.ecalib(kspace, maps=n)`, `n > 1` | `(sets, coils, z, y, x)` |
+| `tools.nlinv(kspace, return_sensitivities=True)` | image `(y, x)` or `(z, y, x)`, sets combined; sensitivities `([sets,] coils, z, y, x)` |
+| `tools.walsh(kspace)` | `(coils (coils + 1) / 2, z, y, x)`: the coil covariance's upper triangle, packed, for `tools.ecaltwo`; not sensitivities |
+| `apps.nlinv_maps(kspace)` | the shape of `kspace`; with `traj`, `(coils, *shape)` |
+
+The singleton `z` and the leading `sets` axis are BART's dimensions 2 and 4,
+kept so that the result goes back into a command unchanged.
+
+### Sensitivities in the apps
+
+{func}`bartorch.apps.pics` takes either calibration layout: `(coils, [1,] y, x)`
+or `(coils, z, y, x)` for one set, `(sets, coils, [1,] y, x)` or
+`(sets, coils, z, y, x)` for several. Several sets give one image per set, the
+sets axis first; a singleton `z` is dropped from the image.
+{func}`bartorch.apps.moba` takes k-space `(contrasts, coils, *samples)` and
+sensitivities `(coils, *voxels)` whether the trajectory is shared by the
+contrasts or has a contrast axis of its own; the operator layout, in which a
+contrast axis of the trajectory sits behind the coils, is internal.
+
+Array inputs are converted to contiguous `complex64`. A command copies each input by default because some BART commands modify input buffers. The internal `bartorch._dispatch.set_copy_inputs(False)` disables those protective copies.
 
 ## Axis arguments
 
@@ -63,11 +83,7 @@ coefficients where the samples carry frames. A sampling pattern broadcasts over
 the samples of one coil: a pattern of shape `(y, 1)` selects phase encodes for
 every coil, readout sample and batch item.
 
-No single BART dimension vector describes such an array, because BART's roles
-put coils before any encoding axis while the tensor has them after the batches.
-One block does: an operator is built for one batch item, each of its axes placed
-on a BART dimension in memory order, and `bartorch_linop_blocks` applies it
-block after block. A block is contiguous in both layouts, so nothing is copied.
+BART dimension roles put coils before encoding axes, whereas compact tensors place coils after batches. A BART operator describes one batch item using dimensions assigned in memory order, and `bartorch_linop_blocks` applies the operator to successive contiguous blocks without copying.
 {doc}`encoding` states the cost of each kind of axis.
 
 ## Arrays from MATLAB and CFL files

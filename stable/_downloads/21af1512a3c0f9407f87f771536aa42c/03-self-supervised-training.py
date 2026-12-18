@@ -3,42 +3,29 @@ r"""
 Training without a reference
 ============================
 
-The networks of lesson 11 and of :doc:`02-staged-training` learn from fully
-sampled reference images. Dynamic and high-dimensional acquisitions -- a cine,
-a functional run, a fingerprinting series -- are rarely acquired fully
-sampled: undersampling is what makes them fit in a breath-hold or a scan
-time, so you have no reference to train against. In this tour you train the
-unrolled network of :doc:`02-staged-training` from undersampled k-space alone
-and measure how much of the supervised network's image quality it keeps.
-
-The idea is self-supervised learning via data undersampling (SSDU) [#ssdu]_:
-train against the measured k-space itself. You split the acquired phase
-encodes :math:`\Omega` into two disjoint sets, :math:`\Theta` and
-:math:`\Lambda`. The network reconstructs from :math:`\Theta`, and the loss
-compares the k-space of its reconstruction with the measured data on the
-held-out set :math:`\Lambda`,
+Train an unrolled SENSE network from undersampled k-space without
+using fully sampled targets. Self-supervised learning via data
+undersampling (SSDU) [#ssdu]_ splits the acquired phase encodes
+:math:`\Omega` into disjoint reconstruction and loss subsets
+:math:`\Theta` and :math:`\Lambda`. The latter defines a
+held-out k-space prediction loss:
 
 .. math::
 
-   \mathcal{L} = \frac{\|y_\Lambda - A_\Lambda f_\theta(y_\Theta)\|_2}{\|y_\Lambda\|_2}
-   + \frac{\|y_\Lambda - A_\Lambda f_\theta(y_\Theta)\|_1}{\|y_\Lambda\|_1},
+   \mathcal{L} =
+    \frac{\|y_\Lambda-A_\Lambda f_\theta(y_\Theta)\|_2}
+    {\|y_\Lambda\|_2}
+    +\frac{\|y_\Lambda-A_\Lambda f_\theta(y_\Theta)\|_1}
+    {\|y_\Lambda\|_1},
 
-where :math:`A_\Lambda` is the SENSE encoding restricted to :math:`\Lambda`.
-A new split is drawn at every step, so over the training every acquired line
-is both reconstructed from and held out [#multimask]_. At inference the
-network reconstructs from all of :math:`\Omega`.
+where :math:`f_\theta` is the unrolled network and
+:math:`A_\Lambda` encodes the reconstruction at the held-out
+samples. Draw different splits during training [#multimask]_.
+At inference use all acquired samples. Compare this training
+procedure against fully supervised training and CG-SENSE.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`, and the
-tour :doc:`02-staged-training`.
-
-**Learning objectives**
-
-- Partition the acquired phase encodes with :func:`bartorch.learning.split`.
-- Train an unrolled network self-supervised with
-  :class:`bartorch.learning.Reconstruction`, by giving items the sampling
-  pattern instead of a reference.
-- Compare with the same network trained against references, and with
-  CG-SENSE.
+Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+and :doc:`02-staged-training`.
 """
 
 # %%
@@ -50,6 +37,7 @@ from pathlib import Path
 
 import brainweb_dl
 import matplotlib.pyplot as plt
+import nibabel as nib
 import numpy as np
 import torch
 from brainweb_dl import get_mri
@@ -138,18 +126,52 @@ def compare(truth, results, crop, scale=None):
 # T1-weighted spin-echo images with a smooth phase, as in lesson 11.
 logging.getLogger("lightning.pytorch").setLevel(logging.ERROR)
 SIZE = 96
-TISSUES = (1, 2, 3, 4, 5, 6, 8)
 MARGIN = 0.25
 TR, TE = 600.0, 12.0  # ms
 
-table = Path(brainweb_dl.__file__).parent / "data" / "brainweb1_tissues.csv"
-entries = list(csv.DictReader(table.open()))
-tissue = {
-    name: torch.as_tensor(
-        np.array([float(row[f"{name} (ms)"]) for row in entries], dtype=np.float32)[list(TISSUES)]
-    )
-    for name in ("T1", "T2", "PD")
-}
+
+def phantom_tissues(subject):
+    """Selected fuzzy tissue memberships and illustrative relaxation/PD values."""
+    tables = Path(brainweb_dl.__file__).parent / "data"
+    version = 1 if subject == 0 else 20
+    with (tables / f"brainweb{version}_tissues.csv").open() as stream:
+        entries = list(csv.DictReader(stream))
+
+    # BrainWeb v1 and v2 have different tissue labels. Select each dataset's
+    # non-background, non-skull entries and read the appropriate channel indices.
+    selected = [row for row in entries if row["ID"] not in ("bck", "skl")]
+    labels = [int(row["Label"]) for row in selected]
+    # The v2 tables do not include PD. Assign illustrative relative densities:
+    # common brain tissues use the v1 values; other retained tissues use unity.
+    pd_v2 = {"gry": 0.86, "wht": 0.77}
+    tissue = {
+        "T1": np.array([float(row["T1 (ms)"]) for row in selected], dtype=np.float32),
+        "T2": np.array([float(row["T2 (ms)"]) for row in selected], dtype=np.float32),
+        "PD": np.array(
+            [
+                float(row["PD (ms)"]) if version == 1 else pd_v2.get(row["ID"], 1.0)
+                for row in selected
+            ],
+            dtype=np.float32,
+        ),
+    }
+    if version == 1:
+        volume = get_mri(sub_id=subject, contrast="fuzzy")[..., labels]
+    else:
+        # The 20-subject dataset is at 0.5 mm. Load channels independently
+        # on a 1 mm grid rather than materializing its full-resolution 4D array.
+        path = brainweb_dl.get_brainweb20(subject, segmentation="fuzzy")
+        proxy = nib.load(str(path)).dataobj
+        volume = (
+            np.stack(
+                [np.asarray(proxy[::2, ::2, ::2, label], dtype=np.float32) for label in labels],
+                axis=-1,
+            )
+            / 4095.0
+        )
+    return volume, tissue
+
+
 grid_y, grid_x = torch.meshgrid(
     torch.linspace(-1.0, 1.0, SIZE), torch.linspace(-1.0, 1.0, SIZE), indexing="ij"
 )
@@ -158,11 +180,12 @@ phase = torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))
 
 def brain_slices(subject, count):
     """``count`` axial slices of a BrainWeb subject as complex spin-echo images."""
-    volume = get_mri(sub_id=subject, contrast="fuzzy")
+    volume, tissue = phantom_tissues(subject)
+    tissue_signal = tissue["PD"] * (1 - np.exp(-TR / tissue["T1"])) * np.exp(-TE / tissue["T2"])
     first, last = int(0.33 * volume.shape[0]), int(0.62 * volume.shape[0])
     made = []
     for index in np.linspace(first, last, count).astype(int):
-        fractions = np.flipud(volume[index])[..., list(TISSUES)].copy()
+        fractions = np.flipud(volume[index]).copy()
         occupied = np.nonzero(fractions.sum(-1) > 0.5)
         middle = [int((axis.min() + axis.max()) / 2) for axis in occupied]
         half = int(round((1 + MARGIN) * max(axis.max() - axis.min() for axis in occupied) / 2))
@@ -176,14 +199,7 @@ def brain_slices(subject, count):
         memberships = torch.nn.functional.interpolate(
             torch.as_tensor(box).permute(2, 0, 1)[None], size=(SIZE, SIZE), mode="area"
         )[0]
-        weights = memberships * tissue["PD"][:, None, None]
-        share = weights.sum(0).clamp(min=1e-6)
-        T1 = (weights * tissue["T1"][:, None, None]).sum(0) / share
-        T2 = (weights * tissue["T2"][:, None, None]).sum(0) / share
-        density = weights.sum(0) / weights.sum(0).max().clamp(min=1e-6)
-        signal = density * (1 - torch.exp(-TR / T1.clamp(min=1e-3)))
-        signal = signal * torch.exp(-TE / T2.clamp(min=1e-3))
-        signal = torch.where(T1 > 0, signal, torch.zeros(()))
+        signal = (memberships * torch.as_tensor(tissue_signal)[:, None, None]).sum(0)
         made.append(((signal / signal.max().clamp(min=1e-6)) * phase).to(torch.complex64))
     return made
 
@@ -191,13 +207,19 @@ def brain_slices(subject, count):
 # sphinx_gallery_end_ignore
 
 # %%
-# Data
-# ----
+# Simulated data
+# --------------
 #
-# You use the slices, coils and fourfold undersampling of
-# :doc:`02-staged-training`: BrainWeb [#brainweb]_ subject 0 to train on and
-# subject 4 to validate on. The references stay here only to score the
-# results; the self-supervised network never sees them.
+# Use BrainWeb [#brainweb]_ subject 0 for training and subject 4 for
+# validation, with eight simulated coils and the variable-density
+# undersampling pattern of :doc:`02-staged-training`. Fully sampled
+# images are used to simulate the acquired data, to train the supervised
+# comparison, and to evaluate both methods. No image references are
+# used in the self-supervised loss.
+# Each subject uses its own dataset's tissue-label map and T1/T2 values.
+# Relative proton densities for BrainWeb v2 are illustrative assignments,
+# since its tissue table does not supply PD. The signal is the
+# membership-weighted sum of the tissue-specific spin-echo signals.
 import lightning
 import torch
 
@@ -236,7 +258,7 @@ generator = torch.Generator().manual_seed(3)
 
 def measure(x):
     noise = torch.randn(A.oshape, dtype=torch.complex64, generator=generator)
-    return A(x) + NOISE * noise
+    return A(x) + NOISE * noise * pattern
 
 
 kspace = {
@@ -248,13 +270,11 @@ kspace = {
 # Sample splitting
 # ----------------
 #
-# The readout is fully sampled, so the unit of the split is the phase-encode
-# line: the pattern you give :func:`~bartorch.learning.split` has one entry
-# per line and broadcasts over the coils and the readout. A quarter of the
-# acquired lines are held out, drawn with a Gaussian density across
-# :math:`k_y`, and the eight central lines always stay in :math:`\Theta`. A
-# reconstruction without the centre of k-space would lose the image contrast,
-# and the loss would be dominated by it.
+# Since the Cartesian readouts are fully sampled, split entire
+# phase-encoding lines with :func:`~bartorch.learning.split`.
+# Select the held-out fraction from acquired lines outside the
+# eight central lines. Keep this central region in the reconstruction
+# subset for every split.
 acquired = lines.float()[:, None]
 split_seed = torch.Generator().manual_seed(0)
 keep, held = learning.split(acquired, 0.25, keep=(8, 1), generator=split_seed)
@@ -280,20 +300,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Of the 24 acquired lines, 20 are kept for the reconstruction and 4 are held
-# out. The eight central lines are in :math:`\Theta` in every split, and the
-# held-out lines are drawn from the acquired lines outside them.
+# Training objectives
+# -------------------
 #
-# Supervised and self-supervised training
-# ---------------------------------------
-#
-# Both are the iteration-conditioned unrolled network of
-# :doc:`02-staged-training`, trained end to end for the same number of epochs
-# from the same initialization; only the items differ. A self-supervised item
-# carries the acquired ``pattern`` in place of a ``target``, and
-# :class:`~bartorch.learning.Reconstruction` then draws a split at every step.
-# Its validation loss is the held-out loss on a split fixed for the whole run,
-# and needs no reference either.
+# Train two unrolled models from the same initialization for the same
+# number of epochs. The supervised training items contain a
+# ``target``; the SSDU items supply the acquired sampling
+# ``pattern`` instead. :class:`~bartorch.learning.Reconstruction`
+# restricts the encoding and data to the reconstruction subset,
+# using the held-out subset for the loss. Its validation loss uses
+# a fixed split.
 
 
 def unrolled():
@@ -351,8 +367,9 @@ for name, supervised in (("supervised", True), ("self-supervised", False)):
 # Results
 # -------
 #
-# Both networks reconstruct from all acquired lines of the validation subject,
-# and you score them, and CG-SENSE, against its reference:
+# At inference reconstruct using all acquired lines. Score the
+# magnitude images against the simulated reference of the validation
+# subject with PSNR and SSIM and compare with CG-SENSE.
 psnr = PSNRMetric(max_val=1.0)
 ssim = SSIMMetric(spatial_dims=2, data_range=1.0)
 truth = torch.stack(valid_images).abs()[:, None]
@@ -378,14 +395,11 @@ for name, made in results.items():
 # sphinx_gallery_end_ignore
 
 # %%
-# Both networks score well above CG-SENSE, and the supervised one scores
-# above the self-supervised one in PSNR and, by a wider margin, in SSIM. The
-# self-supervised network is trained on less information: each step
-# reconstructs from three quarters of the acquired lines and receives no
-# signal about the lines never acquired, which is where the supervised network
-# learns most. The gap between the two is what a fully sampled reference
-# adds; the self-supervised network needs nothing beyond the data the
-# protocol already acquires.
+# The supervised network learns from the full reference images.
+# The self-supervised loss is restricted to held-out acquired
+# samples and supplies no direct target for samples that were
+# never acquired. The comparison illustrates the effect of this
+# difference for the particular simulation and amount of training.
 
 # sphinx_gallery_start_ignore
 compare(
@@ -401,20 +415,16 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Both networks suppress the noise that the CG-SENSE unfolding amplifies
-# across the whole field of view. The self-supervised error map keeps more
-# residual structure, including faint horizontal bands that extend outside the
-# head: aliasing along the phase-encode direction (vertical) from the lines
-# never acquired, against which the self-supervised loss has no data to
-# compare.
+# Compare the residual noise and aliasing structures in the
+# difference maps.
 #
-# Exercise: held-out fraction
-# ---------------------------
+# Sensitivity to the held-out fraction
+# ------------------------------------
 #
-# During training the self-supervised network only ever reconstructs from
-# :math:`\Theta`. Reconstruct the validation slices from the :math:`\Theta` of
-# the split above, without the held-out quarter, and compare with the full
-# :math:`\Omega`. No training is involved:
+# For both trained networks, repeat inference on the reconstruction
+# subset :math:`\Theta` rather than the full acquired subset
+# :math:`\Omega`. This evaluates the influence of using input
+# sampling similar to that seen during SSDU training.
 subset = linop.CartesianSense(
     sensitivities, (SIZE, SIZE), pattern=(pattern * keep).to(torch.complex64)
 )
@@ -433,27 +443,9 @@ for name, made in from_theta.items():
 # sphinx_gallery_end_ignore
 
 # %%
-# Without the held-out quarter both networks lose PSNR, the supervised one by
-# about 2.7 dB and the self-supervised one by under 1 dB, so that the
-# self-supervised network is now the better of the two. It was trained on
-# inputs with that sampling; the supervised network was trained on all of
-# :math:`\Omega` and has not seen an input with these lines missing.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Train the 4-iteration unrolled ISTA network of the staged-training tour
-#    (UNet(2, spatial=2, widths=(16, 32, 64), steps=True), learned step) on
-#    2D Cartesian SENSE data (8 coils, R = 4, 8 central lines, noise 0.02)
-#    twice with learning.Reconstruction(..., "end-to-end", lr=1e-3), 16
-#    epochs each: supervised, with a "target" per item, and self-supervised
-#    (SSDU), with the acquired line "pattern" per item, fraction=0.25 and
-#    split_options={"keep": (8, 1)}. Reconstruct the validation subject from
-#    all acquired lines and report PSNR and SSIM of both and of CG-SENSE.
+# Compare changes in PSNR on the reduced acquisition. This test
+# does not measure performance if a different sampling pattern
+# or acceleration is used in training.
 
 # %%
 #

@@ -7,7 +7,7 @@
 - {func}`~bartorch.apps.pics` makes this choice from the terms.
 ```
 
-An objective built from the encoding and the penalties is minimized by an iterative algorithm, which applies $A$, $A^H$ and the proximal operators but never forms a matrix. The form of the objective, quadratic or not, one term or several, on the image or on $Gx$, decides which algorithm applies.
+Iterative reconstruction minimizes an objective comprising data consistency and optional regularization. The solver is determined by the mathematical form of that objective: quadratic least squares, a penalty with an image-domain proximal operator, or multiple terms on transformed variables. Matrix-free algorithms operate directly on the encoding, its adjoint and the regularizers.
 
 Reconstruction from undersampled data is the minimization
 
@@ -27,8 +27,7 @@ $y = Ax + \varepsilon$, with $A$ the encoding operator and $\varepsilon$ noise
 that is complex Gaussian with independent, identically distributed entries
 after prewhitening.  $A$ is applied without being formed as a matrix.  The
 adjoint $A^H$ is defined by $\langle Ax, y\rangle = \langle x, A^H y\rangle$,
-and the normal operator $A^HA$ is self-adjoint and positive semidefinite.  Every
-solver needs only applications of $A$ and $A^H$, or of $A^HA$.  $A^Hy$ is the
+and the normal operator $A^HA$ is self-adjoint and positive semidefinite.  The linear data term can be evaluated through applications of $A$ and $A^H$ or their normal operator $A^HA$; regularized solvers additionally apply the penalty transforms and proximal operators.  $A^Hy$ is the
 simplest estimate; for Cartesian SENSE it is the coil combination of the
 zero-filled inverse FFTs and retains the aliasing.
 
@@ -50,8 +49,7 @@ $$
 An undersampled parallel-imaging acquisition measures fewer k-space positions
 than the image has voxels, but each with several coils.  Where the coils
 separate the voxels that alias onto one another, $A$ has full column rank and
-the problem is ill-conditioned rather than underdetermined; the spatially
-resolved noise amplification is the g-factor of SENSE.[^pruessmann1999]  Beyond
+the problem is ill-conditioned rather than underdetermined; the g-factor of SENSE specifies spatially varying noise amplification in excess of the intrinsic $\sqrt{R}$ undersampling penalty.[^pruessmann1999]  Beyond
 the acceleration the coil geometry supports, and outside the region the coils
 cover, $A$ is rank deficient.  The eigenvalues of $A^HA$ are the $\sigma_i^2$, so
 $\kappa(A^HA) = \kappa(A)^2$.
@@ -77,8 +75,8 @@ x = bt.optim.cg(kspace, A, maxiter=20)
 ```
 
 - `A` is the encoding of the slice ({doc}`encoding`); `kspace` is `(8, 1, 256, 256)`, coils then a single-slice z axis, zero where `pattern` is zero.
-- {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero start; `maxiter` is the only regularization.
-- `x` is `(1, 256, 256)`: the folds of the zero-filled image are gone.
+- {func}`~bartorch.optim.cg` minimizes $\lVert Ax-y\rVert_2^2$ from a zero start; Early stopping via `maxiter` provides an implicit regularization.
+- The result has the shape specified for the encoding, `(1, 256, 256)`. The spatially varying sensitivities help resolve the coherent aliasing of the zero-filled estimate.
 
 ## Choice of solver
 
@@ -87,7 +85,7 @@ x = bt.optim.cg(kspace, A, maxiter=20)
 | None, or quadratic only ({class}`~bartorch.optim.Tikhonov`, {class}`~bartorch.priors.L2`) | {func}`~bartorch.optim.cg` | one application of $A^HA$ |
 | One term with $G = I$: {class}`~bartorch.priors.Wavelet`, {class}`~bartorch.priors.L1`, {class}`~bartorch.priors.LocallyLowRank` | {func}`~bartorch.optim.fista`[^beck] or {func}`~bartorch.optim.ist` | one $A^HA$ and one proximal operator |
 | A term on $Gx$ (total variation, Fourier $\ell_1$, Laplace), several terms, or TGV | {func}`~bartorch.optim.admm`[^boyd] or {func}`~bartorch.optim.pridu`[^chambolle] | ADMM: a CG solve with $A^HA + \rho\sum_j G_j^HG_j$; PRIDU: $A$, $G_j$ and their adjoints, no inner solve |
-| A forward model nonlinear in the unknowns | {class}`~bartorch.nlop.IRGNM` | a linear solve per Gauss-Newton step |
+| A forward model nonlinear in the unknowns | {func}`~bartorch.nlop.irgnm` | a linear solve per Gauss-Newton step |
 
 FISTA applies the proximal operator to the image after each gradient step on the
 data term, so it cannot take a term $g(Gx)$ whose proximal operator is not one
@@ -107,8 +105,7 @@ The figure solves one problem, a $64^2$ phantom from four coils with about a
 third of the phase encodes and a Haar wavelet term, with the step blocks of
 {mod}`bartorch.optim`. On a term FISTA takes, FISTA reaches 1 % of the minimizer
 after 62 applications of $A^HA$; after 120, ADMM is at 1.3 % with $\rho = 0.1$
-and 3.7 % with $\rho = 0.5$, and IST at 7 %. ADMM is the solver for the terms
-FISTA cannot take, not a faster alternative to it.
+and 3.7 % with $\rho = 0.5$, and IST at 7 %. This comparison illustrates a trade-off on this particular problem, not a general speed ranking. ADMM also supports transforms and multiple terms unavailable to FISTA.
 
 ## Penalized reconstruction of the slice
 
@@ -121,8 +118,6 @@ x = bt.apps.pics(kspace, maps, regularizers=bt.priors.Wavelet((-1, -2), 0.005))
 - {func}`~bartorch.apps.pics` builds the encoding of the slice and picks FISTA for one wavelet term over the two in-plane axes; it returns the `(256, 256)` image.
 - The weight $\lambda = 0.005$ applies to data scaled by {func}`~bartorch.optim.data_scaling`, which `pics` does by default.
 - Against the least-squares image, the noise in the centre of the slice is suppressed; too large a weight blurs fine edges.
-
-Every first-order method needs a step size, and every penalty a weight; both are set next.
 
 :::{note}
 - {doc}`../api/optim`: every solver, step block and its settings.

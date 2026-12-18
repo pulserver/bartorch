@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -537,15 +537,14 @@
 <dt class="sig sig-object py" id="bartorch.tools.NavigatorMotionTracker">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">NavigatorMotionTracker</span></span><a class="headerlink" href="#bartorch.tools.NavigatorMotionTracker" title="Link to this definition">#</a></dt>
 <dd><p>Six-degree-of-freedom rigid pose from a navigator’s 2D planes, filtered over time.</p>
-<p>Each plane is registered in 2D against the same plane of the first
-navigator.  A plane measures the rotation about its normal and the
-translation along its two in-plane axes; these are linear in the rotation
-vector and translation of the 3D pose, which are solved for by least
-squares over the planes and passed to a <a class="reference internal" href="bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF" title="bartorch.tools.RigidMotionEKF"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a>.  The
-planes’ normals must span the three rotations and their in-plane axes the
-three translations; three orthogonal planes are the usual set.  The
-in-plane model holds while the out-of-plane motion is small enough that
-each plane still intersects the anatomy of its reference.</p>
+<p>Each plane is registered in two dimensions to the corresponding plane of the
+first navigator. Under a small-motion approximation, the rotation about the
+plane normal and the two in-plane translation components are linear
+measurements of the 3D pose. These measurements are combined by least
+squares and filtered by a <a class="reference internal" href="bartorch.tools.RigidMotionEKF.html#bartorch.tools.RigidMotionEKF" title="bartorch.tools.RigidMotionEKF"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionEKF</span></code></a>. The normals and in-plane
+axes must span all rotational and translational degrees of freedom,
+respectively (e.g. three orthogonal planes). The approximation degrades with
+out-of-plane motion.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -643,7 +642,7 @@ origin of the <code class="docutils literal notranslate"><span class="pre">axes<
 
 <section id="examples-using-navigatormotiontracker">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">NavigatorMotionTracker</span></code><a class="headerlink" href="#examples-using-navigatormotiontracker" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you measure how a head moves during a scan, from navigators. If the head moves, the anatomy is in a different place for the readouts that encode it, and the image is blurred and ghosted. Prospective correction moves the imaging field of view with the head before each readout, and for that it needs the rigid pose of the head, six degrees of freedom, measured again and again during the scan. A navigator is a short, low-resolution acquisition interleaved with the imaging readouts; registering it against the first navigator of the scan tells you how the head has moved since [#ehman]_."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Estimate the rigid head pose from three low-resolution radial navigator planes acquired orthogonally to one another. A simulated motion trajectory provides ground truth for comparing pose estimates before and after Kalman filtering."><img alt="" src="../_images/sphx_glr_06-navigator-motion_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html"><span class="doc">Rigid head motion from navigators</span></a></p>
   <div class="sphx-glr-thumbnail-title">Rigid head motion from navigators</div>
 </div></div></section>

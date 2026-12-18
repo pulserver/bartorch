@@ -65,12 +65,11 @@ to one image per contrast.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.nlop.IRGNM` | Iteratively regularized Gauss-Newton solver for $F(x) = y$ |
+| {obj}`~bartorch.nlop.irgnm` | Iteratively regularized Gauss-Newton solve of $F(x) = y$ |
 | {obj}`~bartorch.nlop.IRGNMBlock` | One Gauss-Newton step as a `torch.nn.Module`, for unrolling |
-| {obj}`~bartorch.nlop.irgnm` | Functional form of {obj}`~bartorch.nlop.IRGNM` |
 
-`IRGNM(inner=None)` solves each linearized problem by conjugate gradients
-inside BART, as `nlinv` does; `IRGNM(inner=solver)` passes it to a solver from
+`irgnm(y, F)` solves each linearized problem by conjugate gradients
+inside BART, as `nlinv` does; `irgnm(y, F, inner=solver)` passes it to a solver from
 {mod}`bartorch.optim`, whose regularization terms then apply to the step.
 
 The examples {doc}`../auto_examples/02-parallel-imaging/02-nonlinear-inversion` and

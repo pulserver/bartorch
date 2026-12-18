@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Noise prewhitening" href="08-noise-prewhitening.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -518,7 +518,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#grappa">GRAPPA</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spirit">SPIRiT</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pocsense-and-sense">POCSENSE and SENSE</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense-in-closed-form">SENSE in closed form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#direct-sense-unfolding">Direct SENSE unfolding</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -538,40 +538,24 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="grappa-spirit-pocsense-and-sense-unfolding">
 <span id="sphx-glr-auto-examples-07-tours-09-grappa-and-spirit-py"></span><h1>GRAPPA, SPIRiT, POCSENSE and SENSE unfolding<a class="headerlink" href="#grappa-spirit-pocsense-and-sense-unfolding" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/07-tours/09-grappa-and-spirit.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/07-tours/09-grappa-and-spirit.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In this tour you reconstruct one undersampled Cartesian scan by three methods
-that work on the coil k-space rather than on the image: GRAPPA, SPIRiT and
-POCSENSE. You compare them with the SENSE reconstruction of the course, and
-with SENSE solved in closed form on a periodic pattern.</p>
-<p>SENSE needs explicit coil sensitivities. GRAPPA <a class="footnote-reference brackets" href="#id4" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> needs none: it
-fits, on the fully sampled calibration lines, the weights that predict a
-missing sample of every coil from the acquired samples around it, and applies
-them across k-space. SPIRiT <a class="footnote-reference brackets" href="#id5" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> fits a kernel that predicts every
-sample, acquired or not, from its neighbourhood, and solves for the k-space
-that agrees with both that kernel and the data. POCSENSE <a class="footnote-reference brackets" href="#pocsense" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>
-alternates projections onto the measured samples and onto the range of the
-coil sensitivities.</p>
+<p>Compare GRAPPA <a class="footnote-reference brackets" href="#id4" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>, SPIRiT <a class="footnote-reference brackets" href="#id5" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a>, POCSENSE <a class="footnote-reference brackets" href="#pocsense" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>
+and iterative SENSE on simulated accelerated Cartesian data. GRAPPA
+and SPIRiT use kernels fitted to multicoil calibration k-space rather
+than explicit sensitivity maps. POCSENSE and SENSE use maps estimated
+by ESPIRiT. In addition, compare the noniterative SENSE solution on a
+strictly periodic sampling lattice.</p>
 <p>Prerequisites: lessons 2 and 3,
 <a class="reference internal" href="../01-basics/02-from-kspace-to-image.html"><span class="doc">2. From k-space to an image</span></a> and
 <a class="reference internal" href="../02-parallel-imaging/01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a>.</p>
-<p><strong>Learning objectives</strong></p>
-<ul class="simple">
-<li><p>Fit GRAPPA kernels on a calibration region with
-<a class="reference internal" href="../../generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa_kernel()</span></code></a> and fill the skipped lines with
-<a class="reference internal" href="../../generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa()</span></code></a>.</p></li>
-<li><p>Fit a SPIRiT kernel with <a class="reference internal" href="../../generated/bartorch.tools.spirit_kernel.html#bartorch.tools.spirit_kernel" title="bartorch.tools.spirit_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.spirit_kernel()</span></code></a> and solve the
-SPIRiT problem by conjugate gradients with
-<a class="reference internal" href="../../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.linop.spirit_consistency()</span></code></a> as a quadratic penalty.</p></li>
-<li><p>Reconstruct with <a class="reference internal" href="../../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pocsense()</span></code></a>.</p></li>
-<li><p>Solve SENSE in closed form on a periodic pattern with
-<a class="reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code></a>.</p></li>
-<li><p>Compare the four with iterative SENSE on the same data.</p></li>
-</ul>
 <section id="acquisition">
 <h2>Acquisition<a class="headerlink" href="#acquisition" title="Link to this heading">#</a></h2>
-<p>An analytical phantom seen by eight coils, sampled at every third
-phase-encoding line plus 24 central calibration lines, with noise.</p>
+<p>Sample every third phase-encoding line of an analytical phantom
+observed by eight simulated coils. Retain 24 central autocalibration
+lines and add complex Gaussian noise. Use a matrix size divisible by
+three so the periodic lattice is compatible with the discrete Fourier
+grid used by the direct unfolding comparison.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
 </span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w">
@@ -579,7 +563,7 @@ phase-encoding line plus 24 central calibration lines, with noise.</p>
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">apps</span><span class="p">,</span> <span class="n">linop</span><span class="p">,</span> <span class="n">optim</span><span class="w">
 </span><span class="w">
-</span><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">128</span><span class="w">
+</span><span class="n">SIZE</span> <span class="o">=</span> <span class="mi">126</span><span class="w">
 </span><span class="n">COILS</span> <span class="o">=</span> <span class="mi">8</span><span class="w">
 </span><span class="n">ACCELERATION</span> <span class="o">=</span> <span class="mi">3</span><span class="w">
 </span><span class="n">CALIBRATION</span> <span class="o">=</span> <span class="mi">24</span><span class="w">
@@ -596,17 +580,16 @@ phase-encoding line plus 24 central calibration lines, with noise.</p>
 </span><span class="n">reference</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">full</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">acquired</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">SIZE</span><span class="si">}</span><span class="s2"> lines acquired</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>59 of 128 lines acquired
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>58 of 126 lines acquired
 </pre></div>
 </div>
 </section>
 <section id="grappa">
 <h2>GRAPPA<a class="headerlink" href="#grappa" title="Link to this heading">#</a></h2>
-<p>The lattice repeats a cell of three lines with the first acquired.
-<a class="reference internal" href="../../generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa_kernel()</span></code></a> fits one kernel for each skipped
-position of the cell on the calibration lines, and
-<a class="reference internal" href="../../generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa()</span></code></a> applies them to the lattice samples. The
-calibration lines are then put back in place of their GRAPPA estimates.</p>
+<p><a class="reference internal" href="../../generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa_kernel()</span></code></a> fits a kernel for each missing
+position in the period-three sampling lattice using the calibration
+region. <a class="reference internal" href="../../generated/bartorch.tools.grappa.html#bartorch.tools.grappa" title="bartorch.tools.grappa"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.grappa()</span></code></a> interpolates the missing
+samples; replace the interpolated central lines with their measured values.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">cell</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="p">[</span><span class="p">[</span><span class="kc">True</span><span class="p">]</span><span class="p">,</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span><span class="p">,</span> <span class="p">[</span><span class="kc">False</span><span class="p">]</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">full</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="n">centre</span><span class="p">]</span><span class="w">
 </span><span class="n">kernels</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.grappa_kernel.html#bartorch.tools.grappa_kernel" title="bartorch.tools.grappa_kernel"><span class="n">bt</span><span class="o">.</span><span class="n">grappa_kernel</span></a><span class="p">(</span><span class="n">calibration</span><span class="p">,</span> <span class="n">cell</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="w">
@@ -614,56 +597,49 @@ calibration lines are then put back in place of their GRAPPA estimates.</p>
 </span><span class="n">filled</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="n">centre</span><span class="p">]</span> <span class="o">=</span> <span class="n">full</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="n">centre</span><span class="p">]</span><span class="w">
 </span><span class="n">grappa_image</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">filled</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">kernels</span></code> holds one <code class="docutils literal notranslate"><span class="pre">(position,</span> <span class="pre">offsets,</span> <span class="pre">weights)</span></code> entry per skipped
-line of the cell, two here.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">filled</span></code> is the coil k-space with every line present; the coils are
-combined by root sum of squares, as for a fully sampled scan.</p></li>
-</ul>
 </section>
 <section id="spirit">
 <h2>SPIRiT<a class="headerlink" href="#spirit" title="Link to this heading">#</a></h2>
-<p>SPIRiT looks for the coil k-space <span class="math notranslate nohighlight">\(k\)</span> that matches the measured
-samples and is consistent with its kernel <span class="math notranslate nohighlight">\(G\)</span>:</p>
+<p>SPIRiT reconstructs coil k-space <span class="math notranslate nohighlight">\(k\)</span> by matching measured
+samples and enforcing a convolutional self-consistency operator
+<span class="math notranslate nohighlight">\(G\)</span> fitted to calibration data:</p>
 <div class="math notranslate nohighlight">
-\[\hat k = \arg\min_k \lVert P k - y \rVert_2^2 + \lambda \lVert (G - I) k \rVert_2^2.\]</div>
-<p><span class="math notranslate nohighlight">\(P\)</span> keeps the acquired samples. Both terms are quadratic, so
-<a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.cg()</span></code></a> solves the problem with the consistency term as a
-<a class="reference internal" href="../../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.optim.Tikhonov</span></code></a> penalty.</p>
+\[\hat k = \arg\min_k \lVert Pk-y\rVert_2^2
+   +\lambda\lVert (G-I)k\rVert_2^2,\]</div>
+<p>where <span class="math notranslate nohighlight">\(P\)</span> retains measured samples. Both terms are quadratic;
+solve with <a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.cg()</span></code></a> and a
+<a class="reference internal" href="../../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.optim.Tikhonov</span></code></a> penalty using the consistency operator
+<a class="reference internal" href="../../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.linop.spirit_consistency()</span></code></a>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">kernel</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.spirit_kernel.html#bartorch.tools.spirit_kernel" title="bartorch.tools.spirit_kernel"><span class="n">bt</span><span class="o">.</span><span class="n">spirit_kernel</span></a><span class="p">(</span><span class="n">calibration</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span><span class="w">
 </span><span class="n">consistency</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.linop.spirit_consistency.html#bartorch.linop.spirit_consistency" title="bartorch.linop.spirit_consistency"><span class="n">linop</span><span class="o">.</span><span class="n">spirit_consistency</span></a><span class="p">(</span><span class="n">kernel</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><span class="n">sampling</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><span class="n">linop</span><span class="o">.</span><span class="n">Diagonal</span></a><span class="p">(</span><span class="n">mask</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">COILS</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="n">COILS</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">spirit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><span class="n">sampling</span></a><span class="p">,</span> <span class="n">terms</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><span class="n">optim</span><span class="o">.</span><span class="n">Tikhonov</span></a><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">operator</span><span class="o">=</span><span class="n">consistency</span><span class="p">)</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span><span class="w">
 </span><span class="n">spirit_image</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">spirit</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">kernel</span></code> is <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">coils,</span> <span class="pre">5,</span> <span class="pre">5)</span></code>: every coil’s sample from the 5 x 5
-neighbourhood in all coils, the centre excluded.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">consistency</span></code> is <span class="math notranslate nohighlight">\(G - I\)</span> on <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> k-space.</p></li>
-<li><p>The result is coil k-space, combined as for GRAPPA.</p></li>
-</ul>
 </section>
 <section id="pocsense-and-sense">
 <h2>POCSENSE and SENSE<a class="headerlink" href="#pocsense-and-sense" title="Link to this heading">#</a></h2>
-<p>Both need sensitivities, here from ESPIRiT on the same calibration lines.
-<a class="reference internal" href="../../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pocsense()</span></code></a> returns coil k-space;
-<a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> returns the image.</p>
+<p>Estimate coil sensitivity maps from the same calibration region.
+<a class="reference internal" href="../../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pocsense()</span></code></a> alternates projections onto the
+measured data and sensitivity-compatible coil images, returning coil
+k-space. <a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> solves the reconstruction in
+image space.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">maps</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><span class="n">bt</span><span class="o">.</span><span class="n">ecalib</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">calib_size</span><span class="o">=</span><span class="n">CALIBRATION</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
 </span><span class="n">pocs</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.pocsense.html#bartorch.apps.pocsense" title="bartorch.apps.pocsense"><span class="n">apps</span><span class="o">.</span><span class="n">pocsense</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="w">
 </span><span class="n">pocs_image</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">pocs</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">sense_image</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="n">measured</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">l2</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
 </section>
-<section id="sense-in-closed-form">
-<h2>SENSE in closed form<a class="headerlink" href="#sense-in-closed-form" title="Link to this heading">#</a></h2>
-<p>On a pattern that repeats with a period, here every third line without the
-calibration lines, Tikhonov-regularized SENSE separates into one small
-system per aliasing set: the voxels a third of the field of view apart.
-<a class="reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code></a> forms the inverses of those systems
-once, from the sensitivities and the pattern, and each application is one
-adjoint and a batched matrix product: the converged solution of the
-conjugate-gradient solve, without iterations.</p>
+<section id="direct-sense-unfolding">
+<h2>Direct SENSE unfolding<a class="headerlink" href="#direct-sense-unfolding" title="Link to this heading">#</a></h2>
+<p>On a period-three lattice (without the additional ACS lines in the
+reconstruction), the Tikhonov-regularized SENSE problem separates by
+aliasing sets of three voxels spaced one third of the FOV apart.
+<a class="reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.apps.SenseUnfolding</span></code></a> precomputes the corresponding
+small-system inverses. This gives the converged least-squares solution
+on that lattice without iterations.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><span class="n">unfold</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><span class="n">apps</span><span class="o">.</span><span class="n">SenseUnfolding</span></a><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">lattice</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <span class="mf">0.001</span><span class="p">)</span><span class="w">
+</span><span class="k">assert</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><span class="n">unfold</span></a><span class="o">.</span><span class="n">periods</span> <span class="o">==</span> <span class="p">(</span><span class="n">ACCELERATION</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="w">
 </span><span class="n">unfolded_image</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.apps.SenseUnfolding.html#bartorch.apps.SenseUnfolding" title="bartorch.apps.SenseUnfolding"><span class="n">unfold</span></a><span class="p">(</span><span class="n">full</span> <span class="o">*</span> <span class="n">lattice</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">results</span> <span class="o">=</span> <span class="p">{</span><span class="w">
@@ -676,19 +652,18 @@ conjugate-gradient solve, without iterations.</p>
 </span><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">image</span> <span class="ow">in</span> <span class="n">results</span><span class="o">.</span><span class="n">items</span><span class="p">(</span><span class="p">)</span><span class="p">:</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&gt;9</span><span class="si">}</span><span class="s2">: NRMSE </span><span class="si">{</span><a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.nrmse.html#bartorch.tools.nrmse" title="bartorch.tools.nrmse"><span class="n">bt</span><span class="o">.</span><span class="n">nrmse</span></a><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">image</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="p">,</span><span class="w"> </span><span class="n">scaled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_09-grappa-and-spirit_001.png" srcset="../../_images/sphx_glr_09-grappa-and-spirit_001.png" alt="fully sampled, GRAPPA, SPIRiT, POCSENSE, SENSE, SENSE, closed form" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>   GRAPPA: NRMSE 0.194
-   SPIRiT: NRMSE 0.271
- POCSENSE: NRMSE 0.355
-    SENSE: NRMSE 0.359
-SENSE, closed form: NRMSE 0.370
+<img src="../../_images/sphx_glr_09-grappa-and-spirit_001.png" srcset="../../_images/sphx_glr_09-grappa-and-spirit_001.png" alt="fully sampled, GRAPPA, SPIRiT, POCSENSE, SENSE, SENSE, closed form" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>   GRAPPA: NRMSE 0.191
+   SPIRiT: NRMSE 0.267
+ POCSENSE: NRMSE 0.353
+    SENSE: NRMSE 0.357
+SENSE, closed form: NRMSE 0.367
 </pre></div>
 </div>
-<p>All five unfold the threefold aliasing. GRAPPA and SPIRiT work without
-sensitivities, and their images keep the root-sum-of-squares shading of the
-coils; the SENSE variants and POCSENSE use the ESPIRiT maps. The closed-form
-SENSE has no calibration lines, so it uses fewer samples than the others. The NRMSE values printed
-above compare each with the fully sampled image after a least-squares
-scaling.</p>
+<p>Compare the five images with a fully sampled RSS reconstruction after
+least-squares amplitude scaling. GRAPPA and SPIRiT use no explicit
+sensitivity maps. The direct SENSE reconstruction uses fewer imaging
+samples than the others, since the additional ACS lines are used only
+to estimate the sensitivities.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
@@ -712,7 +687,7 @@ POCS-based reconstruction for sensitivity encoded magnetic resonance
 imaging. <em>Magn Reson Med</em> 52(6):1397-1406 (2004).</p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.849 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.724 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-07-tours-09-grappa-and-spirit-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/299b8f63d9383bbeebc237978efbddae/09-grappa-and-spirit.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">09-grappa-and-spirit.ipynb</span></code></a></p>
@@ -779,7 +754,7 @@ imaging. <em>Magn Reson Med</em> 52(6):1397-1406 (2004).</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#grappa">GRAPPA</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#spirit">SPIRiT</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pocsense-and-sense">POCSENSE and SENSE</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sense-in-closed-form">SENSE in closed form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#direct-sense-unfolding">Direct SENSE unfolding</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

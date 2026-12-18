@@ -22,32 +22,16 @@
 Partial Fourier: homodyne and POCS
 =====================================
 
-In this tour you complete an image from partial-Fourier k-space, where the
-scan skips one end of the phase-encoding axis, by the two classical methods:
-homodyne detection and projection onto convex sets (POCS).
-
-The k-space of a real image is conjugate symmetric, so half of it determines
-the rest. A measured image is not real: it carries a phase, mostly smooth.
-Both methods estimate that phase from the central lines, which are sampled on
-both sides of the centre. Homodyne [#noll]_ weights the acquired lines and
-removes the phase, returning a real image. POCS [#haacke]_ alternates two
-projections: onto images with the estimated phase, and onto images that keep
-the measured k-space. It returns a complex image whose acquired lines are the
-measured ones.
+Reconstruct partial-Fourier data using homodyne detection [#noll]_ and
+projection onto convex sets (POCS) [#haacke]_. A real image has
+conjugate-symmetric k-space; for a complex MR image, a low-resolution
+phase estimate from the symmetric central lines provides an additional
+constraint. This example compares both methods with zero filling and
+with POCS using the known simulated phase.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
-**Learning objectives**
-
-- Find the acquired range of a partial-Fourier axis with
-  :func:`bartorch.apps.partial_fourier_range`.
-- Complete the image by homodyne detection with
-  :func:`bartorch.apps.partial_fourier`.
-- Complete it by POCS, with the phase estimated by
-  :func:`bartorch.apps.partial_fourier_phase` or given from a reference.
-- Read the blurring and ringing each method leaves.
-
-.. GENERATED FROM PYTHON SOURCE LINES 33-53
+.. GENERATED FROM PYTHON SOURCE LINES 17-37
 
 
 
@@ -56,15 +40,16 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 54-59
+.. GENERATED FROM PYTHON SOURCE LINES 38-44
 
 Acquisition
 -----------
 
-An analytical phantom with a smooth phase, as off-resonance and coil phase
-leave it, sampled on 5/8 of the phase-encoding lines (axis ``-2``).
+Use an analytical phantom with a known smooth quadratic phase.
+Retain 5/8 of the phase-encoding lines (axis ``-2``), including
+a symmetric region about the zero frequency; discard the remainder.
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-82
+.. GENERATED FROM PYTHON SOURCE LINES 44-67
 
 .. code-block:: Python
 
@@ -105,22 +90,18 @@ leave it, sampled on 5/8 of the phase-encoding lines (axis ``-2``).
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-95
-
-- ``partial_fourier_range`` returns the first and last acquired line of an
-  axis, or ``None`` when the axis is complete or only undersampled.
-- The zero-filled image is the input of both methods: the transform is
-  centred, with the zero frequency at index ``SIZE // 2``.
+.. GENERATED FROM PYTHON SOURCE LINES 68-76
 
 Homodyne
 --------
 
-:func:`bartorch.apps.partial_fourier` with the default ``method="homodyne"``
-runs :func:`bartorch.tools.homodyne` along every partial-Fourier axis. The
-result is real: its phase was estimated from the symmetric central lines
-and removed.
+:func:`bartorch.apps.partial_fourier_range` detects the truncation
+of each axis and returns its inclusive acquired range.
+:func:`bartorch.apps.partial_fourier`, with the default
+``method="homodyne"``, weights the acquired k-space and removes
+the low-resolution phase before taking the real component.
 
-.. GENERATED FROM PYTHON SOURCE LINES 95-97
+.. GENERATED FROM PYTHON SOURCE LINES 76-78
 
 .. code-block:: Python
 
@@ -133,18 +114,20 @@ and removed.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-106
+.. GENERATED FROM PYTHON SOURCE LINES 79-89
 
 POCS
 ----
 
-``method="pocs"`` takes the phase from
-:func:`bartorch.apps.partial_fourier_phase` (the image of the symmetric
-central lines) unless ``phase`` is given, and runs ``maxiter`` sweeps of
-:func:`bartorch.optim.pocs`. Given the true phase, as from a fully sampled
-low-resolution reference, POCS fills the missing lines exactly up to noise.
+``method="pocs"`` alternates the phase constraint and restoration
+of acquired k-space samples, for the specified number of sweeps.
+Its default phase is estimated from the symmetric central region by
+:func:`bartorch.apps.partial_fourier_phase`. Supplying the true
+phase in this simulation helps isolate error due to phase estimation
+from noise and finite iteration count; it is not generally available
+from a low-resolution reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 106-136
+.. GENERATED FROM PYTHON SOURCE LINES 89-119
 
 .. code-block:: Python
 
@@ -185,13 +168,13 @@ low-resolution reference, POCS fills the missing lines exactly up to noise.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 137-151
+.. GENERATED FROM PYTHON SOURCE LINES 120-134
 
-Zero filling blurs along ``y`` and rings at the edges, since the missing
-lines carry high frequencies. Homodyne and POCS restore the resolution;
-both leave a residue where the phase varies faster than the central lines
-can describe, and POCS with the true phase leaves only noise. The bottom
-row shows the magnitude of each difference to the fully sampled image.
+Compare blurring along the phase-encoding axis and residual errors
+at edges. The estimated phase can be inaccurate where it varies on
+spatial scales not resolved by the symmetric central lines. The
+true-phase POCS comparison indicates the improvement possible from
+more accurate phase information in this simulation.
 
 References
 ----------
@@ -205,7 +188,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.211 seconds)
+   **Total running time of the script:** (0 minutes 0.231 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_10-partial-fourier.py:

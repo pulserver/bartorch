@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -549,10 +549,10 @@ along every axis (a 256^3 volume in 64^3 patches becomes 125 patches);
 <code class="docutils literal notranslate"><span class="pre">shift=&quot;circular&quot;</span></code> rolls the image by the offset instead, so a volume of
 whole patches keeps its count (64) and patches crossing the far edge wrap
 to the near one.</p>
-<p><code class="docutils literal notranslate"><span class="pre">skip_zero</span></code> keeps a patch that is zero in every item and channel from
-reaching the network; it is zero in the result, which equals the network’s
-output only when that is zero, as for a residual denoiser of a nonnegative
-image.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">skip_zero</span></code>, patches that contain only zeros across all items and
+channels are omitted from network evaluation and assigned zero in the
+output. This is equivalent to evaluating the network only if the network
+maps a zero input to zero.</p>
 <p>The network is moved to <code class="docutils literal notranslate"><span class="pre">device</span></code> at every call if it is elsewhere; its
 parameters remain the same objects.</p>
 <dl class="field-list simple">
@@ -572,7 +572,7 @@ does not (such as a T4), and none on the host.</p></li>
 <li><p><strong>overlap</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">True</span></code>) – Without gradient, with the image on the host and the network on a card,
 copy one group of patches on a second stream while the network computes
 on another.</p></li>
-<li><p><strong>skip_zero</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Leave the patches that are zero throughout out of the network, zero.</p></li>
+<li><p><strong>skip_zero</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Skip all-zero patches and assign zero to them in the output.</p></li>
 <li><p><strong>autotune</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Enable <code class="docutils literal notranslate"><span class="pre">torch.backends.cudnn.benchmark</span></code> for the length of each call.</p></li>
 </ul>
 </dd>
@@ -582,8 +582,8 @@ on another.</p></li>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p><code class="docutils literal notranslate"><span class="pre">autotune</span></code>: The first call pays the timing; the patches of every later one
-share their shape.</p>
+<p><code class="docutils literal notranslate"><span class="pre">autotune</span></code>: cuDNN autotuning incurs an initial timing overhead; subsequent
+patches have the same shape.</p>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">learning</span>
@@ -628,7 +628,7 @@ strings are acceptable.</p>
 
 <section id="examples-using-patchwise">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">Patchwise</span></code><a class="headerlink" href="#examples-using-patchwise" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lessons 10 and 11 your network denoised one complex 2D slice. The data you most need a learned reconstruction for are larger: a 3D volume of several contrasts, the subspace coefficients of MR fingerprinting, the frames of a cine. In this tour you train a 3D denoiser on patches of a complex, multi-contrast brain volume, apply it to the whole volume of another subject patch by patch, the way it would run on a scanner GPU too small for the volume, and check that the patch boundaries leave no seams."><img alt="" src="../_images/sphx_glr_01-networks-for-complex-volumes_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Train a 3D denoising network for multi-contrast complex MR volumes. Evaluate the trained network on a different simulated subject using whole-volume and patchwise inference. Compare the magnitude and spatial distribution of residual errors at patch boundaries."><img alt="" src="../_images/sphx_glr_01-networks-for-complex-volumes_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/09-learning-workflows/01-networks-for-complex-volumes.html"><span class="doc">Networks for complex volumes</span></a></p>
   <div class="sphx-glr-thumbnail-title">Networks for complex volumes</div>
 </div></div></section>

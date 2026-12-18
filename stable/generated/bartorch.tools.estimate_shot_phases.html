@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -532,12 +532,13 @@
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">estimate_shot_phases</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.estimate_shot_phases" title="Link to this definition">#</a></dt>
 <dd><p>Phase each shot of a segmented acquisition adds to <code class="docutils literal notranslate"><span class="pre">image</span></code>, relative to the first shot’s.</p>
 <p>Shot <span class="math notranslate nohighlight">\(s\)</span> reads <code class="docutils literal notranslate"><span class="pre">kspace</span></code> on the lines <code class="docutils literal notranslate"><span class="pre">masks[s]</span></code> of <code class="docutils literal notranslate"><span class="pre">image</span></code>
-times <span class="math notranslate nohighlight">\(e^{i\phi_s}\)</span>, through the SENSE encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code>. Each
-<span class="math notranslate nohighlight">\(\phi_s\)</span> is moved, from <code class="docutils literal notranslate"><span class="pre">phases</span></code>, by its closed-form constant and
-then by <code class="docutils literal notranslate"><span class="pre">steps</span></code> Levenberg-damped Gauss-Newton steps over the smooth
-<code class="docutils literal notranslate"><span class="pre">basis</span></code> (<a class="reference internal" href="bartorch.tools.shot_phase_basis.html#bartorch.tools.shot_phase_basis" title="bartorch.tools.shot_phase_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_phase_basis()</span></code></a>): the residual’s Jacobian along term
-<span class="math notranslate nohighlight">\(k\)</span> is the encoding of <span class="math notranslate nohighlight">\(i B_k e^{i\phi_s} x\)</span>. The phases are
-then taken relative to the first shot’s.</p>
+times <span class="math notranslate nohighlight">\(e^{i\phi_s}\)</span>, through the SENSE encoding of <code class="docutils literal notranslate"><span class="pre">maps</span></code>.
+Starting from <code class="docutils literal notranslate"><span class="pre">phases</span></code>, each <span class="math notranslate nohighlight">\(\phi_s\)</span> is updated by a
+closed-form constant phase adjustment followed by <code class="docutils literal notranslate"><span class="pre">steps</span></code>
+Levenberg-damped Gauss-Newton iterations in the smooth <code class="docutils literal notranslate"><span class="pre">basis</span></code>
+(<a class="reference internal" href="bartorch.tools.shot_phase_basis.html#bartorch.tools.shot_phase_basis" title="bartorch.tools.shot_phase_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_phase_basis()</span></code></a>). The Jacobian for basis function <span class="math notranslate nohighlight">\(B_k\)</span>
+is the encoding of <span class="math notranslate nohighlight">\(i B_k e^{i\phi_s} x\)</span>. The final phase maps
+are expressed relative to the first shot.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -582,7 +583,7 @@ curvature is built; each holds the coils times the volume.</p></li>
 
 <section id="examples-using-estimate-shot-phases">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">estimate_shot_phases</span></code><a class="headerlink" href="#examples-using-estimate-shot-phases" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In this tour you reconstruct a segmented acquisition whose shots each add their own smooth phase to the image, as motion during diffusion encoding leaves it, by estimating the phases and the image in turn as MUSE [#muse]_ does."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Estimate relative shot phases and reconstruct a common image from a two-shot segmented Cartesian acquisition, as in MUSE [#muse]_. Shot-dependent phase variations, such as those caused by motion during diffusion encoding, produce inconsistent k-space and ghosting even when the combined pattern samples the entire grid."><img alt="" src="../_images/sphx_glr_14-multi-shot-phase_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html"><span class="doc">Multi-shot phase correction</span></a></p>
   <div class="sphx-glr-thumbnail-title">Multi-shot phase correction</div>
 </div></div></section>

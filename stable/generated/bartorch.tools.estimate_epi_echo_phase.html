@@ -45,20 +45,18 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/bartorch.tools.estimate_epi_echo_phase';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -530,17 +528,15 @@
 <dt class="sig sig-object py" id="bartorch.tools.estimate_epi_echo_phase">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">estimate_epi_echo_phase</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.estimate_epi_echo_phase" title="Link to this definition">#</a></dt>
 <dd><p>Odd/even phase of every echo of an EPI train, fitted to a blip-free reference train.</p>
-<p>The reference is the imaging train played with every phase-encode
-gradient at zero, so echo <span class="math notranslate nohighlight">\(k\)</span> sees the read gradient, eddy currents
-and timing of echo <span class="math notranslate nohighlight">\(k\)</span> of every imaging train.  For each reversed
-echo, the forward echoes either side of it stand in for the line it would
-have been read forward, their mean cancelling the off-resonance phase that
-grows linearly along the train, and the phase of the reversed echo
-against them is fitted as <a class="reference internal" href="bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a> fits a navigator’s.
-A reversed echo with a forward echo on one side only (the first or last
-of the train) takes the fit of the nearest reversed echo that has both,
-or, in a train too short to have one, the one-sided fit.  Forward echoes
-define the grid and take no correction.</p>
+<p>The reference train uses the imaging readout gradient and echo timing, with
+the phase-encoding blips disabled. The phase difference between each
+reversed echo and the average of its neighbouring forward echoes is
+estimated as in <a class="reference internal" href="bartorch.tools.estimate_epi_phase.html#bartorch.tools.estimate_epi_phase" title="bartorch.tools.estimate_epi_phase"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_epi_phase()</span></code></a>. Averaging the neighbouring
+echoes approximates the forward-polarity signal at the reversed echo’s time
+when phase changes are small and locally linear in time. At either end of
+the train, a reversed echo uses the nearest two-sided estimate, or a
+one-sided estimate if no reversed echo has two neighbours. Forward echoes
+are not corrected.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

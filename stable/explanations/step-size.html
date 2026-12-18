@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Solvers" href="solvers.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -532,30 +532,25 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The step of FISTA and IST is bounded by the largest eigenvalue of <span class="math notranslate nohighlight">\(A^HA\)</span>, estimated by power iteration.</p></li>
-<li><p>Dividing the data by <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> makes a weight carry over between datasets.</p></li>
+<li><p>The proximal-gradient step is scaled using the largest eigenvalue of <span class="math notranslate nohighlight">\(A^HA\)</span>.</p></li>
+<li><p>Data normalization with <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> makes the weight less sensitive to overall intensity scale.</p></li>
 </ul>
 </div>
 <p>Proximal-gradient methods converge only with a step below a bound set by the encoding, and the weight <span class="math notranslate nohighlight">\(\lambda\)</span> of a penalty means something only relative to the scale of the data. Both are set before a solve.</p>
 <section id="step-size">
 <h2>Step size<a class="headerlink" href="#step-size" title="Link to this heading">#</a></h2>
-<p>The gradient of the data term is Lipschitz continuous with constant
-<span class="math notranslate nohighlight">\(L = \lambda_{\max}(A^HA)\)</span>, and IST and FISTA converge for steps up to <span class="math notranslate nohighlight">\(1/L\)</span>.
+<p>The gradient of <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert^2\)</span> is Lipschitz continuous with constant <span class="math notranslate nohighlight">\(L = \lambda_{\max}(A^HA)\)</span>. A conventional step-size choice for IST and FISTA is <span class="math notranslate nohighlight">\(0&lt;\tau\leq 1/L\)</span> for a convex objective with an exact proximal operator.
 Their default step, BART’s, is 0.95 and is not divided by <span class="math notranslate nohighlight">\(L\)</span>; it suits
 Cartesian SENSE with a unitary FFT, a binary pattern and sensitivities of unit
 root sum of squares, where <span class="math notranslate nohighlight">\(L\)</span> is at most one (0.998 for the problem in the
 figure, from <a class="reference internal" href="../generated/bartorch.optim.maxeigen.html#bartorch.optim.maxeigen" title="bartorch.optim.maxeigen"><code class="xref py py-func docutils literal notranslate"><span class="pre">maxeigen()</span></code></a>). For another encoding, a
-non-Cartesian one in particular, pass <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code>, which divides the step by
-a 30-iteration power estimate of <span class="math notranslate nohighlight">\(L\)</span>, as <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-e</span></code> does. The power iteration
+non-Cartesian one in particular, use <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> in the solver (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>). BART estimates <span class="math notranslate nohighlight">\(L\)</span> by 30 power iterations and divides the supplied step by that estimate. The power iteration
 starts from a random vector, so two such runs agree to its convergence and not
-to the bit. ADMM has no step; its penalty <span class="math notranslate nohighlight">\(\rho\)</span> sets its speed, as the figure
-shows.</p>
+to the bit. ADMM uses a penalty parameter <span class="math notranslate nohighlight">\(\rho\)</span> rather than the proximal-gradient step size; its selection affects convergence.</p>
 </section>
 <section id="data-scaling">
 <h2>Data scaling<a class="headerlink" href="#data-scaling" title="Link to this heading">#</a></h2>
-<p><span class="math notranslate nohighlight">\(\lambda\)</span> has units: scaling the data and the image by <span class="math notranslate nohighlight">\(c\)</span> scales the data
-term by <span class="math notranslate nohighlight">\(c^2\)</span> and an <span class="math notranslate nohighlight">\(\ell_1\)</span> or TV term by <span class="math notranslate nohighlight">\(c\)</span>, so the same weight balances the
-two differently. BART’s reconstructions therefore divide the data
+<p><span class="math notranslate nohighlight">\(\lambda\)</span> is relative to the image and data scaling: multiplying both by a positive constant <span class="math notranslate nohighlight">\(c\)</span> scales the squared data term by <span class="math notranslate nohighlight">\(c^2\)</span>, but the <span class="math notranslate nohighlight">\(\ell_1\)</span> and TV penalties by <span class="math notranslate nohighlight">\(c\)</span>. The same numerical weight therefore changes the balance. BART’s reconstructions therefore divide the data
 by an estimate of its scale before iterating, and a weight is chosen for the
 divided data. <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> is that estimate: on a grid,
 the 90th percentile of the magnitudes of the root-sum-of-squares image of the
@@ -566,7 +561,6 @@ median; with an encoding <code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">scaling</span></code> is given, and multiplies the image back by it, as <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code> does, so that the
 image is in the units of the data; <code class="docutils literal notranslate"><span class="pre">rescale=False</span></code> returns the image of the
 divided data.</p>
-<p>The reconstruction of the slice is now fully specified. How each call runs follows.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

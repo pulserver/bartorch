@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -278,7 +278,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -534,9 +534,10 @@
 <a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> about the current poses and image and solves for
 the image and the pose steps together, by <code class="docutils literal notranslate"><span class="pre">iterations</span></code> conjugate
 gradients on <span class="math notranslate nohighlight">\(\| A x + J \delta - y \|^2 + \lambda \| (x, \delta) \|^2\)</span>
-with <span class="math notranslate nohighlight">\(J\)</span> scaled to unit columns, from the current image. Solved
-jointly, the image cannot absorb the inconsistency a pose leaves in the
-data, as it does when the two are fitted in turn. <span class="math notranslate nohighlight">\(J\)</span> is in closed
+with <span class="math notranslate nohighlight">\(J\)</span> scaled to unit columns, from the current image. Joint
+estimation accounts for coupling between the pose and image updates. The
+inverse problem can nevertheless be ill-conditioned and pose estimates
+depend on the sampling pattern and initialization. <span class="math notranslate nohighlight">\(J\)</span> is in closed
 form: a turn <span class="math notranslate nohighlight">\(\delta\)</span> composed after <span class="math notranslate nohighlight">\(R_s\)</span> moves the rotated
 wavenumber <span class="math notranslate nohighlight">\(k'\)</span> by <span class="math notranslate nohighlight">\(-\delta \times k'\)</span>, so a sample’s
 derivative along it is <span class="math notranslate nohighlight">\(2\pi i\, k' \times \mathcal{F}[S x\, r]\)</span>,
@@ -557,16 +558,11 @@ Jacobian is that of <a class="reference internal" href="bartorch.tools.estimate_
 image and the per-shot poses of the first shot’s frame estimated
 together on data consistency, as motion-compensated SENSE of segmented
 3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).</p>
-<p>At high acceleration the joint system is ill-conditioned and the
-conjugate gradients of a step are truncated well short of its solution,
-so each step recovers a fraction of the remaining pose and the recovered
-fraction grows with the total number of iterations rather than with the
-number of steps; a fixed small number of steps stops short, and a
-<code class="docutils literal notranslate"><span class="pre">tolerance</span></code> with <code class="docutils literal notranslate"><span class="pre">steps</span></code> as an upper bound runs until the poses
-settle. Two steps rather than one, unlike <a class="reference internal" href="bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a>:
-from an image solved at the starting poses the first step is small
-however far the poses are from the solution, and truncated steps
-alternate between short and long.</p>
+<p>At high acceleration, the joint system may require many conjugate-gradient
+iterations per Gauss-Newton step for adequate convergence. A small fixed
+iteration budget may underestimate pose changes. The stopping tolerance uses
+the displacement from two consecutive pose updates to reduce sensitivity to
+alternating small and large updates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -591,23 +587,20 @@ every step.</p></li>
 <li><p><strong>fixed_coils</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Read the shots with the sensitivities at rest (<a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>)
 rather than moving with the head (<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a>).</p></li>
 <li><p><strong>moving_phase</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> complex image whose phase moves with the head rather
-than with the coils, as <a class="reference internal" href="bartorch.tools.shot_sense.html#bartorch.tools.shot_sense" title="bartorch.tools.shot_sense"><code class="xref py py-func docutils literal notranslate"><span class="pre">shot_sense()</span></code></a> takes it; only with
+than with the coils, as <a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> takes it; only with
 <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>. The starting and returned images exclude it.</p></li>
 <li><p><strong>device</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.device</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Where the transforms run.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><ul class="simple">
-<li><p><strong>rotations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> float64 rotation matrices.</p></li>
-<li><p><strong>shifts</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> float64 displacements.</p></li>
-<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> image of the last step, on the grid the fit ran on, on
-the device of <code class="docutils literal notranslate"><span class="pre">image</span></code>.</p></li>
-<li><p><strong>residual</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>) – <code class="docutils literal notranslate"><span class="pre">||A</span> <span class="pre">x</span> <span class="pre">-</span> <span class="pre">M</span> <span class="pre">y||</span> <span class="pre">/</span> <span class="pre">||M</span> <span class="pre">y||</span></code> of that image under the returned poses.</p></li>
-</ul>
-</p>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">rotations</span></code> <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code>, <code class="docutils literal notranslate"><span class="pre">shifts</span></code> <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code>, the
+<code class="docutils literal notranslate"><span class="pre">image</span></code> of the last step and its <code class="docutils literal notranslate"><span class="pre">residual</span></code>.</p>
 </dd>
-<dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">moving_phase</span></code> is given without <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>.</p>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="bartorch.tools.RigidMotionFit.html#bartorch.tools.RigidMotionFit" title="bartorch.tools.RigidMotionFit"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionFit</span></code></a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">moving_phase</span></code> is given without <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>

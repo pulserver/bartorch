@@ -5,12 +5,7 @@
 Regularization
 --------------
 
-Past the acceleration your coils can support, SENSE amplifies noise and leaves
-aliasing behind. A regularizer adds what you know about the image. In lesson 5
-you build a penalized reconstruction yourself, as an encoding operator, a
-penalty and a solver, and obtain what ``pics`` returns. In lesson 6 you compare
-Tikhonov, wavelet and total-variation penalties on one scan and choose their
-weight.
+Regularization stabilizes poorly conditioned parallel-imaging reconstruction by incorporating prior information about the image. Lesson 5 builds a reconstruction from an encoding, a regularizer and a solver; lesson 6 compares Tikhonov, wavelet and total-variation penalties and evaluates the effect of their weights.
 
 
 .. raw:: html
@@ -26,7 +21,7 @@ weight.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you built SENSE from its operator and conjugate gradients, and handed pics a wavelet penalty. In this lesson you assemble the penalized reconstruction from its parts. You build the SENSE encoding operator, check its adjoint, run the solver on it, and obtain exactly what pics returns, bit for bit. Then you extend the operator with one written in Python, and differentiate through it.">
+    <div class="sphx-glr-thumbcontainer" tooltip="A reconstruction consists of an encoding operator, regularization terms and a numerical solver. bartorch.apps.pics assembles these components; this lesson reconstructs the same data with the individual operators and a solver, checks the adjoint, and introduces a Python-defined operator and automatic differentiation. This approach supports custom encoding models, outer optimization loops and learned reconstruction.">
 
 .. only:: html
 
@@ -43,7 +38,7 @@ weight.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 2 you reconstructed an undersampled scan with a wavelet penalty at a weight of 0.004, both fixed without justification. In this lesson you choose them. You reconstruct one noisy, undersampled SENSE acquisition with three different penalties, sweep the weight of each, and compare under- and over-regularized images. Then you combine two penalties in one reconstruction.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 2 introduced wavelet-regularized SENSE. This lesson compares three regularizers on the same undersampled, noisy data and varies their weights before combining two terms.">
 
 .. only:: html
 

@@ -22,31 +22,17 @@
 Readout oversampling and apodization
 ====================================
 
-In this tour you apply two corrections to Cartesian k-space before
-reconstruction. The readout is usually sampled at twice the density the matrix
-requires; removing that oversampling gives the image the prescribed matrix.
-And the truncation of k-space at the edge of the acquired matrix causes Gibbs
-ringing next to every sharp edge, which an apodization window reduces at the
-cost of resolution.
+Compare image-domain removal of readout oversampling with k-space
+truncation, then quantify the trade-off between Gibbs ringing and spatial
+resolution for Fermi and Hann apodization windows.
 
-You work on a Shepp-Logan phantom whose k-space is evaluated analytically at
-the sample positions, so the oversampling and the truncation are those of a
-continuous object and not of a pixel grid.
+The Shepp-Logan phantom is evaluated analytically in k-space. This avoids
+the finite pixel grid of an image-based simulation when comparing sampling
+patterns.
 
 Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
-**Learning objectives**
-
-- Remove readout oversampling with
-  :func:`bartorch.remove_readout_oversampling`, and see why that is not the
-  same as dropping the outer readout samples.
-- Relate the Gibbs ringing of a truncated acquisition to the side lobes of its
-  point spread function.
-- Apodize k-space with :func:`bartorch.apodize` and measure what you pay in
-  resolution for the ringing you remove.
-- Choose between a radial and a separable window.
-
-.. GENERATED FROM PYTHON SOURCE LINES 32-59
+.. GENERATED FROM PYTHON SOURCE LINES 18-45
 
 .. code-block:: Python
 
@@ -65,22 +51,22 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 60-72
+.. GENERATED FROM PYTHON SOURCE LINES 46-58
 
 Readout oversampling
 --------------------
 
-The receiver digitises the echo at twice the rate your matrix requires, so
-that its anti-aliasing filter can roll off outside the field of view.
-Twofold oversampling halves the sample spacing :math:`\Delta k_x`, and so
-doubles the field of view along the readout. The extent of k-space, and with
-it the resolution, stays the same.
+For a Cartesian readout, twofold oversampling halves the k-space sample
+spacing, :math:`\Delta k_x`, and doubles the field of view (FOV).
+The sampled k-space extent and hence the nominal spatial resolution are
+unchanged. This larger FOV permits roll-off in the receiver's anti-aliasing
+filter beyond the prescribed image FOV.
 
-Your acquisition has 128 phase-encoding lines and 256 readout samples at
-half the phase-encoding spacing, in the grid units of a 128 matrix. The
-first trajectory component is :math:`k_x`, along the last image axis.
+Here, 256 readout samples and 128 phase encodes are specified in grid
+units of the prescribed 128 x 128 matrix. The first trajectory component
+is :math:`k_x`, corresponding to the last image axis.
 
-.. GENERATED FROM PYTHON SOURCE LINES 72-92
+.. GENERATED FROM PYTHON SOURCE LINES 58-78
 
 .. code-block:: Python
 
@@ -110,21 +96,20 @@ first trajectory component is :math:`k_x`, along the last image axis.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 93-104
+.. GENERATED FROM PYTHON SOURCE LINES 79-89
 
-The image is twice as wide as you asked for, and the object sits in the
-middle half of it, inside the box. That box is what you want to keep.
+Only the central half of the reconstructed readout FOV (outlined in the
+figure) is required. :func:`bartorch.remove_readout_oversampling` uses an
+inverse Fourier transform along the readout, a central image-domain crop and
+a forward transform. Keeping only the central half of the k-space samples
+would instead preserve the enlarged FOV and degrade readout resolution.
 
-:func:`bartorch.remove_readout_oversampling` transforms the readout to the
-image domain, crops the field of view to your matrix and transforms back.
-The tempting shortcut, keeping only the central 128 readout samples, does
-something else: it keeps the doubled field of view and halves the
-resolution along the readout. You compare both with an acquisition made
-without oversampling. The crop uses the unitary transform, whose scale
-depends on the number of samples, so you divide by :math:`\sqrt{2}`, the
-square root of the ratio of the two transform lengths.
+The oversampling crop uses unitary readout transforms. Divide the
+oversampling-corrected data by
+:math:`\sqrt{2}` to compare amplitudes with the reference acquisition;
+the same amplitude scale is used for the truncated comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 104-123
+.. GENERATED FROM PYTHON SOURCE LINES 89-108
 
 .. code-block:: Python
 
@@ -152,31 +137,27 @@ square root of the ratio of the two transform lengths.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-145
+.. GENERATED FROM PYTHON SOURCE LINES 109-126
 
-The crop reproduces the acquisition without oversampling to within a few
-parts in a thousand. What is left, in the difference panel, is the part of
-the truncation ringing that spread past your field of view along the
-readout and was cropped away with it. Dropping k-space samples instead
-widens the pixel to twice its size along :math:`x`: the object shrinks to
-half of the matrix.
+The NRMSE and difference image quantify the effect of image-domain
+cropping, including residual differences from ringing of the band-limited
+object outside the cropped FOV. K-space truncation instead doubles the
+nominal readout pixel size.
 
 Apodization
 -----------
 
-An acquisition that stops at the edge of k-space is the object's spectrum
-multiplied by a rectangle, so its image is the object convolved with a sinc.
-The first side lobe of the sinc is 22 % of its peak; at a step edge you see
-it as an overshoot of about 9 % and as ringing that dies out over a few
-pixels. An apodization window rolls the data off towards the edge of
-k-space: the side lobes drop and the main lobe of the point spread function
-widens [#bernstein]_.
+A rectangular k-space truncation produces a sinc point spread function
+(PSF) for continuous k-space coordinates. Its first side lobe has a
+magnitude of about 22 % of the peak, and an isolated step edge exhibits
+about 9 % Gibbs overshoot. Apodization attenuates high spatial frequencies,
+reducing the side lobes while broadening the main lobe [#bernstein]_.
 
-You acquire the phantom on a 64 matrix and reconstruct it on a 128 grid by
-zero-filling, which interpolates the image and lets you see the ringing
-between the pixels of the acquired grid.
+A 64 x 64 acquisition is zero-filled to 128 x 128 to resolve ringing
+between acquired image-grid points. Zero filling interpolates the image;
+it does not improve the spatial resolution.
 
-.. GENERATED FROM PYTHON SOURCE LINES 145-155
+.. GENERATED FROM PYTHON SOURCE LINES 126-136
 
 .. code-block:: Python
 
@@ -197,19 +178,18 @@ between the pixels of the acquired grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 156-165
+.. GENERATED FROM PYTHON SOURCE LINES 137-145
 
-You try two windows. :func:`bartorch.fermi_window` lets you set the radius
-of its half height and the width of its transition separately, and keeps a
-wide flat passband. :func:`bartorch.hann_window` tapers all the way from the
-centre of k-space to zero at the edge.
+The Fermi window (:func:`bartorch.fermi_window`) has independent
+parameters for its half-height radius and transition width. A Hann window
+(:func:`bartorch.hann_window`) tapers from the centre to zero at the
+Nyquist radius.
 
-To see the side lobes you evaluate each point spread function on a grid
-eight times finer than the acquired one: without a window the sinc has its
-zeros exactly at the pixels of the acquired grid, so read off that grid it
-shows no side lobes at all.
+Evaluate the PSF on a grid eight times finer than the acquisition grid.
+For a rectangular window the sinc zeros coincide with the original
+sampling grid, obscuring the side lobes on that grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 165-185
+.. GENERATED FROM PYTHON SOURCE LINES 145-165
 
 .. code-block:: Python
 
@@ -240,12 +220,11 @@ shows no side lobes at all.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 186-188
+.. GENERATED FROM PYTHON SOURCE LINES 166-167
 
-:func:`bartorch.apodize` multiplies k-space by either window over the axes
-you name:
+Apply the corresponding k-space weights with :func:`bartorch.apodize`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-196
+.. GENERATED FROM PYTHON SOURCE LINES 167-175
 
 .. code-block:: Python
 
@@ -264,15 +243,15 @@ you name:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 197-202
+.. GENERATED FROM PYTHON SOURCE LINES 176-181
 
-You measure the ringing as the standard deviation of the image over the
-uniform tissue within six pixels of the skull, and the resolution as the
-full width at half maximum (FWHM) of the point spread function, in pixels
-of the acquired grid. The side lobe column is the largest value of the
-point spread function beyond three pixels from its centre.
+Compare ringing (signal standard deviation in a uniform region adjacent to
+the skull), the PSF full width at half maximum (FWHM), and the largest
+normalized PSF magnitude beyond three acquired pixels. The FWHM is
+reported in pixels of the 64 x 64 acquisition rather than the interpolated
+image grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 202-253
+.. GENERATED FROM PYTHON SOURCE LINES 181-232
 
 
 
@@ -307,36 +286,27 @@ point spread function beyond three pixels from its centre.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 254-280
+.. GENERATED FROM PYTHON SOURCE LINES 233-250
 
-The zoomed panels show the left edge of the skull, displayed from zero to
-half the skull intensity. Without a window you see the ringing as bands
-parallel to the skull running into the tissue next to it. The Fermi window
-lowers the far side lobes by a factor of three and the ringing next to the
-skull by about a fifth, and widens the point spread function by half a
-pixel. The Hann window removes the ringing almost entirely but doubles the
-FWHM, and the skull blurs into the tissue beside it. That is why the Fermi
-window, with its wide passband, is the usual compromise for anatomical
-imaging.
+The panels compare ringing adjacent to the skull at a common display
+scale. The smaller side lobes of the apodized PSFs correspond to reduced
+ringing. Compare the FWHM values and the edge profiles: the Hann window
+attenuates high spatial frequencies more strongly than the selected Fermi
+window.
 
 Radial and separable windows
 ----------------------------
 
-A window is a one-dimensional kernel, and there are two ways to spread it
-over 2D or 3D k-space. ``geometry="radial"`` evaluates it on the Euclidean
-norm of the normalized coordinates, which gives an ellipse.
-``geometry="separable"`` multiplies the kernel along each axis, which keeps
-more of the corners of k-space.
+The radial window evaluates a scalar kernel on the Euclidean norm of
+normalized k-space coordinates; the separable window multiplies its values
+along individual axes. For a Fermi window of transition width 10/128,
+Bernstein et al. [#bernstein]_ report radial-to-separable ratios of 52.4 %
+and 50.7 % at the diagonal Nyquist radius in two and three dimensions.
+The radial value is 0.5 there; the separable value is the product of
+the one-dimensional kernel evaluated at :math:`1/\sqrt{d}` along each
+of :math:`d` axes.
 
-Bernstein et al. [#bernstein]_ give the ratio of the two at the diagonal
-Nyquist point as 52.4 % in two dimensions and 50.7 % in three, for a Fermi
-window of transition width 10/128. You can check that number: the radial
-window is 0.5 there, and the separable one is the product of the 1D kernel
-at :math:`1/\sqrt{d}` along each of :math:`d` axes. The 1D kernel at
-:math:`u` is the window at the centre of a small grid with its radius moved
-to :math:`1 - u`.
-
-.. GENERATED FROM PYTHON SOURCE LINES 280-315
+.. GENERATED FROM PYTHON SOURCE LINES 250-285
 
 .. code-block:: Python
 
@@ -385,24 +355,20 @@ to :math:`1 - u`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 316-330
+.. GENERATED FROM PYTHON SOURCE LINES 286-296
 
-Both reproduce the published ratios. Along the diagonal the separable
-window stays near one for longer and reaches the Nyquist radius at about
-twice the radial window's value. The radial window gives you the more
-isotropic point spread function and the higher signal-to-noise ratio; the
-separable one the better resolution along the diagonals. Both normalize
-each axis to its own Nyquist edge, so a rectangular matrix gets an ellipse
-matched to its grid.
+The separable window retains more of the diagonal spatial frequencies.
+The radial window gives a more isotropic response on a square grid.
+Both windows normalize each axis to its own Nyquist limit, so their
+geometry follows the dimensions of the acquisition.
 
-Exercise: Fermi transition width
---------------------------------
+Fermi transition width
+----------------------
 
-The Fermi window has two knobs. Keep its radius at 0.8 and sharpen or
-soften its transition, and watch the ringing next to the skull trade
-against the FWHM:
+With the half-height radius fixed at 0.8, vary the transition width to
+compare ringing and PSF FWHM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 330-338
+.. GENERATED FROM PYTHON SOURCE LINES 296-304
 
 .. code-block:: Python
 
@@ -430,32 +396,13 @@ against the FWHM:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 339-361
+.. GENERATED FROM PYTHON SOURCE LINES 305-308
 
-The FWHM is read on a grid of eighth pixels, so it moves in steps of 0.125.
-A soft transition lowers the ringing without moving the FWHM off 1.5 px. A
-sharp one does not bring you back to no window: with the radius at 0.8 it
-is a rectangle that cuts k-space at 80 % of its extent, so you get the
-ringing of a truncation and a wider point spread function on top of it.
+The FWHM is estimated on a grid sampled every eighth acquired pixel.
+A narrower transition tends towards a rectangular truncation at 80 %
+of the acquired k-space radius, not towards the unapodized acquisition.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   For a 2D Cartesian k-space with twofold readout oversampling along the
-   last axis, remove the oversampling with
-   bartorch.remove_readout_oversampling(kspace, matrix, axis=-1) and check
-   it against an acquisition without oversampling. Then apodize a 64x64
-   k-space with bartorch.apodize (kind "fermi", radius 0.8, width 0.08, and
-   kind "hann"), zero-fill to 128, and report for each window the ringing
-   (standard deviation over uniform tissue next to the skull), the largest
-   point-spread-function side lobe beyond 3 pixels and the FWHM in acquired
-   pixels.
-
-.. GENERATED FROM PYTHON SOURCE LINES 363-370
+.. GENERATED FROM PYTHON SOURCE LINES 310-317
 
 References
 ----------
@@ -468,7 +415,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.653 seconds)
+   **Total running time of the script:** (0 minutes 0.716 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_01-readout-oversampling-and-apodization.py:

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="11. Training an unrolled network" href="../auto_examples/06-learning/02-modl-with-admm.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -537,9 +537,7 @@
 <p>Standalone examples beyond the <a class="reference internal" href="course.html"><span class="doc">Course</span></a>. Each names the lessons it assumes.</p>
 <section id="acquisition-and-corrections">
 <h2>Acquisition and corrections<a class="headerlink" href="#acquisition-and-corrections" title="Link to this heading">#</a></h2>
-<p>Corrections before and after reconstruction. Most are tested on a simulated
-artefact with a known truth; the EPI susceptibility tour uses measured data and
-an independent field map. These tours also need the following
+<p>These examples demonstrate corrections before and after reconstruction. Most use simulated artefacts with known reference images; the EPI susceptibility example uses measured data and an independent field map. These tours also need the following
 packages, and the susceptibility tour downloads about 2 MB of data into
 <code class="docutils literal notranslate"><span class="pre">~/.cache/bartorch-examples</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>PyHySCO
@@ -652,7 +650,7 @@ packages, and the susceptibility tour downloads about 2 MB of data into
 </section>
 <section id="dynamic-and-quantitative-workflows">
 <h2>Dynamic and quantitative workflows<a class="headerlink" href="#dynamic-and-quantitative-workflows" title="Link to this heading">#</a></h2>
-<p>The Course’s encodings applied to a time series and to quantitative mapping.
+<p>Encoding models for reconstruction of time series and quantitative parameter maps.
 <a class="reference internal" href="../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a> and <a class="reference internal" href="../explanations/nonlinear.html"><span class="doc">Model-based reconstruction</span></a> give the
 background.</p>
 <div class="pst-scrollable-table-container"><table class="table">

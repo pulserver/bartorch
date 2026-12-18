@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Linear operators" href="linop.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">API reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="linop.html">Linear operators</a></li>
 <li class="toctree-l2 current active"><a class="current reference internal" href="#">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optim.html">Optimization</a></li>
@@ -681,20 +681,17 @@ to one image per contrast.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IRGNM</span></code></a></p></td>
-<td><p>Iteratively regularized Gauss-Newton solver for <span class="math notranslate nohighlight">\(F(x) = y\)</span></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">irgnm</span></code></a></p></td>
+<td><p>Iteratively regularized Gauss-Newton solve of <span class="math notranslate nohighlight">\(F(x) = y\)</span></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="../generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock" title="bartorch.nlop.IRGNMBlock"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IRGNMBlock</span></code></a></p></td>
 <td><p>One Gauss-Newton step as a <code class="docutils literal notranslate"><span class="pre">torch.nn.Module</span></code>, for unrolling</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-obj docutils literal notranslate"><span class="pre">irgnm</span></code></a></p></td>
-<td><p>Functional form of <a class="reference internal" href="../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-obj docutils literal notranslate"><span class="pre">IRGNM</span></code></a></p></td>
-</tr>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">IRGNM(inner=None)</span></code> solves each linearized problem by conjugate gradients
-inside BART, as <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> does; <code class="docutils literal notranslate"><span class="pre">IRGNM(inner=solver)</span></code> passes it to a solver from
+<p><code class="docutils literal notranslate"><span class="pre">irgnm(y,</span> <span class="pre">F)</span></code> solves each linearized problem by conjugate gradients
+inside BART, as <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> does; <code class="docutils literal notranslate"><span class="pre">irgnm(y,</span> <span class="pre">F,</span> <span class="pre">inner=solver)</span></code> passes it to a solver from
 <a class="reference internal" href="optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>, whose regularization terms then apply to the step.</p>
 <p>The examples <a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html"><span class="doc">4. Joint reconstruction of image and sensitivity maps</span></a> and
 <a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a> use these objects

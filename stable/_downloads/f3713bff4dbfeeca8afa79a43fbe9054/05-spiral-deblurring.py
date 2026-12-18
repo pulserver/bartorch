@@ -1,40 +1,16 @@
-"""
+r"""
 ==========================================
 Off-resonance correction of spiral imaging
 ==========================================
 
-In this tour you correct the blurring that :math:`B_0` off-resonance causes
-in a spiral image. A spiral readout reaches each
-k-space radius at its own time, so a spin off resonance by :math:`f` picks up
-a phase :math:`2\\pi f\\, t(k)` that grows from the centre of k-space
-outwards. In a Cartesian scan the same phase is linear along the readout and
-only shifts the spin; on a spiral it is radial, and it spreads the spin into
-a ring. With a readout of tens of milliseconds, the field near the sinuses
-and the ear canals is enough to smear the orbitofrontal and temporal cortex
-over several voxels.
-
-You simulate an axial spiral scan of the head at 3 T, in a field computed
-from the susceptibility of the head, and you correct it with the known field
-map in two ways: by multifrequency interpolation (MFI) on the gridded image,
-which is what Gadgetron's spiral deblurring gadget does, and by a model-based
-reconstruction whose encoding operator includes the field map by time
-segmentation.
+Compare multifrequency interpolation (MFI) with model-based time-segmented
+reconstruction for correcting off-resonance blurring in a simulated
+interleaved spiral acquisition. A known 3 T field map permits direct
+comparison with corresponding on-resonance reconstructions.
 
 Prerequisites: lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
-
-**Learning objectives**
-
-- Relate the blurring of a spiral image to the off-resonance frequency and
-  the readout duration.
-- Describe a spiral readout by its time map :math:`t(|k|)` and factorise its
-  off-resonance transfer with :func:`~bartorch.tools.fit_transfer`.
-- Deblur the gridded image with :func:`~bartorch.tools.deblur`, and choose
-  the number of demodulation frequencies.
-- Set up a time-segmented reconstruction with
-  :func:`~bartorch.linop.FieldCorrected`, and see where it does better than
-  conjugate-phase methods such as MFI.
 """
 
 # %%
@@ -141,24 +117,22 @@ def boxes(axis):
 # sphinx_gallery_end_ignore
 
 # %%
-# The object and its field map
-# ----------------------------
+# Object and field map
+# --------------------
 #
-# Your object is an axial slice of the BrainWeb T1-weighted head
-# [#brainweb]_ through the orbitofrontal cortex and the temporal lobes,
-# 128 x 128 over a 220 mm field of view (1.7 mm in-plane). Its field map is
-# the :math:`B_0` offset at 3 T that the susceptibility difference between
-# air and tissue, :math:`\Delta\chi = 9.4` ppm, produces: computed in 3D
-# with the dipole kernel, less a second-order shim fitted over the brain,
-# rounded to 1 Hz, limited to :math:`\pm 150` Hz, and set to zero outside
-# the head, where a measured field map would have no signal to be estimated
-# from. How both are built is not the subject here, so that code is hidden.
+# The BrainWeb T1-weighted phantom [#brainweb]_ is an axial slice
+# through the orbitofrontal cortex and temporal lobes (128 x 128 over
+# a 220 mm FOV). The synthetic field map is obtained from the air-tissue
+# susceptibility difference of 9.4 ppm at 3 T using the 3D dipole kernel,
+# after subtracting a second-order shim fit within the brain. Offsets are
+# rounded to integer Hz, clipped to 150 Hz in magnitude and set to zero
+# outside the head mask.
 import math
 
 import torch
 
 import bartorch
-import bartorch.tools as bt
+from bartorch import tools
 
 from bartorch import linop, optim
 
@@ -192,25 +166,26 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The largest offsets are in the scalp. Inside the brain, outlined in grey,
-# the field reaches about :math:`-40` Hz in the lateral temporal lobes and
-# :math:`+40` Hz in the orbitofrontal cortex. Below you will see that this is
-# about one cycle of phase over the readout.
+# The field map highlights the susceptibility variations near air-tissue
+# interfaces. An offset of about 42 Hz leads to one cycle of phase during
+# a 24 ms readout.
 #
-# The spiral readout
-# ------------------
+# Spiral sampling
+# ---------------
 #
-# You acquire four interleaves of an Archimedean spiral that reach
-# :math:`k_{max}` at the Nyquist edge of the 128 matrix, each in a 24 ms
-# readout of 6000 samples (4 µs dwell time). The interleaves are rotations of
-# one arm by :math:`2\pi/4`, and the arm makes 16 turns, so the rings of the
-# four interleaves together are one grid unit apart.
+# Four rotated interleaves of an Archimedean spiral extend to the Nyquist
+# radius of the 128 matrix. The 16 turns per interleaf give a radial
+# separation of one grid unit between successive turns of the combined
+# interleaves. The synthetic time parametrization
 #
-# Near the centre of k-space the slew rate limits how fast the spiral can
-# turn, and further out the gradient amplitude limits how fast it can travel.
-# The readout time :math:`t/T = (s^2 + 0.2\, s) / 1.2` along the arm
-# coordinate :math:`s = |k|/k_{max}` models both. The trajectory is in grid
-# units.
+# .. math::
+#
+#    t/T = (s^2+0.2s)/1.2,\qquad s = |k|/k_{max},
+#
+# where :math:`T` is the readout duration, assigns 6000 sample times
+# between zero and 24 ms (approximately 4 µs apart). It represents
+# nonuniform traversal speed, not a gradient waveform certified to satisfy
+# scanner amplitude, slew-rate or raster constraints.
 INTERLEAVES, SAMPLES, READOUT_S = 4, 6000, 24e-3
 TURNS = SIZE / 2 / INTERLEAVES
 
@@ -230,16 +205,17 @@ trajectory = torch.stack(
 sample_time = sample_time.float()
 
 # %%
-# The acquisition
-# ---------------
+# Off-resonance acquisition model
+# -------------------------------
 #
-# A voxel at off-resonance frequency :math:`f` contributes
-# :math:`x(r)\, e^{-2\pi i k \cdot r}\, e^{2\pi i f\, t(k)}` to the sample at
-# :math:`k`. You can simulate that exactly for this field map, because it
-# takes only integer frequencies: transform each frequency's part of the
-# object with :func:`bartorch.nufft`, give it the phase it accrues at each
-# sample time, and add up the parts. Your reference is the same acquisition
-# on resonance.
+# Using the simulated phase convention, a voxel at position :math:`r`
+# and off-resonance frequency :math:`f` in Hz contributes
+# :math:`x(r)e^{-2\pi i k\cdot r}e^{2\pi i f t_k}` to the sample at
+# :math:`k` acquired at time :math:`t_k`. Because the field map is
+# quantized to integer Hz, summing NUFFTs of its frequency-specific
+# components with their corresponding phase factors evaluates this model
+# without a time-segmentation approximation. For the reference, use the
+# same trajectory with the field term omitted.
 
 
 def acquire(field):
@@ -256,14 +232,14 @@ on_resonance = bartorch.nufft(image * head, trajectory)
 off_resonance = acquire(field_map)
 
 # %%
-# Gridding
-# --------
+# Density-compensated adjoint reconstruction
+# ------------------------------------------
 #
-# You reconstruct both by the density-compensated adjoint NUFFT, with
-# Pipe-Menon weights from :func:`bartorch.estimate_density`. A voxel off
-# resonance by :math:`f` is spread over a ring whose size grows with the
-# phase :math:`2\pi f T` it has accrued by the end of the readout: one full
-# cycle at :math:`f = 1/T \approx 42` Hz.
+# Pipe-Menon density weights from :func:`bartorch.estimate_density`
+# compensate the nonuniform sampling density when applying the adjoint
+# NUFFT. Ignoring the field map spreads off-resonant point signal over
+# a spatially varying PSF. Its structure and extent depend on the
+# trajectory and accumulated phase.
 kxy = trajectory[..., :2].reshape(-1, 2)
 density = bartorch.estimate_density(kxy, (SIZE, SIZE))
 density = density.reshape(INTERLEAVES, SAMPLES, 1)
@@ -291,41 +267,41 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Off resonance, the scalp, where the field is largest, is spread into a halo
-# that overlaps the frontal and temporal cortex, and the cortex of the
-# temporal lobes is smeared over a few voxels. The two boxes mark the regions
-# you will enlarge below.
+# The images show the off-resonance blurring of the scalp and nearby
+# brain regions; the marked regions are enlarged in the comparison below.
 #
 # Multifrequency interpolation
 # ----------------------------
 #
-# Conjugate-phase reconstruction [#noll]_ undoes the phase voxel by voxel,
+# Conjugate-phase reconstruction [#noll]_ multiplies each contribution
+# to a voxel by the complex conjugate of its predicted off-resonance phase:
 #
 # .. math::
 #
-#    \hat x(r) = \sum_k w_k\, y_k\, e^{2\pi i k \cdot r}\,
-#    e^{-2\pi i f(r)\, t_k},
+#    \hat x(r) = \sum_k w_k y_k e^{2\pi i k\cdot r}
+#                e^{-2\pi i f(r)t_k},
 #
-# which costs one transform per voxel. MFI [#man]_ costs one transform per
-# demodulation frequency instead. It approximates the transfer over the
-# readout as :math:`e^{-2\pi i f t} \approx \sum_m a_m(f)\, e^{-2\pi i f_m t}`,
-# demodulates the gridded image at each :math:`f_m` in k-space, and combines
-# the demodulated images voxel by voxel with the weights :math:`a_m(f(r))`.
+# where :math:`w_k` is a density compensation weight. MFI [#man]_
+# approximates the demodulation kernel as
 #
-# Since every interleaf is a rotation of the first, the readout time depends
-# on :math:`|k|` alone. :class:`~bartorch.tools.ReadoutTiming` tabulates it
-# from one interleaf. :func:`~bartorch.tools.fit_transfer` then places the
-# demodulation frequencies uniformly over the band of the field map and,
-# unless you give it a number, takes the fewest that approximate the
-# transfer to 1 % RMS, starting from :math:`\lceil 2.5\, f_{max}\, T
-# \rceil`, the number Gadgetron's ``MFIOperator`` uses.
-timing = bt.ReadoutTiming.from_trajectory(
+# .. math::
+#
+#    e^{-2\pi i f t}\approx\sum_m a_m(f)e^{-2\pi i f_m t},
+#
+# with coefficients :math:`a_m(f)` and fixed demodulation frequencies
+# :math:`f_m`. The demodulated images are combined at each voxel using
+# its local field value. Here the readout timing depends only on
+# :math:`|k|`, so :class:`~bartorch.tools.ReadoutTiming` can construct
+# the radial time map from the first interleaf. The interpolation transfer
+# is fitted with :func:`~bartorch.tools.fit_transfer`; its automatic
+# frequency selection targets the specified RMS transfer error.
+timing = tools.ReadoutTiming.from_trajectory(
     trajectory[0, :, :2],
     duration=READOUT_S,
 )
 band = float(field_map[head].abs().max())
-transfer = bt.fit_transfer(timing, band=band)
-deblurred = bt.deblur(blurred, field_map, transfer)
+transfer = tools.fit_transfer(timing, band=band)
+deblurred = tools.deblur(blurred, field_map, transfer)
 
 # sphinx_gallery_start_ignore
 print(
@@ -338,22 +314,21 @@ print(
 # Time-segmented reconstruction
 # -----------------------------
 #
-# The other way is to put the field map into the encoding operator,
+# Alternatively, include off resonance in the forward model:
 #
 # .. math::
 #
-#    y = \sum_l \operatorname{diag}(b_l)\, E\, \operatorname{diag}(c_l)\, x,
+#    y = \sum_l \operatorname{diag}(b_l) E
+#         \operatorname{diag}(c_l)x,
 #
-# with :math:`E` the NUFFT, and temporal and spatial coefficients
-# :math:`b_l(t)` and :math:`c_l(r)` fitted to :math:`e^{2\pi i f(r) t}` over
-# the histogram of the field map [#sutton]_. Then you solve that model like
-# any other. :func:`~bartorch.linop.FieldCorrected` builds the operator from
-# the field map and the sample times, and :func:`~bartorch.optim.cg` solves
-# the normal equations. Unlike a conjugate-phase method, this does not
-# assume the field to be constant over the size of the blurring.
-#
-# As references, you also run the same CG without the field map, on the data
-# off and on resonance.
+# where :math:`E` is the NUFFT and the temporal
+# :math:`b_l(t)` and spatial :math:`c_l(r)` coefficients approximate
+# :math:`e^{2\pi i f(r)t}` over the field distribution [#sutton]_.
+# Construct the operator with :func:`~bartorch.linop.FieldCorrected`
+# and solve its normal equations with :func:`~bartorch.optim.cg`.
+# This model does not require the field to be locally constant within
+# the PSF extent. Additional CG reconstructions omit the field term,
+# for data simulated both with and without off resonance.
 coils = torch.ones(1, SIZE, SIZE, dtype=torch.complex64)
 E = linop.NoncartesianSense(coils, (SIZE, SIZE), traj=trajectory)
 A = linop.FieldCorrected(
@@ -368,16 +343,14 @@ model_uncorrected = optim.cg(off_resonance[None, ..., 0], E, maxiter=20)
 model_reference = optim.cg(on_resonance[None, ..., 0], E, maxiter=20)
 
 # %%
-# Results
-# -------
+# Comparison
+# ----------
 #
-# The spiral samples a disc of radius :math:`k_{max}`, and truncating the
-# object's spectrum at its edge leaves ringing around the scalp in every
-# reconstruction, on resonance too. So the best you can get with this
-# readout is the on-resonance reconstruction of the same kind, and that is
-# what you compare each image with, as the normalised root-mean-square error
-# (NRMSE) over the brain. The two on-resonance reconstructions themselves are
-# compared with the object after a least-squares scaling.
+# Each reconstruction is compared by brain-masked NRMSE with an
+# on-resonance reconstruction of the same kind. The latter is not identical
+# to the phantom because of finite k-space coverage and the reconstruction
+# method. Its residual error relative to the phantom is measured separately
+# after least-squares amplitude scaling.
 
 # sphinx_gallery_start_ignore
 for name, on_resonance_image in (("gridding", reference), ("CG", model_reference)):
@@ -427,31 +400,23 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# Both corrections restore the position of the cortex, in the overview and in
-# the two enlarged regions, and both bring the NRMSE over the brain well
-# below that of their uncorrected counterpart. What MFI leaves, in the last
-# figure, sits mostly in the scalp, where the field changes by tens of hertz
-# across the ring a voxel is blurred into. Like every conjugate-phase method,
-# MFI assumes the field is constant over that ring, and where it is not, the
-# demodulation leaves an intensity error. The time-segmented reconstruction
-# models the phase of each voxel up to the segmentation error and removes
-# most of that residual too. The cost is an iterative solve, one
-# NUFFT pair per segment and iteration, against one FFT pair per
-# demodulation frequency for MFI.
+# The comparison illustrates the spatially varying intensity residual
+# of MFI near steep field gradients, where a local demodulation cannot
+# fully invert the acquisition. Time-segmented reconstruction accounts for
+# the off-resonance phase in the encoding of each voxel, subject to
+# segmentation error, at the cost of an iterative solve.
 #
-# Exercise: demodulation frequencies
-# ----------------------------------
+# Demodulation frequencies
+# ------------------------
 #
-# The MFI approximation is poor until the demodulation frequencies are about
-# :math:`1/T` apart. Ask :func:`~bartorch.tools.fit_transfer` for a fixed
-# number of them and watch three things: the RMS error of the transfer, the
-# largest :math:`\sum_m |a_m(f)|` (``amplification``, the factor by which
-# noise and residual error are amplified), and the NRMSE of the corrected
-# image over the brain.
+# Vary the number of MFI frequencies and compare the RMS transfer error,
+# the maximum :math:`\sum_m |a_m(f)|` (an upper bound on the amplification
+# of equal bounded errors in the component images), and the residual
+# brain NRMSE.
 rows = []
 for terms in (9, 13, 17, 21, 25):
-    trial = bt.fit_transfer(timing, band=band, terms=terms)
-    corrected = bt.deblur(blurred, field_map, trial)
+    trial = tools.fit_transfer(timing, band=band, terms=terms)
+    corrected = tools.deblur(blurred, field_map, trial)
     rows.append((terms, trial, corrected))
 
 # sphinx_gallery_start_ignore
@@ -464,34 +429,12 @@ for terms, trial, corrected in rows:
 # sphinx_gallery_end_ignore
 
 # %%
-# With too few frequencies the transfer is poorly approximated and the image
-# is off. Once the transfer error is small, more frequencies leave the image
-# as it is, and the amplification grows by orders of magnitude. Gadgetron's
-# ``gpuSpiralDeblurGadget`` sets the band from the echo spacing of its field
-# map, :math:`f_{max} = 1.2 / (2\,\Delta TE)`, estimates the field map from
-# a low-pass filtered two-echo spiral, and applies MFI with
-# :math:`\lceil 2.5\, f_{max}\, T \rceil` frequencies. Here you knew the
-# field map exactly; in practice its own error and smoothing limit both
-# corrections.
-#
-# As a spec
-# ---------
-#
-# What this tour built, stated the way you would ask an agent for it:
-#
-# .. code-block:: text
-#
-#    Correct the off-resonance blurring of a 2D spiral acquisition (4
-#    interleaves of 6000 samples, 24 ms readout, 128 matrix) with a known
-#    field map in Hz, with bartorch. Grid with the density-compensated
-#    adjoint NUFFT (bartorch.estimate_density weights), then deblur by
-#    multifrequency interpolation: bt.ReadoutTiming.from_trajectory on one
-#    interleaf, bt.fit_transfer over the band of the field map, bt.deblur.
-#    Also reconstruct with linop.FieldCorrected around a single-coil
-#    linop.NoncartesianSense (as many segments as MFI frequencies, masked
-#    to the head) and optim.cg, 20 iterations. Report the brain NRMSE of
-#    each against the on-resonance reconstruction of the same kind, and
-#    tabulate the MFI error for 9 to 25 frequencies.
+# Increasing the number of frequencies reduces transfer approximation
+# error until numerical conditioning becomes important; the amplification
+# bound may grow even when the image error changes little. In this example
+# the field map is known exactly. In measured acquisitions errors in the
+# field map, temporal evolution, and its spatial resolution also limit
+# the correction.
 
 # %%
 #

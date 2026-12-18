@@ -5,14 +5,7 @@
 Non-Cartesian imaging
 ---------------------
 
-Radial and spiral trajectories sample k-space off the grid, so the Fourier
-transform becomes a NUFFT. In lesson 7 you meet trajectories, the NUFFT,
-density compensation and the point spread function. In lesson 8 you
-reconstruct an undersampled golden-angle radial scan by non-Cartesian SENSE,
-with coil sensitivities estimated from the radial data themselves. The tour
-:doc:`/auto_examples/08-workflows/01-dynamic-golden-angle` extends it to a time
-series. :doc:`/explanations/non-cartesian` defines the transform and its
-accuracy.
+Lesson 7 introduces radial and spiral sampling, the non-uniform FFT, density compensation and point spread functions. Lesson 8 reconstructs undersampled golden-angle radial data with sensitivity maps estimated from the acquisition. :doc:`/auto_examples/08-workflows/01-dynamic-golden-angle` extends the approach to a dynamic series; :doc:`/explanations/non-cartesian` defines the transform and numerical conventions.
 
 
 .. raw:: html
@@ -28,7 +21,7 @@ accuracy.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lessons 2 to 6 every sample sat on the Cartesian grid, so the FFT and its inverse were all the Fourier transforms you needed. In this lesson you leave the grid. You sample the same brain slice along radial and spiral trajectories, reconstruct it by gridding, and see what each step of that reconstruction does to the image.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier transform. In this lesson you compare radial and spiral trajectories, approximate inversion by density-compensated adjoint reconstruction, and evaluate the point spread function.">
 
 .. only:: html
 
@@ -45,7 +38,7 @@ accuracy.
 
 .. raw:: html
 
-    <div class="sphx-glr-thumbcontainer" tooltip="In lesson 7 you computed radial trajectories, the NUFFT, density compensation and the point spread function, and saw that omitting spokes produces streak artefacts. In this lesson you reconstruct an undersampled golden-angle radial scan with eight receive coils: you estimate the coil sensitivities from the radial data, then reconstruct by gridding, by iterative SENSE, and by SENSE with a total-variation penalty.">
+    <div class="sphx-glr-thumbcontainer" tooltip="Lesson 7 demonstrated the aliasing and sampling-density variation of radial trajectories. Here you reconstruct multichannel undersampled golden-angle radial data: estimate the coil sensitivity maps, compare density-compensated adjoint reconstruction with CG-SENSE and TV-regularized SENSE, and verify the corresponding operator-based solution.">
 
 .. only:: html
 

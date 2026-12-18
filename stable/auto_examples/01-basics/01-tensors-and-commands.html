@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Course" href="../../examples/course.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -520,7 +520,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analytical-k-space">Analytical k-space</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-command-line">The command line</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-matrix-size">Exercise: matrix size</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -540,18 +540,14 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="your-data-as-tensors">
 <span id="sphx-glr-auto-examples-01-basics-01-tensors-and-commands-py"></span><h1>1. Your data as tensors<a class="headerlink" href="#your-data-as-tensors" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/01-basics/01-tensors-and-commands.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/01-basics/01-tensors-and-commands.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>If you have used BART before, you know its arrays as CFL files on disk and its
-commands as programs you call from a shell. bartorch runs the same BART inside
-your Python process: every command is a Python function that takes and returns
-<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code> objects, with no files and no subprocess in between. In
-this lesson you see what your data look like on that side: how a multichannel
-image and its k-space are laid out as tensors, which Fourier transform takes
-one to the other, and how a BART command line maps onto a function call.</p>
-<p>Every later lesson relies on these conventions. A reconstruction that is off
-by a factor of <span class="math notranslate nohighlight">\(\sqrt{N}\)</span>, or shifted by half a voxel because the
-k-space centre is misplaced, usually results from misreading one of them.</p>
+<p>bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead
+of passing arrays through CFL files and invoking a separate executable. This lesson introduces
+the layout of MRI data, centred Fourier transforms and their normalization, and the
+correspondence between a Python call and a BART command line.</p>
+<p>These conventions are essential when comparing data or reconstructed images across software
+libraries.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
 <li><p>Read a tensor shape as BART’s dimension vector, and find the receive-channel
@@ -571,8 +567,8 @@ scan with the functions you meet here.</p>
 whose first entry varies fastest: readout (<code class="docutils literal notranslate"><span class="pre">x</span></code>), then the phase-encoding
 directions (<code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code>), then the receive channels in BART’s dimension 3,
 then further dimensions for sets of maps, echoes, frames and so on. A torch
-tensor holding the same bytes in C order has the reversed shape, so no copy
-is made between the two. A 2D multichannel image is therefore
+tensor with compatible contiguous storage uses the reversed shape without
+transposing the data. A 2D multichannel image is therefore
 <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">1,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>: the 1 is BART’s <code class="docutils literal notranslate"><span class="pre">z</span></code>, and the readout is the last
 axis. <a class="reference internal" href="../../explanations/data-layout.html"><span class="doc">Data layout</span></a> lists the layouts you meet in the rest
 of the course.</p>
@@ -623,7 +619,7 @@ function in bartorch does, rather than as BART’s bitmask:</p>
 <p>What a channel measures is the Fourier transform of its coil image, sampled
 on the k-space grid. <a class="reference internal" href="../../generated/bartorch.fft.html#bartorch.fft" title="bartorch.fft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fft()</span></code></a> is BART’s <em>centred</em> transform: the
 k-space centre (DC) and the image centre both sit at index <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">//</span> <span class="pre">2</span></code>, which
-is how scanners deliver k-space and how you display it. It is unnormalized
+is the centred convention used in this example. It is unnormalized
 unless you ask for <code class="docutils literal notranslate"><span class="pre">unitary=True</span></code>.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">kspace</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.fft.html#bartorch.fft" title="bartorch.fft"><span class="n">bartorch</span><span class="o">.</span><span class="n">fft</span></a><span class="p">(</span><span class="n">coil_images</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -660,11 +656,11 @@ exploits in lesson 2.</p>
 <p>The k-space above is the discrete transform of a sampled image, so
 transforming it back gives you that image exactly. A scanner does not
 measure that. It measures the continuous object, whose spectrum never ends,
-and keeps only the part inside <span class="math notranslate nohighlight">\(\pm k_{\max}\)</span>. <code class="docutils literal notranslate"><span class="pre">kspace=True</span></code> asks
+and samples a finite region of its spectrum. <code class="docutils literal notranslate"><span class="pre">kspace=True</span></code> asks
 <code class="docutils literal notranslate"><span class="pre">phantom</span></code> for exactly that: the Fourier transform of its ellipses,
 evaluated analytically at the sample positions. Simulating data with the
 same discrete model you then invert is the <em>inverse crime</em> <a class="footnote-reference brackets" href="#guerquin" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>;
-analytical k-space avoids it, and is the more realistic test data.</p>
+analytical k-space avoids this particular model-matching shortcut.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">analytical</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.phantom.html#bartorch.tools.phantom" title="bartorch.tools.phantom"><span class="n">bt</span><span class="o">.</span><span class="n">phantom</span></a><span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><span class="n">truncated</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><span class="n">bartorch</span><span class="o">.</span><span class="n">ifft</span></a><span class="p">(</span><span class="n">analytical</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
@@ -746,8 +742,8 @@ with analytical k-space at a few matrix sizes:</p>
 512: relative difference 0.110, peak 1.12 x the phantom's
 </pre></div>
 </div>
-<p>The relative difference falls by about <span class="math notranslate nohighlight">\(\sqrt{2}\)</span> for every doubling
-of the matrix: the ringing occupies a band of a few voxels along each edge,
+<p>In this example the relative difference decreases approximately as the inverse
+square root of the matrix size: the ringing occupies a band of a few voxels along each edge,
 a shrinking fraction of the image. The overshoot does not decrease: the
 brightest voxel stays more than a tenth above the phantom’s peak at every
 size. This is the Gibbs phenomenon: truncating the spectrum of an object
@@ -756,9 +752,8 @@ matrix size. Try multiplying the analytical k-space
 by a Hann window along both axes before the inverse, and see which of the
 two numbers changes.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>With bartorch, make BART's 128x128 Shepp-Logan phantom as an image and as
 8 coil images (bt.phantom, shape (coils, 1, y, x)), combine the channels
 with bartorch.rss over axis 0, and transform them to k-space with
@@ -781,7 +776,7 @@ phantoms for parallel magnetic resonance imaging. <em>IEEE Trans Med Imaging</em
 31(3):626-636 (2012). <a class="reference external" href="https://doi.org/10.1109/TMI.2011.2174158">https://doi.org/10.1109/TMI.2011.2174158</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.826 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.825 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-01-basics-01-tensors-and-commands-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/9f170d08384fadc199cdf02d4a9c369a/01-tensors-and-commands.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-tensors-and-commands.ipynb</span></code></a></p>
@@ -850,7 +845,7 @@ phantoms for parallel magnetic resonance imaging. <em>IEEE Trans Med Imaging</em
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#analytical-k-space">Analytical k-space</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-command-line">The command line</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-matrix-size">Exercise: matrix size</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

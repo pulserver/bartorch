@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -276,7 +276,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -529,12 +529,12 @@
 <dt class="sig sig-object py" id="bartorch.apps.mobafit">
 <span class="sig-prename descclassname"><span class="pre">bartorch.apps.</span></span><span class="sig-name descname"><span class="pre">mobafit</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.apps.mobafit" title="Link to this definition">#</a></dt>
 <dd><p>Fit a signal model to reconstructed contrast images, voxel by voxel.</p>
-<p>Levenberg-Marquardt over every voxel at once, each with its own damping and
-its own small linear system solved directly, over the model of a
-<a class="reference internal" href="bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">SignalModel</span></code></a>.  The model is BlochSim’s, in its
-bounded parameterization, so the result is named maps in physical units
-rather than BART’s coefficients, and no iterate leaves the bounds.  The
-answer is a local minimum that depends on the starting point.</p>
+<p>Fits the <a class="reference internal" href="bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">SignalModel</span></code></a> with the Levenberg-Marquardt
+algorithm. Each voxel has an independent damping parameter and linearized
+least-squares system. The model’s bounded parameterization enforces
+specified parameter bounds, and results are returned in physical units. As
+in other local nonlinear optimization methods, the estimates depend on
+initialization.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -580,10 +580,10 @@ magnitude for the fit and the amplitude is scaled back.</p>
 
 <section id="examples-using-mobafit">
 <h2>Examples using <code class="docutils literal notranslate"><span class="pre">mobafit</span></code><a class="headerlink" href="#examples-using-mobafit" title="Link to this heading">#</a></h2>
-<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="In lesson 8 you reconstructed one image from undersampled radial data, and in lesson 4 you solved a model that is nonlinear in its unknowns, image times coil sensitivities, by Gauss-Newton. In this lesson you apply both to quantitative imaging. You estimate a T_2 map from an undersampled multi-echo spin-echo scan twice: first by reconstructing an image per echo and fitting the decay voxel by voxel, then by fitting the signal model directly to the k-space data, and you compare the accuracy of the two at the same undersampling."><img alt="" src="../_images/sphx_glr_01-quantitative-models_thumb.png" />
+<div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding of earlier lessons. You estimate a T_2 map from simulated multi-echo spin-echo data by two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly to k-space."><img alt="" src="../_images/sphx_glr_01-quantitative-models_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a></p>
   <div class="sphx-glr-thumbnail-title">9. Nonlinear inversion for T2 mapping</div>
-</div><div class="sphx-glr-thumbcontainer" tooltip="In this tour you estimate a T_2 map from the magnitude images a scanner exports, without the raw data: you read a multi-echo spin-echo series from DICOM, fit the decay voxel by voxel, and write the map back as a DICOM series of the same study and as a NIfTI volume. The geometry and the echo times pass from the scanner&#x27;s files through the fit to the output unchanged, so the map overlays the images it was computed from."><img alt="" src="../_images/sphx_glr_03-maps-from-scanner-images_thumb.png" />
+</div><div class="sphx-glr-thumbcontainer" tooltip="Fit voxel-wise T2 from a simulated multi-echo DICOM export, then save the map as a derived DICOM series and a NIfTI volume. This illustrates the workflow for images exported by a scanner when raw k-space is unavailable."><img alt="" src="../_images/sphx_glr_03-maps-from-scanner-images_thumb.png" />
 <p><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html"><span class="doc">Parameter maps from scanner images</span></a></p>
   <div class="sphx-glr-thumbnail-title">Parameter maps from scanner images</div>
 </div></div></section>

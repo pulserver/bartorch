@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Data layout" href="data-layout.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -514,7 +514,7 @@
             </div>
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-non-ideal-acquisition">A non-ideal acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-undersampled-cartesian-acquisition">Example: undersampled Cartesian acquisition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zero-filled-reconstruction">Zero-filled reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-equation">Signal equation</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">Worked example</a></li>
@@ -540,20 +540,14 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>The encoding <span class="math notranslate nohighlight">\(A = PFS\)</span> predicts the acquired samples of the slice from an image; the coil sensitivities <span class="math notranslate nohighlight">\(S\)</span> are what separates the folds.</p></li>
+<li><p>The encoding <span class="math notranslate nohighlight">\(A = PFS\)</span> predicts k-space from an image; spatially varying coil sensitivities <span class="math notranslate nohighlight">\(S\)</span> separate aliased voxels.</p></li>
 <li><p>One form, <span class="math notranslate nohighlight">\(y = \sum_a O\,T(I\,x)\)</span>, covers SENSE, subspace, time-segmented and wave encodings.</p></li>
 </ul>
 </div>
-<p>An MR scanner does not record an image. Each receive coil records samples of
-the Fourier transform of the transverse magnetization, weighted by that coil’s
-sensitivity, at the k-space positions the gradients select. Reconstruction
-turns these samples back into an image. When every k-space line up to the
-Nyquist limit is acquired, an inverse FFT per coil and a root-sum-of-squares
-combination do this. Faster scans acquire fewer samples, and the image then has
-to be estimated from incomplete, noisy data: an inverse problem.</p>
-<p>The encoding operator <span class="math notranslate nohighlight">\(A\)</span> is the linear map from the image to the acquired samples. It is the first object of every reconstruction in bartorch: the other pieces, penalties, solvers and networks, act on it or on its output.</p>
-<section id="a-non-ideal-acquisition">
-<h2>A non-ideal acquisition<a class="headerlink" href="#a-non-ideal-acquisition" title="Link to this heading">#</a></h2>
+<p>MRI measures the Fourier transform of the transverse magnetization, modulated by the sensitivity of each receive coil. The sampled Fourier coefficients constitute k-space. For a fully sampled Cartesian acquisition, an inverse FFT per coil followed by an appropriate coil combination yields an image. With incomplete or noisy data, reconstruction instead estimates an image from the available measurements.</p>
+<p>The encoding operator <span class="math notranslate nohighlight">\(A\)</span> maps an image to its predicted measurements. Its mathematical form determines both the reconstructed image and the computational cost of iterative reconstruction.</p>
+<section id="example-undersampled-cartesian-acquisition">
+<h2>Example: undersampled Cartesian acquisition<a class="headerlink" href="#example-undersampled-cartesian-acquisition" title="Link to this heading">#</a></h2>
 <p>Consider one axial slice of the numerical phantom, received by 8
 coils on a <span class="math notranslate nohighlight">\(256\times 256\)</span> matrix. Every fourth phase-encoding line is acquired,
 plus the 24 central lines for calibration, and each coil adds complex Gaussian
@@ -580,20 +574,14 @@ sorted onto the grid does.</p></li>
 <section id="zero-filled-reconstruction">
 <h2>Zero-filled reconstruction<a class="headerlink" href="#zero-filled-reconstruction" title="Link to this heading">#</a></h2>
 <p>The simplest estimate treats the missing lines as zeros:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">coil_images</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">ifft</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">coil_images</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">ifft</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">image</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">rss</span><span class="p">(</span><span class="n">coil_images</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>                          <span class="c1"># (1, 256, 256)</span>
 </pre></div>
 </div>
-<ul class="simple">
-<li><p><a class="reference internal" href="../generated/bartorch.ifft.html#bartorch.ifft" title="bartorch.ifft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.ifft()</span></code></a> is the centred inverse FFT over the two spatial axes.</p></li>
-<li><p><a class="reference internal" href="../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> combines the coils as the root sum of squares.</p></li>
-</ul>
+<p>The unitary inverse FFT gives an aliased image per coil; <a class="reference internal" href="../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> combines their magnitudes by root sum of squares.</p>
 <p>Omitting three lines in four divides the field of view along the
 phase-encoding direction by four. The phantom folds onto itself four times,
-and the calibration block adds a blurred, unaliased copy on top. No filtering
-of this image removes the folds, because each pixel now holds the sum of four
-voxels a quarter of the field of view apart. Separating them needs a model of
-how the coils saw each of the four.</p>
+and the calibration block adds a blurred, unaliased copy on top. The regularly undersampled component contains superposed contributions from voxels separated by a quarter of the field of view. The different spatial sensitivities of the coils supply additional information for separating them.</p>
 </section>
 <section id="signal-equation">
 <h2>Signal equation<a class="headerlink" href="#signal-equation" title="Link to this heading">#</a></h2>
@@ -607,7 +595,7 @@ y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_
 <li><p><span class="math notranslate nohighlight">\(y_c(k)\)</span> is the sample of coil <span class="math notranslate nohighlight">\(c\)</span> at k-space position <span class="math notranslate nohighlight">\(k\)</span> (<span class="math notranslate nohighlight">\(k\)</span> in cycles per metre).</p></li>
 <li><p><span class="math notranslate nohighlight">\(x(r)\)</span> is the complex image at position <span class="math notranslate nohighlight">\(r\)</span>.</p></li>
 <li><p><span class="math notranslate nohighlight">\(S_c(r)\)</span> is the dimensionless complex sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span>.</p></li>
-<li><p><span class="math notranslate nohighlight">\(\varepsilon_c(k)\)</span> is complex Gaussian noise.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\varepsilon_c(k)\)</span> is additive noise, commonly modelled as complex Gaussian thermal noise.</p></li>
 </ul>
 <p>On a Cartesian grid the integral becomes an FFT <span class="math notranslate nohighlight">\(F\)</span>, and an acquisition that omits phase-encoding lines applies a sampling pattern <span class="math notranslate nohighlight">\(P\)</span> that keeps the acquired samples:</p>
 <div class="math notranslate nohighlight">
@@ -617,14 +605,14 @@ y = P F S x + \varepsilon .
 <p>Here <span class="math notranslate nohighlight">\(S\)</span> multiplies the image by each coil’s map, <span class="math notranslate nohighlight">\(F\)</span> transforms every coil image and <span class="math notranslate nohighlight">\(P\)</span> selects samples. Omitting lines shortens the scan by roughly the acceleration factor <span class="math notranslate nohighlight">\(R\)</span> and aliases the image: voxels a distance <span class="math notranslate nohighlight">\(\mathrm{FOV}/R\)</span> apart fold onto one another, and the coil sensitivities differ between them, which is what allows the inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.</p>
 <section id="worked-example">
 <h3>Worked example<a class="headerlink" href="#worked-example" title="Link to this heading">#</a></h3>
-<p>Two coils and <span class="math notranslate nohighlight">\(R=2\)</span> in one dimension, with four voxels <span class="math notranslate nohighlight">\(x = (x_1,x_2,x_3,x_4)\)</span>. Keeping every second line folds <span class="math notranslate nohighlight">\(x_1\)</span> onto <span class="math notranslate nohighlight">\(x_3\)</span> and <span class="math notranslate nohighlight">\(x_2\)</span> onto <span class="math notranslate nohighlight">\(x_4\)</span>. For the aliased pair <span class="math notranslate nohighlight">\((x_1, x_3)\)</span> the two coils record</p>
+<p>Two coils and <span class="math notranslate nohighlight">\(R=2\)</span> in one dimension, with four voxels <span class="math notranslate nohighlight">\(x = (x_1,x_2,x_3,x_4)\)</span>. Keeping every second line folds <span class="math notranslate nohighlight">\(x_1\)</span> onto <span class="math notranslate nohighlight">\(x_3\)</span> and <span class="math notranslate nohighlight">\(x_2\)</span> onto <span class="math notranslate nohighlight">\(x_4\)</span>. For the aliased pair <span class="math notranslate nohighlight">\((x_1, x_3)\)</span>, denote by <span class="math notranslate nohighlight">\(y_1,y_2\)</span> the aliased coil-image values after removing the common Fourier normalization factor:</p>
 <div class="math notranslate nohighlight">
 \[\begin{split}
 \begin{pmatrix} y_1 \\ y_2 \end{pmatrix} =
 \begin{pmatrix} S_1(r_1) &amp; S_1(r_3) \\ S_2(r_1) &amp; S_2(r_3) \end{pmatrix}
 \begin{pmatrix} x_1 \\ x_3 \end{pmatrix}.
 \end{split}\]</div>
-<p>The <span class="math notranslate nohighlight">\(2\times 2\)</span> matrix is invertible when the two coils see the two voxels differently, and the noise amplification of its inverse is the g-factor.</p>
+<p>The <span class="math notranslate nohighlight">\(2\times 2\)</span> sensitivity matrix is invertible if its columns are linearly independent. Nearly collinear columns cause noise amplification. The SENSE geometry factor (g-factor) describes the additional noise amplification relative to the intrinsic <span class="math notranslate nohighlight">\(\sqrt{R}\)</span> signal-to-noise penalty of undersampling.</p>
 <a class="only-light reference internal image-reference" href="../_images/encoding.svg"><img alt="The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y" class="only-light" src="../_images/encoding.svg" style="width: 100%;" />
 </a>
 <a class="only-dark reference internal image-reference" href="../_images/encoding-dark.svg"><img alt="The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y" class="only-dark" src="../_images/encoding-dark.svg" style="width: 100%;" />
@@ -648,15 +636,14 @@ y[c, t, k] = \sum_a O[a, t](k)\; T_t\!\left( I[c, a, t](r)\, x[a](r) \right)\!(k
 </ul>
 <p>With <span class="math notranslate nohighlight">\(I = S\)</span>, <span class="math notranslate nohighlight">\(T = F\)</span>,
 <span class="math notranslate nohighlight">\(O = P\)</span> and one term this is SENSE, <span class="math notranslate nohighlight">\(A = PFS\)</span>.<a class="footnote-reference brackets" href="#pruessmann" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Each application
-is one call into the library, and the coil images are never held for all coils
-at once.</p>
+is one call into the library, and the fused executor can process coil images in groups to limit intermediate storage.</p>
 </section>
 <section id="the-encoding-of-the-slice">
 <h2>The encoding of the slice<a class="headerlink" href="#the-encoding-of-the-slice" title="Link to this heading">#</a></h2>
 <p>The coil maps of the slice come from its 24 calibration lines:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">maps</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">ecalib</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>                       <span class="c1"># (8, 1, 256, 256)</span>
 <span class="n">A</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="n">pattern</span><span class="p">)</span>
-<span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="p">)</span>                                                   <span class="c1"># predicted k-space</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>                          <span class="c1"># initial prediction from RSS</span>
 </pre></div>
 </div>
 <ul class="simple">
@@ -673,7 +660,6 @@ trajectory the transform’s own normal is a convolution with a point spread
 function (<a class="reference internal" href="non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>). <code class="docutils literal notranslate"><span class="pre">plan.normal</span></code> names which applies:
 <code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code>, the forward followed by the
 adjoint.</p>
-<p>The FFT in <span class="math notranslate nohighlight">\(A\)</span> assumes samples on the grid. A radial or spiral readout needs another transform.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">
@@ -759,7 +745,7 @@ adjoint.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-non-ideal-acquisition">A non-ideal acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-undersampled-cartesian-acquisition">Example: undersampled Cartesian acquisition</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zero-filled-reconstruction">Zero-filled reconstruction</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-equation">Signal equation</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">Worked example</a></li>

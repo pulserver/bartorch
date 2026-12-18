@@ -22,44 +22,31 @@
 Training without a reference
 ============================
 
-The networks of lesson 11 and of :doc:`02-staged-training` learn from fully
-sampled reference images. Dynamic and high-dimensional acquisitions -- a cine,
-a functional run, a fingerprinting series -- are rarely acquired fully
-sampled: undersampling is what makes them fit in a breath-hold or a scan
-time, so you have no reference to train against. In this tour you train the
-unrolled network of :doc:`02-staged-training` from undersampled k-space alone
-and measure how much of the supervised network's image quality it keeps.
-
-The idea is self-supervised learning via data undersampling (SSDU) [#ssdu]_:
-train against the measured k-space itself. You split the acquired phase
-encodes :math:`\Omega` into two disjoint sets, :math:`\Theta` and
-:math:`\Lambda`. The network reconstructs from :math:`\Theta`, and the loss
-compares the k-space of its reconstruction with the measured data on the
-held-out set :math:`\Lambda`,
+Train an unrolled SENSE network from undersampled k-space without
+using fully sampled targets. Self-supervised learning via data
+undersampling (SSDU) [#ssdu]_ splits the acquired phase encodes
+:math:`\Omega` into disjoint reconstruction and loss subsets
+:math:`\Theta` and :math:`\Lambda`. The latter defines a
+held-out k-space prediction loss:
 
 .. math::
 
-   \mathcal{L} = \frac{\|y_\Lambda - A_\Lambda f_\theta(y_\Theta)\|_2}{\|y_\Lambda\|_2}
-   + \frac{\|y_\Lambda - A_\Lambda f_\theta(y_\Theta)\|_1}{\|y_\Lambda\|_1},
+   \mathcal{L} =
+    \frac{\|y_\Lambda-A_\Lambda f_\theta(y_\Theta)\|_2}
+    {\|y_\Lambda\|_2}
+    +\frac{\|y_\Lambda-A_\Lambda f_\theta(y_\Theta)\|_1}
+    {\|y_\Lambda\|_1},
 
-where :math:`A_\Lambda` is the SENSE encoding restricted to :math:`\Lambda`.
-A new split is drawn at every step, so over the training every acquired line
-is both reconstructed from and held out [#multimask]_. At inference the
-network reconstructs from all of :math:`\Omega`.
+where :math:`f_\theta` is the unrolled network and
+:math:`A_\Lambda` encodes the reconstruction at the held-out
+samples. Draw different splits during training [#multimask]_.
+At inference use all acquired samples. Compare this training
+procedure against fully supervised training and CG-SENSE.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`, and the
-tour :doc:`02-staged-training`.
+Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+and :doc:`02-staged-training`.
 
-**Learning objectives**
-
-- Partition the acquired phase encodes with :func:`bartorch.learning.split`.
-- Train an unrolled network self-supervised with
-  :class:`bartorch.learning.Reconstruction`, by giving items the sampling
-  pattern instead of a reference.
-- Compare with the same network trained against references, and with
-  CG-SENSE.
-
-.. GENERATED FROM PYTHON SOURCE LINES 45-193
+.. GENERATED FROM PYTHON SOURCE LINES 32-209
 
 
 
@@ -68,17 +55,23 @@ tour :doc:`02-staged-training`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 194-201
+.. GENERATED FROM PYTHON SOURCE LINES 210-223
 
-Data
-----
+Simulated data
+--------------
 
-You use the slices, coils and fourfold undersampling of
-:doc:`02-staged-training`: BrainWeb [#brainweb]_ subject 0 to train on and
-subject 4 to validate on. The references stay here only to score the
-results; the self-supervised network never sees them.
+Use BrainWeb [#brainweb]_ subject 0 for training and subject 4 for
+validation, with eight simulated coils and the variable-density
+undersampling pattern of :doc:`02-staged-training`. Fully sampled
+images are used to simulate the acquired data, to train the supervised
+comparison, and to evaluate both methods. No image references are
+used in the self-supervised loss.
+Each subject uses its own dataset's tissue-label map and T1/T2 values.
+Relative proton densities for BrainWeb v2 are illustrative assignments,
+since its tissue table does not supply PD. The signal is the
+membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 201-247
+.. GENERATED FROM PYTHON SOURCE LINES 223-269
 
 .. code-block:: Python
 
@@ -120,7 +113,7 @@ results; the self-supervised network never sees them.
 
     def measure(x):
         noise = torch.randn(A.oshape, dtype=torch.complex64, generator=generator)
-        return A(x) + NOISE * noise
+        return A(x) + NOISE * noise * pattern
 
 
     kspace = {
@@ -135,20 +128,18 @@ results; the self-supervised network never sees them.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 248-258
+.. GENERATED FROM PYTHON SOURCE LINES 270-278
 
 Sample splitting
 ----------------
 
-The readout is fully sampled, so the unit of the split is the phase-encode
-line: the pattern you give :func:`~bartorch.learning.split` has one entry
-per line and broadcasts over the coils and the readout. A quarter of the
-acquired lines are held out, drawn with a Gaussian density across
-:math:`k_y`, and the eight central lines always stay in :math:`\Theta`. A
-reconstruction without the centre of k-space would lose the image contrast,
-and the loss would be dominated by it.
+Since the Cartesian readouts are fully sampled, split entire
+phase-encoding lines with :func:`~bartorch.learning.split`.
+Select the held-out fraction from acquired lines outside the
+eight central lines. Keep this central region in the reconstruction
+subset for every split.
 
-.. GENERATED FROM PYTHON SOURCE LINES 258-282
+.. GENERATED FROM PYTHON SOURCE LINES 278-302
 
 .. code-block:: Python
 
@@ -179,24 +170,20 @@ and the loss would be dominated by it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 283-297
+.. GENERATED FROM PYTHON SOURCE LINES 303-313
 
-Of the 24 acquired lines, 20 are kept for the reconstruction and 4 are held
-out. The eight central lines are in :math:`\Theta` in every split, and the
-held-out lines are drawn from the acquired lines outside them.
+Training objectives
+-------------------
 
-Supervised and self-supervised training
----------------------------------------
+Train two unrolled models from the same initialization for the same
+number of epochs. The supervised training items contain a
+``target``; the SSDU items supply the acquired sampling
+``pattern`` instead. :class:`~bartorch.learning.Reconstruction`
+restricts the encoding and data to the reconstruction subset,
+using the held-out subset for the loss. Its validation loss uses
+a fixed split.
 
-Both are the iteration-conditioned unrolled network of
-:doc:`02-staged-training`, trained end to end for the same number of epochs
-from the same initialization; only the items differ. A self-supervised item
-carries the acquired ``pattern`` in place of a ``target``, and
-:class:`~bartorch.learning.Reconstruction` then draws a split at every step.
-Its validation loss is the held-out loss on a split fixed for the whole run,
-and needs no reference either.
-
-.. GENERATED FROM PYTHON SOURCE LINES 297-350
+.. GENERATED FROM PYTHON SOURCE LINES 313-366
 
 .. code-block:: Python
 
@@ -268,15 +255,16 @@ and needs no reference either.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-356
+.. GENERATED FROM PYTHON SOURCE LINES 367-373
 
 Results
 -------
 
-Both networks reconstruct from all acquired lines of the validation subject,
-and you score them, and CG-SENSE, against its reference:
+At inference reconstruct using all acquired lines. Score the
+magnitude images against the simulated reference of the validation
+subject with PSNR and SSIM and compare with CG-SENSE.
 
-.. GENERATED FROM PYTHON SOURCE LINES 356-380
+.. GENERATED FROM PYTHON SOURCE LINES 373-397
 
 .. code-block:: Python
 
@@ -307,25 +295,22 @@ and you score them, and CG-SENSE, against its reference:
 
  .. code-block:: none
 
-                  supervised   PSNR 30.28 dB   SSIM 0.952
-             self-supervised   PSNR 28.59 dB   SSIM 0.726
-     CG SENSE, 20 iterations   PSNR 24.27 dB   SSIM 0.558
+                  supervised   PSNR 29.10 dB   SSIM 0.894
+             self-supervised   PSNR 26.38 dB   SSIM 0.580
+     CG SENSE, 20 iterations   PSNR 23.87 dB   SSIM 0.491
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 381-389
+.. GENERATED FROM PYTHON SOURCE LINES 398-403
 
-Both networks score well above CG-SENSE, and the supervised one scores
-above the self-supervised one in PSNR and, by a wider margin, in SSIM. The
-self-supervised network is trained on less information: each step
-reconstructs from three quarters of the acquired lines and receives no
-signal about the lines never acquired, which is where the supervised network
-learns most. The gap between the two is what a fully sampled reference
-adds; the self-supervised network needs nothing beyond the data the
-protocol already acquires.
+The supervised network learns from the full reference images.
+The self-supervised loss is restricted to held-out acquired
+samples and supplies no direct target for samples that were
+never acquired. The comparison illustrates the effect of this
+difference for the particular simulation and amount of training.
 
-.. GENERATED FROM PYTHON SOURCE LINES 389-403
+.. GENERATED FROM PYTHON SOURCE LINES 403-417
 
 
 
@@ -350,7 +335,7 @@ protocol already acquires.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
-         :alt: CG-SENSE NRMSE 0.124, supervised NRMSE 0.063, self-supervised NRMSE 0.076
+         :alt: CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.152
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
          :class: sphx-glr-multi-img
 
@@ -358,24 +343,20 @@ protocol already acquires.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 404-418
+.. GENERATED FROM PYTHON SOURCE LINES 418-428
 
-Both networks suppress the noise that the CG-SENSE unfolding amplifies
-across the whole field of view. The self-supervised error map keeps more
-residual structure, including faint horizontal bands that extend outside the
-head: aliasing along the phase-encode direction (vertical) from the lines
-never acquired, against which the self-supervised loss has no data to
-compare.
+Compare the residual noise and aliasing structures in the
+difference maps.
 
-Exercise: held-out fraction
----------------------------
+Sensitivity to the held-out fraction
+------------------------------------
 
-During training the self-supervised network only ever reconstructs from
-:math:`\Theta`. Reconstruct the validation slices from the :math:`\Theta` of
-the split above, without the held-out quarter, and compare with the full
-:math:`\Omega`. No training is involved:
+For both trained networks, repeat inference on the reconstruction
+subset :math:`\Theta` rather than the full acquired subset
+:math:`\Omega`. This evaluates the influence of using input
+sampling similar to that seen during SSDU training.
 
-.. GENERATED FROM PYTHON SOURCE LINES 418-435
+.. GENERATED FROM PYTHON SOURCE LINES 428-445
 
 .. code-block:: Python
 
@@ -397,37 +378,19 @@ the split above, without the held-out quarter, and compare with the full
 
  .. code-block:: none
 
-          supervised: PSNR 30.28 dB from Omega, 27.54 dB from Theta
-     self-supervised: PSNR 28.59 dB from Omega, 27.90 dB from Theta
+          supervised: PSNR 29.10 dB from Omega, 27.66 dB from Theta
+     self-supervised: PSNR 26.38 dB from Omega, 26.16 dB from Theta
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 436-457
+.. GENERATED FROM PYTHON SOURCE LINES 446-449
 
-Without the held-out quarter both networks lose PSNR, the supervised one by
-about 2.7 dB and the self-supervised one by under 1 dB, so that the
-self-supervised network is now the better of the two. It was trained on
-inputs with that sampling; the supervised network was trained on all of
-:math:`\Omega` and has not seen an input with these lines missing.
+Compare changes in PSNR on the reduced acquisition. This test
+does not measure performance if a different sampling pattern
+or acceleration is used in training.
 
-As a spec
----------
-
-What this tour built, stated the way you would ask an agent for it:
-
-.. code-block:: text
-
-   Train the 4-iteration unrolled ISTA network of the staged-training tour
-   (UNet(2, spatial=2, widths=(16, 32, 64), steps=True), learned step) on
-   2D Cartesian SENSE data (8 coils, R = 4, 8 central lines, noise 0.02)
-   twice with learning.Reconstruction(..., "end-to-end", lr=1e-3), 16
-   epochs each: supervised, with a "target" per item, and self-supervised
-   (SSDU), with the acquired line "pattern" per item, fraction=0.25 and
-   split_options={"keep": (8, 1)}. Reconstruct the validation subject from
-   all acquired lines and report PSNR and SSIM of both and of CG-SENSE.
-
-.. GENERATED FROM PYTHON SOURCE LINES 459-476
+.. GENERATED FROM PYTHON SOURCE LINES 451-468
 
 References
 ----------
@@ -450,7 +413,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 53.315 seconds)
+   **Total running time of the script:** (2 minutes 27.291 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_03-self-supervised-training.py:

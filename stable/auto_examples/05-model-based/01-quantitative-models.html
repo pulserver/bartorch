@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="8. Radial SENSE" href="../04-non-cartesian/02-radial-sense.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -522,7 +522,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-based-reconstruction-app">Model-based reconstruction app</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#map-comparison">Map comparison</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-fully-sampled-echoes">Exercise: fully sampled echoes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
             </nav>
@@ -542,31 +542,26 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="nonlinear-inversion-for-t2-mapping">
 <span id="sphx-glr-auto-examples-05-model-based-01-quantitative-models-py"></span><h1>9. Nonlinear inversion for T2 mapping<a class="headerlink" href="#nonlinear-inversion-for-t2-mapping" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.57/_colab/05-model-based/01-quantitative-models.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.59/_colab/05-model-based/01-quantitative-models.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
-<p>In lesson 8 you reconstructed one image from undersampled radial data, and in
-lesson 4 you solved a model that is nonlinear in its unknowns, image times
-coil sensitivities, by Gauss-Newton. In this lesson you apply both to
-quantitative imaging. You estimate a <span class="math notranslate nohighlight">\(T_2\)</span> map from an undersampled
-multi-echo spin-echo scan twice: first by reconstructing an image per echo
-and fitting the decay voxel by voxel, then by fitting the signal model
-directly to the k-space data, and you compare the accuracy of the two at the
-same undersampling.</p>
-<p>In a multi-echo spin-echo (CPMG) scan the signal of each voxel decays from
-echo to echo as <span class="math notranslate nohighlight">\(M_0 \exp(-\mathrm{TE}/T_2)\)</span>. With each echo
-undersampled, each echo image is a separate ill-posed reconstruction with its
-own aliasing and noise, and a voxelwise fit cannot distinguish those from
-decay.
-Model-based reconstruction <a class="footnote-reference brackets" href="#sumpf" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> <a class="footnote-reference brackets" href="#wang" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> puts the signal model inside
+<p>This lesson combines the nonlinear optimization of lesson 4 with the undersampled MRI encoding
+of earlier lessons. You estimate a <span class="math notranslate nohighlight">\(T_2\)</span> map from simulated multi-echo spin-echo data by
+two methods: reconstruct all echo images then fit each voxel, or fit the signal model directly
+to k-space.</p>
+<p>For ideal spin echoes, neglecting stimulated echoes, imperfect refocusing and other
+sequence-dependent effects, the signal is <span class="math notranslate nohighlight">\(M_0 \exp(-\mathrm{TE}/T_2)\)</span>. Independent
+undersampling of each contrast can introduce different artefacts and noise, biasing a
+subsequent voxelwise fit.</p>
+<p>Model-based reconstruction <a class="footnote-reference brackets" href="#sumpf" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> <a class="footnote-reference brackets" href="#wang" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> puts the signal model inside
 the forward operator,</p>
 <div class="math notranslate nohighlight">
 \[y_{c,e} = P_e F \, (S_c \cdot M_e(\theta)),\]</div>
 <p>where <span class="math notranslate nohighlight">\(P_e\)</span> is the sampling pattern of echo <span class="math notranslate nohighlight">\(e\)</span>, <span class="math notranslate nohighlight">\(F\)</span> the
 Fourier transform, <span class="math notranslate nohighlight">\(S_c\)</span> the sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span>, <span class="math notranslate nohighlight">\(M\)</span>
 the signal model and <span class="math notranslate nohighlight">\(\theta\)</span> the parameter maps. You then solve for
-<span class="math notranslate nohighlight">\(\theta\)</span> from the k-space of all echoes at once. The unknowns are three
-real maps rather than eight complex images, and every echo constrains all of
-them. The operator is nonlinear in <span class="math notranslate nohighlight">\(\theta\)</span>, so you solve it with the
+<span class="math notranslate nohighlight">\(\theta\)</span> from the k-space of all echoes at once. The unknowns are fewer parameter maps
+than the eight independent complex echo images, and all echoes constrain the same parameter
+maps. The operator is nonlinear in <span class="math notranslate nohighlight">\(\theta\)</span>, so you solve it with the
 iteratively regularized Gauss-Newton method (IRGNM) of lesson 4, over a
 different model.</p>
 <p><strong>Learning objectives</strong></p>
@@ -576,10 +571,9 @@ simulator wrapped by <a class="reference internal" href="../../generated/bartorc
 operator.</p></li>
 <li><p>Fit it to reconstructed echo images with <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.mobafit()</span></code></a>,
 and directly to k-space by composing it with the encoding and solving with
-<a class="reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.IRGNM</span></code></a>.</p></li>
+<a class="reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a>.</p></li>
 <li><p>Run the k-space fit in one call with <a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.moba()</span></code></a>.</p></li>
-<li><p>Explain, from the echo images and the error maps, why the model-based fit
-is more accurate at the same undersampling.</p></li>
+<li><p>Compare the errors of both methods at the same undersampling.</p></li>
 </ul>
 <p>Previous: <a class="reference internal" href="../04-non-cartesian/02-radial-sense.html"><span class="doc">8. Radial SENSE</span></a>. Next:
 <a class="reference internal" href="../06-learning/01-plug-and-play.html"><span class="doc">10. Plug-and-play reconstruction</span></a>, where you replace a penalty you wrote
@@ -591,8 +585,10 @@ model and the same signal model to DICOM images.</p>
 <h2>Multi-echo phantom<a class="headerlink" href="#multi-echo-phantom" title="Link to this heading">#</a></h2>
 <p>The object is the BrainWeb slice of lesson 2 on a 64 matrix, described by
 two maps: a proton-density amplitude and a <span class="math notranslate nohighlight">\(T_2\)</span> per voxel, each
-combined from the tissue classes in the voxel by membership. Eight spin
-echoes are acquired 12.5 ms apart. The echo images follow the
+defined from the tissue memberships. This defines a synthetic
+single-component target per voxel rather than simulating multicomponent
+relaxation in mixed-tissue voxels. Eight echoes are acquired 12.5 ms apart.
+The echo images follow the
 mono-exponential decay, written out explicitly here rather than taken from
 the model that is fitted below.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">time</span><span class="w">
@@ -701,7 +697,7 @@ most, are also the least accurate.</p>
 <section id="model-based-forward-operator">
 <h2>Model-based forward operator<a class="headerlink" href="#model-based-forward-operator" title="Link to this heading">#</a></h2>
 <p>The model-based route composes the model with the encoding, <code class="docutils literal notranslate"><span class="pre">E</span> <span class="pre">&#64;</span> <span class="pre">M</span></code>, and
-fits the k-space directly with <a class="reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.IRGNM</span></code></a>, the
+fits the k-space directly with <a class="reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a>, the
 Gauss-Newton solver of lesson 4. The derivative of the composition is the
 encoding applied to the derivative of the model, which is the derivative a
 Gauss-Newton step requires.</p>
@@ -719,7 +715,11 @@ starts at the order of the data;</p></li>
 </span><span class="n">echo_images</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">E</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="w">
 </span><span class="n">scale</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><span class="n">optim</span><span class="o">.</span><span class="n">data_scaling</span></a><span class="p">(</span><span class="n">echo_images</span><span class="p">,</span> <span class="n">A</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.linop.Identity.html#bartorch.linop.Identity" title="bartorch.linop.Identity"><span class="n">linop</span><span class="o">.</span><span class="n">Identity</span></a><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="n">echo_images</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">start</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-method reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.initial" title="bartorch.nlop.SignalModel.initial"><span class="n">M</span><span class="o">.</span><span class="n">initial</span></a><span class="p">(</span><span class="n">T2</span><span class="o">=</span><span class="mf">80.0</span><span class="p">)</span><span class="w">
-</span><a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><span class="n">solver</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><span class="n">nlop</span><span class="o">.</span><span class="n">IRGNM</span></a><span class="p">(</span><span class="w">
+</span><span class="n">fitted</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><span class="n">nlop</span><span class="o">.</span><span class="n">irgnm</span></a><span class="p">(</span><span class="w">
+</span>    <span class="n">measured</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>    <span class="n">E</span> <span class="o">&#64;</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a><span class="p">,</span><span class="w">
+</span>    <span class="n">x0</span><span class="o">=</span><span class="n">start</span><span class="p">,</span><span class="w">
+</span>    <span class="n">xref</span><span class="o">=</span><span class="n">start</span><span class="p">,</span><span class="w">
 </span>    <span class="n">iterations</span><span class="o">=</span><span class="n">STEPS</span><span class="p">,</span><span class="w">
 </span>    <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span><span class="w">
 </span>    <span class="n">alpha_min</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span><span class="w">
@@ -728,12 +728,11 @@ starts at the order of the data;</p></li>
 </span>    <span class="n">inner</span><span class="o">=</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">,</span><span class="w">
 </span>    <span class="n">inner_settings</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;</span><span class="s2">maxiter</span><span class="s2">&quot;</span><span class="p">:</span> <span class="mi">50</span><span class="p">}</span><span class="p">,</span><span class="w">
 </span><span class="p">)</span><span class="w">
-</span><span class="n">fitted</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><span class="n">solver</span></a><span class="p">(</span><span class="n">measured</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span><span class="p">,</span> <span class="n">E</span> <span class="o">&#64;</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">xref</span><span class="o">=</span><span class="n">start</span><span class="p">)</span><span class="w">
 </span><span class="n">model_based</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-method reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.split" title="bartorch.nlop.SignalModel.split"><span class="n">M</span><span class="o">.</span><span class="n">split</span></a><span class="p">(</span><span class="n">fitted</span><span class="p">)</span><span class="w">
 </span><span class="n">model_based</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">amplitude</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">model_based</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">amplitude</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">model inside the operator: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start_time</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>model inside the operator:  10.2 s
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>model inside the operator:  10.4 s
 </pre></div>
 </div>
 <p>Both routes are Gauss-Newton loops of the same number of steps. They differ
@@ -746,7 +745,7 @@ solves each step per voxel and damps each voxel separately.</p>
 <h2>Model-based reconstruction app<a class="headerlink" href="#model-based-reconstruction-app" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.moba()</span></code></a> is the fit above in one call: it builds <code class="docutils literal notranslate"><span class="pre">E</span></code>
 from the sensitivities and the sampling pattern, scales the data, runs
-<a class="reference internal" href="../../generated/bartorch.nlop.IRGNM.html#bartorch.nlop.IRGNM" title="bartorch.nlop.IRGNM"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.IRGNM</span></code></a> and returns the maps in their own units.</p>
+<a class="reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a> and returns the maps in their own units.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">one_call</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><span class="n">apps</span><span class="o">.</span><span class="n">moba</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">measured</span><span class="p">,</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a><span class="p">,</span><span class="w">
@@ -829,9 +828,8 @@ undersampled echo images with more Gauss-Newton steps, or with fewer
 echoes, for example <code class="docutils literal notranslate"><span class="pre">images[:4]</span></code> with a model built on the first four
 echo times, and compare the errors.</p>
 </section>
-<section id="as-a-spec">
-<h2>As a spec<a class="headerlink" href="#as-a-spec" title="Link to this heading">#</a></h2>
-<p>What this lesson built, stated the way you would ask an agent for it:</p>
+<section id="reproducible-recipe">
+<h2>Reproducible recipe<a class="headerlink" href="#reproducible-recipe" title="Link to this heading">#</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Estimate a T2 map from an undersampled 2D multi-echo spin-echo scan with
 bartorch: 8 echoes at TE = 12.5, 25, ..., 100 ms, 8 coils, 64x64 matrix,
 R = 4 per echo with 8 central lines and a different random pattern per
@@ -839,7 +837,7 @@ echo. Encode with linop.CartesianSense over (echo, y, x) followed by a
 linop.Diagonal of the patterns. Model the decay with
 nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
 at T2 = 80 ms. Compare (a) CG
-(40 iterations) per echo followed by apps.mobafit, (b) nlop.IRGNM on
+(40 iterations) per echo followed by apps.mobafit, (b) nlop.irgnm on
 E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba
 with the sensitivities and patterns (20 steps). Report the median and the
 relative error of T2 inside the head, and show the maps and |error| maps.
@@ -869,7 +867,7 @@ et al. Color-map recommendation for MR relaxometry maps. <em>Magn Reson Med</em>
 93(2):490-506 (2025). <a class="reference external" href="https://doi.org/10.1002/mrm.30290">https://doi.org/10.1002/mrm.30290</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 21.973 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 22.394 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-05-model-based-01-quantitative-models-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b84129fa1c00bec547a5ffe5b2fceae8/01-quantitative-models.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-quantitative-models.ipynb</span></code></a></p>
@@ -940,7 +938,7 @@ et al. Color-map recommendation for MR relaxometry maps. <em>Magn Reson Med</em>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-based-reconstruction-app">Model-based reconstruction app</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#map-comparison">Map comparison</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#exercise-fully-sampled-echoes">Exercise: fully sampled echoes</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#as-a-spec">As a spec</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproducible-recipe">Reproducible recipe</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
 </ul>
   </nav></div>

@@ -3,32 +3,21 @@
 ```{admonition} TL;DR
 :class: tldr
 
-- A tensor's axes are BART's dimensions reversed; no copy is made.
+- A contiguous compatible tensor uses BART dimensions in reverse order.
 - Trajectories are in multiples of $1/\mathrm{FOV}$.
-- Centred transforms, unnormalized unless `unitary=True`; affines in RAS millimetres.
+- Centred FFT functions are unnormalized by default; image affines use RAS millimetres.
 ```
 
-Before anything is reconstructed, the data have to be in the form bartorch expects: k-space `(coils, z, y, x)` with the readout last, trajectories in grid units, centred FFTs. Every snippet on the following pages uses these conventions.
-
-These conventions apply whenever data enters or leaves bartorch: k-space
-read from a scanner file, a trajectory designed in another package, an image
-compared against another reconstruction. Two reconstructions of the same data
-agree only if they agree on where each axis lies in memory, on the units of the
-trajectory, and on the centring and scaling of the Fourier transform.
+Array layout, trajectory units and Fourier-transform conventions define how numerical arrays represent measured k-space and reconstructed images. These conventions must be consistent when exchanging data with other libraries; otherwise identical byte sequences or coordinate values may represent different physical data.
 
 ```{image} ../_static/figures/layout-memory.svg
 :class: plot
 :alt: Twelve memory cells of a complex64 tensor of shape (2, 2, 3), each labelled with its tensor index (c, y, x) above and its BART index (x, y, c) below; the same offset carries both indices, reversed
 ```
 
-BART stores an array column-major and gives each dimension a role in
-`misc/mri.h`: 0 readout, 1 and 2 phase encoding, 3 coils, 4 sets of maps, 5
-echoes, 6 subspace coefficients, 10 time, 13 slices, 15 batch. Reversed, the
-readout is the last tensor axis and the coils the fourth from last, so a
-command's Cartesian coil k-space is `(coils, z, y, x)`. The operators of
-{mod}`bartorch.linop` drop the singleton dimensions a problem does not use:
-k-space is `(*batches, coils, *encoding, shots, samples)`. Every layout is
-listed in {doc}`../developer-guide/internals/data-layout`.
+BART stores arrays in column-major order and assigns semantic roles to its dimensions (`misc/mri.h`): 0 readout, 1 and 2 phase encoding, 3 coils, 4 sets of sensitivity maps, 5 echoes, 6 subspace coefficients, 10 time, 13 slices and 15 batch. A contiguous PyTorch tensor uses the reversed shape in row-major order. For example, conventional Cartesian coil k-space has shape `(coils, z, y, x)`, with readout along the last axis. Reinterpreting contiguous compatible memory requires no transposition or data copy; incompatible dtypes or strides can require conversion.
+
+The high-level operators in {mod}`bartorch.linop` omit unused singleton dimensions and distinguish batch and encoding axes. Non-Cartesian k-space thus has shape `(*batches, coils, *encoding, shots, samples)`; see {doc}`../developer-guide/internals/data-layout` for the individual layouts. BART commands retain the spatial singleton axes: for 2D data, {func}`~bartorch.tools.ecalib` returns `(coils, 1, y, x)` for one set of maps and `(sets, coils, 1, y, x)` for multiple sets. {func}`~bartorch.apps.pics` accepts both and reconstructs one image per set.
 
 ## Trajectory units
 
@@ -57,7 +46,7 @@ depends on the backend.
 | {class}`bartorch.linop.FFT` | Centred unless `centred=False` | Unitary |
 | {func}`bartorch.nufft`, {class}`bartorch.linop.NUFFT` | Image centre at index $\lfloor n/2 \rfloor$ | $1/\sqrt{N}$, negative exponent forward |
 
-A centred transform is `fftshift(fftn(ifftshift(x)))` over the transformed
+A centred forward transform is equivalent to `fftshift(fftn(ifftshift(x)))` over the transformed
 axes, so `bartorch.ifft(bartorch.fft(x, axes), axes)` returns $N x$, where
 $N$ is the product of the sizes of the transformed axes; NumPy's pair returns $x$.
 
@@ -67,8 +56,6 @@ The readers of {mod}`bartorch.io` return, and its writers take, a `(4, 4)`
 affine from voxel indices `(x, y, z)`, the last three tensor axes reversed, to
 RAS millimetres, as NIfTI and `nibabel` define it. MRD and DICOM state
 positions in LPS, and the readers convert them.
-
-With the data in this layout, the next page builds the model that relates them to the image.
 
 :::{note}
 - {doc}`../api/io`: the readers and writers.

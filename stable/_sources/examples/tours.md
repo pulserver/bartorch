@@ -4,9 +4,7 @@ Standalone examples beyond the {doc}`course`. Each names the lessons it assumes.
 
 ## Acquisition and corrections
 
-Corrections before and after reconstruction. Most are tested on a simulated
-artefact with a known truth; the EPI susceptibility tour uses measured data and
-an independent field map. These tours also need the following
+These examples demonstrate corrections before and after reconstruction. Most use simulated artefacts with known reference images; the EPI susceptibility example uses measured data and an independent field map. These tours also need the following
 packages, and the susceptibility tour downloads about 2 MB of data into
 `~/.cache/bartorch-examples`:
 
@@ -53,7 +51,7 @@ pip install PyHySCO
 
 ## Dynamic and quantitative workflows
 
-The Course's encodings applied to a time series and to quantitative mapping.
+Encoding models for reconstruction of time series and quantitative parameter maps.
 {doc}`/explanations/non-cartesian` and {doc}`/explanations/nonlinear` give the
 background.
 

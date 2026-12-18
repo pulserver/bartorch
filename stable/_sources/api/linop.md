@@ -63,13 +63,12 @@ implement and {doc}`../explanations/learned-reconstruction` their autograd behav
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.linop.Sampling` | Multiplication by a sampling pattern, broadcast over the axes where it is one |
 | {obj}`~bartorch.linop.Matrix` | Multiplication by a matrix along one axis |
 | {obj}`~bartorch.linop.Convolve` | Convolution with a fixed kernel |
 | {obj}`~bartorch.linop.Gradient` | Forward finite differences with circular boundary, stacked on a new leading axis |
 | {obj}`~bartorch.linop.Sobolev` | A smooth image from k-space coefficients under a Sobolev weighting, as NLINV and `moba` fit coils and field maps |
-| {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA: the samples a periodic Cartesian lattice skips filled from calibrated kernels |
-| {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA: the bands of collapsed multiband k-space separated by calibrated kernels |
+| {obj}`~bartorch.linop.Grappa` | Lattice GRAPPA interpolation using calibrated kernels |
+| {obj}`~bartorch.linop.SliceGrappa` | Split-slice GRAPPA separation of collapsed multiband k-space |
 | {obj}`~bartorch.linop.spirit_consistency` | SPIRiT inconsistency `G - I` of multichannel k-space, a quadratic penalty for CG, ADMM or plug-and-play data consistency |
 
 ## Stacking and block composition
@@ -88,12 +87,12 @@ Operators that rearrange, select or reduce the elements of an array.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.linop.Reshape` | Same elements under another shape |
+| {obj}`~bartorch.linop.Reshape` | Reshape without rearranging elements |
 | {obj}`~bartorch.linop.Transpose` | Exchange of two axes |
 | {obj}`~bartorch.linop.Permute` | Permutation of the axes |
 | {obj}`~bartorch.linop.Flip` | Reversal along axes |
 | {obj}`~bartorch.linop.Roll` | Cyclic shift along one axis |
-| {obj}`~bartorch.linop.RigidTransform` | Turn about the grid's centre and shift, by Fourier shears: unitary and circular |
+| {obj}`~bartorch.linop.RigidTransform` | Rigid rotation and translation about the grid centre with Fourier shears and periodic boundaries |
 | {obj}`~bartorch.linop.Pad` | Zero padding |
 | {obj}`~bartorch.linop.Resize` | Centred cropping or zero filling |
 | {obj}`~bartorch.linop.Extract` | Extraction of a block |

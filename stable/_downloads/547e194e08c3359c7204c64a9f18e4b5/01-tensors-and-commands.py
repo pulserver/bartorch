@@ -3,17 +3,13 @@
 1. Your data as tensors
 =======================
 
-If you have used BART before, you know its arrays as CFL files on disk and its
-commands as programs you call from a shell. bartorch runs the same BART inside
-your Python process: every command is a Python function that takes and returns
-:class:`torch.Tensor` objects, with no files and no subprocess in between. In
-this lesson you see what your data look like on that side: how a multichannel
-image and its k-space are laid out as tensors, which Fourier transform takes
-one to the other, and how a BART command line maps onto a function call.
+bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead
+of passing arrays through CFL files and invoking a separate executable. This lesson introduces
+the layout of MRI data, centred Fourier transforms and their normalization, and the
+correspondence between a Python call and a BART command line.
 
-Every later lesson relies on these conventions. A reconstruction that is off
-by a factor of :math:`\\sqrt{N}`, or shifted by half a voxel because the
-k-space centre is misplaced, usually results from misreading one of them.
+These conventions are essential when comparing data or reconstructed images across software
+libraries.
 
 **Learning objectives**
 
@@ -63,8 +59,8 @@ def panels(columns, rows=1, width=WIDTH, bars=0):
 # whose first entry varies fastest: readout (``x``), then the phase-encoding
 # directions (``y``, ``z``), then the receive channels in BART's dimension 3,
 # then further dimensions for sets of maps, echoes, frames and so on. A torch
-# tensor holding the same bytes in C order has the reversed shape, so no copy
-# is made between the two. A 2D multichannel image is therefore
+# tensor with compatible contiguous storage uses the reversed shape without
+# transposing the data. A 2D multichannel image is therefore
 # ``(coils, 1, y, x)``: the 1 is BART's ``z``, and the readout is the last
 # axis. :doc:`/explanations/data-layout` lists the layouts you meet in the rest
 # of the course.
@@ -122,7 +118,7 @@ print(f"combined {tuple(combined.shape)}")
 # What a channel measures is the Fourier transform of its coil image, sampled
 # on the k-space grid. :func:`bartorch.fft` is BART's *centred* transform: the
 # k-space centre (DC) and the image centre both sit at index ``n // 2``, which
-# is how scanners deliver k-space and how you display it. It is unnormalized
+# is the centred convention used in this example. It is unnormalized
 # unless you ask for ``unitary=True``.
 kspace = bartorch.fft(coil_images, axes=(-2, -1), unitary=True)
 
@@ -170,11 +166,11 @@ plt.show()
 # The k-space above is the discrete transform of a sampled image, so
 # transforming it back gives you that image exactly. A scanner does not
 # measure that. It measures the continuous object, whose spectrum never ends,
-# and keeps only the part inside :math:`\pm k_{\max}`. ``kspace=True`` asks
+# and samples a finite region of its spectrum. ``kspace=True`` asks
 # ``phantom`` for exactly that: the Fourier transform of its ellipses,
 # evaluated analytically at the sample positions. Simulating data with the
 # same discrete model you then invert is the *inverse crime* [#guerquin]_;
-# analytical k-space avoids it, and is the more realistic test data.
+# analytical k-space avoids this particular model-matching shortcut.
 analytical = bt.phantom(SIZE, kspace=True)
 truncated = bartorch.ifft(analytical, axes=(-2, -1))
 
@@ -285,8 +281,8 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The relative difference falls by about :math:`\sqrt{2}` for every doubling
-# of the matrix: the ringing occupies a band of a few voxels along each edge,
+# In this example the relative difference decreases approximately as the inverse
+# square root of the matrix size: the ringing occupies a band of a few voxels along each edge,
 # a shrinking fraction of the image. The overshoot does not decrease: the
 # brightest voxel stays more than a tenth above the phantom's peak at every
 # size. This is the Gibbs phenomenon: truncating the spectrum of an object
@@ -295,10 +291,8 @@ plt.show()
 # by a Hann window along both axes before the inverse, and see which of the
 # two numbers changes.
 #
-# As a spec
-# ---------
-#
-# What this lesson built, stated the way you would ask an agent for it:
+# Reproducible recipe
+# -------------------
 #
 # .. code-block:: text
 #

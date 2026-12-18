@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Encoding form and lowering" href="encoding.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../api/optim.html">Optimization</a></li>
@@ -532,14 +532,7 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="nufft-substitution">
 <h1>NUFFT substitution<a class="headerlink" href="#nufft-substitution" title="Link to this heading">#</a></h1>
-<p>The details behind <a class="reference internal" href="../../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>: the defaults and
-how each is set, the estimates built from the adjoint, the storage of the
-point spread function, and which backend computes what.  The code is
-<code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code> (FINUFFT and cuFINUFFT plans),
-<code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/nufft_finufft.c</span></code> (BART’s NUFFT operator built from a pair
-of plans), <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/psf.c</span></code> (the point spread function) and
-<code class="docutils literal notranslate"><span class="pre">src/bartorch/_finufft.py</span></code>; the tests are <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code> and
-<code class="docutils literal notranslate"><span class="pre">tests/test_density.py</span></code>.</p>
+<p>This page documents the numerical settings and implementation of the transforms introduced in <a class="reference internal" href="../../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>. FINUFFT and cuFINUFFT plans are implemented in <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code>, the replacement BART NUFFT in <code class="docutils literal notranslate"><span class="pre">nufft_finufft.c</span></code>, the normal kernel in <code class="docutils literal notranslate"><span class="pre">psf.c</span></code>, and the Python settings in <code class="docutils literal notranslate"><span class="pre">src/bartorch/_finufft.py</span></code>. See <code class="docutils literal notranslate"><span class="pre">tests/test_finufft.py</span></code> and <code class="docutils literal notranslate"><span class="pre">tests/test_density.py</span></code>.</p>
 <section id="tolerance-and-oversampling">
 <h2>Tolerance and oversampling<a class="headerlink" href="#tolerance-and-oversampling" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -567,10 +560,7 @@ of plans), <code class="docutils literal notranslate"><span class="pre">src/csrc
 n_s = \left\lceil \frac{\ln(t_f / \varepsilon)}{\pi \sqrt{1 - 1/\sigma}} + 1 \right\rceil,
 \qquad t_f = 0.18 \cdot 1.4^{\,d-1},
 \]</div>
-<p>for a type-1 or type-2 transform in <span class="math notranslate nohighlight">\(d\)</span> dimensions, so a width is carried across
-by inverting that relation, no tighter than single precision reaches.  A
-tolerance below what single precision reaches at a size is planned at the
-tolerance that can be reached.  cuFINUFFT accepts <span class="math notranslate nohighlight">\(\sigma = 2\)</span> and
+<p>for a type-1 or type-2 transform in <span class="math notranslate nohighlight">\(d\)</span> dimensions, so bartorch maps a kernel width to tolerance by inverting this relation, subject to a precision floor for the transform size.  cuFINUFFT accepts <span class="math notranslate nohighlight">\(\sigma = 2\)</span> and
 <span class="math notranslate nohighlight">\(\sigma = 1.25\)</span>; any other oversampling plans on the host and fails on a card.</p>
 </section>
 <section id="adjoint-density-compensation-and-reconstruction">
@@ -593,7 +583,7 @@ tolerance that can be reached.  cuFINUFFT accepts <span class="math notranslate 
 </tr>
 <tr class="row-even"><td><p>Reconstruction</p></td>
 <td><p>Solution of the least-squares or regularized problem with <span class="math notranslate nohighlight">\(A\)</span></p></td>
-<td><p>Consistent with the samples; needs no density compensation, which may weight the data term instead</p></td>
+<td><p>Minimizes data discrepancy, optionally regularized; density compensation is not required by the forward model and may instead motivate data weights or initialization</p></td>
 </tr>
 </tbody>
 </table>
@@ -602,7 +592,7 @@ tolerance that can be reached.  cuFINUFFT accepts <span class="math notranslate 
 <span class="math notranslate nohighlight">\(w = 1\)</span>, with <span class="math notranslate nohighlight">\(C\)</span> the squared Dirichlet kernel of the grid applied through the
 non-uniform transforms.  Weights given to an operator are applied on the
 forward pass and conjugated on the adjoint, so <span class="math notranslate nohighlight">\(w_j = \sqrt{d_j}\)</span> gives
-<span class="math notranslate nohighlight">\(W^H W = D\)</span>.  Weights whose shape does not broadcast onto the samples of one
+<span class="math notranslate nohighlight">\(W^H W = D\)</span>. Weighted least squares then also requires the same <span class="math notranslate nohighlight">\(W\)</span> on the measured data.  Weights whose shape does not broadcast onto the samples of one
 block are refused.</p>
 </section>
 <section id="point-spread-function-storage">
@@ -728,9 +718,7 @@ closer to <span class="math notranslate nohighlight">\(h\)</span> than <span cla
 the normal is within a few <span class="math notranslate nohighlight">\(10^{-7}\)</span> of the double-precision one, the rounding
 of its single-precision convolution. Other functions are convolved one set of
 frequencies at a time, or two at a time by the pair kernels on a cubic grid.</p>
-<p>A normal more accurate than the transforms is not the normal of the operator
-whose adjoint makes a solve’s right-hand side <span class="math notranslate nohighlight">\(A^H y\)</span>. Conjugate gradients
-amplify the difference: a posed rigid encoding solved through the octet normal
+<p>A computed normal that uses a different effective transform accuracy may be inconsistent with the forward-adjoint pair used to evaluate a solve’s right-hand side <span class="math notranslate nohighlight">\(A^H y\)</span>. Ill-conditioning can amplify the resulting discrepancy during conjugate gradients: a posed rigid encoding solved through the octet normal
 with its transforms at the default tolerance lands more than an order of
 magnitude further from the accurate solve than the same solve through the
 transforms’ own normal. <a class="reference internal" href="../../generated/bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> therefore plans

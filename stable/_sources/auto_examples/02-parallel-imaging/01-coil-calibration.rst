@@ -22,17 +22,17 @@
 3. Coil sensitivities
 =====================
 
-In lesson 2 you estimated the coil sensitivities with ESPIRiT from a block of
-24 central lines and passed them to ``pics`` without examining them. SENSE
-[#sense]_ solves
+Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares
+multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction.
+The SENSE [#sense]_ model is
 
 .. math::
 
    y_c = P F (S_c \, x)
 
 for the image :math:`x` with the sensitivities :math:`S_c` taken as known.
-Whatever is wrong in :math:`S_c` ends up in the image, as residual aliasing or
-as shading, however good the solver.
+Errors in the estimated sensitivity maps can cause intensity shading and residual aliasing,
+even when the numerical solve converges.
 
 On a scanner the sensitivities come either from a separate low-resolution
 prescan or, as here, from the scan itself: a fully sampled block of lines at
@@ -121,7 +121,7 @@ three voxels, can separate them.
 
     def acquire(calibration):
         """Every third line, and a fully sampled block at the centre."""
-        acs = encodes.abs() < calibration // 2
+        acs = (encodes >= -(calibration // 2)) & (encodes < (calibration + 1) // 2)
         lines = (encodes % ACCELERATION == 0) | acs
         return kspace * lines.to(torch.complex64).reshape(SIZE, 1)
 
@@ -488,9 +488,9 @@ Gauss-Newton steps.
  .. code-block:: none
 
     ESPIRiT: 0% of voxels with a sensitivity
-          caldir  NRMSE 0.173
-           nlinv  NRMSE 0.040
-     nlinv image  NRMSE 0.033
+          caldir  NRMSE 0.129
+           nlinv  NRMSE 0.030
+     nlinv image  NRMSE 0.025
 
 
 
@@ -549,14 +549,14 @@ their errors depend on it:
  .. code-block:: none
 
      12 lines: caldir 0.071, ESPIRiT 0.019
-     16 lines: caldir 0.053, ESPIRiT 0.014
+     16 lines: caldir 0.043, ESPIRiT 0.012
      24 lines: caldir 0.025, ESPIRiT 0.015
-     32 lines: caldir 0.020, ESPIRiT 0.013
+     32 lines: caldir 0.018, ESPIRiT 0.013
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 426-450
+.. GENERATED FROM PYTHON SOURCE LINES 426-448
 
 The ESPIRiT error is close to its 24-line value from twelve lines on: once
 the kernel has enough positions in the ACS region, more lines add little.
@@ -566,10 +566,8 @@ above ESPIRiT's at every size here. Try ``crop`` values between 0.5 and 0.95
 for ESPIRiT, or another ``maxiter`` for ``nlinv`` at eight lines, and see
 how the errors move.
 
-As a spec
----------
-
-What this lesson built, stated the way you would ask an agent for it:
+Reproducible recipe
+-------------------
 
 .. code-block:: text
 
@@ -583,7 +581,7 @@ What this lesson built, stated the way you would ask an agent for it:
    inside the phantom against the noise-free RSS image, after a global
    scale. Repeat with 24 and with 8 ACS lines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 452-468
+.. GENERATED FROM PYTHON SOURCE LINES 450-466
 
 References
 ----------
@@ -605,7 +603,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.948 seconds)
+   **Total running time of the script:** (0 minutes 6.991 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_01-coil-calibration.py:

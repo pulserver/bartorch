@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=fcc520c2"></script>
+    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.57';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -72,7 +72,7 @@
     <link rel="prev" title="Regularizers" href="regularizers.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.57" />
+  <meta name="docsearch:version" content="v0.0.59" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -280,7 +280,7 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">BART commands as functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -535,7 +535,7 @@
 <li><p>Products of diagonals around one encoding are lowered into the encoding form; other combinations run as a chain.</p></li>
 </ul>
 </div>
-<p>Encodings and penalty transforms are linear operators, and a reconstruction often needs combinations of them: a field-map correction multiplied into the encoding, two encodings stacked, a gradient in front of a penalty. bartorch operators combine with Python operators, and a combination stays one BART operator.</p>
+<p>A reconstruction may combine several linear operations: coil sensitivities, Fourier transforms, sampling, field correction and regularizer transforms. Their algebra specifies a composite operator without assembling a matrix. bartorch recognizes structured MRI encodings and can evaluate them together as a native operator.</p>
 <section id="composition-sums-and-adjoints">
 <h2>Composition, sums and adjoints<a class="headerlink" href="#composition-sums-and-adjoints" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">&#64;</span> <span class="pre">B</span></code> applies <code class="docutils literal notranslate"><span class="pre">B</span></code> first; <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">+</span> <span class="pre">B</span></code> and <code class="docutils literal notranslate"><span class="pre">A</span> <span class="pre">-</span> <span class="pre">B</span></code> need equal shapes; <code class="docutils literal notranslate"><span class="pre">c</span> <span class="pre">*</span> <span class="pre">A</span></code>
@@ -546,19 +546,18 @@ adjoint, <code class="docutils literal notranslate"><span class="pre">A.T</span>
 to one input, <a class="reference internal" href="../generated/bartorch.linop.hstack.html#bartorch.linop.hstack" title="bartorch.linop.hstack"><code class="xref py py-func docutils literal notranslate"><span class="pre">hstack()</span></code></a> splits the input and adds the
 outputs, and <a class="reference internal" href="../generated/bartorch.linop.block_diag.html#bartorch.linop.block_diag" title="bartorch.linop.block_diag"><code class="xref py py-func docutils literal notranslate"><span class="pre">block_diag()</span></code></a> gives each operator its own
 part of both. A user-defined operator defines <code class="docutils literal notranslate"><span class="pre">forward</span></code> and <code class="docutils literal notranslate"><span class="pre">adjoint</span></code>, and each
-application crosses into Python once. Check any adjoint with the dot-product
-test, <span class="math notranslate nohighlight">\(\langle A x, y \rangle = \langle x, A^H y \rangle\)</span> for random <span class="math notranslate nohighlight">\(x\)</span>, <span class="math notranslate nohighlight">\(y\)</span>:</p>
+application crosses into Python once. For complex-linear operators, verify the adjoint numerically with the dot-product test, <span class="math notranslate nohighlight">\(\langle A x, y \rangle = \langle x, A^H y \rangle\)</span> for random <span class="math notranslate nohighlight">\(x\)</span>, <span class="math notranslate nohighlight">\(y\)</span>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lhs</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">y</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span>
 <span class="n">rhs</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">x</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">A</span><span class="o">.</span><span class="n">H</span><span class="p">(</span><span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">flatten</span><span class="p">())</span>
+<span class="n">torch</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_close</span><span class="p">(</span><span class="n">lhs</span><span class="p">,</span> <span class="n">rhs</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>For real-linear operators on complex arrays (for example, complex conjugation), compare the real parts of these inner products.</p>
 <p>A product of diagonals around one encoding, or a sum of such products sharing
 the encoding, is lowered into the form when the operator is first applied,
-solved, or asked for <code class="docutils literal notranslate"><span class="pre">.plan</span></code>. Anything else is built as BART’s chain of
-operators, with the same result at a higher cost; <code class="docutils literal notranslate"><span class="pre">plan.contraction</span></code> is then
+solved, or asked for <code class="docutils literal notranslate"><span class="pre">.plan</span></code>. Other compositions are evaluated as an operator chain, which may require more intermediate storage or work; <code class="docutils literal notranslate"><span class="pre">plan.contraction</span></code> is then
 <code class="docutils literal notranslate"><span class="pre">&quot;chained&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">plan.executor</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;chain&quot;</span></code>. The planner’s rules and every
 field of the plan are in <a class="reference internal" href="../developer-guide/internals/encoding.html"><span class="doc">Encoding form and lowering</span></a>.</p>
-<p>An objective is now a set of operators and penalties. Which algorithm minimizes it depends on how they are arranged.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">
