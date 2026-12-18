@@ -549,7 +549,7 @@
 <td><p>3.10 or later</p></td>
 </tr>
 <tr class="row-odd"><td><p>PyTorch</p></td>
-<td><p>CPU or CUDA build: 2.7.1 or later on Linux, 2.3 or later on macOS, 2.2 or later on Windows (<a class="reference internal" href="../explanations/execution-model.html#openmp-runtime"><span class="std std-ref">OpenMP runtime</span></a>)</p></td>
+<td><p>CPU or CUDA build: 2.7.1 or later on Linux, 2.2 or later on Windows (<a class="reference internal" href="../explanations/execution-model.html#openmp-runtime"><span class="std std-ref">OpenMP runtime</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>NumPy, SciPy</p></td>
 <td><p>2.2 and 1.13 or later</p></td>
@@ -659,14 +659,15 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 <td><p>Yes</p></td>
 <td><p>None</p></td>
 </tr>
-<tr class="row-even"><td><p>macOS, Linux aarch64</p></td>
+<tr class="row-even"><td><p>Linux aarch64</p></td>
 <td><p>Source distribution</p></td>
 <td><p>None</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The source distribution compiles on installation (<a class="reference internal" href="../developer-guide/internals/source-builds.html#id1"><span class="std std-ref">Source builds</span></a>).</p>
+<p>The source distribution compiles on installation (<a class="reference internal" href="../developer-guide/internals/source-builds.html#id1"><span class="std std-ref">Source builds</span></a>). macOS
+support and CI are temporarily suspended; a source build on macOS is unvalidated.</p>
 </section>
 <section id="limits">
 <h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>

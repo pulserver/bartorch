@@ -92,7 +92,7 @@ Examples are `.py` files in `docs/gallery/<section>/` with `# %%` cells; the mod
 4. Commit, push to the fork and open a pull request against `pulserver/bartorch:main`, as a draft while work remains.
 5. State in the description what changed, why, the commands run for validation, and the public API and documentation changes.
 
-A change to the public API is described in an issue first. CI runs the suite on Linux, macOS and Windows, lint, spelling and the documentation build; a pull request is merged when CI passes and a maintainer has approved it.
+A change to the public API is described in an issue first. CI runs the suite on Linux and Windows, lint, spelling and the documentation build; a pull request is merged when CI passes and a maintainer has approved it.
 
 ## Release strategy
 
@@ -101,7 +101,7 @@ Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Action
 ## Compatibility
 
 - Python 3.10 or later.
-- PyTorch 2.2 or later on Windows, 2.3 on macOS and 2.7.1 on Linux; the CI matrix specifies the tested versions.
+- PyTorch 2.2 or later on Windows and 2.7.1 on Linux; the CI matrix specifies the tested versions. macOS validation is temporarily suspended.
 
 ```{toctree}
 :hidden:
