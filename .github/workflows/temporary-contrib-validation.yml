@@ -1,4 +1,4 @@
-name: TEMP — released BARTorch contrib CPU validation
+name: TEMP — exact released ecosystem contrib validation
 
 # One-off validation branch. Close its draft PR after collecting results.
 # Never merge this file, upload release artifacts, or publish anything.
@@ -17,25 +17,19 @@ concurrency:
 jobs:
   downstream:
     if: github.event.pull_request.head.ref == 'validation/gpt-contrib-candidate-ci' && github.event.pull_request.head.repo.full_name == github.repository
-    name: Published BARTorch / contrib
+    name: Published ecosystem / contrib
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      PULSERVER_SHA: 'a05973da4a8fc396ee9dff6460151ff344dd0a65'
       CONTRIB_SHA: 'ff0699c741e2aeef4c595f8eeed9f9ff49fc71f6'
       BARTORCH_VERSION: '0.0.59'
+      PULSERVER_VERSION: '0.4.78'
+      PYPULSEQPP_VERSION: '0.0.106'
+      BLOCHSIM_VERSION: '0.0.30'
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
     steps:
-      - uses: actions/checkout@v7
-        with:
-          repository: pulserver/pulserver
-          ref: 'a05973da4a8fc396ee9dff6460151ff344dd0a65'
-          path: pulserver-candidate
-          fetch-depth: 0
-          persist-credentials: false
-
       - uses: actions/checkout@v7
         with:
           repository: pulserver/pulserver-contrib
@@ -54,75 +48,145 @@ jobs:
           python -m venv "$RUNNER_TEMP/venv"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
-      - name: Install the published BARTorch and exact Pulserver source
-        working-directory: pulserver-candidate
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$PULSERVER_SHA"
-          python -m pip install --upgrade pip
-          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          echo "bartorch==$BARTORCH_VERSION" > "$RUNNER_TEMP/constraints.txt"
-          python -m pip install -c "$RUNNER_TEMP/constraints.txt" --only-binary=bartorch "bartorch==$BARTORCH_VERSION"
-          python -m pip install -c "$RUNNER_TEMP/constraints.txt" '.[dev]'
-          python -m pip check
-
-      - name: Install exact contrib checkout and required PMC dependencies
+      - name: Install and verify exact published ecosystem and contrib checkout
+        id: install
         working-directory: contrib-candidate
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$CONTRIB_SHA"
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          printf '%s\n' "bartorch==$BARTORCH_VERSION" "pulserver==$PULSERVER_VERSION" "pypulseqpp==$PYPULSEQPP_VERSION" "blochsim==$BLOCHSIM_VERSION" > "$RUNNER_TEMP/constraints.txt"
+          python -m pip install -c "$RUNNER_TEMP/constraints.txt" --only-binary=bartorch,pulserver,pypulseqpp,blochsim "bartorch==$BARTORCH_VERSION" "pulserver[dev]==$PULSERVER_VERSION" "pypulseqpp==$PYPULSEQPP_VERSION" "blochsim==$BLOCHSIM_VERSION" '.[dev]' SimpleITK
           python - <<'PY'
-          import pathlib
-          import os
-          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
-          path = pathlib.Path("pyproject.toml")
-          original = path.read_text()
-          old = '"pulserver>=0.4.75"'
-          new = f'"pulserver @ {(root / "pulserver-candidate").resolve().as_uri()}"'
-          assert original.count(old) == 1, old
-          path.write_text(original.replace(old, new))
-          PY
-          python -m pip install -c "$RUNNER_TEMP/constraints.txt" '.[dev]' SimpleITK
-          python - <<'PY'
-          import importlib.metadata
+          import importlib.metadata as md
           import importlib.util
-          import json
           import os
-          import pathlib
           import torch
           import bartorch.tools
           import SimpleITK
-          root = pathlib.Path(os.environ["GITHUB_WORKSPACE"])
-          bart = importlib.metadata.distribution("bartorch")
-          assert bart.version == os.environ["BARTORCH_VERSION"], bart.version
-          assert not bart.read_text("direct_url.json"), "BARTorch must come from the published wheel"
-          pul = importlib.metadata.distribution("pulserver")
-          pu = json.loads(pul.read_text("direct_url.json"))
-          assert pu["url"] == (root / "pulserver-candidate").resolve().as_uri(), pu
+          for package, env in (("bartorch", "BARTORCH_VERSION"), ("pulserver", "PULSERVER_VERSION"), ("pypulseqpp", "PYPULSEQPP_VERSION"), ("blochsim", "BLOCHSIM_VERSION")):
+              dist = md.distribution(package)
+              assert dist.version == os.environ[env], (package, dist.version)
+              assert not dist.read_text("direct_url.json"), f"{package} must come from the published wheel"
+              print(package, dist.version)
           assert importlib.util.find_spec("bartorch.motion") is None
           assert importlib.util.find_spec("bartorch.correct") is None
           assert not torch.cuda.is_available()
-          for package in ("pulserver", "bartorch", "pulserver-contrib", "pypulseqpp", "blochsim", "SimpleITK"):
-              print(package, importlib.metadata.version(package))
+          print("SimpleITK", md.version("SimpleITK"), "contrib", md.version("pulserver-contrib"))
           PY
           python -m pip check
 
+      - name: Diagnose exact spiral representation lifecycle (read-only probe)
+        working-directory: contrib-candidate
+        run: |
+          PYTHONPATH="$PWD/tests" python - <<'PY'
+          import numpy as np
+          import pypulseqpp as pp
+          from unittest.mock import patch
+          import test_apps_zoo_noncartesian2d as t
+          
+          name = "gre_spiral2D_sequence"
+          prescription = {"te": None}
+          
+          def first_pulse(seq):
+              return next(
+                  i for i in range(1, len(seq.block_events) + 1)
+                  if (b := seq.get_block(i)).rf is not None and b.rf.use == "excitation"
+              )
+          
+          def snapshot(seq, start, stop):
+              rows = []
+              for i in range(start, min(stop, len(seq.block_events) + 1)):
+                  b = seq.get_block(i)
+                  grads = {}
+                  for axis in ("gx", "gy", "gz"):
+                      g = getattr(b, axis)
+                      if g is not None:
+                          traces = (
+                              (np.asarray(g.waveform).copy(), np.asarray(g.tt).copy())
+                              if g.type != "trap" else None
+                          )
+                          grads[axis] = (t.area(g), traces)
+                  rows.append((t.layout(b), grads))
+              return rows
+          
+          def compare(label, left, right, count):
+              left, right = left[:count], right[:count]
+              print(label, "layouts_equal =", [r[0] for r in left] == [r[0] for r in right])
+              for i, (l, r) in enumerate(zip(left, right, strict=True)):
+                  for axis in l[1].keys() & r[1].keys():
+                      la, lt = l[1][axis]
+                      ra, rt = r[1][axis]
+                      extra = ""
+                      if lt is not None and rt is not None:
+                          lg, lx = lt
+                          rg, rx = rt
+                          if lg.shape == rg.shape and lx.shape == rx.shape:
+                              extra = (
+                                  f" waveform_equal={np.array_equal(lg, rg)}"
+                                  f" waveform_max_delta={np.max(np.abs(lg-rg)):.17g}"
+                                  f" time_grid_equal={np.array_equal(lx, rx)}"
+                              )
+                          else:
+                              extra = f" shapes={lg.shape},{rg.shape}; grids={lx.shape},{rx.shape}"
+                      print(
+                          f"  block={i} axis={axis} left={la:.17g} right={ra:.17g}"
+                          f" delta={la-ra:.17g} rounded={round(la,4)},{round(ra,4)}{extra}"
+                      )
+          
+          baseline = t.built(name, n_dummy=0, **prescription)
+          baseline_ro = t.solved_readout(name, baseline, **prescription)
+          n = len(baseline_ro.blocks) - 1
+          baseline_played = snapshot(baseline, first_pulse(baseline)+1, first_pulse(baseline)+1+n)
+          baseline_solved = snapshot(baseline_ro.seq, 2, 2+n)
+          compare("UNINSTRUMENTED original comparison", baseline_played, baseline_solved, n)
+          
+          original = pp.Sequence.remove_duplicates
+          calls = []
+          def traced(self, *args, **kwargs):
+              try:
+                  start = first_pulse(self) + 1
+                  before = snapshot(self, start, start+n)
+              except StopIteration:
+                  return original(self, *args, **kwargs)
+              result = original(self, *args, **kwargs)
+              after = snapshot(self, start, start+n)
+              calls.append((self, before, after))
+              return result
+          
+          with patch.object(pp.Sequence, "remove_duplicates", traced):
+              seq = t.built(name, n_dummy=0, **prescription)
+          ro = t.solved_readout(name, seq, **prescription)
+          start = first_pulse(seq)+1
+          played = snapshot(seq, start, start+n)
+          solved = snapshot(ro.seq, 2, 2+n)
+          compare("Instrumented returned vs baseline", played, baseline_played, n)
+          matches = [entry for entry in calls if entry[0] is seq]
+          print("Prescan remove_duplicates calls on returned sequence:", len(matches))
+          for _, before, after in matches:
+              compare("Played pre-compression vs independently solved", before, solved, n)
+              compare("Played post-compression vs pre-compression", after, before, n)
+              compare("Played post-compression vs independently solved", after, solved, n)
+          ro_encoded = ro.seq.remove_duplicates()
+          solved_after = snapshot(ro.seq, 2, 2+n)
+          compare("Played vs independently solved after same lifecycle", played, solved_after, n)
+          seq_encoded = seq.remove_duplicates()
+          compare(
+              "Both public remove_duplicates returned copies",
+              snapshot(seq_encoded, start, start+n),
+              snapshot(ro_encoded, 2, 2+n),
+              n,
+          )
+          print("Diagnostic only; no source, test, or numeric assertion was modified.")
+          PY
+
       - name: Validate moved PMC API and plugin contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: contrib-candidate
         run: pytest -q -ra --maxfail=1 tests/test_pmc.py tests/test_plugins.py
 
       - name: Validate other contributed sequence and reconstruction plugins
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: contrib-candidate
         run: pytest -q -ra -n 2 --ignore=tests/test_pmc.py --ignore=tests/test_plugins.py
-
-      - name: Check spiral block-layout repeatability (unmodified assertion)
-        if: ${{ !cancelled() }}
-        working-directory: contrib-candidate
-        run: |
-          set -uo pipefail
-          failed=0
-          for i in 1 2 3; do
-            echo "Independent check $i"
-            pytest -q -ra 'tests/test_apps_zoo_noncartesian2d.py::test_a_shot_plays_the_block_layout_its_readout_solved[gre_spiral2D_sequence-prescription2]' || failed=1
-          done
-          exit "$failed"

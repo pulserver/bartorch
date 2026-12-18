@@ -11,7 +11,7 @@ Python 3.10 or later.
 | Requirement | Version |
 | --- | --- |
 | Python | 3.10 or later |
-| PyTorch | CPU or CUDA build: 2.7.1 or later on Linux, 2.3 or later on macOS, 2.2 or later on Windows ({ref}`openmp-runtime`) |
+| PyTorch | CPU or CUDA build: 2.7.1 or later on Linux, 2.2 or later on Windows ({ref}`openmp-runtime`) |
 | NumPy, SciPy | 2.2 and 1.13 or later |
 | BlochSim, MRI-NUFFT | 0.0.29 and 1.0 or later |
 | SimpleITK | 2.3 or later |
@@ -73,9 +73,10 @@ Install the extra whose CUDA major version matches `torch.version.cuda`; if a CU
 | --- | --- | --- |
 | Linux x86-64, glibc 2.28 or later | Yes | CUDA 11, 12, 13 |
 | Windows 10 or later, x86-64 | Yes | None |
-| macOS, Linux aarch64 | Source distribution | None |
+| Linux aarch64 | Source distribution | None |
 
-The source distribution compiles on installation ({ref}`source-builds`).
+The source distribution compiles on installation ({ref}`source-builds`). macOS
+support and CI are temporarily suspended; a source build on macOS is unvalidated.
 
 ## Limits
 
