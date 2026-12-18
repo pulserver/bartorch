@@ -33,6 +33,8 @@ class Grappa(LinearOperator):
     lambda_ : float, default=1e-3
         Relative least-squares regularization.
 
+    Notes
+    -----
     Acquired lattice samples pass unchanged. The adjoint is the backward
     pass of the interpolation. Partial Fourier support is separate from
     the inferred periodic sampling lattice.
@@ -90,6 +92,8 @@ class SliceGrappa(LinearOperator):
     lambda_ : float, default=1e-3
         Relative least-squares regularization.
 
+    Notes
+    -----
     Output bands retain their line-dependent encoding weights.
     """
 
