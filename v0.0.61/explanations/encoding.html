@@ -1,0 +1,817 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Encoding operators &#8212; bartorch</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'explanations/encoding';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/explanations/encoding.html" />
+    <link rel="icon" href="../_static/bartorch-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Non-Cartesian transform" href="non-cartesian.html" />
+    <link rel="prev" title="Data layout" href="data-layout.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.0.61" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/bartorch-mark.svg" class="logo__image only-light" alt="bartorch"/>
+    <img src="../_static/bartorch-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="bartorch"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/01-plug-and-play.html">10. Plug-and-play reconstruction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/04-gradient-nonlinearity.html">Gradient nonlinearity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html">Off-resonance correction of spiral imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/01-networks-for-complex-volumes.html">Networks for complex volumes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/02-staged-training.html">Staged training of an unrolled network</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/03-self-supervised-training.html">Training without a reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/04-annealed-plug-and-play.html">Annealed plug-and-play</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/05-uncertainty.html">Uncertainty estimation</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/priors.html">Regularization and denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/apps.html">Reconstruction pipelines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/learning.html">Learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and third-party notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related_projects.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors and citation</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/edit/main/docs/explanations/encoding.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/issues/new?title=Issue%20on%20page%20%2Fexplanations/encoding.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/explanations/encoding.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Encoding operators</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-undersampled-cartesian-acquisition">Example: undersampled Cartesian acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zero-filled-reconstruction">Zero-filled reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-equation">Signal equation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">Worked example</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-form">Encoding form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-encoding-of-the-slice">The encoding of the slice</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normal-operator">Normal operator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="encoding-operators">
+<h1>Encoding operators<a class="headerlink" href="#encoding-operators" title="Link to this heading">#</a></h1>
+<div class="tldr admonition">
+<p class="admonition-title">TL;DR</p>
+<ul class="simple">
+<li><p>The encoding <span class="math notranslate nohighlight">\(A = PFS\)</span> predicts k-space from an image; spatially varying coil sensitivities <span class="math notranslate nohighlight">\(S\)</span> separate aliased voxels.</p></li>
+<li><p>One form, <span class="math notranslate nohighlight">\(y = \sum_a O\,T(I\,x)\)</span>, covers SENSE, subspace, time-segmented and wave encodings.</p></li>
+</ul>
+</div>
+<p>MRI measures the Fourier transform of the transverse magnetization, modulated by the sensitivity of each receive coil. The sampled Fourier coefficients constitute k-space. For a fully sampled Cartesian acquisition, an inverse FFT per coil followed by an appropriate coil combination yields an image. With incomplete or noisy data, reconstruction instead estimates an image from the available measurements.</p>
+<p>The encoding operator <span class="math notranslate nohighlight">\(A\)</span> maps an image to its predicted measurements. Its mathematical form determines both the reconstructed image and the computational cost of iterative reconstruction.</p>
+<section id="example-undersampled-cartesian-acquisition">
+<h2>Example: undersampled Cartesian acquisition<a class="headerlink" href="#example-undersampled-cartesian-acquisition" title="Link to this heading">#</a></h2>
+<p>Consider one axial slice of the numerical phantom, received by 8
+coils on a <span class="math notranslate nohighlight">\(256\times 256\)</span> matrix. Every fourth phase-encoding line is acquired,
+plus the 24 central lines for calibration, and each coil adds complex Gaussian
+noise.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span>
+
+<span class="n">full</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="n">kspace</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">coils</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>          <span class="c1"># (8, 1, 256, 256)</span>
+<span class="n">pattern</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">)</span>
+<span class="n">pattern</span><span class="p">[::</span><span class="mi">4</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">pattern</span><span class="p">[</span><span class="mi">116</span><span class="p">:</span><span class="mi">140</span><span class="p">,</span> <span class="p">:]</span> <span class="o">=</span> <span class="mi">1</span>                                      <span class="c1"># calibration lines</span>
+<span class="n">noise</span> <span class="o">=</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">full</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span><span class="p">(</span><span class="n">full</span><span class="p">)</span>
+<span class="n">kspace</span> <span class="o">=</span> <span class="n">pattern</span> <span class="o">*</span> <span class="p">(</span><span class="n">full</span> <span class="o">+</span> <span class="n">noise</span><span class="p">)</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">full</span></code> is the fully sampled multi-coil k-space of the phantom: coils, a single-slice <span class="math notranslate nohighlight">\(z\)</span> axis, then <span class="math notranslate nohighlight">\(y\)</span> and <span class="math notranslate nohighlight">\(x\)</span>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pattern</span></code> keeps one phase-encoding line in four and the central block;
+rows are phase encodes, columns readout samples.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kspace</span></code> holds zeros where no line was acquired, as a scanner’s raw data
+sorted onto the grid does.</p></li>
+</ul>
+</section>
+<section id="zero-filled-reconstruction">
+<h2>Zero-filled reconstruction<a class="headerlink" href="#zero-filled-reconstruction" title="Link to this heading">#</a></h2>
+<p>The simplest estimate treats the missing lines as zeros:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">coil_images</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">ifft</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">unitary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">image</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">rss</span><span class="p">(</span><span class="n">coil_images</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>                          <span class="c1"># (1, 256, 256)</span>
+</pre></div>
+</div>
+<p>The unitary inverse FFT gives an aliased image per coil; <a class="reference internal" href="../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> combines their magnitudes by root sum of squares.</p>
+<p>Uniform fourfold undersampling reduces the unaliased field of view along the phase-encoding direction by a factor of four. Voxels separated by FOV/4 contribute to the same reconstructed location, while the central autocalibration band restores low spatial frequencies. Spatial variation in receive-coil sensitivities provides information for resolving the aliasing.</p>
+</section>
+<section id="signal-equation">
+<h2>Signal equation<a class="headerlink" href="#signal-equation" title="Link to this heading">#</a></h2>
+<p>The scanner measures samples of the Fourier transform of the transverse magnetization <span class="math notranslate nohighlight">\(x(r)\)</span>, the image, at the k-space positions <span class="math notranslate nohighlight">\(k\)</span> that the gradients select. A receive array of <span class="math notranslate nohighlight">\(C\)</span> coils weights the image by the complex sensitivity <span class="math notranslate nohighlight">\(S_c(r)\)</span> of each coil before the transform, and each coil adds noise:</p>
+<div class="math notranslate nohighlight">
+\[
+y_c(k) = \int S_c(r)\, x(r)\, e^{-2\pi i\, k\cdot r}\,\mathrm{d}r + \varepsilon_c(k).
+\]</div>
+<p>Where:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(y_c(k)\)</span> is the sample of coil <span class="math notranslate nohighlight">\(c\)</span> at k-space position <span class="math notranslate nohighlight">\(k\)</span> (<span class="math notranslate nohighlight">\(k\)</span> in cycles per metre).</p></li>
+<li><p><span class="math notranslate nohighlight">\(x(r)\)</span> is the complex image at position <span class="math notranslate nohighlight">\(r\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(S_c(r)\)</span> is the dimensionless complex sensitivity of coil <span class="math notranslate nohighlight">\(c\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\varepsilon_c(k)\)</span> is additive noise, commonly modelled as complex Gaussian thermal noise.</p></li>
+</ul>
+<p>On a Cartesian grid the integral becomes an FFT <span class="math notranslate nohighlight">\(F\)</span>, and an acquisition that omits phase-encoding lines applies a sampling pattern <span class="math notranslate nohighlight">\(P\)</span> that keeps the acquired samples:</p>
+<div class="math notranslate nohighlight">
+\[
+y = P F S x + \varepsilon .
+\]</div>
+<p>Here <span class="math notranslate nohighlight">\(S\)</span> multiplies the image by each coil’s map, <span class="math notranslate nohighlight">\(F\)</span> transforms every coil image and <span class="math notranslate nohighlight">\(P\)</span> selects samples. Omitting lines shortens the scan by roughly the acceleration factor <span class="math notranslate nohighlight">\(R\)</span> and aliases the image: voxels a distance <span class="math notranslate nohighlight">\(\mathrm{FOV}/R\)</span> apart fold onto one another, and their distinct coil sensitivities can enable inversion. The operator is never stored as a matrix; a solver applies it and its adjoint.</p>
+<section id="worked-example">
+<h3>Worked example<a class="headerlink" href="#worked-example" title="Link to this heading">#</a></h3>
+<p>Two coils and <span class="math notranslate nohighlight">\(R=2\)</span> in one dimension, with four voxels <span class="math notranslate nohighlight">\(x = (x_1,x_2,x_3,x_4)\)</span>. Keeping every second line folds <span class="math notranslate nohighlight">\(x_1\)</span> onto <span class="math notranslate nohighlight">\(x_3\)</span> and <span class="math notranslate nohighlight">\(x_2\)</span> onto <span class="math notranslate nohighlight">\(x_4\)</span>. For the aliased pair <span class="math notranslate nohighlight">\((x_1, x_3)\)</span>, denote by <span class="math notranslate nohighlight">\(y_1,y_2\)</span> the aliased coil-image values after removing the common Fourier normalization factor:</p>
+<div class="math notranslate nohighlight">
+\[\begin{split}
+\begin{pmatrix} y_1 \\ y_2 \end{pmatrix} =
+\begin{pmatrix} S_1(r_1) &amp; S_1(r_3) \\ S_2(r_1) &amp; S_2(r_3) \end{pmatrix}
+\begin{pmatrix} x_1 \\ x_3 \end{pmatrix}.
+\end{split}\]</div>
+<p>The <span class="math notranslate nohighlight">\(2\times 2\)</span> sensitivity matrix is invertible if its columns are linearly independent. Nearly collinear columns cause noise amplification. The SENSE geometry factor (g-factor) describes the additional noise amplification relative to the intrinsic <span class="math notranslate nohighlight">\(\sqrt{R}\)</span> signal-to-noise penalty of undersampling.</p>
+<a class="only-light reference internal image-reference" href="../_images/encoding.svg"><img alt="The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y" class="only-light" src="../_images/encoding.svg" style="width: 100%;" />
+</a>
+<a class="only-dark reference internal image-reference" href="../_images/encoding-dark.svg"><img alt="The image or its coefficients x[a] is multiplied by the image-side factor I, transformed by T, multiplied by the k-space-side factor O, and summed over a to give the samples y" class="only-dark" src="../_images/encoding-dark.svg" style="width: 100%;" />
+</a>
+</section>
+</section>
+<section id="encoding-form">
+<h2>Encoding form<a class="headerlink" href="#encoding-form" title="Link to this heading">#</a></h2>
+<p>For coil <span class="math notranslate nohighlight">\(c\)</span>, frame <span class="math notranslate nohighlight">\(t\)</span> and sample <span class="math notranslate nohighlight">\(k\)</span>,</p>
+<div class="math notranslate nohighlight">
+\[
+y[c, t, k] = \sum_a O[a, t](k)\; T_t\!\left( I[c, a, t](r)\, x[a](r) \right)\!(k).
+\]</div>
+<p>Where:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(y[c,t,k]\)</span> is the sample of coil <span class="math notranslate nohighlight">\(c\)</span>, frame <span class="math notranslate nohighlight">\(t\)</span> and k-space index <span class="math notranslate nohighlight">\(k\)</span>.</p></li>
+<li><p><span class="math notranslate nohighlight">\(x[a](r)\)</span> is the image, or coefficient image <span class="math notranslate nohighlight">\(a\)</span> of a subspace, time segmentation<a class="footnote-reference brackets" href="#sutton" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> or slice group.</p></li>
+<li><p><span class="math notranslate nohighlight">\(I[c,a,t](r)\)</span> is the image-side factor: the coil sensitivities and any spatial weight.</p></li>
+<li><p><span class="math notranslate nohighlight">\(T_t\)</span> is the transform: the FFT, the NUFFT or the wave transform.<a class="footnote-reference brackets" href="#wave" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></li>
+<li><p><span class="math notranslate nohighlight">\(O[a,t](k)\)</span> is the k-space-side factor: the sampling pattern, density weights, a subspace basis<a class="footnote-reference brackets" href="#tamir" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> or a sample weight.</p></li>
+</ul>
+<p>With <span class="math notranslate nohighlight">\(I = S\)</span>, <span class="math notranslate nohighlight">\(T = F\)</span>,
+<span class="math notranslate nohighlight">\(O = P\)</span> and one term this is SENSE, <span class="math notranslate nohighlight">\(A = PFS\)</span>.<a class="footnote-reference brackets" href="#pruessmann" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Each application
+is one call into the library, and the fused executor can process coil images in groups to limit intermediate storage.</p>
+</section>
+<section id="the-encoding-of-the-slice">
+<h2>The encoding of the slice<a class="headerlink" href="#the-encoding-of-the-slice" title="Link to this heading">#</a></h2>
+<p>ESPIRiT estimates sensitivity maps from the 24 autocalibration lines:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">maps</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">tools</span><span class="o">.</span><span class="n">ecalib</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>                       <span class="c1"># (8, 1, 256, 256)</span>
+<span class="n">A</span> <span class="o">=</span> <span class="n">bt</span><span class="o">.</span><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="mi">256</span><span class="p">),</span> <span class="n">pattern</span><span class="p">)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">))</span>                          <span class="c1"># initial prediction from RSS</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><a class="reference internal" href="../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> estimates one set of sensitivities by ESPIRiT from the fully sampled centre.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">A</span></code> is <span class="math notranslate nohighlight">\(PFS\)</span> for the slice, with <span class="math notranslate nohighlight">\(F\)</span> the centred unitary FFT; applying it to an image predicts the acquired samples, zero elsewhere.</p></li>
+</ul>
+</section>
+<section id="normal-operator">
+<h2>Normal operator<a class="headerlink" href="#normal-operator" title="Link to this heading">#</a></h2>
+<p>A solver applies <span class="math notranslate nohighlight">\(A^H A\)</span> once per iteration. On a grid with a pattern it is
+<span class="math notranslate nohighlight">\(\sum_c \overline{S_c} F^H P F S_c\)</span>, with a subspace kernel
+<span class="math notranslate nohighlight">\(K_{aa'} = \sum_t \overline{\Phi_{at}} \Phi_{a't} P_t\)</span> computed once. Along a
+trajectory the transform’s own normal is a convolution with a point spread
+function (<a class="reference internal" href="non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>). <code class="docutils literal notranslate"><span class="pre">plan.normal</span></code> identifies the selected implementation: <code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code> (sequential forward and adjoint).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../api/linop.html"><span class="doc">Linear operators</span></a>: every operator and combinator.</p></li>
+</ul>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html"><span class="doc">5. Custom encoding and solver</span></a>: the SENSE operator built by hand, its adjoint checked, and an operator written in Python.</p></li>
+<li><p><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html"><span class="doc">Off-resonance correction of spiral imaging</span></a>: off-resonance correction of a spiral scan with <a class="reference internal" href="../generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-func docutils literal notranslate"><span class="pre">FieldCorrected()</span></code></a>.</p></li>
+<li><p><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html"><span class="doc">Subspace-constrained T1 mapping</span></a>: a subspace encoding along a radial trajectory, and its plan.</p></li>
+</ul>
+</div>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+</section>
+</section>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="sutton" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
+<p>Sutton BP, Noll DC, Fessler JA. Fast, iterative image reconstruction for MRI in the presence of field inhomogeneities. <em>IEEE Trans Med Imaging</em> 22(2):178–188 (2003). <a class="reference external" href="https://doi.org/10.1109/TMI.2002.808360">doi:10.1109/TMI.2002.808360</a></p>
+</aside>
+<aside class="footnote brackets" id="wave" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id2">2</a><span class="fn-bracket">]</span></span>
+<p>Bilgic B, Gagoski BA, Cauley SF, Fan AP, Polimeni JR, Grant PE, Wald LL, Setsompop K. Wave-CAIPI for highly accelerated 3D imaging. <em>Magn Reson Med</em> 73(6):2152–2162 (2015). <a class="reference external" href="https://doi.org/10.1002/mrm.25347">doi:10.1002/mrm.25347</a></p>
+</aside>
+<aside class="footnote brackets" id="tamir" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id3">3</a><span class="fn-bracket">]</span></span>
+<p>Tamir JI, Uecker M, Chen W, Lai P, Alley MT, Vasanawala SS, Lustig M. T2 shuffling: sharp, multicontrast, volumetric fast spin-echo imaging. <em>Magn Reson Med</em> 77(1):180–195 (2017). <a class="reference external" href="https://doi.org/10.1002/mrm.26102">doi:10.1002/mrm.26102</a></p>
+</aside>
+<aside class="footnote brackets" id="pruessmann" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id4">4</a><span class="fn-bracket">]</span></span>
+<p>Pruessmann KP, Weiger M, Scheidegger MB, Boesiger P. SENSE: sensitivity encoding for fast MRI. <em>Magn Reson Med</em> 42(5):952–962 (1999). <a class="reference external" href="https://doi.org/10.1002/(SICI)1522-2594(199911)42:5%3C952::AID-MRM16%3E3.0.CO;2-S">doi:10.1002/(SICI)1522-2594(199911)42:5&lt;952::AID-MRM16&gt;3.0.CO;2-S</a></p>
+</aside>
+</aside>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="data-layout.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Data layout</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="non-cartesian.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Non-Cartesian transform</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#example-undersampled-cartesian-acquisition">Example: undersampled Cartesian acquisition</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#zero-filled-reconstruction">Zero-filled reconstruction</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#signal-equation">Signal equation</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#worked-example">Worked example</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-form">Encoding form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-encoding-of-the-slice">The encoding of the slice</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normal-operator">Normal operator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By bartorch contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024–2026, bartorch contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

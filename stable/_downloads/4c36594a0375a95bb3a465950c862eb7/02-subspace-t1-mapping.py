@@ -115,7 +115,7 @@ SIZE = 128
 # Dictionary and temporal basis
 # -----------------------------
 #
-# :class:`~blochsim.simulators.MPRAGESimulator` simulates inversion
+# :class:`~blochsim.models.MPRAGEModel` simulates inversion
 # recovery under a train of spoiled gradient echoes. Here ``sampled="all"``
 # samples every shot, with ``TI=0`` to the first shot. Generate a dictionary
 # with 200 candidate T1 values in ms. The dictionary is initially
@@ -129,7 +129,7 @@ import bartorch
 import bartorch.tools as bt
 
 from bartorch import linop, optim, priors
-from blochsim.simulators import MPRAGESimulator
+from blochsim.models import MPRAGEModel
 
 COILS = 8
 FRAMES = 400
@@ -140,8 +140,8 @@ FLIP = 6.0  # degrees
 
 t1_values = torch.linspace(100.0, 4500.0, 200)  # ms
 
-sequence = MPRAGESimulator(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
-dictionary = torch.as_tensor(sequence.simulate(T1=t1_values))
+sequence = MPRAGEModel(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
+dictionary = torch.as_tensor(sequence(T1=t1_values))
 
 atoms = dictionary.T.to(torch.complex64)  # (frames, entries)
 left = torch.linalg.svd(atoms, full_matrices=False)[0]
@@ -256,7 +256,7 @@ image = (signal * torch.exp(0.8j * (grid_x**2 - 0.5 * grid_y**2))).to(torch.comp
 
 # One inversion-recovery curve per tissue class, from the same signal model the
 # dictionary came from, combined by membership and proton density.
-curves = torch.as_tensor(sequence.simulate(T1=torch.as_tensor(tissue_t1)))
+curves = torch.as_tensor(sequence(T1=torch.as_tensor(tissue_t1)))
 series = torch.zeros(FRAMES, SIZE, SIZE, dtype=torch.complex64)
 occupancy = torch.zeros(SIZE, SIZE)
 for index in range(len(TISSUES)):

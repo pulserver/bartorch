@@ -1,19 +1,19 @@
 [
   {
-    "name": "v0.0.60 (stable)",
-    "version": "v0.0.60",
+    "name": "v0.0.61 (stable)",
+    "version": "v0.0.61",
     "url": "https://pulserver.github.io/bartorch/stable/",
     "preferred": true
+  },
+  {
+    "name": "v0.0.60",
+    "version": "v0.0.60",
+    "url": "https://pulserver.github.io/bartorch/v0.0.60/"
   },
   {
     "name": "v0.0.59",
     "version": "v0.0.59",
     "url": "https://pulserver.github.io/bartorch/v0.0.59/"
-  },
-  {
-    "name": "v0.0.57",
-    "version": "v0.0.57",
-    "url": "https://pulserver.github.io/bartorch/v0.0.57/"
   },
   {
     "name": "latest",
