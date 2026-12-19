@@ -257,7 +257,7 @@ def nlinv_maps(
     Notes
     -----
     ``phase_pole``: At a shared phase pole the smoothness of the maps drives every
-    coil's sensitivity towards zero, and a coil combination over them goes dark
+    coil sensitivity towards zero, which suppresses the combined image intensity
     there. BART refuses the detection on a grid with an axis no longer than a
     twentieth of its longest, rounded up: the grid of the central lines, so a volume
     of fewer than 3 partitions at the default ``size``.

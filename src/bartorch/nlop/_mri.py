@@ -334,7 +334,7 @@ class NonlinearSense(NonlinearOperator):
     def _read(self, which: int) -> Shape:
         """One of BART's dimension vectors, as a C-order shape.
 
-        BART answers in all sixteen axes; what comes back has the rank of the
+        BART returns arrays with sixteen dimensions; the result is reshaped to the rank of the
         image, or more when BART put something on an axis beyond it.
         """
         from bartorch import _marshal

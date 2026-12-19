@@ -567,7 +567,7 @@ class LinearOperator(Operator):
 
 
 class _Composition(LinearOperator):
-    """A product or a sum, kept as a description until something needs it.
+    """Lazy representation of a product or sum of linear operators.
 
     Its shapes come from its operands, so composing validates and reports
     without building anything.  The handle is built on first use, and the

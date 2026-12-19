@@ -62,7 +62,7 @@ def _bank(sensitivities: torch.Tensor, ndim: int):
 
 
 class _SensitivityBatch:
-    """Where a batch the sensitivities vary along sits, for an encoding that has one.
+    """Axis of batch-dependent sensitivity maps for batched encoding.
 
     The torch layout puts it above the coils, so it is the slowest dimension
     of one item -- and it lives inside the operator rather than around it,
@@ -156,7 +156,7 @@ def build_form(owner, form: Form, image_shape=None, kspace_shape=None, encoding=
     """One encoding built from its form, over every batch item.
 
     The form is lowered and built by the library's single encoding entry
-    point; what comes back is the operator for one batch item, which
+    point; the result is the operator for one batch item, which
     :func:`wrap_item` spreads over the batches.  ``owner.plan`` is left saying
     which executor path took it.
     """
@@ -184,7 +184,7 @@ def build_form(owner, form: Form, image_shape=None, kspace_shape=None, encoding=
 class _Encoded(LinearOperator):
     """One encoding built from a form the planner lowered, rather than from arguments.
 
-    It carries the shapes and the layout of the encoding it was matched
+    It stores the input/output shapes and layout of the encoding it was matched
     against; what differs is the form, which has the element-wise factors the
     composition put on either side of the transform folded into it.
     """
@@ -753,7 +753,7 @@ class Coils(_SensitivityBatch, LinearOperator):
         Coils applied at once; 0 applies every coil together.  The
         sensitivities are the same either way.
     coeffs : int
-        Subspace coefficients the image carries, on an axis of their own in
+        Subspace coefficients, represented along a separate image axis in
         front of the spatial ones.  The sensitivities are shared across them,
         so the multiply is unchanged.
     ndim : int, optional

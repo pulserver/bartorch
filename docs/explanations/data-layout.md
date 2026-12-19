@@ -58,7 +58,7 @@ positions in LPS, and the readers convert them.
 :::
 
 :::{tip}
-- {doc}`../auto_examples/01-basics/01-tensors-and-commands`: the shapes a BART command takes and returns.
+- {doc}`../auto_examples/01-basics/01-tensors-and-commands`: the input and output shapes of a BART command.
 - {doc}`../auto_examples/04-non-cartesian/01-trajectories-and-transforms`: trajectories in grid units and the NUFFT.
 - {doc}`../auto_examples/08-workflows/03-maps-from-scanner-images`: DICOM and NIfTI images with their affine.
 :::

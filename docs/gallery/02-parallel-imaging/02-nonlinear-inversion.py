@@ -18,9 +18,8 @@ bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 [#nlinv]_ solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) [#bakushinsky]_. The factorization into image and sensitivities is
 not unique. NLINV regularizes this ambiguity by imposing smoothness on the
-sensitivities. You first run it as BART's ``nlinv``,
-then write the same reconstruction out as an operator and a solver you can
-change.
+sensitivities. First use BART's ``nlinv`` command, then reproduce the method
+using a nonlinear encoding operator and an explicit solver.
 
 **Learning objectives**
 
@@ -30,8 +29,7 @@ change.
   of the sensitivities regularizes it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
   under :func:`bartorch.nlop.irgnm`.
-- See how the number of Gauss-Newton steps acts as a regularization
-  parameter.
+- Assess the effect of Gauss–Newton iteration count on reconstruction quality.
 
 Previous: :doc:`01-coil-calibration`. Next:
 :doc:`../03-regularization/01-operators-and-solvers`, where you build the
@@ -202,8 +200,8 @@ print(f"{float(lines.mean()):.0%} of the lines, {CALIBRATION} at the centre")
 # Joint reconstruction
 # --------------------
 #
-# :func:`bartorch.tools.nlinv` takes the k-space and returns the image and,
-# if you ask, the sensitivities it estimated on the way. ``maxiter`` counts
+# :func:`bartorch.tools.nlinv` reconstructs the image and can optionally
+# return the jointly estimated coil sensitivity maps. ``maxiter`` counts
 # Gauss-Newton steps, not linear iterations. The regularization weight is
 # halved after every step, so the count is a regularization parameter rather
 # than a convergence threshold: fewer steps give a smoother image, more steps
@@ -244,9 +242,9 @@ plt.show()
 
 # %%
 # From a third of the phase encodes and six central lines, nonlinear
-# inversion removes the aliasing of the zero-filled image. Its error sits at
-# tissue boundaries, around the skull, and in the noise-like residue that
-# random sampling leaves. As in lesson 2, ``scaled=True`` fits one global
+# inversion substantially reduces the aliasing of the zero-filled image.
+# Residual error is concentrated at tissue boundaries and around the skull,
+# with noise-like artifacts from random undersampling. As in lesson 2, ``scaled=True`` fits one global
 # factor before comparing, so the NRMSE compares shapes, not the overall
 # scale.
 #
@@ -295,7 +293,7 @@ plt.show()
 # since their product is zero there for any pair, so the maps follow from the
 # initialization and the weighting; the figure masks them. ``nlinv`` reports
 # its image multiplied by the root sum of squares of its maps, so the image
-# it returns is the one that goes with maps normalized this way.
+# is consistent with the corresponding RSS-normalized sensitivity maps.
 #
 # The model and the solver
 # ------------------------
@@ -323,7 +321,7 @@ model = nlop.NonlinearSense(
 print(f"inputs {model.ishapes} -> output {model.oshapes}")
 
 # %%
-# To get what ``nlinv`` gets, you need three of its settings. It scales the
+# To reproduce ``nlinv`` with an explicit operator and solver, use the same numerical settings. It scales the
 # data by :math:`100 / \|y\|` before it starts, which fixes what
 # :math:`\alpha` means, and it runs the conjugate gradients of each step to a
 # hundred iterations or a relative tolerance of a tenth:

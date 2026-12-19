@@ -56,7 +56,7 @@ def _float_pointer(address: int):
 
 
 def kernels_available() -> bool:
-    """Whether this library carries the CUDA kernels and a card is present."""
+    """Whether the library includes the CUDA kernels and a compatible device is available."""
     try:
         return bool(_library().bartorch_na3d_built()) and torch.cuda.is_available()
     except (ImportError, OSError, AttributeError):

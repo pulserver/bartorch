@@ -13,11 +13,11 @@ libraries.
 
 **Learning objectives**
 
-- Read a tensor shape as BART's dimension vector, and find the receive-channel
-  axis in it.
-- Make a phantom as an image, as coil images and as analytical k-space.
-- Know where :func:`bartorch.fft` puts the k-space centre and how it
-  normalizes, and check both against :func:`numpy.fft.fftn`.
+- Identify the receive-channel and spatial axes in a PyTorch tensor and their
+  corresponding BART dimensions.
+- Generate phantom images, coil images and analytical k-space data.
+- Verify the centering and normalization of :func:`bartorch.fft` against
+  :func:`numpy.fft.fftn`.
 - See why analytical k-space, cut to the acquired matrix, reconstructs with
   Gibbs ringing.
 - Call a BART command from Python, and the same command from its command line.
@@ -107,8 +107,8 @@ plt.show()
 #
 # The usual way to make one magnitude image from a receive array is the root
 # sum of squares (RSS) over the channels, :math:`\sqrt{\sum_c |x_c|^2}`.
-# :func:`bartorch.rss` takes the channel axis as a tensor axis, as every
-# function in bartorch does, rather than as BART's bitmask:
+# Supply the receive-channel axis to :func:`bartorch.rss` as a Python
+# tensor axis rather than a BART dimension bitmask:
 combined = bartorch.rss(coil_images, axes=(0,))
 print(f"combined {tuple(combined.shape)}")
 
@@ -156,10 +156,9 @@ plt.show()
 #
 # On the left is the RSS image, with the shading the summed coil
 # sensitivities leave on it. On the right is the k-space of one channel, on a
-# logarithmic scale. It spans five orders of magnitude: most of the energy is
-# at the centre, which sets the contrast, while the periphery carries the
-# edges and the fine detail. This is what variable-density undersampling
-# exploits in lesson 2.
+# logarithmic scale. Most signal energy is concentrated at low spatial
+# frequencies, while high spatial frequencies resolve edges and fine detail.
+# Variable-density undersampling exploits this distribution (Lesson 2).
 #
 # Analytical k-space
 # ------------------
@@ -220,14 +219,13 @@ plt.show()
 # The command line
 # ----------------
 #
-# A function of :mod:`bartorch.tools` takes BART's options as keyword
-# arguments named in words after their long options, and reverses
-# the shape of every tensor it hands to BART. The ``bartorch`` console command
-# takes BART's own command lines and works on CFL files, so a script written
-# for the ``bart`` executable runs against the same library.
+# Functions in :mod:`bartorch.tools` expose BART command-line options as
+# Python keyword arguments and convert PyTorch tensor dimensions to BART's
+# order. The ``bartorch`` console command accepts BART command syntax and
+# operates on CFL files.
 # :func:`bartorch.cli.main` runs one such command line in your process.
-# :func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
-# the array in BART's order, which is the transpose of a C-order array:
+# :func:`bartorch.io.writecfl` and :func:`bartorch.io.readcfl` use BART
+# dimension order, with the axes reversed relative to the tensor wrappers:
 import tempfile
 
 from pathlib import Path

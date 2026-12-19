@@ -128,7 +128,7 @@ class _CartesianNative(_Segmentable, _GridSense):
     not revisited for them.  The normal transforms only the axes the pattern
     varies along and applies the collapsed kernel between them; without
     ``toeplitz`` it is the forward and adjoint applications.  With a basis the
-    image carries coefficients in front of the spatial axes and the samples
+    image contains coefficient images along an axis before the spatial axes, and the samples
     carry frames in front of theirs.
     """
 
@@ -512,7 +512,7 @@ class _Relabel(LinearOperator):
 class _SegmentedSense(NoncartesianSense):
     """:class:`~bartorch.linop.NoncartesianSense` read through a basis over the samples.
 
-    The image carries ``L`` segment images in front of its spatial axes, and a
+    The image has a leading axis of ``L`` segment images, and a
     sample is ``sum_l b_l(t) E(x_l)`` -- time segmentation, with each
     segment's sample weights as a basis along the shots and the readout.  The
     normal is the Toeplitz one over that basis's packed Gram, so the segments
@@ -610,7 +610,7 @@ def _picks_each_set(c: torch.Tensor, sets: int, axis: int) -> bool:
 def _slice_layout(encoding, b: torch.Tensor, c: torch.Tensor):
     """The terms as a phase per set summed over on the far side, or ``None``.
 
-    What a simultaneous-multislice group is: the image carries the slices, the
+    Simultaneous-multislice encoding: the image contains the slices, the
     sensitivities vary along them, and each slice's samples take their own
     phase before the slices add up.  The terms say so by picking one slice
     each on the image side, which is the only image factor the sets can carry

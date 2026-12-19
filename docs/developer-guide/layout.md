@@ -24,7 +24,7 @@ The repository separates bartorch source code (`src/`), external dependencies (`
 The compiled library has no Python or PyTorch C API dependency. Python passes data pointers and reversed dimension vectors through ctypes, allowing the same platform-specific binary to serve supported Python and PyTorch versions.  Changes to BART's
 behaviour are made by replacing a translation unit or by a compile definition,
 never by editing the submodule checkout; `AGENTS.md` lists each replacement.
-A change that belongs in BART itself goes to the fork, as {doc}`bart-fork`
+Submit modifications to BART itself to the fork, as {doc}`bart-fork`
 describes.
 
 ## Python package

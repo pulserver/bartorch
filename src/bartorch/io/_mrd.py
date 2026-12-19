@@ -47,7 +47,7 @@ class MrdRaw(NamedTuple):
         ``bool``, as ``mask``: the samples of parallel-imaging calibration readouts.
     trajectory : torch.Tensor or None
         ``float32``, ``mask``'s shape with ``(kx, ky, kz)`` last; components a
-        readout does not carry are zero.  ``None`` when no readout carries one.
+        readout does not specify are zero. ``None`` when no readout includes a trajectory.
     noise : torch.Tensor or None
         ``complex64`` ``(coils, samples)``, the noise readouts side by side.
     axes : tuple of str
@@ -388,7 +388,7 @@ def _counters(layout: dict[str, Any], idx: np.ndarray, encoding: int) -> np.ndar
 def _place(
     layout: dict[str, Any], records: np.ndarray, where: np.ndarray, calibration: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray | None]:
-    """Place each readout's samples, right-aligned, and its trajectory, if it carries one."""
+    """Store right-aligned readout samples and their trajectory, if present."""
     outer = tuple(extent for _, extent in layout["loops"])
     inner = tuple(extent for _, extent in layout["inner"])
     readout = layout["readout"]
