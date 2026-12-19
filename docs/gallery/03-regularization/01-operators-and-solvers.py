@@ -308,7 +308,8 @@ print(f"{composed.ishape} -> {composed.oshape}, fused: {composed.plan.fused}")
 # records it. For :math:`y = Ax` the gradient torch propagates back is
 # :math:`A^H g`, not :math:`A^T g`, which is torch's conjugate Wirtinger
 # convention for complex tensors. A real :math:`A` has :math:`A^H = A^T`, so
-# use a complex-valued operator to distinguish the transpose from the Hermitian adjoint. Here the gradient of
+# use a complex-valued operator to distinguish the transpose from the Hermitian
+# adjoint. Here the gradient of
 # :math:`\|Ax - y\|^2` at :math:`x = 0` should be :math:`-2A^H y`:
 variable = data.new_zeros(A.ishape).requires_grad_(True)
 residual = A(variable) - data

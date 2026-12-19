@@ -231,7 +231,8 @@ plt.show()
 
 # %%
 # The adjoint reconstruction, :math:`A^H y`, contains incoherent aliasing
-# from random undersampling as well as thermal noise. The orange box marks the region enlarged below.
+# from random undersampling as well as thermal noise. The orange box marks the
+# region enlarged below.
 #
 # Explicit penalty
 # ----------------

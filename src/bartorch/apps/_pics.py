@@ -138,9 +138,8 @@ def pics(
         k-space, C order: ``(coils, z, y, x)`` on a grid,
         ``(coils, *encoding, shots, samples)`` along a trajectory.
     sensitivities : torch.Tensor
-        Coil sensitivities ``(coils, [1,] z, y, x)``, or ``(sets, coils, z,
-        y, x)`` for more than one set, as :func:`~bartorch.tools.ecalib`
-        returns them.  With multiple map sets, the image has a leading set axis.
+        Coil maps from :func:`~bartorch.tools.ecalib`: ``(coils, [1,] z, y, x)``
+        or ``(sets, coils, z, y, x)``. Multiple sets add a leading set axis to the image.
     regularizers : Regularizer or iterable of Regularizer, default=None
         Terms from :mod:`bartorch.priors`; their axes index the image.
     l2 : float, default=None

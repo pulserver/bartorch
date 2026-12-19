@@ -313,7 +313,8 @@ print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
 # Compare its reconstruction error with those of the full-resolution
 # calibration methods above. This fit operates on a 24-line grid.
 #
-# :func:`bartorch.apps.nlinv_pics` combines calibration and reconstruction: ``nlinv_maps``, then ``pics`` with the wavelet term
+# :func:`bartorch.apps.nlinv_pics` combines calibration and reconstruction:
+# ``nlinv_maps``, then ``pics`` with the wavelet term
 # of lesson 2, then :func:`bartorch.apps.partial_fourier` on an axis acquired
 # on one side only (none here):
 shipped = apps.nlinv_pics(measured, size=CENTRAL, wavelet=0.005, iterations=30)

@@ -244,7 +244,8 @@ plt.show()
 # From a third of the phase encodes and six central lines, nonlinear
 # inversion substantially reduces the aliasing of the zero-filled image.
 # Residual error is concentrated at tissue boundaries and around the skull,
-# with noise-like artifacts from random undersampling. As in lesson 2, ``scaled=True`` fits one global
+# with noise-like artifacts from random undersampling. As in lesson 2,
+# ``scaled=True`` fits one global
 # factor before comparing, so the NRMSE compares shapes, not the overall
 # scale.
 #
@@ -321,7 +322,8 @@ model = nlop.NonlinearSense(
 print(f"inputs {model.ishapes} -> output {model.oshapes}")
 
 # %%
-# To reproduce ``nlinv`` with an explicit operator and solver, use the same numerical settings. It scales the
+# To reproduce ``nlinv`` with an explicit operator and solver, use the same
+# numerical settings. It scales the
 # data by :math:`100 / \|y\|` before it starts, which fixes what
 # :math:`\alpha` means, and it runs the conjugate gradients of each step to a
 # hundred iterations or a relative tolerance of a tenth:

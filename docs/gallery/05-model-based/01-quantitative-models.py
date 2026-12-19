@@ -309,7 +309,8 @@ plt.show()
 
 # %%
 # These images are the input to the voxelwise fit. Residual aliasing and
-# noise vary across echoes because the sampling pattern differs for each echo. At the later echoes the signal has decayed and
+# noise vary across echoes because the sampling pattern differs for each echo.
+# At the later echoes the signal has decayed and
 # the relative error grows, so the late echoes, which determine :math:`T_2`
 # most, are also the least accurate.
 #
