@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,21 +56,20 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/developer-guide/index.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Internals" href="internals/index.html" />
-    <link rel="prev" title="Command line" href="../user-guide/command-line.html" />
+    <link rel="next" title="BART fork" href="bart-fork.html" />
+    <link rel="prev" title="Backends and timings" href="../technical-reference/performance.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -201,39 +200,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -276,9 +242,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -288,6 +278,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="current reference internal" href="#">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -536,6 +545,8 @@
                   
   <section class="tex2jax_ignore mathjax_ignore" id="developer-guide">
 <h1>Developer guide<a class="headerlink" href="#developer-guide" title="Link to this heading">#</a></h1>
+<p>This guide describes development and contribution procedures. Internal algorithms
+and data representations are specified in the <a class="reference internal" href="../technical-reference/index.html"><span class="doc">Technical reference</span></a>.</p>
 <section id="development-install">
 <h2>Development install<a class="headerlink" href="#development-install" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>--recurse-submodules<span class="w"> </span>https://github.com/pulserver/bartorch.git
@@ -545,12 +556,12 @@ python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </sp
 pre-commit<span class="w"> </span>install
 </pre></div>
 </div>
-<p>Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.25 or later (<a class="reference internal" href="internals/source-builds.html"><span class="doc">Source builds</span></a>). <code class="docutils literal notranslate"><span class="pre">./scripts/run_tests.sh</span></code> builds into <code class="docutils literal notranslate"><span class="pre">build/local</span></code> and runs the suite against <code class="docutils literal notranslate"><span class="pre">src/</span></code> without installing.</p>
+<p>Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.25 or later (<a class="reference internal" href="source-builds.html"><span class="doc">Source builds</span></a>). <code class="docutils literal notranslate"><span class="pre">./scripts/run_tests.sh</span></code> builds into <code class="docutils literal notranslate"><span class="pre">build/local</span></code> and runs the suite against <code class="docutils literal notranslate"><span class="pre">src/</span></code> without installing.</p>
 </section>
 <section id="repo-structure">
 <h2>Repo structure<a class="headerlink" href="#repo-structure" title="Link to this heading">#</a></h2>
 <dl class="simple myst">
-<dt><strong>external</strong></dt><dd><p>BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Do not edit these dependency checkouts; BART changes belong in the downstream fork (<a class="reference internal" href="internals/bart-fork.html"><span class="doc">BART fork</span></a>).</p>
+<dt><strong>external</strong></dt><dd><p>BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Do not edit these dependency checkouts; BART changes belong in the downstream fork (<a class="reference internal" href="bart-fork.html"><span class="doc">BART fork</span></a>).</p>
 </dd>
 <dt><strong>src/csrc</strong></dt><dd><p>The C library: the ABI in <code class="docutils literal notranslate"><span class="pre">include/bartorch.h</span></code>, command execution, operators and the components compiled in place of BART’s. No Python or PyTorch API is used.</p>
 </dd>
@@ -562,10 +573,10 @@ pre-commit<span class="w"> </span>install
 </dd>
 <dt><strong>scripts</strong></dt><dd><p>Developer commands for testing, lint, documentation, code generation, device checks, benchmarks and artwork.</p>
 </dd>
-<dt><strong>docs</strong></dt><dd><p>Sphinx sources. <code class="docutils literal notranslate"><span class="pre">explanations/</span></code> holds concepts, <code class="docutils literal notranslate"><span class="pre">developer-guide/internals/</span></code> the implementation detail behind them, <code class="docutils literal notranslate"><span class="pre">gallery/</span></code> the example scripts, <code class="docutils literal notranslate"><span class="pre">api/</span></code> the reference tables.</p>
+<dt><strong>docs</strong></dt><dd><p>Sphinx sources. <code class="docutils literal notranslate"><span class="pre">explanations/</span></code> holds concepts, <code class="docutils literal notranslate"><span class="pre">technical-reference/</span></code> the implementation detail behind them, <code class="docutils literal notranslate"><span class="pre">gallery/</span></code> the example scripts, <code class="docutils literal notranslate"><span class="pre">api/</span></code> the reference tables.</p>
 </dd>
 </dl>
-<p>The module map of <code class="docutils literal notranslate"><span class="pre">src/bartorch</span></code> is in <a class="reference internal" href="internals/layout.html"><span class="doc">Repository layout</span></a>.</p>
+<p>The module map of <code class="docutils literal notranslate"><span class="pre">src/bartorch</span></code> is in <a class="reference internal" href="layout.html"><span class="doc">Repository layout</span></a>.</p>
 </section>
 <section id="linting">
 <h2>Linting<a class="headerlink" href="#linting" title="Link to this heading">#</a></h2>
@@ -584,12 +595,12 @@ pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
 <li><p>Public arguments take axis indices into the C-order shape; BART’s dimension numbers stay inside the native boundary.</p></li>
 <li><p>A wrapper around a BART command calls BART; PyTorch is used for reshaping around the call.</p></li>
 <li><p>C code in <code class="docutils literal notranslate"><span class="pre">src/csrc</span></code> is plain C at the ABI: no complex types, no variable-length arrays.</p></li>
-<li><p>Terms follow <a class="reference internal" href="internals/terminology.html"><span class="doc">Terminology and conventions</span></a>.</p></li>
+<li><p>Terms follow <a class="reference internal" href="terminology.html"><span class="doc">Terminology and conventions</span></a>.</p></li>
 </ul>
 </section>
 <section id="docstrings">
 <h2>Docstrings<a class="headerlink" href="#docstrings" title="Link to this heading">#</a></h2>
-<p>Docstrings are NumPy style with Parameters, Returns and Examples; every parameter with a default states it in its type line, as <code class="docutils literal notranslate"><span class="pre">maxiter</span> <span class="pre">:</span> <span class="pre">int,</span> <span class="pre">default=30</span></code>. <code class="docutils literal notranslate"><span class="pre">tests/test_docstrings.py</span></code> checks every public object. The rules are in <a class="reference internal" href="internals/documentation.html"><span class="doc">Documentation</span></a>.</p>
+<p>Docstrings are NumPy style with Parameters, Returns and Examples; every parameter with a default states it in its type line, as <code class="docutils literal notranslate"><span class="pre">maxiter</span> <span class="pre">:</span> <span class="pre">int,</span> <span class="pre">default=30</span></code>. <code class="docutils literal notranslate"><span class="pre">tests/test_docstrings.py</span></code> checks every public object. The rules are in <a class="reference internal" href="documentation.html"><span class="doc">Documentation</span></a>.</p>
 </section>
 <section id="testing">
 <h2>Testing<a class="headerlink" href="#testing" title="Link to this heading">#</a></h2>
@@ -621,17 +632,17 @@ pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
 <li><p>Commit, push to the fork and open a pull request against <code class="docutils literal notranslate"><span class="pre">pulserver/bartorch:main</span></code>, as a draft while work remains.</p></li>
 <li><p>State in the description what changed, why, the commands run for validation, and the public API and documentation changes.</p></li>
 </ol>
-<p>A change to the public API is described in an issue first. CI runs the suite on Linux, macOS and Windows, lint, spelling and the documentation build; a pull request is merged when CI passes and a maintainer has approved it.</p>
+<p>A change to the public API is described in an issue first. CI runs the suite on Linux and Windows, lint, spelling and the documentation build; a pull request is merged when CI passes and a maintainer has approved it.</p>
 </section>
 <section id="release-strategy">
 <h2>Release strategy<a class="headerlink" href="#release-strategy" title="Link to this heading">#</a></h2>
-<p>Versions are <code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code> tags. A maintainer starts the tag workflow from the Actions page; the tag triggers the PyPI wheels and the versioned documentation. Generated files and submodule updates are listed in <a class="reference internal" href="internals/maintenance.html"><span class="doc">Maintenance</span></a>.</p>
+<p>Versions are <code class="docutils literal notranslate"><span class="pre">vX.Y.Z</span></code> tags. A maintainer starts the tag workflow from the Actions page; the tag triggers the PyPI wheels and the versioned documentation. Generated files and submodule updates are listed in <a class="reference internal" href="maintenance.html"><span class="doc">Maintenance</span></a>.</p>
 </section>
 <section id="compatibility">
 <h2>Compatibility<a class="headerlink" href="#compatibility" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Python 3.10 or later.</p></li>
-<li><p>PyTorch 2.2 or later on Windows, 2.3 on macOS and 2.7.1 on Linux; the CI matrix specifies the tested versions.</p></li>
+<li><p>PyTorch 2.2 or later on Windows and 2.7.1 on Linux; the CI matrix specifies the tested versions. macOS validation is temporarily suspended.</p></li>
 </ul>
 <div class="toctree-wrapper compound">
 </div>
@@ -650,20 +661,20 @@ pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
                   
 <div class="prev-next-area">
     <a class="left-prev"
-       href="../user-guide/command-line.html"
+       href="../technical-reference/performance.html"
        title="previous page">
       <i class="fa-solid fa-angle-left"></i>
       <div class="prev-next-info">
         <p class="prev-next-subtitle">previous</p>
-        <p class="prev-next-title">Command line</p>
+        <p class="prev-next-title">Backends and timings</p>
       </div>
     </a>
     <a class="right-next"
-       href="internals/index.html"
+       href="bart-fork.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Internals</p>
+        <p class="prev-next-title">BART fork</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

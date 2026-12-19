@@ -30,9 +30,14 @@ Hz and TE is in seconds. The measured phase is known modulo
 :math:`2\pi`, so spatial or additional temporal information is needed
 to estimate the unwrapped phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 18-38
+- Create wrapped phase from a known off-resonance field.
+- Compare Laplacian and ROMEO unwrapping against the simulated phase.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 23-43
 
 
 
@@ -41,7 +46,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 39-48
+.. GENERATED FROM PYTHON SOURCE LINES 44-53
 
 Simulated phase
 ---------------
@@ -53,7 +58,7 @@ Laplacian unwrapping, and measure the fraction of voxels whose
 unwrapped error exceeds half a turn after removing a common
 integer multiple of :math:`2\pi`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-98
+.. GENERATED FROM PYTHON SOURCE LINES 53-104
 
 .. code-block:: Python
 
@@ -108,7 +113,7 @@ integer multiple of :math:`2\pi`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 99-114
+.. GENERATED FROM PYTHON SOURCE LINES 105-120
 
 A spatial unwrapping cannot resolve the global integer-cycle
 ambiguity without a phase reference. The Laplacian approach estimates
@@ -129,7 +134,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.106 seconds)
+   **Total running time of the script:** (0 minutes 0.091 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_11-phase-unwrapping.py:

@@ -17,7 +17,14 @@ slices from the same subject as in this illustrative simulation, does
 not establish that assumption. The reported coverage is empirical on
 these slices, not a population or voxel-specific guarantee.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+**Learning objectives**
+
+- Estimate reconstruction variability using Monte Carlo dropout and k-space
+  subsampling.
+- Calibrate empirical uncertainty bounds and evaluate coverage on held-out
+  slices.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`,
 and :doc:`02-staged-training`.
 """
 
@@ -53,7 +60,7 @@ def panels(rows, columns, width=PAGE_WIDTH, bar=False):
 def show(axis, values, title=None, vmax=None, cmap="gray"):
     """One panel, of a magnitude."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

@@ -10,7 +10,13 @@ bandwidth per pixel. Compare the corrected images with each other, and
 the estimated displacement field with an independently acquired gradient-echo
 field map.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Determine the phase-encoding direction and bandwidth from image metadata.
+- Estimate distortion from reversed phase-encoding acquisitions and assess
+  the corrected alignment.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -51,7 +57,7 @@ def view(volume, index):
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle
@@ -249,7 +255,7 @@ print(
 # depends on the validity of that approximation; the correction below uses
 # the default unweighted Jacobian. Applying a field to another acquisition
 # requires a Jacobian model appropriate to that acquisition.
-result = tools.correct_susceptibility(
+result = tools.SusceptibilityCorrection(
     up,
     down,
     voxel_size=voxel_mm,

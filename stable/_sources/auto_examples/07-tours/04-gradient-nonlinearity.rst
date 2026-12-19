@@ -28,9 +28,16 @@ description of a gradient coil [#janke]_ and a coronal grid phantom
 acquired over a 450 mm FOV; no proprietary gradient coefficients are
 required.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 16-48
+- Construct a gradient nonlinearity correction from spherical-harmonic
+  coefficients.
+- Compare geometric unwarping and Jacobian intensity correction with the
+  known phantom.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 23-55
 
 .. code-block:: Python
 
@@ -47,7 +54,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 49-64
+.. GENERATED FROM PYTHON SOURCE LINES 56-71
 
 Gradient coefficients
 ---------------------
@@ -65,7 +72,7 @@ is proportional to :math:`z(2z^2-3x^2-3y^2)`. Their signs and amplitudes
 are chosen to illustrate spatial compression and expansion, with a
 larger correction along z.
 
-.. GENERATED FROM PYTHON SOURCE LINES 64-74
+.. GENERATED FROM PYTHON SOURCE LINES 71-81
 
 .. code-block:: Python
 
@@ -86,7 +93,7 @@ larger correction along z.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 75-83
+.. GENERATED FROM PYTHON SOURCE LINES 82-90
 
 Image geometry
 --------------
@@ -97,7 +104,7 @@ the negative scanner z direction and columns along positive scanner x.
 The columns of the orientation matrix give the scanner-coordinate
 directions of the array axes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-93
+.. GENERATED FROM PYTHON SOURCE LINES 90-100
 
 .. code-block:: Python
 
@@ -118,14 +125,14 @@ directions of the array axes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 94-98
+.. GENERATED FROM PYTHON SOURCE LINES 101-105
 
 :class:`~bartorch.tools.Gradunwarp` evaluates the gradient field on
 the corrected voxel grid. Its ``source_grid`` gives the corresponding
 interpolation coordinates in the distorted acquisition. Subtract the
 regular voxel indices to obtain the displacement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-111
+.. GENERATED FROM PYTHON SOURCE LINES 105-118
 
 .. code-block:: Python
 
@@ -150,7 +157,7 @@ regular voxel indices to obtain the displacement.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 112-126
+.. GENERATED FROM PYTHON SOURCE LINES 119-133
 
 The cubic distance dependence follows from the chosen third-order
 harmonics. The table shows the corresponding displacements along the x
@@ -167,7 +174,7 @@ physical position given :math:`p`. Intensity is divided by the
 Jacobian determinant of the mapping to account for the difference in
 physical voxel volume.
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-197
+.. GENERATED FROM PYTHON SOURCE LINES 133-204
 
 
 
@@ -181,7 +188,7 @@ physical voxel volume.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 198-210
+.. GENERATED FROM PYTHON SOURCE LINES 205-217
 
 Near isocentre the third-order displacement is small. The selected
 z-gradient term compresses regions towards isocentre along z, whereas
@@ -196,7 +203,7 @@ on its source grid using cubic B-splines and applies the Jacobian
 determinant. The ``jacobian=False`` variant isolates geometric
 correction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-285
+.. GENERATED FROM PYTHON SOURCE LINES 217-292
 
 .. code-block:: Python
 
@@ -259,7 +266,7 @@ correction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 286-302
+.. GENERATED FROM PYTHON SOURCE LINES 293-309
 
 The grid lines align with the phantom after geometric correction; the
 intensity residual reflects local changes in voxel volume until the
@@ -278,7 +285,7 @@ Coefficient dependence
 Vary the z-gradient coefficient and evaluate displacement at a position
 200 mm superior to isocentre.
 
-.. GENERATED FROM PYTHON SOURCE LINES 302-320
+.. GENERATED FROM PYTHON SOURCE LINES 309-327
 
 .. code-block:: Python
 
@@ -315,12 +322,12 @@ Vary the z-gradient coefficient and evaluate displacement at a position
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 321-323
+.. GENERATED FROM PYTHON SOURCE LINES 328-330
 
 For a fixed spatial position the displacement is linear in the harmonic
 coefficient. Changing its sign reverses the corresponding displacement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 325-332
+.. GENERATED FROM PYTHON SOURCE LINES 332-339
 
 References
 ----------
@@ -333,7 +340,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.049 seconds)
+   **Total running time of the script:** (0 minutes 0.881 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_04-gradient-nonlinearity.py:

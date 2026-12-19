@@ -34,11 +34,17 @@ sampling over contiguous groups of spokes [#winkelmann]_. The angular
 coverage depends on the number of spokes, but the absence of a fixed
 frame boundary allows retrospective selection of frame length.
 
-Prerequisites: lessons 7 and 8,
+**Learning objectives**
+
+- Group a continuous golden-angle radial acquisition into temporal frames.
+- Compare independent adjoint reconstructions with temporal-TV
+  reconstruction.
+
+**Prerequisites:** lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 24-123
+.. GENERATED FROM PYTHON SOURCE LINES 30-129
 
 
 
@@ -47,7 +53,7 @@ Prerequisites: lessons 7 and 8,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-132
+.. GENERATED FROM PYTHON SOURCE LINES 130-138
 
 Dynamic object
 --------------
@@ -58,7 +64,7 @@ unchanged cerebrospinal fluid. This synthetic signal model illustrates
 contrast changes rather than quantitative perfusion kinetics. The
 anatomical structures remain stationary across frames.
 
-.. GENERATED FROM PYTHON SOURCE LINES 132-158
+.. GENERATED FROM PYTHON SOURCE LINES 138-164
 
 .. code-block:: Python
 
@@ -81,7 +87,7 @@ anatomical structures remain stationary across frames.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 159-169
+.. GENERATED FROM PYTHON SOURCE LINES 165-175
 
 Acquisition
 -----------
@@ -94,7 +100,7 @@ length is approximately fifteenfold undersampled by that criterion.
 Use eight normalized coil sensitivity maps and complex Gaussian noise
 of variance :math:`10^{-4}` per sample.
 
-.. GENERATED FROM PYTHON SOURCE LINES 169-199
+.. GENERATED FROM PYTHON SOURCE LINES 175-205
 
 .. code-block:: Python
 
@@ -142,7 +148,7 @@ of variance :math:`10^{-4}` per sample.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 200-213
+.. GENERATED FROM PYTHON SOURCE LINES 206-219
 
 Density compensation and joint reconstruction
 ---------------------------------------------
@@ -158,7 +164,7 @@ to frame makes aliasing more incoherent along time; the penalty can
 suppress that aliasing while retaining slowly changing signal.
 Normalize the data before applying the regularization weight.
 
-.. GENERATED FROM PYTHON SOURCE LINES 213-224
+.. GENERATED FROM PYTHON SOURCE LINES 219-230
 
 .. code-block:: Python
 
@@ -187,13 +193,13 @@ Normalize the data before applying the regularization weight.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-228
+.. GENERATED FROM PYTHON SOURCE LINES 231-234
 
 The temporal difference axis is ``-3``, before the spatial axes
 ``(-2, -1)``. Total variation along these latter axes instead
 penalizes spatial differences.
 
-.. GENERATED FROM PYTHON SOURCE LINES 228-248
+.. GENERATED FROM PYTHON SOURCE LINES 234-254
 
 
 
@@ -219,14 +225,14 @@ penalizes spatial differences.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 249-253
+.. GENERATED FROM PYTHON SOURCE LINES 255-259
 
 Compare the peak-enhancement frame with the reference. The x-t profile
 below follows a line through the ventricles and surrounding grey matter;
 it reveals both temporal fluctuations due to streaks and the preservation
 of contrast dynamics.
 
-.. GENERATED FROM PYTHON SOURCE LINES 253-273
+.. GENERATED FROM PYTHON SOURCE LINES 259-279
 
 
 
@@ -240,7 +246,7 @@ of contrast dynamics.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-283
+.. GENERATED FROM PYTHON SOURCE LINES 280-289
 
 Temporal total variation reduces frame-to-frame streak fluctuations,
 including those in non-enhancing tissue.
@@ -252,7 +258,7 @@ Compare mean magnitude within the grey matter across time. This
 tests whether the reconstructed signal retains the synthetic contrast
 enhancement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 283-308
+.. GENERATED FROM PYTHON SOURCE LINES 289-314
 
 .. code-block:: Python
 
@@ -289,7 +295,7 @@ enhancement.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 309-320
+.. GENERATED FROM PYTHON SOURCE LINES 315-326
 
 Compare the peak and late frames of the time-intensity curves. Temporal
 TV can attenuate genuine short-lived changes as well as artifacts;
@@ -303,7 +309,7 @@ Regroup the same acquisition into frames of 26 and 52 contiguous
 spokes. Compare the resulting adjoint images against the references
 averaged over the respective source frames.
 
-.. GENERATED FROM PYTHON SOURCE LINES 320-335
+.. GENERATED FROM PYTHON SOURCE LINES 326-341
 
 .. code-block:: Python
 
@@ -337,13 +343,13 @@ averaged over the respective source frames.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 336-339
+.. GENERATED FROM PYTHON SOURCE LINES 342-345
 
 Longer frames improve angular coverage while averaging the signal
 over a wider temporal window. Inspect the error against temporally
 averaged references and the loss of temporal resolution together.
 
-.. GENERATED FROM PYTHON SOURCE LINES 341-359
+.. GENERATED FROM PYTHON SOURCE LINES 347-365
 
 References
 ----------
@@ -367,7 +373,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.669 seconds)
+   **Total running time of the script:** (0 minutes 4.419 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_01-dynamic-golden-angle.py:

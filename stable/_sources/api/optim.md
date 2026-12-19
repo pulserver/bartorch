@@ -2,20 +2,18 @@
 
 `bartorch.optim` provides BART's iterative algorithms for linear inverse problems.
 Each algorithm is a function, `optim.fista(y, A, term, maxiter=30)`, with `y` the data and
-`A` a {obj}`~bartorch.linop.LinearOperator`.  The iteration, step sizes, penalty updates and
-stopping rules are BART's.  A leading axis of `y` beyond the codomain of `A` is a batch of
-independent problems.
+`A` a {obj}`~bartorch.linop.LinearOperator`.  The algorithms use BART update rules, step sizes, penalty updates and stopping criteria. Additional leading dimensions of `y` represent independent reconstruction problems.
 
 ```{eval-rst}
 .. py:module:: bartorch.optim
 .. currentmodule:: bartorch.optim
 ```
 
-## Solving
+## Iterative solvers
 
 | Object | Problem | Regularization | Backward pass |
 | --- | --- | --- | --- |
-| {obj}`~bartorch.optim.cg` | $\min_x \lVert Ax-y\rVert^2 + \lambda\lVert x\rVert^2 + \sum_i w_i \lVert G_i x - b_i\rVert^2$ | {obj}`~bartorch.optim.Tikhonov` terms | Implicit: one further conjugate-gradient solve |
+| {obj}`~bartorch.optim.cg` | $\min_x \lVert Ax-y\rVert^2 + \lambda\lVert x\rVert^2 + \sum_i w_i \lVert G_i x - b_i\rVert^2$ | {obj}`~bartorch.optim.Tikhonov` terms | Implicit differentiation via an additional CG solve |
 | {obj}`~bartorch.optim.cg_normal` | The normal equations $(A^HA + \lambda I + \sum_i w_i G_i^HG_i)\,x = b$ from a right-hand side $b$ | {obj}`~bartorch.optim.Tikhonov` terms | None recorded |
 | {obj}`~bartorch.optim.ist` | $\min_x \tfrac12\lVert Ax-y\rVert^2 + g(x)$ | One term with $G = I$ | Unrolled |
 | {obj}`~bartorch.optim.fista` | As `ist`, with momentum | One term with $G = I$ | Unrolled |
@@ -45,12 +43,12 @@ accepted wherever a regularization term is.
 | {obj}`~bartorch.optim.ADMMBlock` | One ADMM step |
 | {obj}`~bartorch.optim.PRIDUBlock` | One primal-dual step |
 | {obj}`~bartorch.optim.POCSBlock` | One sweep of the projections |
-| {obj}`~bartorch.optim.FixedPoint` | A block iterated to its fixed point and differentiated implicitly there (deep equilibrium) |
+| {obj}`~bartorch.optim.FixedPoint` | Deep equilibrium iteration with implicit differentiation at the fixed point |
 
 ## Scale and step size
 
 | Object | Description |
 | --- | --- |
 | {obj}`~bartorch.optim.maxeigen` | Power-iteration estimate of the largest eigenvalue of $A^H A$ |
-| {obj}`~bartorch.optim.mean_diagonal` | Hutchinson estimate of the mean diagonal of $A^H A$, the scale of a penalty |
-| {obj}`~bartorch.optim.data_scaling` | BART's estimate of the data scale by which `pics` divides the data before it iterates |
+| {obj}`~bartorch.optim.mean_diagonal` | Hutchinson estimate of the mean diagonal of $A^H A$, used to scale penalties |
+| {obj}`~bartorch.optim.data_scaling` | Data normalization factor used by BART `pics` before reconstruction |

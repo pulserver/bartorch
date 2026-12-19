@@ -11,7 +11,12 @@ Hz and TE is in seconds. The measured phase is known modulo
 :math:`2\pi`, so spatial or additional temporal information is needed
 to estimate the unwrapped phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Create wrapped phase from a known off-resonance field.
+- Compare Laplacian and ROMEO unwrapping against the simulated phase.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -90,7 +95,8 @@ limits = {
 }
 for axis, (name, (image, colours)) in zip(axes[0], shown.items()):
     low, high = limits.get(colours, (None, None))
-    axis.imshow(image, cmap=colours, vmin=low, vmax=high)
+    # Transpose BART-image panels for upright anatomical display only.
+    axis.imshow(image.T, origin="upper", cmap=colours, vmin=low, vmax=high)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore

@@ -10,7 +10,14 @@ the gradient ramps. The first example estimates a phase correction from
 a simulated three-line navigator; the second constructs a resampling
 operator for a known readout trajectory.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Estimate and correct the phase mismatch between odd and even EPI readouts
+  from a navigator.
+- Resample ramp-sampled data to a uniform Cartesian grid and assess residual
+  ghosting.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -20,7 +27,8 @@ import matplotlib.pyplot as plt
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    # Transpose BART-image panels for upright anatomical display only.
+    handle = axis.imshow(values.T, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle
@@ -79,7 +87,7 @@ def acquire(row, polarity):
 
 # %%
 # Store each line in ADC acquisition order, with a Boolean indicating
-# negative readout polarity. :func:`~bartorch.tools.correct_lines` uses
+# negative readout polarity. :class:`~bartorch.tools.EpiPhaseCorrection` uses
 # this representation when reversing the samples and applying the phase
 # correction.
 train = []
@@ -95,7 +103,7 @@ for ky in range(SIZE):
 # Three consecutive navigator lines have alternating polarity and no
 # phase-encoding blips. Reverse the middle line to align its k-space
 # coordinates with those of the outer two. The signal-weighted polynomial
-# fit in :func:`~bartorch.tools.estimate_epi_phase` estimates the phase of
+# fit in :class:`~bartorch.tools.EpiPhaseCorrection` estimates the phase of
 # the forward lines relative to the reversed line, combined across coils.
 # This assumes a common navigator signal and no intervening changes in the
 # object.
@@ -106,7 +114,8 @@ navigator = [
     acquire(centre, 1),
 ]
 
-fit = bt.estimate_epi_phase(navigator)
+phase_correction = bt.EpiPhaseCorrection(navigator)
+fit = phase_correction.coefficients
 constant, slope = float(fit[0]), float(fit[1])
 print(f"fitted     constant {constant:+.3f}  linear {slope:+.3f} rad")
 print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
@@ -118,12 +127,13 @@ print(f"impressed  constant {2 * PHASE_0:+.3f}  linear {2 * SLOPE:+.3f} rad")
 # The correction
 # --------------
 #
-# :func:`~bartorch.tools.correct_lines` reorders the negative-polarity
+# :class:`~bartorch.tools.EpiPhaseCorrection` reorders the negative-polarity
 # lines and applies the estimated phase difference to them. The phase
 # common to all corrected lines does not affect the magnitude image.
 # Omitting the fit provides a comparison with sample reordering alone.
-ghosted_lines = bt.correct_lines(train)
-corrected_lines = bt.correct_lines(train, fit)
+reorder = bt.EpiPhaseCorrection.from_coefficients()
+ghosted_lines = [reorder(line, reversed=reverse) for line, reverse in train]
+corrected_lines = [phase_correction(line, reversed=reverse) for line, reverse in train]
 
 
 def reconstruct(lines):
@@ -209,7 +219,7 @@ plt.show()
 # is in cycles per unit length. Uniform time sampling gives more densely
 # spaced k-space coordinates on the gradient ramps than on the plateau.
 #
-# :func:`~bartorch.tools.epi_ramp_operator` [#bruder]_ constructs a
+# :class:`~bartorch.linop.RampResampling` [#bruder]_ constructs a
 # regularized least-squares inverse of the sampled Fourier encoding, followed
 # by a Fourier transform at the desired target positions. Its support is
 # the image extent in pixels along the readout. The trajectory below uses
@@ -255,7 +265,7 @@ plt.show()
 # data and can therefore be reused across a train with the same trajectory.
 measured, truth = encode(sampled_at), encode(uniform_at)
 
-operator = bt.epi_ramp_operator(sampled_at, uniform_at, SUPPORT)
+operator = bartorch.linop.RampResampling(sampled_at, uniform_at, SUPPORT).matrix
 resampled = measured.to(torch.complex64) @ operator.T
 
 # %%
@@ -332,9 +342,13 @@ for delay in (0.1, 0.5, 1.0):
         torch.flip(acquire(centre, -1), [-1]),
         acquire(centre, 1),
     ]
-    fit = bt.estimate_epi_phase(navigator)
-    before = ghost_to_signal(reconstruct(bt.correct_lines(lines)))
-    after = ghost_to_signal(reconstruct(bt.correct_lines(lines, fit)))
+    correction = bt.EpiPhaseCorrection(navigator)
+    before = ghost_to_signal(
+        reconstruct([reorder(line, reversed=reverse) for line, reverse in lines])
+    )
+    after = ghost_to_signal(
+        reconstruct([correction(line, reversed=reverse) for line, reverse in lines])
+    )
     print(f"delay {delay:.1f}: {100 * before:5.2f} % -> {100 * after:5.2f} %")
 
 # %%

@@ -34,19 +34,19 @@ bartorch
    soft_thresh
    hard_thresh
    resize
-   flip
-   circshift
    conv
-   median_filter
-   moving_average
-   normalize
-   mip
    unwrap
    casorati
    rss
    interpolate
    maps_to_kernels
    kernels_to_maps
+   flip
+   circshift
+   median_filter
+   moving_average
+   normalize
+   mip
    BartError
    set_num_threads
    set_debug_level
@@ -69,10 +69,14 @@ bartorch.linop
 
    CartesianSense
    NoncartesianSense
+   ShotSense
    WaveSense
    FieldCorrected
-   wave_psf
-   wave_calibrate
+   Grappa
+   SliceGrappa
+   SPIRiT
+   RigidTransform
+   WaveCalibration
    LinearOperator
    Identity
    Zero
@@ -88,9 +92,7 @@ bartorch.linop
    Convolve
    Gradient
    Sobolev
-   Grappa
-   SliceGrappa
-   spirit_consistency
+   RampResampling
    concatenate
    stack
    hstack
@@ -101,7 +103,6 @@ bartorch.linop
    Permute
    Flip
    Roll
-   RigidTransform
    Pad
    Resize
    Extract
@@ -182,21 +183,21 @@ bartorch.priors
    :toctree: generated
    :nosignatures:
 
+   Regularizer
+   ImplicitPrior
    L1
    Wavelet
-   LocallyLowRank
-   L2
-   NonNegative
-   TotalVariation
    FourierL1
+   TotalVariation
    Laplace
    ImaginaryL1
+   L2
    ImaginaryL2
+   LocallyLowRank
+   NonNegative
    TotalGeneralizedVariation
    InfimalConvolutionTV
    InfimalConvolutionTGV
-   Regularizer
-   ImplicitPrior
    rof
    tgv
    nlmeans
@@ -237,11 +238,10 @@ bartorch.apps
    pics
    nlinv_pics
    nlinv_maps
-   partial_fourier
-   partial_fourier_range
-   partial_fourier_phase
    pocsense
    SenseUnfolding
+   PartialFourier
+   partial_fourier
    mobafit
    moba
 
@@ -254,53 +254,48 @@ bartorch.tools
    :toctree: generated
    :nosignatures:
 
-   phantom
-   coils
-   fakeksp
-   noise
-   traj
-   grid
-   pattern
-   poisson
-   upat
-   raga
-   grog
-   igrog
-   GriddedSamples
-   psf
-   wavepsf
-   estdims
-   estdelay
-   trajcor
-   rmfreq
-   bin
-   ssa
+   EpiPhaseCorrection
+   ShotPhaseModel
+   BiasFieldCorrection
+   Gradunwarp
+   GradientCoefficients
+   CoefficientAccessor
+   field_map_from_phase
+   laplacian_unwrap
+   romeo_unwrap
+   SpiralTransfer
+   ReadoutTiming
+   SusceptibilityCorrection
+   reconstruct_navigator
+   RigidRegistration
+   RigidMotionEKF
+   NavigatorMotionTracker
+   RigidMotionEstimate
+   estimate_rigid_motion
+   estimate_shot_poses
+   RigidMotionFit
+   ShotPoseFit
    ecalib
    caldir
+   nlinv
+   ncalib
+   CoilCompression
+   ROViR
+   NoiseWhitening
+   estvar
    calmat
    ecaltwo
    walsh
-   spirit_kernel
-   spirit_weights
-   grappa_kernel
-   lattice_cell
-   grappa
-   slice_grappa_kernel
-   slice_grappa
-   nlinv
-   ncalib
-   cc
-   ccapply
-   ccapply_readout
-   ccregrid
-   rovir
-   rovir_fov
-   whiten
-   estvar
    phasepole
-   fovshift
-   homodyne
+   coils
+   fakeksp
+   noise
+   grid
+   poisson
+   upat
+   raga
    morphop
+   reslice
    affine_transform
    warp
    register_affine
@@ -311,42 +306,22 @@ bartorch.tools
    psnr
    ssim
    roi_stat
+   grog
+   iGROG
+   GriddedSamples
    sake
    lrmatrix
-   epi_ramp_operator
-   estimate_epi_phase
-   estimate_epi_echo_phase
-   correct_lines
-   shot_encoding
-   shot_phase_basis
-   estimate_shot_phases
-   shot_residual
-   bias_field_correct
-   reslice
-   GradientCoefficients
-   CoefficientAccessor
-   Gradunwarp
-   field_map_from_phase
-   laplacian_unwrap
-   romeo_unwrap
-   ReadoutTiming
-   SpiralTransfer
-   fit_transfer
-   deblur
-   correct_susceptibility
-   apply_susceptibility
-   SusceptibilityCorrection
-   reconstruct_navigator
-   RigidRegistration
-   RigidMotionEstimate
-   RigidMotionEKF
-   NavigatorMotionTracker
-   rigid_encoding
-   ShotSense
-   estimate_rigid_motion
-   estimate_shot_poses
-   RigidMotionFit
-   ShotPoseFit
+   pattern
+   estdims
+   psf
+   estdelay
+   trajcor
+   rmfreq
+   fovshift
+   bin
+   ssa
+   phantom
+   traj
 
 bartorch.io
 -----------
@@ -358,15 +333,15 @@ bartorch.io
    :nosignatures:
 
    read_mrd
-   MrdRaw
    read_mrd_stream
+   MrdRaw
    read_dicom
-   Images
+   read_nifti
+   read_series
    to_dicom
    write_dicom
-   read_nifti
    write_nifti
-   read_series
+   Images
    Series
    Acquisition
    readcfl

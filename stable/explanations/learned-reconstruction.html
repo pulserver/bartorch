@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,21 +58,20 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/explanations/learned-reconstruction.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
-    <link rel="next" title="Examples" href="../examples/index.html" />
+    <link rel="next" title="API reference" href="../api/index.html" />
     <link rel="prev" title="Model-based reconstruction" href="nonlinear.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -203,39 +202,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -278,9 +244,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -290,6 +280,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -541,21 +550,13 @@
 </div>
 <p>Learned reconstruction integrates a trained prior with the MRI forward model. A denoiser can replace a conventional regularizer during iterative reconstruction; alternatively, the iterations themselves can be included in a trainable network. bartorch also exposes differentiable operators and solvers for custom PyTorch training objectives.</p>
 <img alt="Memory held for the backward pass against the number of iterations of a proximal-gradient iteration with a U-Net prior: linear end to end, constant with detach, with checkpointing and for the fixed point" class="plot" src="../_images/learned-memory.svg" />
-<p>Memory autograd holds once the forward pass has returned, for
+<p>Memory retained by autograd after the forward pass of
 <a class="reference internal" href="../generated/bartorch.optim.ISTBlock.html#bartorch.optim.ISTBlock" title="bartorch.optim.ISTBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">ISTBlock</span></code></a> with a U-Net in its proximal step
-(<code class="docutils literal notranslate"><span class="pre">scripts/figures/learned.py</span></code>). End to end it grows with the iteration count;
-<code class="docutils literal notranslate"><span class="pre">detach=True</span></code> truncates gradients between iterations and keeps one iteration, <code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> keeps the states between
-iterations and recomputes one step during the backward pass, and
-<a class="reference internal" href="../generated/bartorch.optim.FixedPoint.html#bartorch.optim.FixedPoint" title="bartorch.optim.FixedPoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">FixedPoint</span></code></a> keeps one step at the fixed point.</p>
+(<code class="docutils literal notranslate"><span class="pre">scripts/figures/learned.py</span></code>). End-to-end differentiation requires memory proportional to the iteration count. <code class="docutils literal notranslate"><span class="pre">detach=True</span></code> truncates gradients between iterations and retains a single iteration graph; <code class="docutils literal notranslate"><span class="pre">checkpoint=True</span></code> stores intermediate states and recomputes iterations during backpropagation, while
+<a class="reference internal" href="../generated/bartorch.optim.FixedPoint.html#bartorch.optim.FixedPoint" title="bartorch.optim.FixedPoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">FixedPoint</span></code></a> retains a single iteration graph at the fixed point.</p>
 <section id="networks-in-a-reconstruction">
 <h2>Networks in a reconstruction<a class="headerlink" href="#networks-in-a-reconstruction" title="Link to this heading">#</a></h2>
-<p>A regularizer in a proximal iteration acts as a denoiser: the proximal operator
-of a penalty maps a noisy image to a cleaner one. A trained network can take
-that place, so the prior is learned from images instead of written as a
-formula, while the encoding and the data-consistency step stay those of the
-physics. Learning through the reconstruction needs gradients of the image with
-respect to the network’s weights, which PyTorch computes if every operator and
-solver in the chain is differentiable.</p>
+<p>A trained denoiser can replace a conventional proximal operator, providing an image-derived prior while retaining the MRI forward model and data-consistency update. End-to-end training requires differentiation of the reconstructed image with respect to the network parameters; PyTorch provides these gradients when all operators and solver steps support differentiation.</p>
 </section>
 <section id="backward-pass">
 <h2>Backward pass<a class="headerlink" href="#backward-pass" title="Link to this heading">#</a></h2>
@@ -572,18 +573,15 @@ every step. For a differentiable, converged fixed point <span class="math notran
 <h2>Network placement<a class="headerlink" href="#network-placement" title="Link to this heading">#</a></h2>
 <p>A plug-and-play denoiser can be trained separately on image pairs and incorporated into reconstructions with different sampling patterns. The stability and convergence of the resulting iteration depend on the denoiser and algorithm; a generic trained network is not necessarily a proximal operator.<a class="footnote-reference brackets" href="#pnp" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> An unrolled
 network, such as MoDL,<a class="footnote-reference brackets" href="#modl" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a> is trained through a fixed number of iterations
-on the artefacts of one encoding; the three training stages, each starting
-from the weights the previous one left, reduce the memory required for training.<a class="footnote-reference brackets" href="#urman" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Without fully sampled references, the acquired samples
-<span class="math notranslate nohighlight">\(\Omega\)</span> are split into <span class="math notranslate nohighlight">\(\Theta\)</span>, reconstructed from, and <span class="math notranslate nohighlight">\(\Lambda\)</span>, scored on,
-with a new split at every step.<a class="footnote-reference brackets" href="#ssdu" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a></p>
+for a specified encoding and associated undersampling artefacts. Staged training initializes each stage with the parameters learned at the previous stage to reduce memory requirements.<a class="footnote-reference brackets" href="#urman" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a> Without fully sampled references, the acquired samples
+<span class="math notranslate nohighlight">\(\Omega\)</span> are partitioned into a reconstruction subset <span class="math notranslate nohighlight">\(\Theta\)</span> and a held-out loss subset <span class="math notranslate nohighlight">\(\Lambda\)</span>, resampled at each training step.<a class="footnote-reference brackets" href="#ssdu" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a></p>
 </section>
 <section id="uncertainty-calibration">
 <h2>Uncertainty calibration<a class="headerlink" href="#uncertainty-calibration" title="Link to this heading">#</a></h2>
 <p>The spread <span class="math notranslate nohighlight">\(s\)</span> of repeated reconstructions, with dropout active, random sample
 subsets or a random patch grid, measures one source of variability and is not
 the error. On held-out images with references, <span class="math notranslate nohighlight">\(q\)</span> is the empirical quantile
-of <span class="math notranslate nohighlight">\(|x - x_\mathrm{ref}| / s\)</span> at the requested coverage, and <span class="math notranslate nohighlight">\(q\,s\)</span> contains the
-error at an empirically calibrated rate on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.<a class="footnote-reference brackets" href="#conformal" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a></p>
+of <span class="math notranslate nohighlight">\(|x - x_\mathrm{ref}| / s\)</span> at the requested coverage, and <span class="math notranslate nohighlight">\(q\,s\)</span> provides an empirically calibrated error bound on comparable data. This is a marginal calibration, not a voxel-specific confidence guarantee; distribution shift and correlations between voxels can invalidate nominal coverage.<a class="footnote-reference brackets" href="#conformal" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a></p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">
@@ -651,11 +649,11 @@ error at an empirically calibrated rate on comparable data. This is a marginal c
       </div>
     </a>
     <a class="right-next"
-       href="../examples/index.html"
+       href="../api/index.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">Examples</p>
+        <p class="prev-next-title">API reference</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>

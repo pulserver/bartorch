@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,12 +58,11 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/explanations/regularizers.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -72,7 +71,7 @@
     <link rel="prev" title="Non-Cartesian transform" href="non-cartesian.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -203,39 +202,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -278,9 +244,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -290,6 +280,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -535,7 +544,7 @@
 <div class="tldr admonition">
 <p class="admonition-title">TL;DR</p>
 <ul class="simple">
-<li><p>A reconstruction minimizes <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)\)</span>; the penalty <span class="math notranslate nohighlight">\(g\)</span> and its transform <span class="math notranslate nohighlight">\(G\)</span> carry the prior.</p></li>
+<li><p>A reconstruction minimizes <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert_2^2 + \lambda g(Gx)\)</span>; the penalty <span class="math notranslate nohighlight">\(g\)</span> and its transform <span class="math notranslate nohighlight">\(G\)</span> specify the prior.</p></li>
 <li><p>Proximal algorithms use the penalty’s proximal operator; for <span class="math notranslate nohighlight">\(\ell_1\)</span> it is soft thresholding.</p></li>
 </ul>
 </div>
@@ -560,7 +569,7 @@
 it is soft thresholding,
 <span class="math notranslate nohighlight">\(\operatorname{prox}(v)_i = \frac{v_i}{\lvert v_i\rvert}\max(\lvert v_i\rvert - \tau\lambda, 0)\)</span>:
 entries with modulus below <span class="math notranslate nohighlight">\(\tau\lambda\)</span> are set to zero, the others are shrunk
-by <span class="math notranslate nohighlight">\(\tau\lambda\)</span>, and the phase is kept. With <span class="math notranslate nohighlight">\(\tau\lambda = 1\)</span>, the entries <span class="math notranslate nohighlight">\((0.4,\,-2.5,\,3\mathrm{i})\)</span> become <span class="math notranslate nohighlight">\((0,\,-1.5,\,2\mathrm{i})\)</span>. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.</p>
+by <span class="math notranslate nohighlight">\(\tau\lambda\)</span>, and the complex phase is preserved. With <span class="math notranslate nohighlight">\(\tau\lambda = 1\)</span>, the entries <span class="math notranslate nohighlight">\((0.4,\,-2.5,\,3\mathrm{i})\)</span> become <span class="math notranslate nohighlight">\((0,\,-1.5,\,2\mathrm{i})\)</span>. Applied to wavelet coefficients, thresholding favours the dominant coefficients. Weak detail and noise can both be attenuated.</p>
 <a class="plot reference internal image-reference" href="../_images/reg-proximal-operator.svg"><img alt="Top left, soft thresholding as a function of its input for thresholds 0.5, 1 and 2, zero within the threshold and parallel to the identity outside it. Top right, the Haar coefficients of a noisy piecewise-constant signal, with the 33 that survive a threshold of 0.3 marked. Bottom, the noisy signal and the output of the wavelet term's proximal operator, which follows the noiseless steps." class="plot" src="../_images/reg-proximal-operator.svg" style="width: 100%;" />
 </a>
 <p>The figure is computed with <a class="reference internal" href="../generated/bartorch.soft_thresh.html#bartorch.soft_thresh" title="bartorch.soft_thresh"><code class="xref py py-func docutils literal notranslate"><span class="pre">soft_thresh()</span></code></a>,
@@ -575,7 +584,7 @@ proximal operator is the scaling <span class="math notranslate nohighlight">\(v/
 thresholds the finite differences jointly, the components of each voxel’s
 gradient by their Euclidean norm (isotropic TV). The locally low-rank term
 soft-thresholds the singular values of image blocks, and
-<a class="reference internal" href="../generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonNegative</span></code></a> projects onto the set it names.
+<a class="reference internal" href="../generated/bartorch.priors.NonNegative.html#bartorch.priors.NonNegative" title="bartorch.priors.NonNegative"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonNegative</span></code></a> projects onto the nonnegative real and imaginary orthants.
 <code class="docutils literal notranslate"><span class="pre">joint_axes</span></code> makes any thresholding term shrink a group of entries by its norm,
 for example across coils or contrasts. The wavelet term transforms, thresholds
 and transforms back.</p>
@@ -588,17 +597,14 @@ transform inside the proximal operator and report <span class="math notranslate 
 for the Haar wavelet on even lengths and non-overlapping blocks without random
 shifts, and an approximation with the redundant Daubechies and CDF wavelets,
 overlapping blocks or cycle spinning. For a general non-unitary <span class="math notranslate nohighlight">\(G\)</span>, such as finite differences for TV, the proximal operator of <span class="math notranslate nohighlight">\(g\circ G\)</span> cannot in general be evaluated by transform, threshold and inverse transform. bartorch also represents <a class="reference internal" href="../generated/bartorch.priors.FourierL1.html#bartorch.priors.FourierL1" title="bartorch.priors.FourierL1"><code class="xref py py-class docutils literal notranslate"><span class="pre">FourierL1</span></code></a> and <a class="reference internal" href="../generated/bartorch.priors.Laplace.html#bartorch.priors.Laplace" title="bartorch.priors.Laplace"><code class="xref py py-class docutils literal notranslate"><span class="pre">Laplace</span></code></a> using an explicit transform. Terms with an explicit <span class="math notranslate nohighlight">\(G\)</span> require ADMM or the primal-dual method in this API, rather than IST or FISTA. Total generalized variation and the two
-infimal convolutions also add auxiliary variables to <span class="math notranslate nohighlight">\(x\)</span> and go to the same
-two solvers. The table in <a class="reference internal" href="../api/priors.html"><span class="doc">Regularization and denoising</span></a> lists <span class="math notranslate nohighlight">\(G\)</span> for every term, and
-<a class="reference internal" href="solvers.html"><span class="doc">Solvers</span></a> turns it into the choice of solver.</p>
+infimal convolutions introduce auxiliary variables and also require ADMM or a primal-dual solver. The tables in <a class="reference internal" href="../api/priors.html"><span class="doc">Regularization and denoising</span></a> document the transforms and compatible solvers; see <a class="reference internal" href="solvers.html"><span class="doc">Solvers</span></a> for algorithm selection.</p>
 </section>
 <section id="implicit-priors">
 <h2>Implicit priors<a class="headerlink" href="#implicit-priors" title="Link to this heading">#</a></h2>
 <p>Plug-and-play reconstruction replaces <span class="math notranslate nohighlight">\(\operatorname{prox}_{\tau\lambda g}\)</span> with
 a denoiser <span class="math notranslate nohighlight">\(D_\sigma\)</span>, called as <code class="docutils literal notranslate"><span class="pre">denoiser(x,</span> <span class="pre">sigma)</span></code> with no explicit <span class="math notranslate nohighlight">\(g\)</span>.
 <a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> is accepted wherever a proximal term is; with
-<code class="docutils literal notranslate"><span class="pre">spatial=</span></code> it hands the network real planes of order unity and converts the
-result back, and with <code class="docutils literal notranslate"><span class="pre">transform=</span></code> it is applied to <span class="math notranslate nohighlight">\(Gx\)</span>, for a network trained
+<code class="docutils literal notranslate"><span class="pre">spatial=</span></code> converts complex images to normalized real-valued network inputs and converts the network output back to complex images, and with <code class="docutils literal notranslate"><span class="pre">transform=</span></code> it is applied to <span class="math notranslate nohighlight">\(Gx\)</span>, for a network trained
 on contrast-weighted images while the solver works on subspace coefficients.
 When the denoiser and any transformations support differentiation, a solve containing this prior can be trained end to end (<a class="reference internal" href="learned-reconstruction.html"><span class="doc">Learned reconstruction</span></a>).</p>
 </section>

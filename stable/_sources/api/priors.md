@@ -7,26 +7,8 @@
 .. currentmodule:: bartorch.priors
 ```
 
-| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
-| --- | --- | --- | --- |
-| {obj}`~bartorch.priors.L1` | $\lambda\lVert x\rVert_1$ | $I$ | IST, FISTA, ADMM, PRIDU |
-| {obj}`~bartorch.priors.Wavelet` | $\lambda\lVert \Psi x\rVert_1$ | $I$; $\Psi$ is inside the proximal operator | IST, FISTA, ADMM, PRIDU |
-| {obj}`~bartorch.priors.LocallyLowRank` | $\lambda\sum_b \lVert B_b x\rVert_*$ | $I$; the blocks are inside the proximal operator | IST, FISTA, ADMM, PRIDU |
-| {obj}`~bartorch.priors.L2` | $\tfrac{\lambda}{2}\lVert x\rVert_2^2$ | $I$ | IST, FISTA, ADMM, PRIDU |
-| {obj}`~bartorch.priors.NonNegative` | Indicator of $\operatorname{Re} x \ge 0$ and $\operatorname{Im} x \ge 0$ | $I$ | IST, FISTA, ADMM, PRIDU |
-| {obj}`~bartorch.priors.TotalVariation` | $\lambda\sum_r \lVert (\nabla x)_r\rVert_2$ (isotropic) | Finite differences $\nabla$ | ADMM, PRIDU |
-| {obj}`~bartorch.priors.FourierL1` | $\lambda\lVert F x\rVert_1$ | Fourier transform $F$ | ADMM, PRIDU |
-| {obj}`~bartorch.priors.Laplace` | $\lambda\lVert L x\rVert_1$ | Laplacian $L$ | ADMM, PRIDU |
-| {obj}`~bartorch.priors.ImaginaryL1` | $\lambda\lVert \operatorname{Im} x\rVert_1$ | Imaginary part | ADMM, PRIDU |
-| {obj}`~bartorch.priors.ImaginaryL2` | $\tfrac{\lambda}{2}\lVert \operatorname{Im} x\rVert_2^2$ | Imaginary part | ADMM, PRIDU |
-| {obj}`~bartorch.priors.TotalGeneralizedVariation` | Second-order TGV | Extends the variable | ADMM, PRIDU |
-| {obj}`~bartorch.priors.InfimalConvolutionTV` | Infimal convolution of two TV terms | Extends the variable | ADMM, PRIDU |
-| {obj}`~bartorch.priors.InfimalConvolutionTGV` | Infimal convolution of two TGV terms | Extends the variable | ADMM, PRIDU |
-
 $\lambda$ is the term's `weight`, relative to data divided by
-{func}`~bartorch.optim.data_scaling`; $\lVert\cdot\rVert_1$ of a complex array
-is the sum of the moduli, and a term's `joint_axes` group entries into an
-$\ell_2$ norm first.  Every term is also accepted by
+{func}`~bartorch.optim.data_scaling`; $\lVert\cdot\rVert_1$ of a complex array is the sum of magnitudes. `joint_axes` defines groups on which the $\ell_2$ norm is evaluated before summation.  Every term is also accepted by
 {func}`bartorch.apps.pics`.  {meth}`Regularizer.detach` detaches the term in a differentiable solve.
 
 ## Term classes
@@ -38,45 +20,43 @@ $\ell_2$ norm first.  Every term is also accepted by
 
 ## Sparsity-promoting terms
 
-| Object | Description |
-| --- | --- |
-| {obj}`~bartorch.priors.L1` | $\ell_1$ norm of the image |
-| {obj}`~bartorch.priors.Wavelet` | $\ell_1$ norm of the wavelet coefficients |
-| {obj}`~bartorch.priors.FourierL1` | $\ell_1$ norm of the Fourier coefficients |
-| {obj}`~bartorch.priors.TotalVariation` | Total variation |
-| {obj}`~bartorch.priors.Laplace` | $\ell_1$ norm of the Laplacian |
-| {obj}`~bartorch.priors.ImaginaryL1` | $\ell_1$ norm of the imaginary part |
+| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
+| --- | --- | --- | --- |
+| {obj}`~bartorch.priors.L1` | $\lambda\lVert x\rVert_1$ | $I$ | IST, FISTA, ADMM, PRIDU |
+| {obj}`~bartorch.priors.Wavelet` | $\lambda\lVert \Psi x\rVert_1$ | $I$; $\Psi$ is inside the proximal operator | IST, FISTA, ADMM, PRIDU |
+| {obj}`~bartorch.priors.FourierL1` | $\lambda\lVert F x\rVert_1$ | Fourier transform $F$ | ADMM, PRIDU |
+| {obj}`~bartorch.priors.TotalVariation` | $\lambda\sum_r \lVert (\nabla x)_r\rVert_2$ (isotropic) | Finite differences $\nabla$ | ADMM, PRIDU |
+| {obj}`~bartorch.priors.Laplace` | $\lambda\lVert L x\rVert_1$ | Laplacian $L$ | ADMM, PRIDU |
+| {obj}`~bartorch.priors.ImaginaryL1` | $\lambda\lVert \operatorname{Im} x\rVert_1$ | Imaginary part | ADMM, PRIDU |
 
 ## Quadratic terms
 
-| Object | Description |
-| --- | --- |
-| {obj}`~bartorch.priors.L2` | Squared $\ell_2$ norm of the image (Tikhonov) |
-| {obj}`~bartorch.priors.ImaginaryL2` | Squared $\ell_2$ norm of the imaginary part |
+| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
+| --- | --- | --- | --- |
+| {obj}`~bartorch.priors.L2` | $\tfrac{\lambda}{2}\lVert x\rVert_2^2$ | $I$ | IST, FISTA, ADMM, PRIDU |
+| {obj}`~bartorch.priors.ImaginaryL2` | $\tfrac{\lambda}{2}\lVert \operatorname{Im} x\rVert_2^2$ | Imaginary part | ADMM, PRIDU |
 
 ## Low-rank terms
 
-| Object | Description |
-| --- | --- |
-| {obj}`~bartorch.priors.LocallyLowRank` | Nuclear norm of image blocks |
+| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
+| --- | --- | --- | --- |
+| {obj}`~bartorch.priors.LocallyLowRank` | $\lambda\sum_b \lVert B_b x\rVert_*$ | $I$; the blocks are inside the proximal operator | IST, FISTA, ADMM, PRIDU |
 
 ## Constraints
 
-| Object | Description |
-| --- | --- |
-| {obj}`~bartorch.priors.NonNegative` | Projection clamping the real and imaginary parts at zero |
+| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
+| --- | --- | --- | --- |
+| {obj}`~bartorch.priors.NonNegative` | Indicator of $\operatorname{Re} x \ge 0$ and $\operatorname{Im} x \ge 0$ | $I$ | IST, FISTA, ADMM, PRIDU |
 
 ## Terms with auxiliary variables
 
-The optimization variable is the image followed by auxiliary fields, which BART
-counts across the whole set of terms; these terms cannot be built alone, and
-the solvers return the image only.
+The optimization variable is the image followed by auxiliary fields, whose dimensions depend on the complete set of regularizers. These terms require joint construction; solvers return only the image.
 
-| Object | Description |
-| --- | --- |
-| {obj}`~bartorch.priors.TotalGeneralizedVariation` | Second-order total generalized variation |
-| {obj}`~bartorch.priors.InfimalConvolutionTV` | Infimal convolution of total variation |
-| {obj}`~bartorch.priors.InfimalConvolutionTGV` | Infimal convolution of total generalized variation |
+| Term | Functional $g(Gx)$ | Transform $G$ | Solvers |
+| --- | --- | --- | --- |
+| {obj}`~bartorch.priors.TotalGeneralizedVariation` | Second-order TGV | Extends the variable | ADMM, PRIDU |
+| {obj}`~bartorch.priors.InfimalConvolutionTV` | Infimal convolution of two TV terms | Extends the variable | ADMM, PRIDU |
+| {obj}`~bartorch.priors.InfimalConvolutionTGV` | Infimal convolution of two TGV terms | Extends the variable | ADMM, PRIDU |
 
 ## Denoisers
 

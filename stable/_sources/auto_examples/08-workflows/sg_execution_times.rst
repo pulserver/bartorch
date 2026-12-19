@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:17.305** total execution time for 3 files **from auto_examples/08-workflows**:
+**00:14.317** total execution time for 3 files **from auto_examples/08-workflows**:
 
 .. container::
 
@@ -33,11 +33,11 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_08-workflows_02-subspace-t1-mapping.py` (``02-subspace-t1-mapping.py``)
-     - 00:11.933
+     - 00:09.273
      - 0.0
    * - :ref:`sphx_glr_auto_examples_08-workflows_01-dynamic-golden-angle.py` (``01-dynamic-golden-angle.py``)
-     - 00:04.669
+     - 00:04.419
      - 0.0
    * - :ref:`sphx_glr_auto_examples_08-workflows_03-maps-from-scanner-images.py` (``03-maps-from-scanner-images.py``)
-     - 00:00.704
+     - 00:00.625
      - 0.0

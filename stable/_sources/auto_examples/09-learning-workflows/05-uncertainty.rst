@@ -36,10 +36,17 @@ slices from the same subject as in this illustrative simulation, does
 not establish that assumption. The reported coverage is empirical on
 these slices, not a population or voxel-specific guarantee.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+**Learning objectives**
+
+- Estimate reconstruction variability using Monte Carlo dropout and k-space
+  subsampling.
+- Calibrate empirical uncertainty bounds and evaluate coverage on held-out
+  slices.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`,
 and :doc:`02-staged-training`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 25-202
+.. GENERATED FROM PYTHON SOURCE LINES 32-209
 
 
 
@@ -48,7 +55,7 @@ and :doc:`02-staged-training`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 203-215
+.. GENERATED FROM PYTHON SOURCE LINES 210-222
 
 Data
 ----
@@ -63,7 +70,7 @@ Relative proton densities for BrainWeb v2 are illustrative assignments,
 since its tissue table does not supply PD. The signal is the
 membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 215-261
+.. GENERATED FROM PYTHON SOURCE LINES 222-268
 
 .. code-block:: Python
 
@@ -120,7 +127,7 @@ membership-weighted sum of the tissue-specific spin-echo signals.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 262-269
+.. GENERATED FROM PYTHON SOURCE LINES 269-276
 
 Monte Carlo dropout
 -------------------
@@ -130,7 +137,7 @@ images, using dropout in its U-Net residual blocks. At inference,
 retaining dropout creates stochastic reconstructions from the same
 data.
 
-.. GENERATED FROM PYTHON SOURCE LINES 269-302
+.. GENERATED FROM PYTHON SOURCE LINES 276-309
 
 .. code-block:: Python
 
@@ -182,7 +189,7 @@ data.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 303-309
+.. GENERATED FROM PYTHON SOURCE LINES 310-316
 
 Reconstruction spread
 ---------------------
@@ -191,7 +198,7 @@ Reconstruction spread
 sample variance across repeated calls. Keep the network in
 evaluation mode except for dropout modules, which remain stochastic.
 
-.. GENERATED FROM PYTHON SOURCE LINES 309-323
+.. GENERATED FROM PYTHON SOURCE LINES 316-330
 
 .. code-block:: Python
 
@@ -216,14 +223,14 @@ evaluation mode except for dropout modules, which remain stochastic.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 324-328
+.. GENERATED FROM PYTHON SOURCE LINES 331-335
 
 For the second variability measure, use the deterministic network
 and random subsets of the acquired lines selected by
 :func:`~bartorch.learning.split`. This tests sensitivity to data
 subsampling and does not model all sources of measurement uncertainty.
 
-.. GENERATED FROM PYTHON SOURCE LINES 328-353
+.. GENERATED FROM PYTHON SOURCE LINES 335-360
 
 .. code-block:: Python
 
@@ -259,7 +266,7 @@ subsampling and does not model all sources of measurement uncertainty.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 354-365
+.. GENERATED FROM PYTHON SOURCE LINES 361-372
 
 Empirical interval calibration
 ------------------------------
@@ -273,7 +280,7 @@ The conformal marginal guarantee requires exchangeable scores;
 this voxel-pooled, single-subject experiment does not validate
 that requirement.
 
-.. GENERATED FROM PYTHON SOURCE LINES 365-395
+.. GENERATED FROM PYTHON SOURCE LINES 372-402
 
 .. code-block:: Python
 
@@ -303,13 +310,13 @@ that requirement.
 
  .. code-block:: none
 
-             dropout: factor   9.95, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
+             dropout: factor   9.96, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
      k-space subsets: factor   4.24, coverage 0.883 (asked 0.9), correlation of error and spread 0.07
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 396-401
+.. GENERATED FROM PYTHON SOURCE LINES 403-408
 
 Compare measured coverage, interval width and error-spread
 correlation. A calibration factor rescales the spread globally
@@ -317,7 +324,7 @@ and can achieve appropriate aggregate coverage even if the
 individual interval widths are weakly associated with absolute
 error.
 
-.. GENERATED FROM PYTHON SOURCE LINES 401-422
+.. GENERATED FROM PYTHON SOURCE LINES 408-429
 
 
 
@@ -331,7 +338,7 @@ error.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 423-435
+.. GENERATED FROM PYTHON SOURCE LINES 430-442
 
 Dropout and k-space subsampling induce different spatial patterns
 of variability. Compare their maps with absolute error. Limited
@@ -346,7 +353,7 @@ Recompute the calibration factor for three target coverage levels
 and evaluate each on the held-out slices. No new reconstruction
 is required.
 
-.. GENERATED FROM PYTHON SOURCE LINES 435-440
+.. GENERATED FROM PYTHON SOURCE LINES 442-447
 
 .. code-block:: Python
 
@@ -364,13 +371,13 @@ is required.
  .. code-block:: none
 
     asked 0.50: factor  1.27, reached 0.473
-    asked 0.80: factor  2.79, reached 0.777
-    asked 0.95: factor  6.11, reached 0.938
+    asked 0.80: factor  2.80, reached 0.776
+    asked 0.95: factor  6.12, reached 0.938
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 441-447
+.. GENERATED FROM PYTHON SOURCE LINES 448-454
 
 The calibration factor increases with the target quantile.
 Test coverage is measured rather than guaranteed for these
@@ -379,7 +386,7 @@ subjects and choose a calibration unit and score matched to
 the intended prediction claim before drawing population-level
 conclusions.
 
-.. GENERATED FROM PYTHON SOURCE LINES 449-464
+.. GENERATED FROM PYTHON SOURCE LINES 456-471
 
 References
 ----------
@@ -400,7 +407,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 5.860 seconds)
+   **Total running time of the script:** (0 minutes 55.281 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:

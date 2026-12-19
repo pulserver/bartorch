@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,32 +45,29 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=a5fa425f"></script>
     <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
     <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
-    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
-    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'generated/bartorch.tools.estimate_rigid_motion';</script>
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/generated/bartorch.tools.estimate_rigid_motion.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -201,39 +198,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -276,9 +240,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -288,6 +276,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -529,94 +536,37 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="bartorch.tools.estimate_rigid_motion">
 <span class="sig-prename descclassname"><span class="pre">bartorch.tools.</span></span><span class="sig-name descname"><span class="pre">estimate_rigid_motion</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#bartorch.tools.estimate_rigid_motion" title="Link to this definition">#</a></dt>
-<dd><p>Rigid pose of each shot of a segmented 3D acquisition relative to the first, and its image.</p>
-<p>Each of <code class="docutils literal notranslate"><span class="pre">steps</span></code> Gauss-Newton steps linearises the encoding of
-<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> about the current poses and image and solves for
-the image and the pose steps together, by <code class="docutils literal notranslate"><span class="pre">iterations</span></code> conjugate
-gradients on <span class="math notranslate nohighlight">\(\| A x + J \delta - y \|^2 + \lambda \| (x, \delta) \|^2\)</span>
-with <span class="math notranslate nohighlight">\(J\)</span> scaled to unit columns, from the current image. Joint
-estimation accounts for coupling between the pose and image updates. The
-inverse problem can nevertheless be ill-conditioned and pose estimates
-depend on the sampling pattern and initialization. <span class="math notranslate nohighlight">\(J\)</span> is in closed
-form: a turn <span class="math notranslate nohighlight">\(\delta\)</span> composed after <span class="math notranslate nohighlight">\(R_s\)</span> moves the rotated
-wavenumber <span class="math notranslate nohighlight">\(k'\)</span> by <span class="math notranslate nohighlight">\(-\delta \times k'\)</span>, so a sample’s
-derivative along it is <span class="math notranslate nohighlight">\(2\pi i\, k' \times \mathcal{F}[S x\, r]\)</span>,
-which one transform of the image weighted by its position <span class="math notranslate nohighlight">\(r\)</span> gives
-for every shot at once; a shift multiplies a sample by
-<span class="math notranslate nohighlight">\(-2\pi i\, k\)</span>. The normal chains the transforms rather than
-applying the encoding’s Toeplitz normal, whose gridding error biases the
-poses of a thin slab by a few hundredths of a voxel. The first shot stays
-at rest. Data are scaled to a
-peak of one for the solve. With <code class="docutils literal notranslate"><span class="pre">centre</span></code> below one, the fit runs on the
-central fraction of k-space along each axis, on the coarser grid of the
-same field of view, the maps and the starting image resampled onto it.
-The steps stop early once two successive steps each move no voxel of the
-grid by more than <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> voxels.</p>
-<p>With <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>, the shots are read under <a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>, the
-head turning inside sensitivities that stay where they are, and the
-Jacobian is that of <a class="reference internal" href="bartorch.tools.estimate_shot_poses.html#bartorch.tools.estimate_shot_poses" title="bartorch.tools.estimate_shot_poses"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_shot_poses()</span></code></a> with fixed coils: the
-image and the per-shot poses of the first shot’s frame estimated
-together on data consistency, as motion-compensated SENSE of segmented
-3D EPI does it (Chen, Wu and Chiew, Magn Reson Med 2024).</p>
-<p>At high acceleration, the joint system may require many conjugate-gradient
-iterations per Gauss-Newton step for adequate convergence. A small fixed
-iteration budget may underestimate pose changes. The stopping tolerance uses
-the displacement from two consecutive pose updates to reduce sensitivity to
-alternating small and large updates.</p>
+<dd><p>Jointly fit the reference image and relative shot poses using a ShotSense model.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>kspace</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> centred k-space and coil maps.</p></li>
-<li><p><strong>maps</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> centred k-space and coil maps.</p></li>
-<li><p><strong>masks</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">z,</span> <span class="pre">y)</span></code> booleans, the lines each shot placed.</p></li>
-<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> complex starting image, in the first shot’s pose.</p></li>
-<li><p><strong>voxel_size</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code> of <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> voxel size, in the length unit of the shifts.</p></li>
-<li><p><strong>rotations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> and <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> starting poses, as
-<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> takes them; <code class="docutils literal notranslate"><span class="pre">None</span></code> starts at rest.</p></li>
-<li><p><strong>shifts</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code> and <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code> starting poses, as
-<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a> takes them; <code class="docutils literal notranslate"><span class="pre">None</span></code> starts at rest.</p></li>
-<li><p><strong>steps</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">3</span></code>) – Gauss-Newton steps, at most.</p></li>
-<li><p><strong>iterations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">40</span></code>) – Conjugate-gradient iterations of each step.</p></li>
-<li><p><strong>lambda</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1e-5</span></code>) – Tikhonov weight of the joint solve, on the image and on the scaled
-pose steps alike; a larger weight damps the pose steps enough to
-stall them.</p></li>
-<li><p><strong>centre</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">1.0</span></code>) – Fraction of k-space, along each axis, the fit reads.</p></li>
-<li><p><strong>tolerance</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="docutils literal notranslate"><span class="pre">0.0</span></code>) – Largest displacement of a voxel by each of two successive steps, in
-voxels of the fit’s grid, below which the steps stop; <code class="docutils literal notranslate"><span class="pre">0</span></code> runs
-every step.</p></li>
-<li><p><strong>fixed_coils</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">False</span></code>) – Read the shots with the sensitivities at rest (<a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>)
-rather than moving with the head (<a class="reference internal" href="bartorch.tools.rigid_encoding.html#bartorch.tools.rigid_encoding" title="bartorch.tools.rigid_encoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">rigid_encoding()</span></code></a>).</p></li>
-<li><p><strong>moving_phase</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> complex image whose phase moves with the head rather
-than with the coils, as <a class="reference internal" href="bartorch.tools.ShotSense.html#bartorch.tools.ShotSense" title="bartorch.tools.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> takes it; only with
-<code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>. The starting and returned images exclude it.</p></li>
-<li><p><strong>device</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.device</span></code> or <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Where the transforms run.</p></li>
+<li><p><strong>kspace</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Measured coil k-space.</p></li>
+<li><p><strong>model</strong> (<a class="reference internal" href="bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a>) – Calibrated segmented SENSE geometry.</p></li>
+<li><p><strong>image</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Initial image.</p></li>
+<li><p><strong>rotations</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Starting shot rotation matrices, one 3 by 3 matrix per shot.</p></li>
+<li><p><strong>shifts</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Starting shot translations in physical units.</p></li>
+<li><p><strong>options</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>) – Fit steps, convergence tolerance and regularization options.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">rotations</span></code> <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3,</span> <span class="pre">3)</span></code>, <code class="docutils literal notranslate"><span class="pre">shifts</span></code> <code class="docutils literal notranslate"><span class="pre">(shots,</span> <span class="pre">3)</span></code>, the
-<code class="docutils literal notranslate"><span class="pre">image</span></code> of the last step and its <code class="docutils literal notranslate"><span class="pre">residual</span></code>.</p>
+<dd class="field-even"><p>Estimated poses and fit residuals.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="bartorch.tools.RigidMotionFit.html#bartorch.tools.RigidMotionFit" title="bartorch.tools.RigidMotionFit"><code class="xref py py-class docutils literal notranslate"><span class="pre">RigidMotionFit</span></code></a></p>
 </dd>
-<dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If <code class="docutils literal notranslate"><span class="pre">moving_phase</span></code> is given without <code class="docutils literal notranslate"><span class="pre">fixed_coils</span></code>.</p>
-</dd>
 </dl>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">tools</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">voxel</span> <span class="o">=</span> <span class="p">(</span><span class="mf">2e-3</span><span class="p">,</span> <span class="mf">2e-3</span><span class="p">,</span> <span class="mf">2e-3</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">tools</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">image</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">phantom</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span><span class="o">.</span><span class="n">contiguous</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">maps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="o">**</span><span class="mf">0.5</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">masks</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">bool</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">masks</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">::</span><span class="mi">2</span><span class="p">],</span> <span class="n">masks</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">kspace</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">rigid_encoding</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">masks</span><span class="p">,</span> <span class="n">voxel</span><span class="p">)(</span><span class="n">image</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">turns</span><span class="p">,</span> <span class="n">shifts</span><span class="p">,</span> <span class="n">solved</span><span class="p">,</span> <span class="n">residual</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">estimate_rigid_motion</span><span class="p">(</span>
-<span class="gp">... </span>    <span class="n">kspace</span><span class="p">,</span> <span class="n">maps</span><span class="p">,</span> <span class="n">masks</span><span class="p">,</span> <span class="n">image</span><span class="p">,</span> <span class="n">voxel</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">5</span>
-<span class="gp">... </span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">solved</span><span class="o">.</span><span class="n">shape</span>
-<span class="go">torch.Size([4, 8, 8])</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">masks</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:,</span> <span class="p">::</span><span class="mi">2</span><span class="p">],</span> <span class="n">masks</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">model</span> <span class="o">=</span> <span class="n">linop</span><span class="o">.</span><span class="n">ShotSense</span><span class="p">(</span><span class="n">maps</span><span class="p">,</span> <span class="n">masks</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.002</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">coil_frame</span><span class="o">=</span><span class="s2">"object"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">kspace</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">posed</span><span class="p">()(</span><span class="n">image</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fit</span> <span class="o">=</span> <span class="n">tools</span><span class="o">.</span><span class="n">estimate_rigid_motion</span><span class="p">(</span><span class="n">kspace</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">image</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">fit</span><span class="o">.</span><span class="n">rotations</span><span class="o">.</span><span class="n">shape</span>
+<span class="go">torch.Size([2, 3, 3])</span>
 </pre></div>
 </div>
 </dd></dl>

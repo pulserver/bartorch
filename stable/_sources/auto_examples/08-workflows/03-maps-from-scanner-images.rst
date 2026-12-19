@@ -35,9 +35,14 @@ the positive magnitude-noise floor: data formed from complex Gaussian
 noise can have biased magnitude at low SNR. The simulated echoes
 here have relatively high SNR.
 
-Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 23-95
+- Read multi-echo DICOM images and fit voxel-wise T2.
+- Export parameter maps as derived DICOM and NIfTI images.
+
+**Prerequisites:** lesson 9, :doc:`../05-model-based/01-quantitative-models`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 28-100
 
 
 
@@ -46,7 +51,7 @@ Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 96-114
+.. GENERATED FROM PYTHON SOURCE LINES 101-119
 
 Synthetic DICOM export
 ----------------------
@@ -67,7 +72,7 @@ as ``(contrasts, slices, rows, columns)``. Echo times are in ms;
 the affine maps voxel indices to RAS millimetres. All series
 must cover consistent slice locations and geometry.
 
-.. GENERATED FROM PYTHON SOURCE LINES 114-137
+.. GENERATED FROM PYTHON SOURCE LINES 119-142
 
 .. code-block:: Python
 
@@ -103,7 +108,7 @@ must cover consistent slice locations and geometry.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 138-151
+.. GENERATED FROM PYTHON SOURCE LINES 143-156
 
 Decay fitting
 -------------
@@ -119,7 +124,7 @@ Exclude the slice axis from the single-slice model. For volumetric
 data it would be included in the spatial shape. Set the fitted T2
 to zero where the first-echo signal is below 5 % of the peak.
 
-.. GENERATED FROM PYTHON SOURCE LINES 151-167
+.. GENERATED FROM PYTHON SOURCE LINES 156-172
 
 .. code-block:: Python
 
@@ -155,7 +160,7 @@ to zero where the first-echo signal is below 5 % of the peak.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 168-177
+.. GENERATED FROM PYTHON SOURCE LINES 173-182
 
 DICOM and NIfTI export
 ----------------------
@@ -167,7 +172,7 @@ the same affine. These are illustrative exports; for clinical
 interoperability, verify quantitative-map metadata and physical-value
 units required by the intended consuming system.
 
-.. GENERATED FROM PYTHON SOURCE LINES 177-193
+.. GENERATED FROM PYTHON SOURCE LINES 182-198
 
 .. code-block:: Python
 
@@ -196,17 +201,17 @@ units required by the intended consuming system.
  .. code-block:: none
 
 
-    PosixPath('/tmp/tmp_ce6_gj6/t2-map.nii.gz')
+    PosixPath('/tmp/tmpgds5z59_/t2-map.nii.gz')
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 194-197
+.. GENERATED FROM PYTHON SOURCE LINES 199-202
 
 Verify that the exported DICOM can be read and that patient, study,
 frame of reference and geometry are preserved. Report equality without
 printing identifiers.
 
-.. GENERATED FROM PYTHON SOURCE LINES 197-224
+.. GENERATED FROM PYTHON SOURCE LINES 202-229
 
 .. code-block:: Python
 
@@ -251,7 +256,7 @@ printing identifiers.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-228
+.. GENERATED FROM PYTHON SOURCE LINES 230-233
 
 Compare the fitted T2 map in ms with the simulated values. Long
 T2 estimates are more sensitive to noise here because the last
@@ -260,7 +265,7 @@ echo at 80 ms is still early in their decay.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.704 seconds)
+   **Total running time of the script:** (0 minutes 0.625 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_03-maps-from-scanner-images.py:

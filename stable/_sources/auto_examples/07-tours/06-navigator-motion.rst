@@ -31,10 +31,16 @@ This is an illustration of navigator-based pose estimation for
 prospective motion correction [#ehman]_, similar in principle to
 PROMO [#promo]_. It does not simulate or modify the imaging acquisition.
 
-Prerequisites: lesson 7,
+**Learning objectives**
+
+- Reconstruct three orthogonal radial navigator planes.
+- Estimate rigid pose from in-plane registrations and evaluate tracking
+  against known motion.
+
+**Prerequisites:** lesson 7,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 20-65
+.. GENERATED FROM PYTHON SOURCE LINES 26-71
 
 
 
@@ -43,7 +49,7 @@ Prerequisites: lesson 7,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 66-84
+.. GENERATED FROM PYTHON SOURCE LINES 72-90
 
 Head volume and coordinates
 ---------------------------
@@ -64,7 +70,7 @@ resulting resolution is 4 mm over the same FOV.
 :func:`~bartorch.tools.reconstruct_navigator` computes a
 density-compensated adjoint NUFFT with Pipe-Menon weights.
 
-.. GENERATED FROM PYTHON SOURCE LINES 84-100
+.. GENERATED FROM PYTHON SOURCE LINES 90-106
 
 .. code-block:: Python
 
@@ -91,13 +97,13 @@ density-compensated adjoint NUFFT with Pipe-Menon weights.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 101-104
+.. GENERATED FROM PYTHON SOURCE LINES 107-110
 
 The two direction vectors in each entry of ``AXES`` map plane
 row and column coordinates to the volume axes. They determine the
 relationship between the in-plane registrations and the 3D pose fit.
 
-.. GENERATED FROM PYTHON SOURCE LINES 104-148
+.. GENERATED FROM PYTHON SOURCE LINES 110-154
 
 .. code-block:: Python
 
@@ -148,7 +154,7 @@ relationship between the in-plane registrations and the 3D pose fit.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 149-159
+.. GENERATED FROM PYTHON SOURCE LINES 155-165
 
 Pose estimation
 ---------------
@@ -161,7 +167,7 @@ the estimates from all three planes into a 3D rigid pose. Motion outside
 the plane changes its anatomy as well as its apparent pose, so these
 measurements need not be exactly consistent with a 3D rigid transformation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 159-183
+.. GENERATED FROM PYTHON SOURCE LINES 165-189
 
 .. code-block:: Python
 
@@ -187,8 +193,8 @@ measurements need not be exactly consistent with a 3D rigid transformation.
  .. code-block:: none
 
                      truth  measured
-    rotation   S/I   1.15°     1.47°
-    rotation   A/P  -1.72°    -1.45°
+    rotation   S/I   1.15°     1.41°
+    rotation   A/P  -1.72°    -1.44°
     rotation   L/R   2.86°     2.51°
     shift      S/I   3.0 mm   3.37 mm
     shift      A/P  -2.0 mm  -2.66 mm
@@ -197,14 +203,14 @@ measurements need not be exactly consistent with a 3D rigid transformation.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 184-188
+.. GENERATED FROM PYTHON SOURCE LINES 190-194
 
 For this simulation compare the navigator from the prescribed motion
 with that simulated using the estimated pose. This comparison checks
 residual registration error; measured navigator data alone cannot
 supply an independent motion ground truth.
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-215
+.. GENERATED FROM PYTHON SOURCE LINES 194-221
 
 .. code-block:: Python
 
@@ -226,12 +232,12 @@ supply an independent motion ground truth.
 
        axial: NRMSE against the moved navigator, reference 0.335, measured pose 0.051
      coronal: NRMSE against the moved navigator, reference 0.332, measured pose 0.049
-    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.067
+    sagittal: NRMSE against the moved navigator, reference 0.421, measured pose 0.066
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 216-226
+.. GENERATED FROM PYTHON SOURCE LINES 222-232
 
 The residual differences in the lower row reflect pose error and the
 limits of through-plane motion estimation from 2D registrations.
@@ -244,7 +250,7 @@ Simulate a sinusoidal rotation about the left-right axis (amplitude
 over 12 s. Add complex Gaussian k-space noise to the navigators sampled
 every 0.5 s.
 
-.. GENERATED FROM PYTHON SOURCE LINES 226-239
+.. GENERATED FROM PYTHON SOURCE LINES 232-245
 
 .. code-block:: Python
 
@@ -268,7 +274,7 @@ every 0.5 s.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 240-245
+.. GENERATED FROM PYTHON SOURCE LINES 246-251
 
 Filter the estimated poses with the constant-velocity extended Kalman
 filter. ``process_noise`` controls the assumed acceleration variance
@@ -276,7 +282,7 @@ per pose coordinate (rad²/s⁴ for rotational and mm²/s⁴ for translational
 coordinates); ``measurement_noise`` is the corresponding measurement
 variance (rad² or mm²). Compare three process-noise settings.
 
-.. GENERATED FROM PYTHON SOURCE LINES 245-290
+.. GENERATED FROM PYTHON SOURCE LINES 251-296
 
 .. code-block:: Python
 
@@ -311,13 +317,13 @@ variance (rad² or mm²). Compare three process-noise settings.
  .. code-block:: none
 
     process_noise 100    rms error: rotation S/I 0.47°, A/P 0.36°, L/R 0.40°; shift S/I 0.19 mm, A/P 0.42 mm, L/R 0.19 mm
-    process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.30°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
-    process_noise 0.0001 rms error: rotation S/I 0.42°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
+    process_noise 0.001  rms error: rotation S/I 0.43°, A/P 0.29°, L/R 0.36°; shift S/I 0.16 mm, A/P 0.41 mm, L/R 0.15 mm
+    process_noise 0.0001 rms error: rotation S/I 0.44°, A/P 0.23°, L/R 0.60°; shift S/I 0.15 mm, A/P 0.42 mm, L/R 0.13 mm
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 291-297
+.. GENERATED FROM PYTHON SOURCE LINES 297-303
 
 Smaller process noise suppresses random registration variation but
 delays the response to changes in motion velocity. Larger process noise
@@ -326,7 +332,7 @@ is not removed by changing this parameter. Use motion dynamics and
 navigator precision relevant to the intended application when choosing
 filter settings.
 
-.. GENERATED FROM PYTHON SOURCE LINES 299-315
+.. GENERATED FROM PYTHON SOURCE LINES 305-321
 
 References
 ----------
@@ -348,7 +354,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.062 seconds)
+   **Total running time of the script:** (0 minutes 3.307 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_06-navigator-motion.py:

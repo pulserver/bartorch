@@ -331,7 +331,7 @@ Three choices make the fit well posed, and they are the ones
 
  .. code-block:: none
 
-    model inside the operator:  10.4 s
+    model inside the operator:   9.3 s
 
 
 
@@ -538,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 22.394 seconds)
+   **Total running time of the script:** (0 minutes 19.866 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

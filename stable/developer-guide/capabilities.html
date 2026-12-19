@@ -1,0 +1,1257 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Capabilities &#8212; bartorch</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'developer-guide/capabilities';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/developer-guide/capabilities.html" />
+    <link rel="icon" href="../_static/bartorch-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Documentation" href="documentation.html" />
+    <link rel="prev" title="BART fork" href="bart-fork.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.0.60" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/bartorch-mark.svg" class="logo__image only-light" alt="bartorch"/>
+    <img src="../_static/bartorch-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="bartorch"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/01-plug-and-play.html">10. Plug-and-play reconstruction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/04-gradient-nonlinearity.html">Gradient nonlinearity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html">Off-resonance correction of spiral imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/01-networks-for-complex-volumes.html">Networks for complex volumes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/02-staged-training.html">Staged training of an unrolled network</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/03-self-supervised-training.html">Training without a reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/04-annealed-plug-and-play.html">Annealed plug-and-play</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/05-uncertainty.html">Uncertainty estimation</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/priors.html">Regularization and denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/apps.html">Reconstruction pipelines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/learning.html">Learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Developer guide</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="bart-fork.html">BART fork</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="terminology.html">Terminology and conventions</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and third-party notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related_projects.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors and citation</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/edit/main/docs/developer-guide/capabilities.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/issues/new?title=Issue%20on%20page%20%2Fdeveloper-guide/capabilities.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/developer-guide/capabilities.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Capabilities</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#execution-model">Execution model</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-layout">Data layout</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-operators">Encoding operators</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#non-cartesian-transform">Non-Cartesian transform</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#regularizers">Regularizers</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#solvers">Solvers</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-based-reconstruction">Model-based reconstruction</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#learned-reconstruction">Learned reconstruction</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#performance">Performance</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Division of responsibility</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="capabilities">
+<h1>Capabilities<a class="headerlink" href="#capabilities" title="Link to this heading">#</a></h1>
+<p>Implementation inventory and associated regression tests. Each row describes a supported configuration or an explicit restriction, not a general guarantee of numerical equivalence. Test files are in <code class="docutils literal notranslate"><span class="pre">tests/</span></code>. For conceptual background, see <a class="reference internal" href="../explanations/index.html"><span class="doc">Explanations</span></a>.</p>
+<section id="execution-model">
+<h2>Execution model<a class="headerlink" href="#execution-model" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Direct execution of selected BART commands on PyTorch tensors</p></td>
+<td><p><a class="reference internal" href="../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_tools.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_core.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>BART errors and assertion failures become <a class="reference internal" href="../generated/bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><code class="xref py py-class docutils literal notranslate"><span class="pre">BartError</span></code></a> exceptions without terminating Python; the diagnostic is retained.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bartorch_command</span></code> in <code class="docutils literal notranslate"><span class="pre">src/csrc/abi/api.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_core.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Compatible operator tensors are passed without copying. Command inputs are copied by default to prevent in-place modification.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_core.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Supported reconstruction configurations: bitwise agreement in the recorded Cartesian tests and numerical agreement in non-Cartesian comparisons.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_apps.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Native solver iterations execute in a single library call.</p></td>
+<td><p><a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CUDA tensor execution is ordered relative to PyTorch streams without device-wide synchronization.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/abi/cuda.c</span></code>, <code class="docutils literal notranslate"><span class="pre">_ON_DEVICE</span></code> in <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cuda.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Input devices are validated before execution.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">check_device</span></code> in <code class="docutils literal notranslate"><span class="pre">_operator.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cuda.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>One thread-count setting controls BART, FFT and FINUFFT using PyTorch’s OpenMP runtime.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.set_num_threads.html#bartorch.set_num_threads" title="bartorch.set_num_threads"><code class="xref py py-func docutils literal notranslate"><span class="pre">set_num_threads()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">cmake/openmp.cmake</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_openmp.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>BART command-line syntax is supported independently of the Python export set.</p></td>
+<td><p><a class="reference internal" href="../api/cli.html#module-bartorch.cli" title="bartorch.cli"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.cli</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cli.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="division-of-responsibility">
+<h3>Division of responsibility<a class="headerlink" href="#division-of-responsibility" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: the commands, operators and iterations, compiled from the pinned
+revision of <code class="docutils literal notranslate"><span class="pre">pulserver/bart</span></code>.</p></li>
+<li><p><strong>bartorch</strong>: the tensor boundary, error handling, device placement, and the Fourier-transform and linear-algebra substitutions: FINUFFT
+for non-uniform transforms (<a class="reference internal" href="../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>), and the FFT, BLAS and
+LAPACK from MKL, PyTorch’s library or SciPy.</p></li>
+</ul>
+</section>
+</section>
+<section id="data-layout">
+<h2>Data layout<a class="headerlink" href="#data-layout" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Contiguous compatible tensors are passed by pointer and reversed dimension vector.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_buffer.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_core.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tensor axis indices, including negative indices, are converted to BART bitmasks or dimension numbers.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axes_flags</span></code> in <code class="docutils literal notranslate"><span class="pre">_operator.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_flags.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Compact operator layouts place batch axes first and spatial axes last.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_layout.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_linop_mri.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Centred FFT with BART normalization or optional unitary normalization.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.fft.html#bartorch.fft" title="bartorch.fft"><code class="xref py py-func docutils literal notranslate"><span class="pre">fft()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.FFT.html#bartorch.linop.FFT" title="bartorch.linop.FFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">FFT</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_core.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_fft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>NUFFT with a negative forward exponent and normalization <span class="math notranslate nohighlight">\(1/\sqrt{N}\)</span>, where <span class="math notranslate nohighlight">\(N\)</span> is the number of image voxels.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><code class="xref py py-func docutils literal notranslate"><span class="pre">nufft()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>ISMRMRD file and stream readers index k-space by acquisition counters and return trajectories in grid units.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.io.read_mrd.html#bartorch.io.read_mrd" title="bartorch.io.read_mrd"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_mrd()</span></code></a>, <a class="reference internal" href="../generated/bartorch.io.read_mrd_stream.html#bartorch.io.read_mrd_stream" title="bartorch.io.read_mrd_stream"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_mrd_stream()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_io.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>DICOM and NIfTI readers and writers preserve image geometry in a common RAS affine.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.io.read_dicom.html#bartorch.io.read_dicom" title="bartorch.io.read_dicom"><code class="xref py py-func docutils literal notranslate"><span class="pre">read_dicom()</span></code></a>, <a class="reference internal" href="../generated/bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><code class="xref py py-func docutils literal notranslate"><span class="pre">write_nifti()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_io.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>BART CFL readers and writers.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.io.readcfl.html#bartorch.io.readcfl" title="bartorch.io.readcfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">readcfl()</span></code></a>, <a class="reference internal" href="../generated/bartorch.io.writecfl.html#bartorch.io.writecfl" title="bartorch.io.writecfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">writecfl()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cfl.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id1">
+<h3>Division of responsibility<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: the meaning of each of its sixteen dimensions, and the FFT and
+NUFFT conventions of its commands.</p></li>
+<li><p><strong>bartorch</strong>: the reversal at the boundary, axis indices, the compact operator
+layout, and the file readers.</p></li>
+<li><p><strong>Other libraries</strong>: <code class="docutils literal notranslate"><span class="pre">ismrmrd</span></code>, <code class="docutils literal notranslate"><span class="pre">pydicom</span></code> and <code class="docutils literal notranslate"><span class="pre">nibabel</span></code> parse the files; a trajectory from <code class="docutils literal notranslate"><span class="pre">mri-nufft</span></code> or <code class="docutils literal notranslate"><span class="pre">sigpy</span></code> is rescaled by the caller.</p></li>
+</ul>
+</section>
+</section>
+<section id="encoding-operators">
+<h2>Encoding operators<a class="headerlink" href="#encoding-operators" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Cartesian, non-Cartesian and wave SENSE share an encoding representation and support coil batching.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.WaveSense.html#bartorch.linop.WaveSense" title="bartorch.linop.WaveSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">WaveSense()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_sense.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Subspace coefficient contraction is performed within the encoding; normal-kernel size is independent of the number of frames.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">basis=</span></code> of each constructor</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_linop_mri.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Time-segmented off-resonance correction of linear encodings.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-func docutils literal notranslate"><span class="pre">FieldCorrected()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_linop_mri.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Supported sums of composed encoding operators are fused into one encoding.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">linop/_plan.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Shot-dependent phase and simultaneous multislice encoding use the same representation.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">linop/_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Execution-plan inspection identifies fused execution and fallback operator composition.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.plan" title="bartorch.linop.LinearOperator.plan"><code class="xref py py-attr docutils literal notranslate"><span class="pre">plan</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Operator composition, addition, scaling, restriction, stacking, adjoints and normals preserve the native operator interface and the adjoint relationship.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.concatenate.html#bartorch.linop.concatenate" title="bartorch.linop.concatenate"><code class="xref py py-func docutils literal notranslate"><span class="pre">concatenate()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.hstack.html#bartorch.linop.hstack" title="bartorch.linop.hstack"><code class="xref py py-func docutils literal notranslate"><span class="pre">hstack()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.block_diag.html#bartorch.linop.block_diag" title="bartorch.linop.block_diag"><code class="xref py py-func docutils literal notranslate"><span class="pre">block_diag()</span></code></a>, <a class="reference internal" href="../generated/bartorch.linop.block.html#bartorch.linop.block" title="bartorch.linop.block"><code class="xref py py-func docutils literal notranslate"><span class="pre">block()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_linop.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_linop_combine.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Python-defined forward and adjoint callbacks can be used in compositions and BART solvers.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_linop.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Normal-operator application uses an available kernel or consecutive forward and adjoint applications.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.gram" title="bartorch.linop.LinearOperator.gram"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gram()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">toeplitz=</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_plan.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id2">
+<h3>Division of responsibility<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: primitive operators, operator composition, CUDA FFTs (cuFFT), and iterative solvers.</p></li>
+<li><p><strong>bartorch</strong>: the encoding executor, composition planner, and Python callback interface.</p></li>
+<li><p><strong>Other libraries</strong>: FINUFFT for the NUFFT (<a class="reference internal" href="../explanations/non-cartesian.html"><span class="doc">Non-Cartesian transform</span></a>), and
+mri-nufft for time-segmentation coefficients fitted from a field map by
+<a class="reference internal" href="../generated/bartorch.linop.FieldCorrected.html#bartorch.linop.FieldCorrected" title="bartorch.linop.FieldCorrected"><code class="xref py py-func docutils literal notranslate"><span class="pre">FieldCorrected()</span></code></a>.</p></li>
+</ul>
+</section>
+</section>
+<section id="non-cartesian-transform">
+<h2>Non-Cartesian transform<a class="headerlink" href="#non-cartesian-transform" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Forward and adjoint NUFFT using FINUFFT on CPU and cuFINUFFT on CUDA, with a specified numerical tolerance.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a>, <code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/finufft.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>BART commands use the embedded FINUFFT NUFFT implementation.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/nufft_finufft.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Unsupported FINUFFT configurations raise an error; BART gridding is not an implicit fallback.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.BartError.html#bartorch.BartError" title="bartorch.BartError"><code class="xref py py-class docutils literal notranslate"><span class="pre">BartError</span></code></a>, <code class="docutils literal notranslate"><span class="pre">bartorch_nufft_decline_text</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Oversampling and kernel width are configurable through Python or the CLI.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Nonlinear coil calibration uses tolerance <span class="math notranslate nohighlight">\(10^{-6}\)</span> and oversampling factor 2.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_CALIBRATES</span></code> in <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Density compensation for arbitrary supported trajectories; optional sample weights are included in the encoding.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">estimate_density()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">weights=</span></code> of <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_density.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Toeplitz normal operators use FINUFFT-generated PSFs in the storage formats supported by BART.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/psf.c</span></code>, <code class="docutils literal notranslate"><span class="pre">toeplitz=</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CPU and CUDA plans are initialized lazily according to the device of the input tensor.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/nufft_finufft.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id3">
+<h3>Division of responsibility<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: the command-level NUFFT operator interface, PSF storage and transfer-function multiplication.</p></li>
+<li><p><strong>bartorch</strong>: the FINUFFT-based NUFFT and PSF implementation, the conversion of <code class="docutils literal notranslate"><span class="pre">-o</span></code> and <code class="docutils literal notranslate"><span class="pre">-w</span></code>, and density estimation.</p></li>
+<li><p><strong>Other libraries</strong>: FINUFFT and cuFINUFFT compute the transform. Gradients
+with respect to the trajectory or a field map are not computed here (the
+backward pass of an operator is its adjoint in the image or the samples);
+mri-nufft provides them.</p></li>
+</ul>
+</section>
+</section>
+<section id="regularizers">
+<h2>Regularizers<a class="headerlink" href="#regularizers" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Python objects expose BART regularization terms with axis-index parameters.</p></td>
+<td><p><a class="reference internal" href="../api/priors.html#module-bartorch.priors" title="bartorch.priors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.priors</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Standalone proximal operators use the same numerical implementation as the BART solvers.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.prox" title="bartorch.priors.Regularizer.prox"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prox()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Elementwise and joint soft thresholding, and elementwise hard thresholding.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.soft_thresh.html#bartorch.soft_thresh" title="bartorch.soft_thresh"><code class="xref py py-func docutils literal notranslate"><span class="pre">soft_thresh()</span></code></a>, <a class="reference internal" href="../generated/bartorch.hard_thresh.html#bartorch.hard_thresh" title="bartorch.hard_thresh"><code class="xref py py-func docutils literal notranslate"><span class="pre">hard_thresh()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_wavelet_thresh.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Each term exposes its transform <span class="math notranslate nohighlight">\(G\)</span> and proximal-operator input shape.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.transform_is_identity" title="bartorch.priors.Regularizer.transform_is_identity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">transform_is_identity()</span></code></a>, <a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.prox_shape" title="bartorch.priors.Regularizer.prox_shape"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prox_shape()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Regularizer construction is cached by image shape.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.build" title="bartorch.priors.Regularizer.build"><code class="xref py py-meth docutils literal notranslate"><span class="pre">build()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Wavelet cycle spinning uses a random shift per application unless <code class="docutils literal notranslate"><span class="pre">randshift=False</span></code>.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><code class="xref py py-class docutils literal notranslate"><span class="pre">Wavelet</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Unsupported gradients through BART proximal operators raise an error.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.prox" title="bartorch.priors.Regularizer.prox"><code class="xref py py-meth docutils literal notranslate"><span class="pre">prox()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Plug-and-play denoisers operate in image space or the codomain of a regularization transform.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_functional.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_priors.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id4">
+<h3>Division of responsibility<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: each term’s proximal operator and transform, built by
+<code class="docutils literal notranslate"><span class="pre">opt_reg_configure</span></code>, including the wavelet, thresholding and low-rank code.</p></li>
+<li><p><strong>bartorch</strong>: regularizer objects, axis parameters, the standalone proximal interface, and
+conversion between complex images and real-valued network inputs.</p></li>
+<li><p><strong>User-defined networks, DeepInverse and MONAI</strong>: denoisers for an
+<a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a>.</p></li>
+</ul>
+</section>
+</section>
+<section id="solvers">
+<h2>Solvers<a class="headerlink" href="#solvers" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>IST, FISTA, ADMM and primal-dual solvers use BART’s iteration, step, penalty and stopping rules.</p></td>
+<td><p><a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_iterators.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CG solves quadratic objectives, including generalized Tikhonov penalties, but does not accept nonquadratic proximal terms.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a>, <a class="reference internal" href="../generated/bartorch.optim.Tikhonov.html#bartorch.optim.Tikhonov" title="bartorch.optim.Tikhonov"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tikhonov</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">apps.pics</span></code> selects the solver according to the regularization terms, following BART’s selection rules.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_chosen</span></code> in <code class="docutils literal notranslate"><span class="pre">apps/_pics.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_apps.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>NIHT and CLI hard-thresholding terms are unsupported because BART’s NIHT requires in-place normal application, which its least-squares operator prohibits.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_NO_NIHT</span></code> in <code class="docutils literal notranslate"><span class="pre">apps/_pics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">Refused</span></code> in <code class="docutils literal notranslate"><span class="pre">cli/_argv.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_apps.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_cli.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>IST and FISTA reject terms with an explicit transform rather than applying the proximal operator to the wrong variable.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_refuse_transform</span></code> in <code class="docutils literal notranslate"><span class="pre">optim/_blocks.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_iterators.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_apps.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Power iteration estimates the largest eigenvalue of the normal operator for optional step-size normalization.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.maxeigen.html#bartorch.optim.maxeigen" title="bartorch.optim.maxeigen"><code class="xref py py-func docutils literal notranslate"><span class="pre">maxeigen()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_iterators.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>BART-compatible data scaling for Cartesian and non-Cartesian reconstruction.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_solve.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>ADMM’s iteration budget counts inner conjugate-gradient iterations, not outer steps.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.admm.html#bartorch.optim.admm" title="bartorch.optim.admm"><code class="xref py py-func docutils literal notranslate"><span class="pre">admm()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_iterators.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Individual solver iterations expose initialization, update and output methods.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.FISTABlock.html#bartorch.optim.FISTABlock" title="bartorch.optim.FISTABlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">FISTABlock</span></code></a> and the other blocks</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_blocks.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>IRGNM supports the linear solvers for each Gauss–Newton subproblem.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">irgnm()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_irgnm.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id5">
+<h3>Division of responsibility<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: the iterations, their step and penalty rules, the power iteration
+and the scaling estimate, configured through <code class="docutils literal notranslate"><span class="pre">italgo_config</span></code> and <code class="docutils literal notranslate"><span class="pre">lsqr2</span></code> as
+<code class="docutils literal notranslate"><span class="pre">pics</span></code> configures them.</p></li>
+<li><p><strong>bartorch</strong>: solver objects, iteration blocks, algorithm selection in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>,
+and explicit errors for unsupported configurations.</p></li>
+<li><p><strong>BlochSim</strong>: the signal models IRGNM fits (<a class="reference internal" href="../explanations/nonlinear.html"><span class="doc">Model-based reconstruction</span></a>).</p></li>
+</ul>
+</section>
+</section>
+<section id="model-based-reconstruction">
+<h2>Model-based reconstruction<a class="headerlink" href="#model-based-reconstruction" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Nonlinear operators expose evaluation, Jacobian and Jacobian-adjoint products and composition with linear operators.</p></td>
+<td><p><a class="reference internal" href="../api/nlop.html#module-bartorch.nlop" title="bartorch.nlop"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.nlop</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_algebra.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Iteratively regularized Gauss–Newton agrees bitwise with BART in the recorded comparison.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">irgnm()</span></code></a>, <a class="reference internal" href="../generated/bartorch.nlop.IRGNMBlock.html#bartorch.nlop.IRGNMBlock" title="bartorch.nlop.IRGNMBlock"><code class="xref py py-class docutils literal notranslate"><span class="pre">IRGNMBlock</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_irgnm.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Each linearized problem supports a solver and regularization terms from <a class="reference internal" href="../api/optim.html#module-bartorch.optim" title="bartorch.optim"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.optim</span></code></a>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">irgnm(...,</span> <span class="pre">inner=...)</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_irgnm.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Joint image and coil sensitivity estimation using Sobolev-weighted coil coefficients.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense" title="bartorch.nlop.NonlinearSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonlinearSense</span></code></a>, <a class="reference internal" href="../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">nlinv()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_mri.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>BlochSim signal models provide nonlinear evaluation and derivative products without assembling a Jacobian.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">SignalModel</span></code></a>, <a class="reference internal" href="../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">BlochSignalModel()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_blochsim.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_signal_models.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Bounded parameterizations constrain all iterates and return parameter maps in physical units.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.initial" title="bartorch.nlop.SignalModel.initial"><code class="xref py py-meth docutils literal notranslate"><span class="pre">initial()</span></code></a>, <a class="reference internal" href="../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel.split" title="bartorch.nlop.SignalModel.split"><code class="xref py py-meth docutils literal notranslate"><span class="pre">split()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nlop_blochsim.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Voxelwise fitting to images or direct fitting to k-space with known or jointly estimated sensitivities.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">mobafit()</span></code></a>, <a class="reference internal" href="../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">moba()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_apps.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Compatible model-based CLI requests use the Python apps; unsupported argument combinations execute the corresponding BART command.</p></td>
+<td><p><a class="reference internal" href="../api/cli.html#module-bartorch.cli" title="bartorch.cli"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.cli</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cli.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id6">
+<h3>Division of responsibility<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: Gauss–Newton updates, conjugate-gradient subproblems, the
+<code class="docutils literal notranslate"><span class="pre">noir</span></code> coil model, and the native <code class="docutils literal notranslate"><span class="pre">moba</span></code> and <code class="docutils literal notranslate"><span class="pre">mobafit</span></code> commands.</p></li>
+<li><p><strong>bartorch</strong>: operator algebra, Python iteration blocks, model-based reconstruction
+apps, and voxelwise Levenberg–Marquardt fitting.</p></li>
+<li><p><strong>BlochSim</strong>: the signal models, their derivatives and the bounded
+parameterisation.</p></li>
+</ul>
+</section>
+</section>
+<section id="learned-reconstruction">
+<h2>Learned reconstruction<a class="headerlink" href="#learned-reconstruction" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Autograd uses operator adjoints for linear applications and Jacobian adjoints for nonlinear applications.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator" title="bartorch.linop.LinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinearOperator</span></code></a>, <a class="reference internal" href="../generated/bartorch.nlop.NonlinearOperator.html#bartorch.nlop.NonlinearOperator" title="bartorch.nlop.NonlinearOperator"><code class="xref py py-class docutils literal notranslate"><span class="pre">NonlinearOperator</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_linop.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Implicit differentiation of a CG solution requires one additional solve, independent of forward iteration count.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">cg()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_autograd.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Unsupported proximal-operator gradients raise an error; terms can be detached explicitly.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.Regularizer.html#bartorch.priors.Regularizer.detach" title="bartorch.priors.Regularizer.detach"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Regularizer.detach()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_autograd.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Neural-network proximal steps support iteration-dependent noise levels and penalties.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a>, <a class="reference internal" href="../generated/bartorch.learning.UNet.html#bartorch.learning.UNet" title="bartorch.learning.UNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">UNet</span></code></a>, <a class="reference internal" href="../generated/bartorch.learning.ComplexNet.html#bartorch.learning.ComplexNet" title="bartorch.learning.ComplexNet"><code class="xref py py-class docutils literal notranslate"><span class="pre">ComplexNet</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_learning_blocks.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Unrolling supports end-to-end gradients, detached iterations and checkpointing; the forward result is unchanged by these differentiation settings.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><code class="xref py py-class docutils literal notranslate"><span class="pre">Unrolled</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Implicit differentiation of a converged, iteration-independent fixed point retains the state of one step.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.optim.FixedPoint.html#bartorch.optim.FixedPoint" title="bartorch.optim.FixedPoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">FixedPoint</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_optim_fixed_point.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Mixed-precision CUDA patch evaluation supports full images stored in CPU memory.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.learning.Patchwise.html#bartorch.learning.Patchwise" title="bartorch.learning.Patchwise"><code class="xref py py-class docutils literal notranslate"><span class="pre">Patchwise</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning_blocks.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Staged training: denoiser pretraining, greedy iteration training and end-to-end training.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.learning.Reconstruction.html#bartorch.learning.Reconstruction" title="bartorch.learning.Reconstruction"><code class="xref py py-class docutils literal notranslate"><span class="pre">Reconstruction</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning_training.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>SSDU partitions the acquired samples into reconstruction and held-out loss subsets.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.learning.split.html#bartorch.learning.split" title="bartorch.learning.split"><code class="xref py py-func docutils literal notranslate"><span class="pre">split()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning_blocks.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_learning_training.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Uncertainty estimation uses voxelwise reconstruction variability and empirical coverage calibration.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.learning.moments.html#bartorch.learning.moments" title="bartorch.learning.moments"><code class="xref py py-func docutils literal notranslate"><span class="pre">moments()</span></code></a>, <a class="reference internal" href="../generated/bartorch.learning.calibrate.html#bartorch.learning.calibrate" title="bartorch.learning.calibrate"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_learning_blocks.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id7">
+<h3>Division of responsibility<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: the encoding operators, the steps of each iteration and the
+proximal operators of its regularizers.</p></li>
+<li><p><strong>bartorch</strong>: autograd through those, the iteration blocks and
+<a class="reference internal" href="../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><code class="xref py py-class docutils literal notranslate"><span class="pre">Unrolled</span></code></a>, the networks for complex images,
+patchwise inference, sample splitting, uncertainty, and
+<a class="reference internal" href="../generated/bartorch.interop.to_deepinv.html#bartorch.interop.to_deepinv" title="bartorch.interop.to_deepinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">to_deepinv()</span></code></a>, which adapts a linear operator to DeepInverse’s
+<code class="docutils literal notranslate"><span class="pre">LinearPhysics</span></code> interface.</p></li>
+<li><p><strong>deepinv, MONAI and torchmetrics</strong> provide losses, metrics and samplers;
+<strong>torchio</strong> datasets, augmentation and patch sampling; <strong>Lightning</strong> the
+training loop, checkpoints and early stopping.</p></li>
+</ul>
+</section>
+</section>
+<section id="performance">
+<h2>Performance<a class="headerlink" href="#performance" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Capability</p></th>
+<th class="head"><p>Implementation</p></th>
+<th class="head"><p>Validation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>OpenMP CPU execution; cuFFT, cuBLAS and cuFINUFFT on CUDA.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/abi/cuda.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cuda.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>A common thread-count setting covers BART, FFT and FINUFFT CPU transforms.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.set_num_threads.html#bartorch.set_num_threads" title="bartorch.set_num_threads"><code class="xref py py-func docutils literal notranslate"><span class="pre">set_num_threads()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>BLAS and LAPACK routines resolve individually from compiled libraries, with MKL preferred; configuration reports their sources.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_backend.py</span></code>, <a class="reference internal" href="../generated/bartorch.show_config.html#bartorch.show_config" title="bartorch.show_config"><code class="xref py py-func docutils literal notranslate"><span class="pre">show_config()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_core.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>CPU FFT uses MKL DFTI when available or the compiled pocketfft implementation otherwise.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/fft.cpp</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_fft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Centred FFT modulations are fused into the Cartesian SENSE execution path for even-length transform axes; standalone FFT uses out-of-place transforms with separate modulation passes.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bartorch_fft</span></code> in <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/ops.c</span></code>, <code class="docutils literal notranslate"><span class="pre">bartorch_grid_fold</span></code> in <code class="docutils literal notranslate"><span class="pre">src/csrc/ops/grid.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_centring.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>FINUFFT selects the highest supported x86-64 instruction-set level unless overridden by <code class="docutils literal notranslate"><span class="pre">BARTORCH_FINUFFT_SIMD</span></code>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_finufft.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>FINUFFT uses oneMKL FFT when available without loading an additional MKL or OpenMP runtime.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/substitute/fftw_bind.c</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Default NUFFT tolerance <span class="math notranslate nohighlight">\(10^{-3}\)</span>, oversampling 1.25; calibration tolerance <span class="math notranslate nohighlight">\(10^{-6}\)</span>, oversampling 2.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">_finufft.py</span></code>, <code class="docutils literal notranslate"><span class="pre">_CALIBRATES</span></code> in <code class="docutils literal notranslate"><span class="pre">_dispatch.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_finufft.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>CUDA stream count and device-memory caching are configurable.</p></td>
+<td><p><a class="reference internal" href="../generated/bartorch.set_cuda_streams.html#bartorch.set_cuda_streams" title="bartorch.set_cuda_streams"><code class="xref py py-func docutils literal notranslate"><span class="pre">set_cuda_streams()</span></code></a>, <a class="reference internal" href="../generated/bartorch.use_cuda_memcache.html#bartorch.use_cuda_memcache" title="bartorch.use_cuda_memcache"><code class="xref py py-func docutils literal notranslate"><span class="pre">use_cuda_memcache()</span></code></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_cuda.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="id8">
+<h3>Division of responsibility<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>BART</strong>: parallel command and operator loops, cuFFT and cuBLAS.</p></li>
+<li><p><strong>bartorch</strong>: backend selection, OpenMP thread count, FINUFFT instruction-set selection,
+transform tolerance and oversampling.</p></li>
+<li><p><strong>Other libraries</strong>: MKL (the <code class="docutils literal notranslate"><span class="pre">mkl</span></code> extra), PyTorch’s library and SciPy’s
+OpenBLAS for BLAS, LAPACK and the FFT; FINUFFT and cuFINUFFT for the NUFFT;
+PyTorch’s OpenMP runtime for the threads (<a class="reference internal" href="../explanations/execution-model.html#openmp-runtime"><span class="std std-ref">OpenMP runtime</span></a>).</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="bart-fork.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">BART fork</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="documentation.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Documentation</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#execution-model">Execution model</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#division-of-responsibility">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#data-layout">Data layout</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-operators">Encoding operators</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#non-cartesian-transform">Non-Cartesian transform</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#regularizers">Regularizers</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#solvers">Solvers</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#model-based-reconstruction">Model-based reconstruction</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#learned-reconstruction">Learned reconstruction</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">Division of responsibility</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#performance">Performance</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Division of responsibility</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By bartorch contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024–2026, bartorch contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

@@ -10,7 +10,14 @@ phase estimate from the symmetric central lines provides an additional
 constraint. This example compares both methods with zero filling and
 with POCS using the known simulated phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Estimate the low-resolution phase from the acquired symmetric k-space
+  region.
+- Compare homodyne and POCS reconstruction with zero filling and a known
+  phase reference.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -61,19 +68,20 @@ kspace = bartorch.fft(truth, (-1, -2), unitary=True) * sampled
 kspace = bt.noise(kspace, variance=1e-6, seed=5) * sampled
 zero_filled = bartorch.fft(kspace, (-1, -2), inverse=True, unitary=True)
 
-print("acquired lines along y:", apps.partial_fourier_range(sampled, -2))
-print("acquired lines along x:", apps.partial_fourier_range(sampled, -1))
+partial = apps.PartialFourier(sampled)
+print("acquired lines along y:", partial.ranges[-2])
+print("acquired lines along x:", partial.ranges[-1])
 
 # %%
 # Homodyne
 # --------
 #
-# :func:`bartorch.apps.partial_fourier_range` detects the truncation
+# :class:`bartorch.apps.PartialFourier` detects the truncation
 # of each axis and returns its inclusive acquired range.
 # :func:`bartorch.apps.partial_fourier`, with the default
 # ``method="homodyne"``, weights the acquired k-space and removes
 # the low-resolution phase before taking the real component.
-homodyne = apps.partial_fourier(zero_filled, sampled)
+homodyne = partial.complete(zero_filled)
 
 # %%
 # POCS
@@ -82,12 +90,12 @@ homodyne = apps.partial_fourier(zero_filled, sampled)
 # ``method="pocs"`` alternates the phase constraint and restoration
 # of acquired k-space samples, for the specified number of sweeps.
 # Its default phase is estimated from the symmetric central region by
-# :func:`bartorch.apps.partial_fourier_phase`. Supplying the true
+# :meth:`bartorch.apps.PartialFourier.phase`. Supplying the true
 # phase in this simulation helps isolate error due to phase estimation
 # from noise and finite iteration count; it is not generally available
 # from a low-resolution reference.
-estimated = apps.partial_fourier_phase(zero_filled, sampled)
-pocs = apps.partial_fourier(zero_filled, sampled, method="pocs", maxiter=20)
+estimated = partial.phase(zero_filled)
+pocs = partial.complete(zero_filled, method="pocs", maxiter=20)
 pocs_reference = apps.partial_fourier(
     zero_filled, sampled, method="pocs", phase=phase.to(torch.complex64), maxiter=20
 )
@@ -104,14 +112,17 @@ for name, image in results.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(5, rows=2)
 peak = float(truth.abs().max())
-axes[0, 0].imshow(truth.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(truth.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("fully sampled")
-axes[1, 0].imshow(torch.angle(estimated), cmap="twilight")
+axes[1, 0].imshow(torch.angle(estimated).T, origin="upper", cmap="twilight")
 axes[1, 0].set_title("estimated phase")
 for column, (name, image) in enumerate(results.items(), start=1):
-    axes[0, column].imshow(image.abs(), cmap="gray", vmin=0, vmax=peak)
+    axes[0, column].imshow(image.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axes[0, column].set_title(name)
-    axes[1, column].imshow((image.abs() - truth.abs()).abs(), cmap="gray", vmin=0, vmax=0.2 * peak)
+    axes[1, column].imshow(
+        (image.abs() - truth.abs()).abs().T, origin="upper", cmap="gray", vmin=0, vmax=0.2 * peak
+    )
     axes[1, column].set_title("difference")
 plt.show()
 # sphinx_gallery_end_ignore

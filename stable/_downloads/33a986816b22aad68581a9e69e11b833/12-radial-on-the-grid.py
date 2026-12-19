@@ -11,7 +11,13 @@ interpolation coefficients from the source sample displacements and
 a Cartesian calibration region. After gridding, Cartesian operators
 can evaluate the normal operator directly on the image grid.
 
-Prerequisites: lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Calibrate iGROG interpolation from Cartesian k-space.
+- Compare gridded Cartesian SENSE with non-Cartesian SENSE using the
+  original trajectory.
+
+**Prerequisites:** lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../04-non-cartesian/02-radial-sense`.
 """
 
@@ -73,7 +79,7 @@ calibration = cartesian[:, centre, centre]
 # iGROG
 # -----
 #
-# :func:`bartorch.tools.igrog` takes radial samples of shape
+# :class:`bartorch.tools.iGROG` takes radial samples of shape
 # ``(coils, *shots, samples)``, trajectory coordinates in grid units
 # in ``(kx, ky)`` order, and Cartesian calibration data of shape
 # ``(coils, y, x)``. Its result contains individual shifted samples
@@ -82,7 +88,7 @@ calibration = cartesian[:, centre, centre]
 # estimated changes in noise variance between interpolated samples;
 # they are not a full covariance whitening across coils and samples.
 coordinates = trajectory.real[..., :2].contiguous()
-gridded = bt.igrog(measured, coordinates, (SIZE, SIZE), calibration)
+gridded = bt.iGROG(calibration)(measured, coordinates, (SIZE, SIZE))
 positions = torch.stack([gridded.index // SIZE, gridded.index % SIZE], -1)  # (M, (y, x))
 weights = gridded.weights()
 print(f"{measured.shape[1] * measured.shape[2]} samples, {gridded.index.numel()} on the grid")
@@ -118,7 +124,8 @@ for axis, (name, shown) in zip(
 ):
     shown = shown.abs()
     shown = shown * float((shown * image.abs()).sum() / (shown * shown).sum())
-    axis.imshow(shown, cmap="gray", vmin=0, vmax=peak)
+    # Transpose BART-image panels for upright anatomical display only.
+    axis.imshow(shown.T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore

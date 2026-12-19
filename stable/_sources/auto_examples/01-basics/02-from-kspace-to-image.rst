@@ -40,7 +40,7 @@ model.
 **Learning objectives**
 
 - Recognise the aliasing of an undersampled Cartesian scan.
-- Compress the channels with :func:`bartorch.tools.cc` and estimate their
+- Compress the channels with :class:`bartorch.tools.CoilCompression` and estimate their
   sensitivities with :func:`bartorch.tools.ecalib` (ESPIRiT).
 - Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
   it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
@@ -182,7 +182,7 @@ combines the coil-image magnitudes by root sum of squares:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 239-252
+.. GENERATED FROM PYTHON SOURCE LINES 239-253
 
 Readout runs horizontally and phase encoding vertically. The zero-filled
 image exhibits aliasing distributed along the phase-encoding direction by
@@ -192,20 +192,24 @@ Coil compression
 ----------------
 
 Overlapping receive sensitivities correlate the coil images, allowing
-compression into a smaller number of virtual channels. :func:`bartorch.tools.cc` finds the
-dominant linear combinations of the receive channels [#huangcc]_ and
-:func:`bartorch.tools.ccapply` projects the data onto them. Six virtual
+compression into a smaller number of virtual channels.
+:class:`bartorch.tools.CoilCompression` finds the dominant linear
+combinations of the receive channels [#huangcc]_. Calling the
+calibrated object projects the data onto them. Six virtual
 channels lose almost nothing, and every later step works on six channels
 instead of eight.
 
-.. GENERATED FROM PYTHON SOURCE LINES 252-258
+.. GENERATED FROM PYTHON SOURCE LINES 253-262
 
 .. code-block:: Python
 
     VIRTUAL = 6
 
-    matrix = bt.cc(measured, channels=VIRTUAL, matrix=True, calib_size=CALIBRATION)
-    compressed = bt.ccapply(measured, matrix, channels=VIRTUAL)
+    centre = SIZE // 2
+    half = CALIBRATION // 2
+    calibration = measured[..., centre - half : centre + half, centre - half : centre + half]
+    compression = bt.CoilCompression(calibration, VIRTUAL)
+    compressed = compression(measured)
     print(f"{measured.shape[0]} channels -> {compressed.shape[0]}")
 
 
@@ -221,7 +225,7 @@ instead of eight.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 259-265
+.. GENERATED FROM PYTHON SOURCE LINES 263-269
 
 Coil sensitivities
 ------------------
@@ -230,7 +234,7 @@ ESPIRiT [#espirit]_ estimates the sensitivities from the ACS region alone.
 ``crop`` masks maps where the ESPIRiT eigenvalue is below the selected
 threshold. Lesson 3 looks inside this step.
 
-.. GENERATED FROM PYTHON SOURCE LINES 265-281
+.. GENERATED FROM PYTHON SOURCE LINES 269-285
 
 .. code-block:: Python
 
@@ -256,7 +260,7 @@ threshold. Lesson 3 looks inside this step.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 282-289
+.. GENERATED FROM PYTHON SOURCE LINES 286-293
 
 SENSE
 -----
@@ -266,7 +270,7 @@ With the sensitivities you can solve the model at the top of the page.
 takes an image of ``(y, x)`` to the k-space of every channel, zero on the
 lines you skipped.
 
-.. GENERATED FROM PYTHON SOURCE LINES 289-291
+.. GENERATED FROM PYTHON SOURCE LINES 293-295
 
 .. code-block:: Python
 
@@ -285,7 +289,7 @@ lines you skipped.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 292-303
+.. GENERATED FROM PYTHON SOURCE LINES 296-307
 
 SENSE [#sense]_ is the image whose predicted k-space is closest to the
 measured one, with a small Tikhonov weight :math:`\lambda` against noise:
@@ -299,7 +303,7 @@ first divided by the scale :func:`bartorch.optim.data_scaling` estimates,
 so that the weight does not depend on the units of the k-space, and the
 image is multiplied back:
 
-.. GENERATED FROM PYTHON SOURCE LINES 303-305
+.. GENERATED FROM PYTHON SOURCE LINES 307-309
 
 .. code-block:: Python
 
@@ -312,12 +316,12 @@ image is multiplied back:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-308
+.. GENERATED FROM PYTHON SOURCE LINES 310-312
 
 :func:`bartorch.apps.pics` runs these steps in one call, as BART's ``pics``
 command does; with only ``l2`` it is the same conjugate-gradient SENSE:
 
-.. GENERATED FROM PYTHON SOURCE LINES 308-320
+.. GENERATED FROM PYTHON SOURCE LINES 312-324
 
 .. code-block:: Python
 
@@ -338,12 +342,12 @@ command does; with only ``l2`` it is the same conjugate-gradient SENSE:
 
  .. code-block:: none
 
-    relative difference to pics: 8.7e-05
+    relative difference to pics: 8.6e-05
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 321-333
+.. GENERATED FROM PYTHON SOURCE LINES 325-337
 
 SENSE reduces aliasing substantially. Noise amplification is most evident
 where coil sensitivity profiles are less distinct. Residual incoherent
@@ -358,7 +362,7 @@ image is sparse in a wavelet basis while noise is not. So you can ask
 coefficients [#lustig]_: give it a :class:`bartorch.priors.Wavelet` term
 over the two image axes, and let FISTA [#beck]_ solve it.
 
-.. GENERATED FROM PYTHON SOURCE LINES 333-357
+.. GENERATED FROM PYTHON SOURCE LINES 337-361
 
 .. code-block:: Python
 
@@ -395,14 +399,14 @@ over the two image axes, and let FISTA [#beck]_ solve it.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 358-362
+.. GENERATED FROM PYTHON SOURCE LINES 362-366
 
 The error maps are on one scale. The wavelet penalty removes most of the
 noise and the speckle; in the enlarged region behind the ventricles the
 cortex is sharp and the white matter smooth. The NRMSE and SSIM say the
 same:
 
-.. GENERATED FROM PYTHON SOURCE LINES 362-367
+.. GENERATED FROM PYTHON SOURCE LINES 366-371
 
 .. code-block:: Python
 
@@ -426,7 +430,7 @@ same:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 368-381
+.. GENERATED FROM PYTHON SOURCE LINES 372-385
 
 ``scaled=True`` fits one global factor before comparing, so that only the
 shape of the error counts and not the overall scale of the image. You
@@ -442,7 +446,7 @@ Exercise: acceleration factor
 How far can you push the acceleration? Rerun the same two reconstructions
 with every third, fourth, fifth and sixth line, keeping the ACS block:
 
-.. GENERATED FROM PYTHON SOURCE LINES 381-409
+.. GENERATED FROM PYTHON SOURCE LINES 385-413
 
 .. code-block:: Python
 
@@ -450,7 +454,7 @@ with every third, fourth, fifth and sixth line, keeping the ACS block:
     scores = {"SENSE": [], "wavelet CS": []}
     for R in accelerations:
         acquired = kspace[:, None] * simulate(R, CALIBRATION)
-        data = bt.ccapply(acquired, matrix, channels=VIRTUAL)
+        data = compression(acquired)
         maps_R = bt.ecalib(data, maps=1, calib_size=CALIBRATION, crop=0.8)
         sense_R = apps.pics(data, maps_R, l2=0.001, maxiter=60)
         wavelet_R = apps.pics(
@@ -475,7 +479,7 @@ with every third, fourth, fifth and sixth line, keeping the ACS block:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 410-428
+.. GENERATED FROM PYTHON SOURCE LINES 414-432
 
 Both errors grow with the acceleration. The wavelet penalty stays ahead
 everywhere, but its lead shrinks: with fewer lines there is less incoherence
@@ -489,14 +493,14 @@ Reproducible recipe
 
    Reconstruct a 2D Cartesian multichannel k-space of shape (coils, 1, y, x),
    undersampled along y with a fully sampled 24-line ACS block, with bartorch.
-   Compress to 6 virtual channels with bt.cc and bt.ccapply, estimate one set
+   Compress to 6 virtual channels with bt.CoilCompression, estimate one set
    of ESPIRiT maps with bt.ecalib (crop 0.8), then reconstruct with
    apps.pics twice: SENSE (l2=0.001, 60 CG iterations) and wavelet
    compressed sensing (priors.Wavelet over the last two axes, weight 0.004,
    FISTA, 100 iterations). Report NRMSE and SSIM of both magnitudes against
    the reference after a global least-squares scale.
 
-.. GENERATED FROM PYTHON SOURCE LINES 430-459
+.. GENERATED FROM PYTHON SOURCE LINES 434-463
 
 References
 ----------
@@ -531,7 +535,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.680 seconds)
+   **Total running time of the script:** (0 minutes 4.607 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_02-from-kspace-to-image.py:

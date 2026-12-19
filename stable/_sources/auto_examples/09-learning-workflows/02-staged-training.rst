@@ -42,9 +42,14 @@ fine-tuning using gradient checkpointing. Greedy training and
 checkpointing reduce activation memory relative to an ordinary
 end-to-end backward pass.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 30-207
+- Construct an unrolled SENSE network with iteration-specific denoisers.
+- Train successive reconstruction stages and evaluate the final network.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 35-212
 
 
 
@@ -53,7 +58,7 @@ Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 208-222
+.. GENERATED FROM PYTHON SOURCE LINES 213-227
 
 Training and validation data
 ----------------------------
@@ -70,7 +75,7 @@ Relative proton densities for BrainWeb v2 are illustrative assignments,
 since its tissue table does not supply PD. The signal is the
 membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 222-243
+.. GENERATED FROM PYTHON SOURCE LINES 227-248
 
 .. code-block:: Python
 
@@ -102,7 +107,7 @@ membership-weighted sum of the tissue-specific spin-echo signals.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 244-253
+.. GENERATED FROM PYTHON SOURCE LINES 249-258
 
 Simulated acquisition
 ---------------------
@@ -114,7 +119,7 @@ deviation 0.02 relative to unit image amplitude is added to the
 encoded data. The realized acceleration depends on the number of
 selected phase encodes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 253-268
+.. GENERATED FROM PYTHON SOURCE LINES 258-273
 
 .. code-block:: Python
 
@@ -147,7 +152,7 @@ selected phase encodes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 269-284
+.. GENERATED FROM PYTHON SOURCE LINES 274-289
 
 Training dataset
 ----------------
@@ -165,7 +170,7 @@ image. Do not apply independent nonlinear intensity transforms
 to the real and imaginary channels without considering their
 effect on complex signal.
 
-.. GENERATED FROM PYTHON SOURCE LINES 284-327
+.. GENERATED FROM PYTHON SOURCE LINES 289-332
 
 .. code-block:: Python
 
@@ -219,7 +224,7 @@ effect on complex signal.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 328-339
+.. GENERATED FROM PYTHON SOURCE LINES 333-344
 
 Iteration-conditioned network
 -----------------------------
@@ -233,7 +238,7 @@ network call; :class:`~bartorch.priors.ImplicitPrior` with
 network starts as the identity, so the untrained reconstruction
 reduces to a sequence of gradient steps.
 
-.. GENERATED FROM PYTHON SOURCE LINES 339-347
+.. GENERATED FROM PYTHON SOURCE LINES 344-352
 
 .. code-block:: Python
 
@@ -258,13 +263,13 @@ reduces to a sequence of gradient steps.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 348-351
+.. GENERATED FROM PYTHON SOURCE LINES 353-356
 
 Each stage uses :class:`~bartorch.learning.Reconstruction` as a
 Lightning training module with the appropriate objective and
 training items.
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-364
+.. GENERATED FROM PYTHON SOURCE LINES 356-369
 
 .. code-block:: Python
 
@@ -288,7 +293,7 @@ training items.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 365-373
+.. GENERATED FROM PYTHON SOURCE LINES 370-378
 
 Denoiser pretraining
 --------------------
@@ -299,7 +304,7 @@ Associate each degradation level with an iteration index and
 train the denoiser against the corresponding reference image.
 The encoding is only used to generate these pairs.
 
-.. GENERATED FROM PYTHON SOURCE LINES 373-393
+.. GENERATED FROM PYTHON SOURCE LINES 378-398
 
 .. code-block:: Python
 
@@ -338,7 +343,7 @@ The encoding is only used to generate these pairs.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 394-406
+.. GENERATED FROM PYTHON SOURCE LINES 399-411
 
 Greedy training
 ---------------
@@ -353,7 +358,7 @@ sequence of prior iterates.
 Evaluate intermediate models by the mean magnitude PSNR and SSIM
 on validation slices.
 
-.. GENERATED FROM PYTHON SOURCE LINES 406-435
+.. GENERATED FROM PYTHON SOURCE LINES 411-440
 
 .. code-block:: Python
 
@@ -393,7 +398,7 @@ on validation slices.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 436-444
+.. GENERATED FROM PYTHON SOURCE LINES 441-449
 
 End-to-end fine-tuning
 ----------------------
@@ -404,7 +409,7 @@ intrastep activations during the backward pass. This reduces
 activation memory without detaching the iterations, provided
 the recomputation reproduces the forward calculation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 444-452
+.. GENERATED FROM PYTHON SOURCE LINES 449-457
 
 .. code-block:: Python
 
@@ -423,7 +428,7 @@ the recomputation reproduces the forward calculation.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 453-459
+.. GENERATED FROM PYTHON SOURCE LINES 458-464
 
 Results
 -------
@@ -432,7 +437,7 @@ The untrained stack (gradient descent) and conventional
 20-iteration CG-SENSE provide baselines. Compare each trained
 stage against these baselines.
 
-.. GENERATED FROM PYTHON SOURCE LINES 459-472
+.. GENERATED FROM PYTHON SOURCE LINES 464-477
 
 .. code-block:: Python
 
@@ -453,16 +458,16 @@ stage against these baselines.
  .. code-block:: none
 
                    untrained   PSNR 27.01 dB   SSIM 0.622
-         denoiser pretrained   PSNR 25.16 dB   SSIM 0.817
-                      greedy   PSNR 27.97 dB   SSIM 0.820
-                  end to end   PSNR 28.79 dB   SSIM 0.852
+         denoiser pretrained   PSNR 25.31 dB   SSIM 0.823
+                      greedy   PSNR 28.14 dB   SSIM 0.796
+                  end to end   PSNR 28.82 dB   SSIM 0.824
      CG SENSE, 20 iterations   PSNR 23.88 dB   SSIM 0.491
-    learned step: 1.143
+    learned step: 1.159
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 473-480
+.. GENERATED FROM PYTHON SOURCE LINES 478-485
 
 The reported validation metrics characterize the successive
 training stages for this simulation. The denoiser's pretraining
@@ -472,7 +477,7 @@ greedy stage exposes the network to the latter. With few images
 and epochs, neither metric nor the relative ordering should be
 taken as a general performance claim.
 
-.. GENERATED FROM PYTHON SOURCE LINES 480-492
+.. GENERATED FROM PYTHON SOURCE LINES 485-497
 
 
 
@@ -490,7 +495,7 @@ taken as a general performance claim.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
-         :alt: CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.113
+         :alt: CG-SENSE NRMSE 0.211, unrolled, staged NRMSE 0.112
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_02-staged-training_002.png
          :class: sphx-glr-multi-img
 
@@ -498,7 +503,7 @@ taken as a general performance claim.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 493-502
+.. GENERATED FROM PYTHON SOURCE LINES 498-507
 
 Compare residual aliasing, spatially varying noise and error at
 tissue boundaries.
@@ -510,7 +515,7 @@ Store a half-precision copy of the trained weights to reduce the
 checkpoint size. This introduces rounding; loading the weights
 back into a float32 model does not recover the discarded precision.
 
-.. GENERATED FROM PYTHON SOURCE LINES 502-511
+.. GENERATED FROM PYTHON SOURCE LINES 507-516
 
 .. code-block:: Python
 
@@ -531,12 +536,12 @@ back into a float32 model does not recover the discarded precision.
 
  .. code-block:: none
 
-    restored: PSNR 28.79 dB
+    restored: PSNR 28.82 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 512-517
+.. GENERATED FROM PYTHON SOURCE LINES 517-522
 
 Validation by iteration
 -----------------------
@@ -544,7 +549,7 @@ Validation by iteration
 Use :meth:`~bartorch.learning.Unrolled.steps` to compare the PSNR
 after each update for the trained and untrained stacks.
 
-.. GENERATED FROM PYTHON SOURCE LINES 517-536
+.. GENERATED FROM PYTHON SOURCE LINES 522-541
 
 .. code-block:: Python
 
@@ -568,13 +573,13 @@ after each update for the trained and untrained stacks.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 537-540
+.. GENERATED FROM PYTHON SOURCE LINES 542-545
 
 PSNR along the unrolled sequence measures image fidelity to
 the simulated reference. It is not necessarily monotonic for
 every input, and is distinct from convergence of the data term.
 
-.. GENERATED FROM PYTHON SOURCE LINES 542-559
+.. GENERATED FROM PYTHON SOURCE LINES 547-564
 
 References
 ----------
@@ -597,7 +602,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 32.230 seconds)
+   **Total running time of the script:** (1 minutes 18.741 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_02-staged-training.py:

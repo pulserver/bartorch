@@ -7,6 +7,10 @@
 .. autoclass:: SpiralTransfer
    :show-inheritance:
 
+   .. automethod:: from_factors
+
+   .. automethod:: apply
+
    .. autoproperty:: separable
 
    .. autoproperty:: terms

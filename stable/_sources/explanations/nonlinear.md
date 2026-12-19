@@ -15,10 +15,8 @@ When the unknowns include both the image and coil sensitivities, their product m
 ```
 
 A $T_2$ decay fitted voxel by voxel by {class}`~bartorch.nlop.IRGNMBlock`
-from a start of 80 ms, regularized towards the middle of the $T_2$ bound
-(`scripts/figures/model.py`). The early, strongly weighted steps stay near
-the centre; the error falls once $\alpha_k$ is small enough for the data to
-dominate.
+initialized at 80 ms and regularized towards the midpoint of the $T_2$ bounds
+(`scripts/figures/model.py`). Early iterations remain near the reference because of strong regularization; error decreases as the weight $\alpha_k$ decreases and data consistency becomes dominant.
 
 ## Signal models
 
@@ -45,7 +43,7 @@ $$
 
 Where:
 
-- $x_k$ is the stacked estimate of the parameter maps and the coil maps at step $k$, and $x_{\mathrm{ref}}$ the reference it is pulled towards.
+- $x_k$ is the stacked estimate of the parameter maps and the coil maps at step $k$, and $x_{\mathrm{ref}}$ the regularization reference.
 - $F$ is the forward model and $DF = DF_{x_k}$ its Jacobian at $x_k$; $DF^H$ is the adjoint of $DF$.
 - $y$ is the measured data and $\alpha_k > 0$ the regularization weight at step $k$.
 
@@ -56,20 +54,17 @@ is a regularization parameter: early stopping can suppress noise amplification b
 
 ## Sobolev weighting
 
-In $S_c \cdot x$ any nonzero function can move from the coils to the image
-without changing the data. `nlinv` solves for the coils as k-space
+The product $S_c \cdot x$ is invariant under reciprocal spatial scaling of the sensitivity maps and image by a nonzero function. `nlinv` solves for the coils as k-space
 coefficients $\hat{s}$ with $S = \mathcal{F}^{-1}[(1 + a|k|^2)^{-b/2}\hat{s}]$,
-so the penalty on $\hat{s}$ is a Sobolev norm of $S$ and the image receives the
-high spatial frequencies.[^nlinv] `moba` uses the same weighting for its coils,
+so the penalty on $\hat{s}$ is a Sobolev norm of $S$ which promotes smooth sensitivities and assigns high spatial frequencies primarily to the image.[^nlinv] `moba` uses the same weighting for its coils,
 and `apps.moba(smooth=...)` applies it to a parameter map such as B1 or B0.
 
 ## Bounded parameters
 
 A bounded parameter is solved for through a transformed variable: a scaled
 sigmoid for a two-sided bound, a softplus for a one-sided one. The transformed variables keep iterates inside the bounds; sensible scaling can also improve conditioning when parameters have different units. The data term remains
-nonconvex in $\theta$, so the result depends on the start.[^sumpf] Which
-command lines the apps answer, and why the others go to BART, is listed in
-{doc}`../developer-guide/internals/model-based`.
+nonconvex in $\theta$, so the solution can depend on initialization.[^sumpf] Supported command-line options and conditions for direct BART execution are documented in
+{doc}`../technical-reference/model-based`.
 
 :::{note}
 - {doc}`../api/nlop` and {doc}`../api/apps`: the operators, the signal models, IRGNM and the apps.

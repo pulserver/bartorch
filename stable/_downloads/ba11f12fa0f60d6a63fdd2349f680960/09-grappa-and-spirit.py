@@ -10,7 +10,13 @@ than explicit sensitivity maps. POCSENSE and SENSE use maps estimated
 by ESPIRiT. In addition, compare the noniterative SENSE solution on a
 strictly periodic sampling lattice.
 
-Prerequisites: lessons 2 and 3,
+**Learning objectives**
+
+- Calibrate GRAPPA and SPIRiT kernels from the autocalibration region.
+- Compare kernel-based, sensitivity-based and direct periodic-lattice
+  reconstructions.
+
+**Prerequisites:** lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 """
@@ -73,14 +79,11 @@ print(f"{int(acquired.sum())} of {SIZE} lines acquired")
 # GRAPPA
 # ------
 #
-# :func:`bartorch.tools.grappa_kernel` fits a kernel for each missing
-# position in the period-three sampling lattice using the calibration
-# region. :func:`bartorch.tools.grappa` interpolates the missing
-# samples; replace the interpolated central lines with their measured values.
-cell = torch.tensor([[True], [False], [False]])
+# :class:`bartorch.linop.Grappa` fits and applies kernels for the sampling
+# lattice. Replace the interpolated central lines with their measured values.
 calibration = full[:, centre]
-kernels = bt.grappa_kernel(calibration, cell, size=5)
-filled = bt.grappa(full * lattice[:, None], kernels, cell)
+fill = linop.Grappa(calibration, lattice[:, None].expand(SIZE, SIZE), kernel_size=5)
+filled = fill(full * lattice[:, None])
 filled[:, centre] = full[:, centre]
 grappa_image = bartorch.rss(bartorch.ifft(filled, axes=(-2, -1)), axes=(0,))
 
@@ -100,9 +103,8 @@ grappa_image = bartorch.rss(bartorch.ifft(filled, axes=(-2, -1)), axes=(0,))
 # where :math:`P` retains measured samples. Both terms are quadratic;
 # solve with :func:`bartorch.optim.cg` and a
 # :class:`bartorch.optim.Tikhonov` penalty using the consistency operator
-# :func:`bartorch.linop.spirit_consistency`.
-kernel = bt.spirit_kernel(calibration, size=5)
-consistency = linop.spirit_consistency(kernel, (SIZE, SIZE))
+# :func:`bartorch.linop.SPIRiT`.
+consistency = linop.SPIRiT(calibration, (SIZE, SIZE), kernel_size=5)
 sampling = linop.Diagonal(mask.expand(COILS, SIZE, SIZE).to(torch.complex64), (COILS, SIZE, SIZE))
 spirit = optim.cg(measured, sampling, terms=optim.Tikhonov(1.0, operator=consistency), maxiter=50)
 spirit_image = bartorch.rss(bartorch.ifft(spirit, axes=(-2, -1)), axes=(0,))
@@ -148,12 +150,13 @@ for name, image in results.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(6)
 peak = float(reference.abs().max())
-axes[0, 0].imshow(reference.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(reference.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("fully sampled")
 for axis, (name, image) in zip(axes[0, 1:], results.items()):
     image = image.abs()
     image = image * float((image * reference.abs()).sum() / (image * image).sum())
-    axis.imshow(image, cmap="gray", vmin=0, vmax=peak)
+    axis.imshow(image.T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore

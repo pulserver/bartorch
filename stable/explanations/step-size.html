@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,12 +58,11 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/explanations/step-size.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -72,7 +71,7 @@
     <link rel="prev" title="Solvers" href="solvers.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -203,39 +202,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
-<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -278,9 +244,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -290,6 +280,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -536,31 +545,24 @@
 <li><p>Data normalization with <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> makes the weight less sensitive to overall intensity scale.</p></li>
 </ul>
 </div>
-<p>Proximal-gradient methods converge only with a step below a bound set by the encoding, and the weight <span class="math notranslate nohighlight">\(\lambda\)</span> of a penalty means something only relative to the scale of the data. Both are set before a solve.</p>
+<p>The encoding determines the admissible step size for proximal-gradient methods. The regularization weight <span class="math notranslate nohighlight">\(\lambda\)</span> must be interpreted relative to the scale of the data-consistency term.</p>
 <section id="step-size">
 <h2>Step size<a class="headerlink" href="#step-size" title="Link to this heading">#</a></h2>
 <p>The gradient of <span class="math notranslate nohighlight">\(\tfrac12\lVert Ax-y\rVert^2\)</span> is Lipschitz continuous with constant <span class="math notranslate nohighlight">\(L = \lambda_{\max}(A^HA)\)</span>. A conventional step-size choice for IST and FISTA is <span class="math notranslate nohighlight">\(0&lt;\tau\leq 1/L\)</span> for a convex objective with an exact proximal operator.
-Their default step, BART’s, is 0.95 and is not divided by <span class="math notranslate nohighlight">\(L\)</span>; it suits
+The default step size follows BART (0.95 without division by <span class="math notranslate nohighlight">\(L\)</span>). This value is appropriate for
 Cartesian SENSE with a unitary FFT, a binary pattern and sensitivities of unit
 root sum of squares, where <span class="math notranslate nohighlight">\(L\)</span> is at most one (0.998 for the problem in the
 figure, from <a class="reference internal" href="../generated/bartorch.optim.maxeigen.html#bartorch.optim.maxeigen" title="bartorch.optim.maxeigen"><code class="xref py py-func docutils literal notranslate"><span class="pre">maxeigen()</span></code></a>). For another encoding, a
-non-Cartesian one in particular, use <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> in the solver (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>). BART estimates <span class="math notranslate nohighlight">\(L\)</span> by 30 power iterations and divides the supplied step by that estimate. The power iteration
-starts from a random vector, so two such runs agree to its convergence and not
-to the bit. ADMM uses a penalty parameter <span class="math notranslate nohighlight">\(\rho\)</span> rather than the proximal-gradient step size; its selection affects convergence.</p>
+non-Cartesian one in particular, use <code class="docutils literal notranslate"><span class="pre">eigen=True</span></code> in the solver (or <code class="docutils literal notranslate"><span class="pre">eigen_step=True</span></code> in <code class="docutils literal notranslate"><span class="pre">apps.pics</span></code>). BART estimates <span class="math notranslate nohighlight">\(L\)</span> by 30 power iterations and divides the supplied step by that estimate. Power iteration starts from a random vector; repeated estimates may differ within the convergence tolerance rather than agree bitwise. ADMM uses a penalty parameter <span class="math notranslate nohighlight">\(\rho\)</span> rather than the proximal-gradient step size; its selection affects convergence.</p>
 </section>
 <section id="data-scaling">
 <h2>Data scaling<a class="headerlink" href="#data-scaling" title="Link to this heading">#</a></h2>
-<p><span class="math notranslate nohighlight">\(\lambda\)</span> is relative to the image and data scaling: multiplying both by a positive constant <span class="math notranslate nohighlight">\(c\)</span> scales the squared data term by <span class="math notranslate nohighlight">\(c^2\)</span>, but the <span class="math notranslate nohighlight">\(\ell_1\)</span> and TV penalties by <span class="math notranslate nohighlight">\(c\)</span>. The same numerical weight therefore changes the balance. BART’s reconstructions therefore divide the data
-by an estimate of its scale before iterating, and a weight is chosen for the
-divided data. <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> is that estimate: on a grid,
-the 90th percentile of the magnitudes of the root-sum-of-squares image of the
-fully sampled k-space centre (at most 32 samples per axis), or their maximum
-when it exceeds that percentile by twice the percentile’s distance from the
-median; with an encoding <code class="docutils literal notranslate"><span class="pre">A</span></code>, the same rule on
-<span class="math notranslate nohighlight">\(\lvert A^Hy\rvert\)</span>. <a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> divides by it unless
-<code class="docutils literal notranslate"><span class="pre">scaling</span></code> is given, and multiplies the image back by it, as <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code> does, so that the
-image is in the units of the data; <code class="docutils literal notranslate"><span class="pre">rescale=False</span></code> returns the image of the
-divided data.</p>
+<p><span class="math notranslate nohighlight">\(\lambda\)</span> is relative to the image and data scaling: multiplying both by a positive constant <span class="math notranslate nohighlight">\(c\)</span> scales the squared data term by <span class="math notranslate nohighlight">\(c^2\)</span>, but the <span class="math notranslate nohighlight">\(\ell_1\)</span> and TV penalties by <span class="math notranslate nohighlight">\(c\)</span>. The same numerical weight therefore changes the balance. BART normalizes the data before reconstruction. <a class="reference internal" href="../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">data_scaling()</span></code></a> computes the normalization factor using the following estimator:</p>
+<ul class="simple">
+<li><p>For Cartesian k-space without an encoding operator, compute the root-sum-of-squares image of the central k-space region (at most 32 samples along each axis).</p></li>
+<li><p>With an encoding <code class="docutils literal notranslate"><span class="pre">A</span></code>, use the magnitude of the adjoint image <span class="math notranslate nohighlight">\(\lvert A^Hy\rvert\)</span>.</p></li>
+</ul>
+<p>Let <span class="math notranslate nohighlight">\(p_{90}\)</span> and <span class="math notranslate nohighlight">\(p_{50}\)</span> denote the 90th percentile and median of the image magnitudes. Use <span class="math notranslate nohighlight">\(p_{90}\)</span> unless the maximum magnitude exceeds <span class="math notranslate nohighlight">\(p_{90} + 2(p_{90}-p_{50})\)</span>, in which case use the maximum. <a class="reference internal" href="../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">pics()</span></code></a> divides its input by the estimated factor unless <code class="docutils literal notranslate"><span class="pre">scaling</span></code> is supplied. By default, the reconstructed image is rescaled to the original data units, corresponding to BART <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">-S</span></code>; <code class="docutils literal notranslate"><span class="pre">rescale=False</span></code> returns the normalized image.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <ul class="simple">

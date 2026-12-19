@@ -30,9 +30,16 @@ The Shepp-Logan phantom is evaluated analytically in k-space. This avoids
 the finite pixel grid of an image-based simulation when comparing sampling
 patterns.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 18-45
+- Remove readout oversampling in the image domain and compare it with
+  k-space truncation.
+- Compare the effects of Fermi and Hann apodization on Gibbs ringing and
+  resolution.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 25-55
 
 .. code-block:: Python
 
@@ -51,7 +58,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 46-58
+.. GENERATED FROM PYTHON SOURCE LINES 56-68
 
 Readout oversampling
 --------------------
@@ -66,7 +73,7 @@ Here, 256 readout samples and 128 phase encodes are specified in grid
 units of the prescribed 128 x 128 matrix. The first trajectory component
 is :math:`k_x`, corresponding to the last image axis.
 
-.. GENERATED FROM PYTHON SOURCE LINES 58-78
+.. GENERATED FROM PYTHON SOURCE LINES 68-88
 
 .. code-block:: Python
 
@@ -96,7 +103,7 @@ is :math:`k_x`, corresponding to the last image axis.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 79-89
+.. GENERATED FROM PYTHON SOURCE LINES 89-99
 
 Only the central half of the reconstructed readout FOV (outlined in the
 figure) is required. :func:`bartorch.remove_readout_oversampling` uses an
@@ -109,7 +116,7 @@ oversampling-corrected data by
 :math:`\sqrt{2}` to compare amplitudes with the reference acquisition;
 the same amplitude scale is used for the truncated comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 89-108
+.. GENERATED FROM PYTHON SOURCE LINES 99-118
 
 .. code-block:: Python
 
@@ -137,7 +144,7 @@ the same amplitude scale is used for the truncated comparison.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 109-126
+.. GENERATED FROM PYTHON SOURCE LINES 119-136
 
 The NRMSE and difference image quantify the effect of image-domain
 cropping, including residual differences from ringing of the band-limited
@@ -157,7 +164,7 @@ A 64 x 64 acquisition is zero-filled to 128 x 128 to resolve ringing
 between acquired image-grid points. Zero filling interpolates the image;
 it does not improve the spatial resolution.
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-136
+.. GENERATED FROM PYTHON SOURCE LINES 136-146
 
 .. code-block:: Python
 
@@ -178,7 +185,7 @@ it does not improve the spatial resolution.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 137-145
+.. GENERATED FROM PYTHON SOURCE LINES 147-155
 
 The Fermi window (:func:`bartorch.fermi_window`) has independent
 parameters for its half-height radius and transition width. A Hann window
@@ -189,7 +196,7 @@ Evaluate the PSF on a grid eight times finer than the acquisition grid.
 For a rectangular window the sinc zeros coincide with the original
 sampling grid, obscuring the side lobes on that grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 145-165
+.. GENERATED FROM PYTHON SOURCE LINES 155-175
 
 .. code-block:: Python
 
@@ -220,11 +227,11 @@ sampling grid, obscuring the side lobes on that grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 166-167
+.. GENERATED FROM PYTHON SOURCE LINES 176-177
 
 Apply the corresponding k-space weights with :func:`bartorch.apodize`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 167-175
+.. GENERATED FROM PYTHON SOURCE LINES 177-185
 
 .. code-block:: Python
 
@@ -243,7 +250,7 @@ Apply the corresponding k-space weights with :func:`bartorch.apodize`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 176-181
+.. GENERATED FROM PYTHON SOURCE LINES 186-191
 
 Compare ringing (signal standard deviation in a uniform region adjacent to
 the skull), the PSF full width at half maximum (FWHM), and the largest
@@ -251,7 +258,7 @@ normalized PSF magnitude beyond three acquired pixels. The FWHM is
 reported in pixels of the 64 x 64 acquisition rather than the interpolated
 image grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 181-232
+.. GENERATED FROM PYTHON SOURCE LINES 191-242
 
 
 
@@ -286,7 +293,7 @@ image grid.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 233-250
+.. GENERATED FROM PYTHON SOURCE LINES 243-260
 
 The panels compare ringing adjacent to the skull at a common display
 scale. The smaller side lobes of the apodized PSFs correspond to reduced
@@ -306,7 +313,7 @@ The radial value is 0.5 there; the separable value is the product of
 the one-dimensional kernel evaluated at :math:`1/\sqrt{d}` along each
 of :math:`d` axes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 250-285
+.. GENERATED FROM PYTHON SOURCE LINES 260-295
 
 .. code-block:: Python
 
@@ -355,7 +362,7 @@ of :math:`d` axes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 286-296
+.. GENERATED FROM PYTHON SOURCE LINES 296-306
 
 The separable window retains more of the diagonal spatial frequencies.
 The radial window gives a more isotropic response on a square grid.
@@ -368,7 +375,7 @@ Fermi transition width
 With the half-height radius fixed at 0.8, vary the transition width to
 compare ringing and PSF FWHM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 296-304
+.. GENERATED FROM PYTHON SOURCE LINES 306-314
 
 .. code-block:: Python
 
@@ -396,13 +403,13 @@ compare ringing and PSF FWHM.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 305-308
+.. GENERATED FROM PYTHON SOURCE LINES 315-318
 
 The FWHM is estimated on a grid sampled every eighth acquired pixel.
 A narrower transition tends towards a rectangular truncation at 80 %
 of the acquired k-space radius, not towards the unapodized acquisition.
 
-.. GENERATED FROM PYTHON SOURCE LINES 310-317
+.. GENERATED FROM PYTHON SOURCE LINES 320-327
 
 References
 ----------
@@ -415,7 +422,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.716 seconds)
+   **Total running time of the script:** (0 minutes 0.638 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_01-readout-oversampling-and-apodization.py:

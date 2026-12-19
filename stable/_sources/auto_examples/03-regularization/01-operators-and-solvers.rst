@@ -149,7 +149,7 @@ any pair of vectors, random ones included:
 
  .. code-block:: none
 
-    relative difference 1.71e-07
+    relative difference 1.82e-07
 
 
 
@@ -417,7 +417,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.466 seconds)
+   **Total running time of the script:** (0 minutes 4.116 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_01-operators-and-solvers.py:

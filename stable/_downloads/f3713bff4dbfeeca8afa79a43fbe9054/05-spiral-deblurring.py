@@ -8,7 +8,13 @@ reconstruction for correcting off-resonance blurring in a simulated
 interleaved spiral acquisition. A known 3 T field map permits direct
 comparison with corresponding on-resonance reconstructions.
 
-Prerequisites: lessons 7 and 8,
+**Learning objectives**
+
+- Simulate spiral data in a spatially varying off-resonance field.
+- Compare multifrequency interpolation with time-segmented model-based
+  reconstruction.
+
+**Prerequisites:** lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
 """
@@ -76,7 +82,7 @@ def brainweb_head(size, fov_mm, slice_mm):
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle
@@ -293,15 +299,15 @@ plt.show()
 # its local field value. Here the readout timing depends only on
 # :math:`|k|`, so :class:`~bartorch.tools.ReadoutTiming` can construct
 # the radial time map from the first interleaf. The interpolation transfer
-# is fitted with :func:`~bartorch.tools.fit_transfer`; its automatic
+# is fitted with :class:`~bartorch.tools.SpiralTransfer`; its automatic
 # frequency selection targets the specified RMS transfer error.
 timing = tools.ReadoutTiming.from_trajectory(
     trajectory[0, :, :2],
     duration=READOUT_S,
 )
 band = float(field_map[head].abs().max())
-transfer = tools.fit_transfer(timing, band=band)
-deblurred = tools.deblur(blurred, field_map, transfer)
+transfer = tools.SpiralTransfer(timing, band=band)
+deblurred = transfer.apply(blurred, field_map)
 
 # sphinx_gallery_start_ignore
 print(
@@ -415,8 +421,8 @@ plt.show()
 # brain NRMSE.
 rows = []
 for terms in (9, 13, 17, 21, 25):
-    trial = tools.fit_transfer(timing, band=band, terms=terms)
-    corrected = tools.deblur(blurred, field_map, trial)
+    trial = tools.SpiralTransfer(timing, band=band, terms=terms)
+    corrected = trial.apply(blurred, field_map)
     rows.append((terms, trial, corrected))
 
 # sphinx_gallery_start_ignore

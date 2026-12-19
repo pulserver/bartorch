@@ -29,9 +29,16 @@ phase estimate from the symmetric central lines provides an additional
 constraint. This example compares both methods with zero filling and
 with POCS using the known simulated phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-37
+- Estimate the low-resolution phase from the acquired symmetric k-space
+  region.
+- Compare homodyne and POCS reconstruction with zero filling and a known
+  phase reference.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 24-44
 
 
 
@@ -40,7 +47,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-44
+.. GENERATED FROM PYTHON SOURCE LINES 45-51
 
 Acquisition
 -----------
@@ -49,7 +56,7 @@ Use an analytical phantom with a known smooth quadratic phase.
 Retain 5/8 of the phase-encoding lines (axis ``-2``), including
 a symmetric region about the zero frequency; discard the remainder.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-67
+.. GENERATED FROM PYTHON SOURCE LINES 51-75
 
 .. code-block:: Python
 
@@ -73,8 +80,9 @@ a symmetric region about the zero frequency; discard the remainder.
     kspace = bt.noise(kspace, variance=1e-6, seed=5) * sampled
     zero_filled = bartorch.fft(kspace, (-1, -2), inverse=True, unitary=True)
 
-    print("acquired lines along y:", apps.partial_fourier_range(sampled, -2))
-    print("acquired lines along x:", apps.partial_fourier_range(sampled, -1))
+    partial = apps.PartialFourier(sampled)
+    print("acquired lines along y:", partial.ranges[-2])
+    print("acquired lines along x:", partial.ranges[-1])
 
 
 
@@ -90,22 +98,22 @@ a symmetric region about the zero frequency; discard the remainder.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 68-76
+.. GENERATED FROM PYTHON SOURCE LINES 76-84
 
 Homodyne
 --------
 
-:func:`bartorch.apps.partial_fourier_range` detects the truncation
+:class:`bartorch.apps.PartialFourier` detects the truncation
 of each axis and returns its inclusive acquired range.
 :func:`bartorch.apps.partial_fourier`, with the default
 ``method="homodyne"``, weights the acquired k-space and removes
 the low-resolution phase before taking the real component.
 
-.. GENERATED FROM PYTHON SOURCE LINES 76-78
+.. GENERATED FROM PYTHON SOURCE LINES 84-86
 
 .. code-block:: Python
 
-    homodyne = apps.partial_fourier(zero_filled, sampled)
+    homodyne = partial.complete(zero_filled)
 
 
 
@@ -114,7 +122,7 @@ the low-resolution phase before taking the real component.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 79-89
+.. GENERATED FROM PYTHON SOURCE LINES 87-97
 
 POCS
 ----
@@ -122,17 +130,17 @@ POCS
 ``method="pocs"`` alternates the phase constraint and restoration
 of acquired k-space samples, for the specified number of sweeps.
 Its default phase is estimated from the symmetric central region by
-:func:`bartorch.apps.partial_fourier_phase`. Supplying the true
+:meth:`bartorch.apps.PartialFourier.phase`. Supplying the true
 phase in this simulation helps isolate error due to phase estimation
 from noise and finite iteration count; it is not generally available
 from a low-resolution reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 89-119
+.. GENERATED FROM PYTHON SOURCE LINES 97-130
 
 .. code-block:: Python
 
-    estimated = apps.partial_fourier_phase(zero_filled, sampled)
-    pocs = apps.partial_fourier(zero_filled, sampled, method="pocs", maxiter=20)
+    estimated = partial.phase(zero_filled)
+    pocs = partial.complete(zero_filled, method="pocs", maxiter=20)
     pocs_reference = apps.partial_fourier(
         zero_filled, sampled, method="pocs", phase=phase.to(torch.complex64), maxiter=20
     )
@@ -168,7 +176,7 @@ from a low-resolution reference.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 120-134
+.. GENERATED FROM PYTHON SOURCE LINES 131-145
 
 Compare blurring along the phase-encoding axis and residual errors
 at edges. The estimated phase can be inaccurate where it varies on
@@ -188,7 +196,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.231 seconds)
+   **Total running time of the script:** (0 minutes 0.188 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_10-partial-fourier.py:

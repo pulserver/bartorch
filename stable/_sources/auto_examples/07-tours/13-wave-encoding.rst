@@ -28,10 +28,17 @@ a position-dependent point spread function along the readout, helping
 the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines
 this principle with three-dimensional controlled aliasing [#bilgic]_.
 
-Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Construct a wave-encoded forward model and simulate accelerated Cartesian
+  measurements.
+- Compare conventional and wave-encoded SENSE reconstruction under the same
+  undersampling.
+
+**Prerequisites:** lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-37
+.. GENERATED FROM PYTHON SOURCE LINES 24-44
 
 
 
@@ -40,7 +47,7 @@ and :doc:`../03-regularization/01-operators-and-solvers`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-47
+.. GENERATED FROM PYTHON SOURCE LINES 45-54
 
 Wave-encoded and Cartesian acquisitions
 ---------------------------------------
@@ -52,7 +59,7 @@ bound of 180 T/m/s. Extend the wave readout matrix threefold to
 accommodate the spatial spread of the signal. This constructs an
 encoding model rather than a complete scanner gradient sequence.
 
-.. GENERATED FROM PYTHON SOURCE LINES 47-82
+.. GENERATED FROM PYTHON SOURCE LINES 54-89
 
 .. code-block:: Python
 
@@ -105,7 +112,7 @@ encoding model rather than a complete scanner gradient sequence.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-91
+.. GENERATED FROM PYTHON SOURCE LINES 90-98
 
 Reconstruction
 --------------
@@ -116,7 +123,7 @@ per acquired sample and CG-SENSE with a small Tikhonov penalty. The
 sample counts differ, so this is not a scanner comparison matched for
 ADC bandwidth or acquisition time.
 
-.. GENERATED FROM PYTHON SOURCE LINES 91-110
+.. GENERATED FROM PYTHON SOURCE LINES 98-118
 
 .. code-block:: Python
 
@@ -146,7 +153,7 @@ ADC bandwidth or acquisition time.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-123
+.. GENERATED FROM PYTHON SOURCE LINES 119-131
 
 The wave encoding alters the conditioning of the accelerated
 problem. Compare the scaled NRMSE and images for these particular coils
@@ -164,7 +171,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.695 seconds)
+   **Total running time of the script:** (0 minutes 0.707 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_13-wave-encoding.py:

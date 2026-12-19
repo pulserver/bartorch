@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
     <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7ac06a1c" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=0d9f2321"></script>
+    <script src="../_static/documentation_options.js?v=cd1612fe"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,12 +58,11 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.59';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.60';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script src="../_static/capabilities.js?v=421ebb92"></script>
     <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/explanations/non-cartesian.html" />
     <link rel="icon" href="../_static/bartorch-mark.svg"/>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -72,7 +71,7 @@
     <link rel="prev" title="Encoding operators" href="encoding.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.59" />
+  <meta name="docsearch:version" content="v0.0.60" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -203,39 +202,6 @@
 <li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../developer-guide/internals/index.html">Internals</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/data-layout.html">Array layouts and file conventions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/encoding.html">Encoding form and lowering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/nufft.html">NUFFT substitution</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/solvers.html">Regularized least squares</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/model-based.html">Model-based command routing</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/performance.html">Backends and timings</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/capabilities.html">Capabilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/source-builds.html">Source builds</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/maintenance.html">Maintenance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/layout.html">Repository layout</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/bart-fork.html">BART fork</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/documentation.html">Documentation</a></li>
-<li class="toctree-l3"><a class="reference internal" href="../developer-guide/internals/terminology.html">Terminology and conventions</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
-<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
-<li class="toctree-l2 current active"><a class="current reference internal" href="#">Non-Cartesian transform</a></li>
-<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
-<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
-<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
-<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
-<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
-</ul>
-</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
@@ -278,9 +244,33 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Explanations</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="encoding.html">Encoding operators</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../api/tools.html">Tools</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
@@ -290,6 +280,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../technical-reference/index.html">Technical reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/encoding.html">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../technical-reference/performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -543,12 +552,7 @@
 <p>Non-Cartesian acquisitions sample Fourier coefficients at locations that generally do not coincide with a Cartesian grid. In the MRI encoding model, the NUFFT replaces the FFT to evaluate the discrete Fourier transform at these locations. Its adjoint accumulates samples onto an image grid but is not, in general, an inverse. These operations are available through <a class="reference internal" href="../generated/bartorch.linop.NUFFT.html#bartorch.linop.NUFFT" title="bartorch.linop.NUFFT"><code class="xref py py-class docutils literal notranslate"><span class="pre">NUFFT</span></code></a> and <a class="reference internal" href="../generated/bartorch.linop.NoncartesianSense.html#bartorch.linop.NoncartesianSense" title="bartorch.linop.NoncartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">NoncartesianSense</span></code></a>, and in reconstructions using a trajectory.</p>
 <a class="plot reference internal image-reference" href="../_images/nufft-accuracy.svg"><img alt="Left, the point spread function of 32 radial spokes on a 128 grid in log magnitude, a central peak with radial streaks. Right, the relative error of the forward transform of a 64 by 64 phantom on 48 spokes against the explicit sum, falling with the tolerance at oversampling 1.25 and 2, with BART's gridder as a horizontal line" class="plot" src="../_images/nufft-accuracy.svg" style="width: 100%;" />
 </a>
-<p>The figure is computed with bartorch by <code class="docutils literal notranslate"><span class="pre">scripts/figures/nufft.py</span></code>. Left, the
-point spread function of an undersampled radial trajectory: a central peak,
-and streaks beyond the radius the spokes sample at the Nyquist rate. Right,
-the error of the forward transform follows the tolerance down to
-single-precision round-off, at either oversampling; BART’s own gridder is
-drawn for comparison.</p>
+<p><strong>Left:</strong> point spread function of an undersampled radial trajectory, exhibiting streaks beyond the Nyquist-sampled region. <strong>Right:</strong> relative forward-transform error versus requested tolerance for both oversampling factors, compared with BART gridding. Accuracy is limited by single-precision round-off. Generated by <code class="docutils literal notranslate"><span class="pre">scripts/figures/nufft.py</span></code>.</p>
 <section id="sampling-off-the-grid">
 <h2>Sampling off the grid<a class="headerlink" href="#sampling-off-the-grid" title="Link to this heading">#</a></h2>
 <p>For each non-Cartesian sample the exact discrete transform evaluates a sum over all image voxels. Its computational cost is proportional to the product of the number of voxels and samples. A NUFFT approximates the sum using an FFT on an oversampled grid and local interpolation, reducing the cost sufficiently for iterative reconstruction. Non-Cartesian trajectories can provide different sampling efficiency, motion sensitivity and echo-time constraints than Cartesian acquisitions; these properties depend on the sequence and trajectory design.</p>
@@ -569,9 +573,8 @@ forward transform divides the image by the Fourier transform of the kernel
 and interpolates onto the samples with the kernel; the adjoint spreads the
 samples onto that grid, applies the inverse FFT, crops and
 deapodizes.<a class="footnote-reference brackets" href="#finufft" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a> FINUFFT chooses the kernel width from the tolerance and
-<span class="math notranslate nohighlight">\(\sigma\)</span>, so <code class="docutils literal notranslate"><span class="pre">-w</span></code> is carried across as the tolerance that gives that width.
-cuFINUFFT accepts <span class="math notranslate nohighlight">\(\sigma = 2\)</span> and <span class="math notranslate nohighlight">\(\sigma = 1.25\)</span> only. A <span class="math notranslate nohighlight">\(k_z\)</span> that is zero
-throughout makes the transform two-dimensional.</p>
+<span class="math notranslate nohighlight">\(\sigma\)</span>, so the BART option <code class="docutils literal notranslate"><span class="pre">-w</span></code> is translated to the corresponding FINUFFT tolerance.
+cuFINUFFT accepts <span class="math notranslate nohighlight">\(\sigma = 2\)</span> and <span class="math notranslate nohighlight">\(\sigma = 1.25\)</span> only. A trajectory with identically zero <span class="math notranslate nohighlight">\(k_z\)</span> uses a two-dimensional transform.</p>
 </section>
 <section id="density-compensation">
 <h2>Density compensation<a class="headerlink" href="#density-compensation" title="Link to this heading">#</a></h2>
@@ -600,19 +603,15 @@ crop.<a class="footnote-reference brackets" href="#fessler" id="id3" role="doc-n
 whichever form <code class="docutils literal notranslate"><span class="pre">--nufft-conf</span></code> selects. <code class="docutils literal notranslate"><span class="pre">toeplitz=False</span></code>, or
 <code class="docutils literal notranslate"><span class="pre">pics</span> <span class="pre">--no-toeplitz</span></code>, applies the forward and adjoint transforms instead. The
 storage forms and the compressed function’s mask are in
-<a class="reference internal" href="../developer-guide/internals/nufft.html"><span class="doc">NUFFT substitution</span></a>.</p>
+<a class="reference internal" href="../technical-reference/nufft.html"><span class="doc">NUFFT substitution</span></a>.</p>
 </section>
 <section id="samples-on-the-grid">
 <h2>Samples on the grid<a class="headerlink" href="#samples-on-the-grid" title="Link to this heading">#</a></h2>
 <p>Samples assigned to integer grid locations beforehand (for example by GROG) can be reconstructed using an FFT encoding on that grid. <a class="reference internal" href="../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-func docutils literal notranslate"><span class="pre">CartesianSense()</span></code></a> takes them as
 <code class="docutils literal notranslate"><span class="pre">positions</span></code> with one index more than the phase encodes, <code class="docutils literal notranslate"><span class="pre">(z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> in 3D,
-and a weight per sample: its square root of the density compensation, say.
+and a weight per sample (for example the square root of the density-compensation weight).
 Integer positions make <span class="math notranslate nohighlight">\(h\)</span> periodic over the image itself, so the normal is a
-per-voxel kernel between FFTs on the image grid, not the doubled one. The
-kernel, <span class="math notranslate nohighlight">\(\sum_t \lvert w \rvert^2 \overline{\Phi[a', t]}\,\Phi[a, t]\)</span> over
-each place’s samples, is summed straight from the samples and kept only at the
-places they reach; on a card it runs through the same cuFFT callbacks, coil
-kernels and coil slabs as the Cartesian normal.</p>
+per-voxel kernel between FFTs on the image grid, not the doubled one. The kernel <span class="math notranslate nohighlight">\(\sum_t \lvert w \rvert^2 \overline{\Phi[a', t]}\,\Phi[a, t]\)</span> is accumulated directly from the samples at each occupied grid index. The CUDA implementation uses the same cuFFT callbacks, coil kernels and coil batching as the Cartesian normal.</p>
 <p>Sensitivity-map errors, such as those caused by inadequate calibration or motion relative to the coils, can propagate to the reconstructed image.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
