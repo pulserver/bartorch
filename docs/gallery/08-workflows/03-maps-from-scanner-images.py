@@ -117,7 +117,7 @@ for number, (te, image) in enumerate(zip(ECHO_TIMES, magnitude), start=101):
 # the affine maps voxel indices to RAS millimetres. All series
 # must cover consistent slice locations and geometry.
 import torch
-from blochsim.simulators import MultiEchoSimulator
+from blochsim.models import MultiEchoModel
 
 from bartorch import apps, io, nlop
 
@@ -155,7 +155,7 @@ plt.show()
 # to zero where the first-echo signal is below 5 % of the peak.
 images = echoes.image[:, 0].to(torch.complex64)
 M = nlop.BlochSignalModel(
-    MultiEchoSimulator(TE=te.tolist()),
+    MultiEchoModel(TE=te.tolist()),
     "T2",
     shape=tuple(images.shape[1:]),
     bounds={"T2": (1.0, 1000.0)},

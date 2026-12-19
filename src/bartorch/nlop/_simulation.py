@@ -83,10 +83,10 @@ class SignalModel(_Callback):
     Examples
     --------
     >>> import blochsim
-    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from blochsim.models import MultiEchoModel
     >>> from bartorch import nlop
     >>> model = blochsim.ModelOperator(
-    ...     MultiEchoSimulator(TE=[10.0, 20.0, 40.0]), "T2", bounds={"T2": (10.0, 300.0)}
+    ...     MultiEchoModel(TE=[10.0, 20.0, 40.0]), "T2", bounds={"T2": (10.0, 300.0)}
     ... )
     >>> M = nlop.SignalModel(model, (4, 4))
     >>> M.ishape, M.oshape
@@ -278,10 +278,10 @@ def BlochSignalModel(  # noqa: N802  (it is a constructor)
 
     Examples
     --------
-    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from blochsim.models import MultiEchoModel
     >>> from bartorch import nlop
     >>> M = nlop.BlochSignalModel(
-    ...     MultiEchoSimulator(TE=[10.0, 20.0, 40.0]),
+    ...     MultiEchoModel(TE=[10.0, 20.0, 40.0]),
     ...     "T2",
     ...     shape=(4, 4),
     ...     bounds={"T2": (1.0, 1000.0)},

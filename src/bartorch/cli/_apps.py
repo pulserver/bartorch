@@ -145,21 +145,21 @@ _COEFFICIENTS = {"T": 2, "I": 3, "L": 3}
 
 
 def _model(mode: str, times: np.ndarray, voxels: tuple[int, ...]):
-    from blochsim.simulators import InversionRecoverySimulator, MultiEchoSimulator
+    from blochsim.models import InversionRecoveryModel, MultiEchoModel
 
     from bartorch import nlop
 
     milliseconds = [1e3 * float(t) for t in times]
     if mode == "T":
         return nlop.BlochSignalModel(
-            MultiEchoSimulator(TE=milliseconds),
+            MultiEchoModel(TE=milliseconds),
             "T2",
             shape=voxels,
             bounds={"T2": (1.0, 1000.0)},
             contrasts=len(milliseconds),
         )
     return nlop.BlochSignalModel(
-        InversionRecoverySimulator(TI=milliseconds),
+        InversionRecoveryModel(TI=milliseconds),
         "T1",
         "inv_efficiency",
         shape=voxels,
@@ -226,7 +226,7 @@ def _coefficients(mode: str, maps: dict[str, torch.Tensor], scale: float = 1.0) 
 # --- water and fat -----------------------------------------------------------
 #
 # `-G` fits BART's multi-echo models in the variables of BlochSim's
-# MultiGradientEchoSimulator.  BART's echo times are in seconds -- its fat
+# MultiGradientEchoModel.  BART's echo times are in seconds -- its fat
 # spectrum is -- so R2* comes back in 1/s and fB0 in Hz.
 #
 #   m  BART                        BlochSim
@@ -254,14 +254,14 @@ _WATER_FAT_ITERATIONS = 60
 
 
 def _water_fat_model(times, voxels, which: int, field_strength: float, spectrum: str):
-    from blochsim.simulators import MultiGradientEchoSimulator
+    from blochsim.models import MultiGradientEchoModel
 
     from bartorch import nlop
 
     unknown = _WATER_FAT[which]
     bounds = {"fat_fraction": (0.0, 1.0), "T2star": _T2STAR}
     scale = {"fat_phase": 90.0, "B0": 50.0}
-    sequence = MultiGradientEchoSimulator(
+    sequence = MultiGradientEchoModel(
         TE=[1e3 * float(t) for t in times],
         field_strength=field_strength,
         fat_spectrum=spectrum,
@@ -333,21 +333,21 @@ def _water_fat_coefficients(which: int, maps: dict[str, torch.Tensor]) -> torch.
 # --- diffusion and Z-spectra ---------------------------------------------------
 #
 # `-D` is M0 exp(enc x) over an encoding with one column, which is -b: BlochSim's
-# DiffusionSimulator is M0 exp(-1e-3 b D), so b = -1000 enc and D is BART's
+# DiffusionModel is M0 exp(-1e-3 b D), so b = -1000 enc and D is BART's
 # coefficient in whatever units the encoding's reciprocal carries.  `-M` is the
 # Lorentzian Z-spectrum over the offsets the encoding lists, (M0, then amplitude,
 # width and shift per pool), in the same order as BlochSim's properties.
 
 
 def _diffusion_model(times, voxels):
-    from blochsim.simulators import DiffusionSimulator
+    from blochsim.models import DiffusionModel
 
     from bartorch import nlop
 
     b = [-1e3 * float(t) for t in times]
     largest = max(abs(value) for value in b) or 1.0
     return nlop.BlochSignalModel(
-        DiffusionSimulator(b=b), "D", shape=voxels, contrasts=len(b), D=1e3 / largest
+        DiffusionModel(b=b), "D", shape=voxels, contrasts=len(b), D=1e3 / largest
     )
 
 
@@ -360,7 +360,7 @@ def _lorentzian_names(pools: int) -> tuple[str, ...]:
 
 
 def _lorentzian_model(offsets, voxels, pools: int):
-    from blochsim.simulators import LorentzianSimulator
+    from blochsim.models import LorentzianModel
 
     from bartorch import nlop
 
@@ -368,7 +368,7 @@ def _lorentzian_model(offsets, voxels, pools: int):
     # the side the command's start puts it.
     names = _lorentzian_names(pools)
     return nlop.BlochSignalModel(
-        LorentzianSimulator(pools, offsets=[float(t) for t in offsets]),
+        LorentzianModel(pools, offsets=[float(t) for t in offsets]),
         *names,
         shape=voxels,
         contrasts=len(offsets),
@@ -577,11 +577,11 @@ def _suboptions(values: list[str], known: dict[str, Callable[[str], Any]]) -> di
 
 
 def _look_locker_model(times, voxels, repetition: float, flip: float):
-    from blochsim.simulators import LookLockerSimulator
+    from blochsim.models import LookLockerModel
 
     from bartorch import nlop
 
-    sequence = LookLockerSimulator(
+    sequence = LookLockerModel(
         flip=flip,
         TR=1e3 * repetition,
         TI=[1e3 * float(t) for t in times],
@@ -623,7 +623,7 @@ _INVERSION_WATER_FAT = {
 
 
 def _inversion_water_fat_model(inversions, echoes, voxels, which: int, field_strength, spectrum):
-    from blochsim.simulators import MultiGradientEchoSimulator
+    from blochsim.models import MultiGradientEchoModel
 
     from bartorch import nlop
 
@@ -637,7 +637,7 @@ def _inversion_water_fat_model(inversions, echoes, voxels, which: int, field_str
         "T2star": _T2STAR,
     }
     scale = {"fat_phase": 90.0, "B0": 50.0}
-    sequence = MultiGradientEchoSimulator(
+    sequence = MultiGradientEchoModel(
         TI=[1e3 * float(t) for t in inversions],
         TE=[1e3 * float(t) for t in echoes],
         field_strength=field_strength,
@@ -746,7 +746,7 @@ def _bloch_train(values: list[str], contrasts: int):
         A balanced SSFP train, a slice profile, averaged spins or spokes,
         or timing BlochSim's train does not take.
     """
-    from blochsim.simulators import FLASHSimulator
+    from blochsim.models import SPGRTrainModel
 
     numbers = dict.fromkeys(_BLOCH_SEQUENCE, float) | {"Nrep": int, "off": float}
     counts = {"Nspins": int, "av-spokes": int}
@@ -778,7 +778,7 @@ def _bloch_train(values: list[str], contrasts: int):
         train["inversion_duration"] = 1e3 * seq["ipl"]
         train["inversion_phase"] = _SECANT_PHASE
         train["spoiler"] = 1e3 * seq["isp"]
-    return FLASHSimulator(**train), inverted, 1.0 / math.sin(math.radians(seq["FA"]))
+    return SPGRTrainModel(**train), inverted, 1.0 / math.sin(math.radians(seq["FA"]))
 
 
 def _bloch_model(sequence, contrasts, grid, scales, initial, field):

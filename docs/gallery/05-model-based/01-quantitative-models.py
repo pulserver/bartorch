@@ -175,7 +175,7 @@ import torch
 
 import bartorch.tools as bt
 
-from blochsim.simulators import MultiEchoSimulator
+from blochsim.models import MultiEchoModel
 
 from bartorch import apps, linop, nlop, optim
 
@@ -260,7 +260,7 @@ plt.show()
 # The signal model
 # ----------------
 #
-# :func:`bartorch.nlop.BlochSignalModel` over BlochSim's ``MultiEchoSimulator`` is the
+# :func:`bartorch.nlop.BlochSignalModel` over BlochSim's ``MultiEchoModel`` is the
 # decay as a nonlinear operator: it maps parameter maps to one image per echo.
 # Its unknowns are :math:`T_2`, bounded to 1 to 1000 ms, and a complex
 # amplitude, carried as three real maps in a bounded
@@ -269,7 +269,7 @@ plt.show()
 # :meth:`~bartorch.nlop.SignalModel.initial`, and convert a fit back to
 # milliseconds with :meth:`~bartorch.nlop.SignalModel.split`.
 M = nlop.BlochSignalModel(
-    MultiEchoSimulator(TE=[float(te) for te in ECHO_TIMES]),
+    MultiEchoModel(TE=[float(te) for te in ECHO_TIMES]),
     "T2",
     shape=(SIZE, SIZE),
     bounds={"T2": (1.0, 1000.0)},
@@ -466,7 +466,7 @@ print(f"voxelwise fit, fully sampled: relative error {error:.3f}")
 #    R = 4 per echo with 8 central lines and a different random pattern per
 #    echo. Encode with linop.CartesianSense over (echo, y, x) followed by a
 #    linop.Diagonal of the patterns. Model the decay with
-#    nlop.BlochSignalModel(MultiEchoSimulator(TE=TE), "T2", shape=(64, 64)), starting
+#    nlop.BlochSignalModel(MultiEchoModel(TE=TE), "T2", shape=(64, 64)), starting
 #    at T2 = 80 ms. Compare (a) CG
 #    (40 iterations) per echo followed by apps.mobafit, (b) nlop.irgnm on
 #    E @ M (20 steps, inner CG 100 iterations, tol 0.1), and (c) apps.moba

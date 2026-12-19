@@ -12,7 +12,7 @@ magnetization; BlochSim's carry the readout's ``sin(flip)``.
 import numpy as np
 import pytest
 import torch
-from blochsim import simulators
+from blochsim import models
 
 from bartorch import _call
 
@@ -49,24 +49,22 @@ def _encoding(values):
 def test_the_look_locker_recovery_is_barts(flags):
     tr, flip, n = 0.005, 8.0, 60
     theirs = signal(F=True, r=tr, f=flip, n=n, flag_1=(T1_S, T1_S, 1), **flags)
-    sequence = simulators.LookLockerSimulator(
+    sequence = models.LookLockerModel(
         flip=flip,
         TR=tr * 1e3,
         TI=tr * 1e3 * np.arange(n),
         short_TR=flags.get("short_TR_LL_approx", False),
         from_steady_state=flags.get("s", False),
     )
-    ours = sequence.simulate(T1=T1_S * 1e3) / np.sin(np.deg2rad(flip))
+    ours = sequence(T1=T1_S * 1e3) / np.sin(np.deg2rad(flip))
     _agree(ours, theirs)
 
 
 def test_the_molli_blocks_are_barts():
     tr, flip = 0.005, 30.0
     theirs = signal(M=True, I=True, r=tr, f=flip, n=60, b=3, t=0.5, flag_1=(T1_S, T1_S, 1))
-    sequence = simulators.MOLLISimulator(
-        flip=flip, TR=tr * 1e3, readouts=(20, 20, 20), recovery=500.0
-    )
-    _agree(sequence.simulate(T1=T1_S * 1e3) / np.sin(np.deg2rad(flip)), theirs)
+    sequence = models.MOLLIModel(flip=flip, TR=tr * 1e3, readouts=(20, 20, 20), recovery=500.0)
+    _agree(sequence(T1=T1_S * 1e3) / np.sin(np.deg2rad(flip)), theirs)
 
 
 def test_the_ir_bssfp_recovery_is_barts():
@@ -74,14 +72,14 @@ def test_the_ir_bssfp_recovery_is_barts():
     theirs = signal(
         B=True, I=True, r=tr, f=flip, n=n, flag_1=(T1_S, T1_S, 1), flag_2=(T2_S, T2_S, 1)
     )
-    sequence = simulators.IRbSSFPSimulator(flip=flip, TI=tr * 1e3 * np.arange(n))
-    _agree(sequence.simulate(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
+    sequence = models.IRbSSFPModel(flip=flip, TI=tr * 1e3 * np.arange(n))
+    _agree(sequence(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
 
 
 def test_the_spin_echo_is_barts():
     theirs = signal(S=True, r=2.0, e=0.01, n=6, flag_1=(T1_S, T1_S, 1), flag_2=(T2_S, T2_S, 1))
-    sequence = simulators.SpinEchoSimulator(TE=10.0 * np.arange(6), TR=2000.0)
-    _agree(sequence.simulate(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
+    sequence = models.SpinEchoModel(TE=10.0 * np.arange(6), TR=2000.0)
+    _agree(sequence(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
 
 
 def test_the_inversion_recovery_spin_echo_is_barts():
@@ -90,8 +88,8 @@ def test_the_inversion_recovery_spin_echo_is_barts():
         S=True, I=True, r=5.0, e=0.02, i=0.1, n=6,
         flag_1=(T1_S, T1_S, 1), flag_2=(T2_S, T2_S, 1),
     )  # fmt: skip
-    sequence = simulators.SpinEchoSimulator(TE=20.0, TR=5000.0, TI=100.0 * np.arange(6))
-    _agree(sequence.simulate(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
+    sequence = models.SpinEchoModel(TE=20.0, TR=5000.0, TI=100.0 * np.arange(6))
+    _agree(sequence(T1=T1_S * 1e3, T2=T2_S * 1e3), theirs)
 
 
 @pytest.mark.parametrize("refocusing", [180.0, 120.0])
@@ -100,8 +98,8 @@ def test_the_stimulated_echo_train_is_barts_generating_function(refocusing):
     theirs = signal(
         T=True, e=0.01, n=13, f=refocusing, flag_1=(1.0, 1.0, 1), flag_2=(T2_S, T2_S, 1)
     )
-    sequence = simulators.FSESimulator(flip=refocusing * torch.ones(12), ESP=10.0, TR=1e6)
-    ours = sequence.simulate(T1=1000.0, T2=T2_S * 1e3)
+    sequence = models.FSEModel(flip=refocusing * torch.ones(12), ESP=10.0, TR=1e6)
+    ours = sequence(T1=1000.0, T2=T2_S * 1e3)
     _agree(np.abs(np.asarray(ours)), np.abs(np.asarray(theirs).reshape(-1)[1:]), rtol=1e-4)
 
 
@@ -110,8 +108,8 @@ def test_water_and_fat_are_barts():
     theirs = signal(
         G=True, fat=True, e=te, n=n, d=0.25, flag_2=(0.03, 0.03, 1), flag_0=(20.0, 20.0, 1)
     )
-    sequence = simulators.MultiGradientEchoSimulator(TE=te * 1e3 * np.arange(n))
-    _agree(sequence.simulate(fat_fraction=0.25, T2star=30.0, B0=-20.0), theirs)
+    sequence = models.MultiGradientEchoModel(TE=te * 1e3 * np.arange(n))
+    _agree(sequence(fat_fraction=0.25, T2star=30.0, B0=-20.0), theirs)
 
 
 @pytest.mark.parametrize("labelling", ["continuous", "pulsed"])
@@ -120,10 +118,10 @@ def test_the_arterial_spin_labelling_curve_is_barts(labelling):
     theirs = signal(
         A=True, pulsed=pulsed, r=0.1, n=50, flag_1=(1.4, 1.4, 1), flag_6=(60.0, 60.0, 1)
     )
-    sequence = simulators.ASLSimulator(
+    sequence = models.ASLModel(
         t=100.0 * np.arange(50), tau=800.0 if pulsed else 1800.0, labelling=labelling
     )
-    _agree(sequence.simulate(CBF=60.0, ATT=1800.0, T1=1400.0), theirs, rtol=2e-6)
+    _agree(sequence(CBF=60.0, ATT=1800.0, T1=1400.0), theirs, rtol=2e-6)
 
 
 # --- the operators mobafit and moba fit -------------------------------------------
@@ -156,8 +154,8 @@ def _water_and_fat():
 def test_the_water_fat_models_are_barts(model, coefficients, properties):
     theirs = mobasig(_coefficients(*coefficients), _encoding(_TE_S), G=True, m=model)
     scale, fat = _water_and_fat()
-    sequence = simulators.MultiGradientEchoSimulator(TE=_TE_S * 1e3)
-    _agree(scale * np.asarray(sequence.simulate(**properties, **fat)), theirs)
+    sequence = models.MultiGradientEchoModel(TE=_TE_S * 1e3)
+    _agree(scale * np.asarray(sequence(**properties, **fat)), theirs)
 
 
 @pytest.mark.parametrize(
@@ -167,8 +165,8 @@ def test_the_water_fat_models_are_barts(model, coefficients, properties):
 )
 def test_the_water_only_models_are_barts(model, coefficients, properties):
     theirs = mobasig(_coefficients(*coefficients), _encoding(_TE_S), G=True, m=model)
-    sequence = simulators.MultiGradientEchoSimulator(TE=_TE_S * 1e3)
-    _agree(_W * np.asarray(sequence.simulate(**properties)), theirs)
+    sequence = models.MultiGradientEchoModel(TE=_TE_S * 1e3)
+    _agree(_W * np.asarray(sequence(**properties)), theirs)
 
 
 def test_the_other_fat_spectrum_at_another_field_is_barts():
@@ -177,17 +175,17 @@ def test_the_other_fat_spectrum_at_another_field_is_barts():
         G=True, m=1, fat_spec_0=True, field_strength=1.5,
     )  # fmt: skip
     scale, fat = _water_and_fat()
-    sequence = simulators.MultiGradientEchoSimulator(
+    sequence = models.MultiGradientEchoModel(
         TE=_TE_S * 1e3, fat_spectrum="middleton2009", field_strength=1.5
     )
-    _agree(scale * np.asarray(sequence.simulate(T2star=1e3 / 30.0, B0=-20.0, **fat)), theirs)
+    _agree(scale * np.asarray(sequence(T2star=1e3 / 30.0, B0=-20.0, **fat)), theirs)
 
 
 def test_the_diffusion_decay_is_barts():
     # mobasig -D is M0 exp(enc . x): the encoding is -b and the coefficient D.
     b = np.array([0.0, 500.0, 1000.0, 2000.0])
     theirs = mobasig(_coefficients(2.0, 0.8e-3), _encoding(-b), D=True)
-    _agree(2.0 * np.asarray(simulators.DiffusionSimulator(b=b).simulate(D=0.8)), theirs)
+    _agree(2.0 * np.asarray(models.DiffusionModel(b=b)(D=0.8)), theirs)
 
 
 def test_the_lorentzian_z_spectrum_is_barts():
@@ -203,5 +201,5 @@ def test_the_lorentzian_z_spectrum_is_barts():
         named[f"pool{index}_amplitude"] = amplitude
         named[f"pool{index}_width"] = width
         named[f"pool{index}_shift"] = shift
-    sequence = simulators.LorentzianSimulator(len(pools), offsets=offsets)
-    _agree(1.2 * np.asarray(sequence.simulate(**named)), theirs)
+    sequence = models.LorentzianModel(len(pools), offsets=offsets)
+    _agree(1.2 * np.asarray(sequence(**named)), theirs)
