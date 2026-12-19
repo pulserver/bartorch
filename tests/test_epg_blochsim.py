@@ -1,11 +1,11 @@
 """BlochSim's simulators against the sequences BART's ``epg`` plays.
 
 BART's ``epg`` evolves the extended phase graph of six sequences, and BlochSim
-plays each with one of its simulators: CPMG as ``FSESimulator``, fmSSFP as
-``fmSSFPSimulator``, Hyperecho as ``HyperechoSimulator``, FLASH as
-``FLASHSimulator`` with instantaneous pulses and the sample at the pulse,
-bSSFP as ``TrueFISPSimulator`` with instantaneous pulses, and Spinecho as
-``StimulatedEchoSimulator``.  Both evolve the same configuration states, so
+plays each with one of its simulators: CPMG as ``FSEModel``, fmSSFP as
+``fmSSFPModel``, Hyperecho as ``HyperechoModel``, FLASH as
+``SPGRTrainModel`` with instantaneous pulses and the sample at the pulse,
+bSSFP as ``bSSFPTrainModel`` with instantaneous pulses, and Spinecho as
+``StimulatedEchoModel``.  Both evolve the same configuration states, so
 the two agree to single-precision round-off, derivatives included.
 
 The conventions differ, and are mapped here once.  BART takes seconds and an
@@ -26,7 +26,7 @@ import math
 
 import pytest
 import torch
-from blochsim import simulators
+from blochsim import models
 
 from bartorch import _dispatch
 
@@ -66,7 +66,7 @@ DIFFERENTIATED = {
     "CPMG": (
         "C",
         dict(n=SHOTS, e=TE_S, f=120.0),
-        lambda: simulators.FSESimulator(
+        lambda: models.FSEModel(
             flip=120.0 * torch.ones(SHOTS), ESP=1e3 * TE_S, states=2 * SHOTS + 1
         ),
         1.0,
@@ -74,13 +74,13 @@ DIFFERENTIATED = {
     "fmSSFP": (
         "M",
         dict(n=SHOTS, r=TR_S, f=FLIP),
-        lambda: simulators.fmSSFPSimulator(flip=FLIP, TR=1e3 * TR_S, nshots=SHOTS),
+        lambda: models.fmSSFPModel(flip=FLIP, TR=1e3 * TR_S, nshots=SHOTS),
         1j,
     ),
     "FLASH": (
         "F",
         dict(n=SHOTS, r=TR_S, f=FLIP, s=0),
-        lambda: simulators.FLASHSimulator(
+        lambda: models.SPGRTrainModel(
             flip=FLIP, TR=1e3 * TR_S, TE=0.0, nshots=SHOTS, pulse_duration=0.0
         ),
         1.0,
@@ -88,7 +88,7 @@ DIFFERENTIATED = {
     "RF-spoiled FLASH": (
         "F",
         dict(n=SHOTS, r=TR_S, f=FLIP, s=1),
-        lambda: simulators.FLASHSimulator(
+        lambda: models.SPGRTrainModel(
             flip=FLIP,
             TR=1e3 * TR_S,
             TE=0.0,
@@ -101,9 +101,7 @@ DIFFERENTIATED = {
     "bSSFP": (
         "B",
         dict(n=SHOTS, r=TR_S, f=FLIP),
-        lambda: simulators.TrueFISPSimulator(
-            flip=FLIP, TR=1e3 * TR_S, nshots=SHOTS, pulse_duration=0.0
-        ),
+        lambda: models.bSSFPTrainModel(flip=FLIP, TR=1e3 * TR_S, nshots=SHOTS, pulse_duration=0.0),
         1j,
     ),
 }
@@ -113,13 +111,13 @@ UNDIFFERENTIATED = {
     "Hyperecho": (
         "H",
         dict(n=2 * 5 + 1, e=TE_S, f=FLIP),
-        lambda: simulators.HyperechoSimulator(flip=FLIP * torch.ones(5), ESP=1e3 * TE_S),
+        lambda: models.HyperechoModel(flip=FLIP * torch.ones(5), ESP=1e3 * TE_S),
         1.0,
     ),
     "Spinecho": (
         "S",
         dict(n=2, e=TE_S, f=FLIP),
-        lambda: simulators.StimulatedEchoSimulator(flip=FLIP, TE=2e3 * TE_S, TM=3e3 * TE_S),
+        lambda: models.StimulatedEchoModel(flip=FLIP, TE=2e3 * TE_S, TM=3e3 * TE_S),
         1.0,
     ),
 }
@@ -134,7 +132,7 @@ def _close(signal, expected, peak, tolerance=1e-5):
 def test_blochsim_plays_the_signal_bart_s_epg_plays(name):
     sequence, options, simulator, factor = {**DIFFERENTIATED, **UNDIFFERENTIATED}[name]
     expected = _epg(sequence, **options)
-    signal = factor * torch.as_tensor(simulator().simulate(**TISSUE))
+    signal = factor * torch.as_tensor(simulator()(**TISSUE))
     _close(signal, expected, expected.abs().max())
 
 

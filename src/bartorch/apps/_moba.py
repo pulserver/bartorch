@@ -296,11 +296,11 @@ def moba(
     The maps and the coil sensitivities from Cartesian k-space:
 
     >>> import torch
-    >>> from blochsim.simulators import MultiEchoSimulator
+    >>> from blochsim.models import MultiEchoModel
     >>> from bartorch import apps, nlop
     >>> te = [10.0, 20.0, 40.0, 80.0]
     >>> bounds = {"T2": (1.0, 1000.0)}
-    >>> M = nlop.BlochSignalModel(MultiEchoSimulator(TE=te), "T2", shape=(4, 4), bounds=bounds)
+    >>> M = nlop.BlochSignalModel(MultiEchoModel(TE=te), "T2", shape=(4, 4), bounds=bounds)
     >>> decay = torch.exp(-torch.tensor(te) / 60.0).to(torch.complex64)
     >>> images = decay[:, None, None].expand(4, 4, 4)
     >>> kspace = torch.fft.fftn(images[:, None], dim=(-1, -2))

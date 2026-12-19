@@ -29,11 +29,11 @@ blochsim = pytest.importorskip("blochsim")
 
 def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: N803
     """``BlochSignalModel`` over BlochSim's multi-echo decay, ``T2`` bounded to [1, 1000] ms."""
-    from blochsim.simulators import MultiEchoSimulator
+    from blochsim.models import MultiEchoModel
 
     bounds = {"T2": (1.0, 1000.0), **(bounds or {})}
     return nlop.BlochSignalModel(
-        MultiEchoSimulator(TE=list(TE)),
+        MultiEchoModel(TE=list(TE)),
         *unknown,
         shape=shape,
         bounds=bounds,
@@ -44,10 +44,10 @@ def _multi_echo(TE, shape, *, unknown=("T2",), bounds=None, **kwargs):  # noqa: 
 
 def _inversion_recovery(TI, shape, **kwargs):  # noqa: N803
     """``BlochSignalModel`` over BlochSim's inversion recovery, ``T1`` bounded to [10, 5000] ms."""
-    from blochsim.simulators import InversionRecoverySimulator
+    from blochsim.models import InversionRecoveryModel
 
     return nlop.BlochSignalModel(
-        InversionRecoverySimulator(TI=list(TI)),
+        InversionRecoveryModel(TI=list(TI)),
         "T1",
         shape=shape,
         bounds={"T1": (10.0, 5000.0)},
@@ -249,10 +249,10 @@ def test_a_model_differentiates_in_torch():
 
 
 def test_an_arbitrary_simulator_becomes_an_operator():
-    from blochsim.simulators import FSESimulator
+    from blochsim.models import FSEModel
 
     M = nlop.BlochSignalModel(
-        FSESimulator(flip=torch.full((6,), 180.0), ESP=8.0, TR=3000.0),
+        FSEModel(flip=torch.full((6,), 180.0), ESP=8.0, TR=3000.0),
         "T1",
         "T2",
         shape=(2, 2),
@@ -266,10 +266,10 @@ def test_an_arbitrary_simulator_becomes_an_operator():
 
 
 def test_an_arbitrary_simulator_has_a_working_adjoint():
-    from blochsim.simulators import InversionRecoverySimulator
+    from blochsim.models import InversionRecoveryModel
 
     M = nlop.BlochSignalModel(
-        InversionRecoverySimulator(TI=(100.0, 500.0, 2000.0)),
+        InversionRecoveryModel(TI=(100.0, 500.0, 2000.0)),
         "T1",
         shape=(3,),
         bounds={"T1": (50.0, 4000.0)},
@@ -282,12 +282,12 @@ def test_an_arbitrary_simulator_has_a_working_adjoint():
 
 def test_a_model_operator_can_be_handed_over_directly():
     from blochsim import ModelOperator
-    from blochsim.simulators import MultiEchoSimulator
+    from blochsim.models import MultiEchoModel
 
-    model = ModelOperator(MultiEchoSimulator(TE=(10.0, 40.0)), "T2", bounds={"T2": (1.0, 500.0)})
+    model = ModelOperator(MultiEchoModel(TE=(10.0, 40.0)), "T2", bounds={"T2": (1.0, 500.0)})
     M = nlop.SignalModel(model, (2, 2))
     assert M.ishape == (3, 2, 2) and M.oshape == (2, 2, 2)
-    assert "MultiEchoSimulator" in repr(M)
+    assert "MultiEchoModel" in repr(M)
 
 
 # --- held against BART's own fitter -----------------------------------------

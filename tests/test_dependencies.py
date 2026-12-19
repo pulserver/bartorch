@@ -67,12 +67,12 @@ def test_blochsim_is_a_dependency_and_not_an_extra():
 def test_the_models_really_do_reach_blochsim():
     """The claim the requirement rests on, rather than the requirement alone."""
     from blochsim import ModelOperator
-    from blochsim.simulators import MultiEchoSimulator
+    from blochsim.models import MultiEchoModel
 
     from bartorch import nlop
 
     model = nlop.BlochSignalModel(
-        MultiEchoSimulator(TE=[10.0, 40.0]), "T2", shape=(2,), bounds={"T2": (1.0, 1000.0)}
+        MultiEchoModel(TE=[10.0, 40.0]), "T2", shape=(2,), bounds={"T2": (1.0, 1000.0)}
     )
     assert isinstance(model.model, ModelOperator)
 

@@ -22,7 +22,7 @@ import math
 
 import pytest
 import torch
-from blochsim import simulators
+from blochsim import models
 
 from bartorch import _call
 
@@ -101,8 +101,8 @@ SHOTS = 30
 def test_flash_agrees_with_bart(count, off):
     pools = POOLS[: count - 1]
     theirs = _bart(f"FLASH,TR=0.005,TE=0.0025,Nrep={SHOTS},Trf=0.001,FA=30,BWTP=4,off={off}", pools)
-    sequence = simulators.FLASHSimulator(flip=30.0, TR=5.0, TE=2.0, nshots=SHOTS)
-    ours = sequence.simulate(**_tissue(pools, B0=-off / (2 * math.pi)))
+    sequence = models.SPGRTrainModel(flip=30.0, TR=5.0, TE=2.0, nshots=SHOTS)
+    ours = sequence(**_tissue(pools, B0=-off / (2 * math.pi)))
     _agree(ours.conj(), theirs, 1e-4)
 
 
@@ -114,10 +114,8 @@ def test_balanced_ssfp_agrees_with_bart(count, off):
         f"BSSFP,TR=0.005,TE=0.0025,Nrep={SHOTS},Trf=0.001,FA=45,BWTP=4,ppl=0.0025,off={off}",
         pools,
     )
-    sequence = simulators.TrueFISPSimulator(
-        flip=45.0, TR=5.0, TE=2.0, nshots=SHOTS, preparation=2.5
-    )
-    ours = sequence.simulate(**_tissue(pools, B0=-off / (2 * math.pi)))
+    sequence = models.bSSFPTrainModel(flip=45.0, TR=5.0, TE=2.0, nshots=SHOTS, preparation=2.5)
+    ours = sequence(**_tissue(pools, B0=-off / (2 * math.pi)))
     _agree(ours.conj(), theirs, 2e-4)
 
 
@@ -125,7 +123,7 @@ def test_balanced_ssfp_agrees_with_bart(count, off):
 def test_inversion_recovery_flash_agrees_with_bart(count):
     pools = POOLS[: count - 1]
     theirs = _bart(f"IR-FLASH,TR=0.005,TE=0.0025,Nrep={SHOTS},Trf=0.001,FA=8,BWTP=4", pools)
-    sequence = simulators.FLASHSimulator(
+    sequence = models.SPGRTrainModel(
         flip=8.0,
         TR=5.0,
         TE=2.0,
@@ -133,7 +131,7 @@ def test_inversion_recovery_flash_agrees_with_bart(count):
         inversion="adiabatic",
         inversion_phase=SECANT_PHASE_DEG,
     )
-    _agree(sequence.simulate(**_tissue(pools)).conj(), theirs, 5e-4)
+    _agree(sequence(**_tissue(pools)).conj(), theirs, 5e-4)
 
 
 @pytest.mark.parametrize("count", [1, 5], ids=["water", "five-pools"])
@@ -142,7 +140,7 @@ def test_inversion_recovery_balanced_ssfp_agrees_with_bart(count):
     theirs = _bart(
         f"IR-BSSFP,TR=0.005,TE=0.0025,Nrep={SHOTS},Trf=0.001,FA=45,BWTP=4,ppl=0.0025", pools
     )
-    sequence = simulators.TrueFISPSimulator(
+    sequence = models.bSSFPTrainModel(
         flip=45.0,
         TR=5.0,
         TE=2.0,
@@ -151,7 +149,7 @@ def test_inversion_recovery_balanced_ssfp_agrees_with_bart(count):
         inversion="adiabatic",
         inversion_phase=SECANT_PHASE_DEG,
     )
-    _agree(sequence.simulate(**_tissue(pools)).conj(), theirs, 5e-4)
+    _agree(sequence(**_tissue(pools)).conj(), theirs, 5e-4)
 
 
 @pytest.mark.parametrize("count", [2, 5], ids=["two-pools", "five-pools"])
@@ -169,7 +167,7 @@ def test_the_cest_z_spectrum_agrees_with_bart(count):
         split_dim=True,
         CEST=(f"b1=1.0,b0=3.0,gamma={GAMMA_BAR_MHZ_PER_T},min=-5,max=5,n_p=2,t_d=0.01,t_pp=0.0065"),
     )
-    sequence = simulators.CESTSimulator(
+    sequence = models.CESTModel(
         offsets=torch.linspace(-5.0, 5.0, offsets),
         B1sat=1.0,
         npulses=2,
@@ -177,7 +175,7 @@ def test_the_cest_z_spectrum_agrees_with_bart(count):
         interpulse_delay=10.0,
         recovery=6.5,
     )
-    ours = sequence.simulate(
+    ours = sequence(
         **_tissue(pools, shift_hz=lambda ppm: ppm * 3.0 * GAMMA_BAR_MHZ_PER_T, T1=1300.0, T2=75.0)
     )
     _agree(ours, theirs[..., 2].real, 3e-4)
