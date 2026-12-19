@@ -77,7 +77,7 @@ must cover consistent slice locations and geometry.
 .. code-block:: Python
 
     import torch
-    from blochsim.simulators import MultiEchoSimulator
+    from blochsim.models import MultiEchoModel
 
     from bartorch import apps, io, nlop
 
@@ -130,7 +130,7 @@ to zero where the first-echo signal is below 5 % of the peak.
 
     images = echoes.image[:, 0].to(torch.complex64)
     M = nlop.BlochSignalModel(
-        MultiEchoSimulator(TE=te.tolist()),
+        MultiEchoModel(TE=te.tolist()),
         "T2",
         shape=tuple(images.shape[1:]),
         bounds={"T2": (1.0, 1000.0)},
@@ -201,7 +201,7 @@ units required by the intended consuming system.
  .. code-block:: none
 
 
-    PosixPath('/tmp/tmpwg1bcnec/t2-map.nii.gz')
+    PosixPath('/tmp/tmpuki5sl2n/t2-map.nii.gz')
 
 
 
@@ -265,7 +265,7 @@ echo at 80 ms is still early in their decay.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.115 seconds)
+   **Total running time of the script:** (0 minutes 0.571 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_03-maps-from-scanner-images.py:

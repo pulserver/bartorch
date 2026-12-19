@@ -575,7 +575,7 @@ model.</p></li>
 and <a class="reference internal" href="../05-model-based/01-quantitative-models.html"><span class="doc">9. Nonlinear inversion for T2 mapping</span></a>.</p>
 <section id="dictionary-and-temporal-basis">
 <h2>Dictionary and temporal basis<a class="headerlink" href="#dictionary-and-temporal-basis" title="Link to this heading">#</a></h2>
-<p><code class="xref py py-class docutils literal notranslate"><span class="pre">MPRAGESimulator</span></code> simulates inversion
+<p><code class="xref py py-class docutils literal notranslate"><span class="pre">MPRAGEModel</span></code> simulates inversion
 recovery under a train of spoiled gradient echoes. Here <code class="docutils literal notranslate"><span class="pre">sampled=&quot;all&quot;</span></code>
 samples every shot, with <code class="docutils literal notranslate"><span class="pre">TI=0</span></code> to the first shot. Generate a dictionary
 with 200 candidate T1 values in ms. The dictionary is initially
@@ -589,7 +589,7 @@ left singular vectors, transposed into the convention
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">bartorch</span><span class="nn">.</span><span class="nn">tools</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">bt</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">linop</span><span class="p">,</span> <span class="n">optim</span><span class="p">,</span> <span class="n">priors</span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">simulators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPRAGESimulator</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPRAGEModel</span><span class="w">
 </span><span class="w">
 </span><span class="n">COILS</span> <span class="o">=</span> <span class="mi">8</span><span class="w">
 </span><span class="n">FRAMES</span> <span class="o">=</span> <span class="mi">400</span><span class="w">
@@ -600,8 +600,8 @@ left singular vectors, transposed into the convention
 </span><span class="w">
 </span><span class="n">t1_values</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">100.0</span><span class="p">,</span> <span class="mf">4500.0</span><span class="p">,</span> <span class="mi">200</span><span class="p">)</span>  <span class="c1"># ms</span><span class="w">
 </span><span class="w">
-</span><span class="n">sequence</span> <span class="o">=</span> <span class="n">MPRAGESimulator</span><span class="p">(</span><span class="n">TI</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">flip</span><span class="o">=</span><span class="n">FLIP</span><span class="p">,</span> <span class="n">TR</span><span class="o">=</span><span class="n">TR</span><span class="p">,</span> <span class="n">nshots</span><span class="o">=</span><span class="n">FRAMES</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">sampled</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">all</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
-</span><span class="n">dictionary</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">sequence</span><span class="o">.</span><span class="n">simulate</span><span class="p">(</span><span class="n">T1</span><span class="o">=</span><span class="n">t1_values</span><span class="p">)</span><span class="p">)</span><span class="w">
+</span><span class="n">sequence</span> <span class="o">=</span> <span class="n">MPRAGEModel</span><span class="p">(</span><span class="n">TI</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">flip</span><span class="o">=</span><span class="n">FLIP</span><span class="p">,</span> <span class="n">TR</span><span class="o">=</span><span class="n">TR</span><span class="p">,</span> <span class="n">nshots</span><span class="o">=</span><span class="n">FRAMES</span><span class="p">,</span> <span class="n">reference</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">sampled</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">all</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">dictionary</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">as_tensor</span><span class="p">(</span><span class="n">sequence</span><span class="p">(</span><span class="n">T1</span><span class="o">=</span><span class="n">t1_values</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="w">
 </span><span class="n">atoms</span> <span class="o">=</span> <span class="n">dictionary</span><span class="o">.</span><span class="n">T</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span>  <span class="c1"># (frames, entries)</span><span class="w">
 </span><span class="n">left</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">svd</span><span class="p">(</span><span class="n">atoms</span><span class="p">,</span> <span class="n">full_matrices</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w">
@@ -845,7 +845,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 15.830 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 8.601 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-02-subspace-t1-mapping-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/61325bbe0539322f98a8d7ddb91b2520/02-subspace-t1-mapping.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-subspace-t1-mapping.ipynb</span></code></a></p>

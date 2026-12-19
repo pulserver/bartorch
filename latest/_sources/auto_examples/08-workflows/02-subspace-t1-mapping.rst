@@ -64,7 +64,7 @@ and :doc:`../05-model-based/01-quantitative-models`.
 Dictionary and temporal basis
 -----------------------------
 
-:class:`~blochsim.simulators.MPRAGESimulator` simulates inversion
+:class:`~blochsim.models.MPRAGEModel` simulates inversion
 recovery under a train of spoiled gradient echoes. Here ``sampled="all"``
 samples every shot, with ``TI=0`` to the first shot. Generate a dictionary
 with 200 candidate T1 values in ms. The dictionary is initially
@@ -83,7 +83,7 @@ left singular vectors, transposed into the convention
     import bartorch.tools as bt
 
     from bartorch import linop, optim, priors
-    from blochsim.simulators import MPRAGESimulator
+    from blochsim.models import MPRAGEModel
 
     COILS = 8
     FRAMES = 400
@@ -94,8 +94,8 @@ left singular vectors, transposed into the convention
 
     t1_values = torch.linspace(100.0, 4500.0, 200)  # ms
 
-    sequence = MPRAGESimulator(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
-    dictionary = torch.as_tensor(sequence.simulate(T1=t1_values))
+    sequence = MPRAGEModel(TI=0.0, flip=FLIP, TR=TR, nshots=FRAMES, reference=0, sampled="all")
+    dictionary = torch.as_tensor(sequence(T1=t1_values))
 
     atoms = dictionary.T.to(torch.complex64)  # (frames, entries)
     left = torch.linalg.svd(atoms, full_matrices=False)[0]
@@ -538,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 15.830 seconds)
+   **Total running time of the script:** (0 minutes 8.601 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_02-subspace-t1-mapping.py:

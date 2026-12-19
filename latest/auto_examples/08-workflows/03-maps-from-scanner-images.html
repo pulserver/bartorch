@@ -579,7 +579,7 @@ as <code class="docutils literal notranslate"><span class="pre">(contrasts,</spa
 the affine maps voxel indices to RAS millimetres. All series
 must cover consistent slice locations and geometry.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">simulators</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiEchoSimulator</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">blochsim</span><span class="nn">.</span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">MultiEchoModel</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">bartorch</span><span class="w"> </span><span class="kn">import</span> <span class="n">apps</span><span class="p">,</span> <span class="n">io</span><span class="p">,</span> <span class="n">nlop</span><span class="w">
 </span><span class="w">
@@ -608,7 +608,7 @@ data it would be included in the spatial shape. Set the fitted T2
 to zero where the first-echo signal is below 5 % of the peak.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">images</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">image</span><span class="p">[</span><span class="p">:</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><span class="n">nlop</span><span class="o">.</span><span class="n">BlochSignalModel</span></a><span class="p">(</span><span class="w">
-</span>    <span class="n">MultiEchoSimulator</span><span class="p">(</span><span class="n">TE</span><span class="o">=</span><span class="n">te</span><span class="o">.</span><span class="n">tolist</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">,</span><span class="w">
+</span>    <span class="n">MultiEchoModel</span><span class="p">(</span><span class="n">TE</span><span class="o">=</span><span class="n">te</span><span class="o">.</span><span class="n">tolist</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>    <span class="s2">&quot;</span><span class="s2">T2</span><span class="s2">&quot;</span><span class="p">,</span><span class="w">
 </span>    <span class="n">shape</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span><span class="n">images</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="p">]</span><span class="p">)</span><span class="p">,</span><span class="w">
 </span>    <span class="n">bounds</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;</span><span class="s2">T2</span><span class="s2">&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">)</span><span class="p">}</span><span class="p">,</span><span class="w">
@@ -653,7 +653,7 @@ units required by the intended consuming system.</p>
 </span><span class="p">)</span><span class="w">
 </span><a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.io.write_nifti.html#bartorch.io.write_nifti" title="bartorch.io.write_nifti"><span class="n">io</span><span class="o">.</span><span class="n">write_nifti</span></a><span class="p">(</span><span class="n">output</span> <span class="o">/</span> <span class="s2">&quot;</span><span class="s2">t2-map.nii.gz</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">t2</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-io sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.io.Images.html#bartorch.io.Images" title="bartorch.io.Images"><span class="n">echoes</span></a><span class="o">.</span><span class="n">affine</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmpwg1bcnec/t2-map.nii.gz')
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>PosixPath('/tmp/tmpuki5sl2n/t2-map.nii.gz')
 </pre></div>
 </div>
 <p>Verify that the exported DICOM can be read and that patient, study,
@@ -679,7 +679,7 @@ largest affine difference 2.0e-06 mm
 <p>Compare the fitted T2 map in ms with the simulated values. Long
 T2 estimates are more sensitive to noise here because the last
 echo at 80 ms is still early in their decay.</p>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.115 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.571 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-08-workflows-03-maps-from-scanner-images-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/a50c923f9e8fccb92222d789dea34336/03-maps-from-scanner-images.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-maps-from-scanner-images.ipynb</span></code></a></p>

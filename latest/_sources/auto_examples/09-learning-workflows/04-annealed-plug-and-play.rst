@@ -224,9 +224,9 @@ magnitude PSNR over the eight validation slices.
 
  .. code-block:: none
 
-    sigma 0.01: 41.31 dB noisy, 40.04 denoised
-    sigma 0.05: 27.17 dB noisy, 32.02 denoised
-    sigma 0.1: 21.11 dB noisy, 28.47 denoised
+    sigma 0.01: 41.31 dB noisy, 39.46 denoised
+    sigma 0.05: 27.17 dB noisy, 31.98 denoised
+    sigma 0.1: 21.11 dB noisy, 27.44 denoised
 
 
 
@@ -306,9 +306,9 @@ image quality for each iterate.
 
  .. code-block:: none
 
-       annealed, 0.1 to 0.01   PSNR 29.79 dB
-                 fixed, 0.03   PSNR 29.75 dB
-                 fixed, 0.01   PSNR 29.12 dB
+       annealed, 0.1 to 0.01   PSNR 29.47 dB
+                 fixed, 0.03   PSNR 29.35 dB
+                 fixed, 0.01   PSNR 29.00 dB
      CG SENSE, 20 iterations   PSNR 23.82 dB
 
 
@@ -341,7 +341,7 @@ proof of convergence.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
-         :alt: CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.099
+         :alt: CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.104
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
          :class: sphx-glr-multi-img
 
@@ -390,7 +390,7 @@ how its iterates relate to the training distribution.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
-         :alt: CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.101
+         :alt: CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.103
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
          :class: sphx-glr-multi-img
 
@@ -399,7 +399,7 @@ how its iterates relate to the training distribution.
 
  .. code-block:: none
 
-    R = 6: annealed plug-and-play 29.62 dB
+    R = 6: annealed plug-and-play 29.59 dB
     R = 6: CG SENSE 22.38 dB
 
 
@@ -436,9 +436,9 @@ penalties in all data-consistency updates.
 
  .. code-block:: none
 
-    lambda 1e-05: PSNR 29.06 dB
-    lambda 1e-04: PSNR 29.79 dB
-    lambda 1e-03: PSNR 27.86 dB
+    lambda 1e-05: PSNR 28.50 dB
+    lambda 1e-04: PSNR 29.47 dB
+    lambda 1e-03: PSNR 27.78 dB
 
 
 
@@ -474,7 +474,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 57.072 seconds)
+   **Total running time of the script:** (0 minutes 28.009 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_04-annealed-plug-and-play.py:
