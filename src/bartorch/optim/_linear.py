@@ -869,13 +869,11 @@ class CG(_Solver):
     def inverse(self, b: torch.Tensor, A, x0: torch.Tensor | None = None) -> torch.Tensor:
         r"""Solve the normal equations from their right-hand side.
 
-        Where calling the solver forms :math:`A^H y` from data, this solves
-        :math:`N x = b` for a given ``b`` of ``A.ishape``, with :math:`N` the
-        normal operator the call inverts, :math:`A^H A + \lambda I` plus the
-        terms' :math:`w_i G_i^H G_i`.  A splitting method whose x-update has
-        a right-hand side of its own, :math:`A^H y + \rho (z - u)`, calls this
-        with :math:`A^H y` computed once.  The terms' biases do not enter: they
-        belong to the right-hand side, which the caller supplies.
+        Solve :math:`N x = b` directly, without applying the adjoint to measured
+        data. Here :math:`N = A^H A + \lambda I + \sum_i w_i G_i^H G_i`.
+        Splitting methods can use this interface for an image update with
+        right-hand side :math:`A^H y + \rho (z-u)`, computing :math:`A^H y`
+        once. The supplied right-hand side must include any bias terms.
 
         Parameters
         ----------
@@ -895,11 +893,9 @@ class CG(_Solver):
 
         Notes
         -----
-        ``_WithNormal(Identity, A.gram())`` is an operator whose adjoint is
-        the identity and whose normal is :math:`A^H A`, so conjugate gradients
-        on it solves :math:`N x = b` instead of :math:`N x = A^H b`.  The
-        backward pass of a call solves through the same route, so it costs
-        what the forward pass does.  No gradient is recorded.
+        Conjugate gradients applies the normal operator directly, without an
+        additional adjoint evaluation. The solver's backward pass uses the
+        same normal-equation solve. This method does not record gradients.
         """
         if self._moves(b, A):
             return self._placed(lambda r, w: self.inverse(r, A, w), b, x0)

@@ -222,7 +222,7 @@ class ComponentDiagonal(LinearOperator):
 
 
 class Sampling(_SettableDiagonal):
-    """Multiplication by a sampling pattern, broadcast over the axes where it is one.
+    """Multiply k-space by a sampling mask, broadcasting singleton dimensions.
 
     Parameters
     ----------

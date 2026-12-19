@@ -284,7 +284,7 @@ def built_in_fft():
 def sources() -> dict[str, str]:
     """What serves each routine after :func:`install`.
 
-    One entry per BLAS and LAPACK routine, plus ``fft`` for the transform
-    behind BART's FFT and ``finufft_fft`` for the one behind FINUFFT's.
+    One entry per BLAS and LAPACK routine; ``fft`` and ``finufft_fft`` identify
+    the FFT backends used by BART and FINUFFT, respectively.
     """
     return dict(_sources)

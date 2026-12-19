@@ -8,7 +8,13 @@ reconstruction for correcting off-resonance blurring in a simulated
 interleaved spiral acquisition. A known 3 T field map permits direct
 comparison with corresponding on-resonance reconstructions.
 
-Prerequisites: lessons 7 and 8,
+**Learning objectives**
+
+- Simulate spiral data in a spatially varying off-resonance field.
+- Compare multifrequency interpolation with time-segmented model-based
+  reconstruction.
+
+**Prerequisites:** lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
 """
@@ -76,7 +82,7 @@ def brainweb_head(size, fov_mm, slice_mm):
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle

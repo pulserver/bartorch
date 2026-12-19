@@ -10,7 +10,14 @@ phase estimate from the symmetric central lines provides an additional
 constraint. This example compares both methods with zero filling and
 with POCS using the known simulated phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Estimate the low-resolution phase from the acquired symmetric k-space
+  region.
+- Compare homodyne and POCS reconstruction with zero filling and a known
+  phase reference.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -105,14 +112,17 @@ for name, image in results.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(5, rows=2)
 peak = float(truth.abs().max())
-axes[0, 0].imshow(truth.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(truth.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("fully sampled")
-axes[1, 0].imshow(torch.angle(estimated), cmap="twilight")
+axes[1, 0].imshow(torch.angle(estimated).T, origin="upper", cmap="twilight")
 axes[1, 0].set_title("estimated phase")
 for column, (name, image) in enumerate(results.items(), start=1):
-    axes[0, column].imshow(image.abs(), cmap="gray", vmin=0, vmax=peak)
+    axes[0, column].imshow(image.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axes[0, column].set_title(name)
-    axes[1, column].imshow((image.abs() - truth.abs()).abs(), cmap="gray", vmin=0, vmax=0.2 * peak)
+    axes[1, column].imshow(
+        (image.abs() - truth.abs()).abs().T, origin="upper", cmap="gray", vmin=0, vmax=0.2 * peak
+    )
     axes[1, column].set_title("difference")
 plt.show()
 # sphinx_gallery_end_ignore

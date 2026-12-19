@@ -12,6 +12,7 @@ another.
 | Examples | `docs/gallery/`, landing pages in `docs/examples/` | What does a representative workflow look like? |
 | Explanations | `docs/explanations/` | Why does this concept or method work this way? |
 | User guide | `docs/user-guide/` | How do I install and get help? |
+| Technical reference | `docs/technical-reference/` | How are the formats, algorithms and numerical conventions implemented? |
 | Developer guide | `docs/developer-guide/` | How is this repository developed? |
 
 Forms link to one another and do not duplicate one another. Reference links to
@@ -96,7 +97,7 @@ the API objects and one `tip` box the gallery example. The index is a table of t
 Explanations may assume scientific and mathematical literacy without assuming
 the subfield, and introduce the standard terminology instead of avoiding it.
 Implementation design, file layouts, tolerances and test inventories belong to
-{doc}`./index`.
+{doc}`../technical-reference/index`.
 
 ## Examples
 

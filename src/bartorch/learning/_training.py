@@ -175,7 +175,7 @@ class Reconstruction(lightning.LightningModule):
         self._seen = 0
 
     def transfer_batch_to_device(self, batch, device, dataloader_idx):
-        """Leave the batch where the dataset put it."""
+        """Return the batch without transferring it to another device."""
         return batch
 
     def configure_optimizers(self):

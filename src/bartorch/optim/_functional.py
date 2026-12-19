@@ -339,10 +339,10 @@ def cg_normal(b: torch.Tensor, A, lambda_=0.0, *, x0=None, **settings) -> torch.
 
     Solves :math:`(A^H A + \lambda I + \sum_i w_i G_i^H G_i)\, x = b`.
 
-    :func:`cg` forms :math:`A^H y` from data; this takes the right-hand side
-    ``b`` itself, which a splitting method needs when its x-update has a
-    right-hand side of its own.  The biases of Tikhonov terms do not enter:
-    they belong to ``b``.  No gradient is recorded.
+    Unlike :func:`cg`, this method accepts the right-hand side directly,
+    which is useful for the linear subproblem of a splitting algorithm.
+    The Tikhonov biases must be included in ``b``; the normal operator includes
+    only their quadratic terms. Autograd is not recorded.
 
     Parameters
     ----------

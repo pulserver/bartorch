@@ -54,7 +54,7 @@ The public interfaces are flat: `bartorch` and each subpackage expose their publ
 | Path | Contents |
 | --- | --- |
 | `docs/index.md` | Landing page: the README and the top-level toctree |
-| `docs/user-guide/`, `docs/developer-guide/` | User and developer guides; `docs/developer-guide/internals/` holds the implementation detail behind the explanation pages |
+| `docs/user-guide/`, `docs/developer-guide/` | User and developer guides; `docs/technical-reference/` holds the implementation detail behind the explanation pages |
 | `docs/explanations/` | Conceptual explanations |
 | `docs/examples/` | Examples index and Course/Tours navigation |
 | `docs/gallery/` | Example scripts, one directory per section with its header `README.rst`, and `README.rst`, the header of sphinx-gallery's orphan root page |

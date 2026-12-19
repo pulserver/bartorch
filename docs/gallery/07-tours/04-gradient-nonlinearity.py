@@ -9,7 +9,14 @@ description of a gradient coil [#janke]_ and a coronal grid phantom
 acquired over a 450 mm FOV; no proprietary gradient coefficients are
 required.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Construct a gradient nonlinearity correction from spherical-harmonic
+  coefficients.
+- Compare geometric unwarping and Jacobian intensity correction with the
+  known phantom.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%

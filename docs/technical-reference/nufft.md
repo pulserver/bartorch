@@ -1,6 +1,6 @@
 # NUFFT substitution
 
-Numerical settings and implementation of the nonuniform Fourier transform ({doc}`../../explanations/non-cartesian`).
+Numerical settings and implementation of the nonuniform Fourier transform ({doc}`../explanations/non-cartesian`).
 
 | Component | Source |
 | --- | --- |

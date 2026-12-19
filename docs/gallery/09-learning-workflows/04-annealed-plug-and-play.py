@@ -18,7 +18,14 @@ denoiser need not be the proximal map of any regularizer; the
 resulting plug-and-play iteration does not in general minimize
 that explicit objective.
 
-Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`,
+**Learning objectives**
+
+- Train a noise-conditioned denoiser and integrate it into plug-and-play
+  ADMM.
+- Compare fixed and decreasing denoising strengths and evaluate a different
+  sampling pattern.
+
+**Prerequisites:** lesson 10, :doc:`../06-learning/01-plug-and-play`,
 and lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 """
 
@@ -54,7 +61,7 @@ def panels(rows, columns, width=PAGE_WIDTH, bar=False):
 def show(axis, values, title=None, vmax=None, cmap="gray"):
     """One panel, of a magnitude."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

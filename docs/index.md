@@ -7,9 +7,10 @@
 :hidden:
 
 user-guide/index
-developer-guide/index
-explanations/index
 examples/index
+explanations/index
 api/index
+technical-reference/index
+developer-guide/index
 misc/index
 ```

@@ -148,20 +148,19 @@ def read_series(
 ) -> Series:
     """Read a DICOM or NIfTI image series, pairing magnitude with phase or real with imaginary.
 
-    Each image is assigned to a part -- magnitude, phase, real or imaginary --
-    by, in order, DICOM's ``ComplexImageComponent``, GE's private image-type
-    tag, Philips's private one, and the values of ``ImageType``; a NIfTI file by
-    its sidecar's ``ImageType``, then a BIDS ``part-`` entity, then ``phase``,
-    ``real`` or ``imag`` in its name.  An image none of these place is
-    magnitude.  The parts have to cover the same contrasts and slices, and agree
-    on every timing both state; a timing one part does not state is taken from
-    another.
+    DICOM image components (magnitude, phase, real or imaginary) are identified
+    using, in order, ``ComplexImageComponent``, the GE private image-type tag,
+    the Philips private image-type tag and ``ImageType``. NIfTI components use
+    the sidecar’s ``ImageType``, the BIDS ``part-`` entity, or ``phase``, ``real``
+    or ``imag`` in the filename. Unclassified images are treated as magnitude.
+    Paired components must cover the same contrasts and slices and have
+    consistent timing metadata; missing timings are taken from the other component.
 
-    Phase is scaled to radians from the span of stored values that stands for
-    one turn.  Given ``phase_range``, that span is used.  Otherwise it is the
-    narrowest of radians, degrees, milliradians, ``[0, 4096)`` and
-    ``[-4096, 4096)`` that holds every value, else the span of the stored
-    integer type after its rescale, else the values' own span.  A warning is
+    Phase is converted to radians using the stored-value range corresponding
+    to one cycle. If ``phase_range`` is unspecified, the conversion uses the
+    narrowest supported range (radians, degrees, milliradians, ``[0, 4096)``
+    or ``[-4096, 4096)``) containing all observed values. If none applies,
+    the conversion uses the rescaled integer dtype range or the observed range.  A warning is
     issued when the observed range spans less than 80% of the inferred range, or
     lies outside the specified range. A further warning is issued for fewer than
     256 distinct phase values, which may indicate excessive quantization. These
@@ -196,9 +195,8 @@ def read_series(
 
     Notes
     -----
-    ``series``: ``None`` reads every series the files hold, provided no two hold the
-    same part, as a scanner that stores magnitude and phase as series of their own
-    does.
+    With ``series=None``, each component must occur in at most one series.
+    Magnitude and phase can therefore be read from separate DICOM series.
 
     Phase without magnitude reads as unit magnitude. ``affine``
     ``float64`` ``(4, 4)``, from voxel indices ``(x, y, z)`` to RAS millimetres.

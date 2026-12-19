@@ -254,8 +254,25 @@ def test_the_developer_guide_is_one_page_with_the_shared_sections():
         "## Release strategy",
         "## Compatibility",
     ]
-    assert sorted(p.name for p in developer.glob("*.md")) == ["index.md"]
-    assert _toctree(developer / "index.md") == ["internals/index"]
+    assert sorted(p.name for p in developer.glob("*.md")) == [
+        "bart-fork.md",
+        "capabilities.md",
+        "documentation.md",
+        "index.md",
+        "layout.md",
+        "maintenance.md",
+        "source-builds.md",
+        "terminology.md",
+    ]
+    assert _toctree(developer / "index.md") == [
+        "bart-fork",
+        "capabilities",
+        "documentation",
+        "layout",
+        "maintenance",
+        "source-builds",
+        "terminology",
+    ]
 
 
 def _gallery_sections() -> list[str]:
@@ -327,12 +344,19 @@ def test_the_gallery_root_is_an_orphan_outside_the_navigation():
         assert "auto_examples/index" not in _toctree(page), page
 
 
-def test_the_sidebar_lists_the_six_sections_in_order():
+def test_the_sidebar_lists_the_seven_sections_in_order():
     assert _toctree(DOCS / "index.md") == [
         "user-guide/index",
-        "developer-guide/index",
-        "explanations/index",
         "examples/index",
+        "explanations/index",
         "api/index",
+        "technical-reference/index",
+        "developer-guide/index",
         "misc/index",
     ]
+
+
+@pytest.mark.parametrize("script", sorted(SCRIPTS.glob("*/*.py")), ids=lambda p: p.stem)
+def test_gallery_has_learning_objectives(script):
+    opening = ast.get_docstring(ast.parse(script.read_text(encoding="utf-8")))
+    assert "**Learning objectives**\n\n- " in opening

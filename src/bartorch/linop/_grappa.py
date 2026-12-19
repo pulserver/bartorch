@@ -70,7 +70,7 @@ class Grappa(LinearOperator):
         super().__init__()
 
     def matches_sampling(self, sampling_mask):
-        """Whether the grid and periodic sampling pattern match this calibration.
+        """Check whether the grid and periodic sampling lattice match the calibration.
 
         Parameters
         ----------
@@ -80,7 +80,7 @@ class Grappa(LinearOperator):
         Returns
         -------
         bool
-            Whether the lattice and grid match.
+            True if the inferred lattice and grid match.
         """
         from bartorch.tools._grappa import lattice_cell
 

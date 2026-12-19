@@ -10,7 +10,13 @@ than explicit sensitivity maps. POCSENSE and SENSE use maps estimated
 by ESPIRiT. In addition, compare the noniterative SENSE solution on a
 strictly periodic sampling lattice.
 
-Prerequisites: lessons 2 and 3,
+**Learning objectives**
+
+- Calibrate GRAPPA and SPIRiT kernels from the autocalibration region.
+- Compare kernel-based, sensitivity-based and direct periodic-lattice
+  reconstructions.
+
+**Prerequisites:** lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 """
@@ -144,12 +150,13 @@ for name, image in results.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(6)
 peak = float(reference.abs().max())
-axes[0, 0].imshow(reference.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(reference.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("fully sampled")
 for axis, (name, image) in zip(axes[0, 1:], results.items()):
     image = image.abs()
     image = image * float((image * reference.abs()).sum() / (image * image).sum())
-    axis.imshow(image, cmap="gray", vmin=0, vmax=peak)
+    axis.imshow(image.T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore

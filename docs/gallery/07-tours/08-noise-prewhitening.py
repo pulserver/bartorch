@@ -15,7 +15,12 @@ data term the correct noise weighting [#roemer]_, [#pruessmann]_.
 Apply that transformation to the encoding as well as the data (here by
 calibrating coil sensitivities from the whitened data).
 
-Prerequisites: lessons 2 and 3,
+**Learning objectives**
+
+- Estimate the receive-channel noise covariance and prewhiten the data.
+- Measure spatial SNR using pseudo-replicas with and without prewhitening.
+
+**Prerequisites:** lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 """

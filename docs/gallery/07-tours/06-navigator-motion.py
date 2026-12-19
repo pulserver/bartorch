@@ -12,7 +12,13 @@ This is an illustration of navigator-based pose estimation for
 prospective motion correction [#ehman]_, similar in principle to
 PROMO [#promo]_. It does not simulate or modify the imaging acquisition.
 
-Prerequisites: lesson 7,
+**Learning objectives**
+
+- Reconstruct three orthogonal radial navigator planes.
+- Estimate rigid pose from in-plane registrations and evaluate tracking
+  against known motion.
+
+**Prerequisites:** lesson 7,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms`.
 """
 

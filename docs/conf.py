@@ -69,7 +69,7 @@ exclude_patterns = [
 ]
 
 #: Set by ``scripts/build_docs_pdf.sh``.  The manual is built from ``manual.md``,
-#: which places the landing page and the six sections side by side and adds
+#: which places the landing page and the seven sections side by side and adds
 #: the page of every API object: the site reaches those from the API tables
 #: rather than from the navigation, and a printed page has no links to follow.
 PDF_MANUAL = os.environ.get("BARTORCH_DOCS_PDF") == "1"
@@ -165,7 +165,7 @@ html_theme_options = {
     "use_issues_button": True,
     "use_edit_page_button": True,
     "home_page_in_toc": True,
-    # The sidebar carries the six sections and the pages directly under
+    # The sidebar carries the seven sections and the pages directly under
     # them, and under Examples one level more: the gallery's sections, each
     # holding its example pages.  Individual objects are reached from the
     # tables on the API pages, whose stubs are generated from
@@ -452,6 +452,9 @@ def _drop_empty_bases(_app, doctree, _docname):
 
 def setup(app):
     """Wire in the passes this configuration adds."""
+    from redirects import write_redirects
+
+    app.connect("build-finished", write_redirects)
     app.connect("doctree-resolved", _drop_empty_bases)
     _hide_ignored_code_from_the_page_only()
     app.connect("autodoc-process-signature", _compact_signature)
