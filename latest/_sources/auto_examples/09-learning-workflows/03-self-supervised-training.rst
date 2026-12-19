@@ -43,10 +43,16 @@ samples. Draw different splits during training [#multimask]_.
 At inference use all acquired samples. Compare this training
 procedure against fully supervised training and CG-SENSE.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`,
+**Learning objectives**
+
+- Split acquired k-space into disjoint reconstruction and loss subsets.
+- Train an unrolled network using held-out k-space prediction rather than
+  reference images.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`,
 and :doc:`02-staged-training`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 32-209
+.. GENERATED FROM PYTHON SOURCE LINES 38-215
 
 
 
@@ -55,7 +61,7 @@ and :doc:`02-staged-training`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-223
+.. GENERATED FROM PYTHON SOURCE LINES 216-229
 
 Simulated data
 --------------
@@ -71,7 +77,7 @@ Relative proton densities for BrainWeb v2 are illustrative assignments,
 since its tissue table does not supply PD. The signal is the
 membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 223-269
+.. GENERATED FROM PYTHON SOURCE LINES 229-275
 
 .. code-block:: Python
 
@@ -128,7 +134,7 @@ membership-weighted sum of the tissue-specific spin-echo signals.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 270-278
+.. GENERATED FROM PYTHON SOURCE LINES 276-284
 
 Sample splitting
 ----------------
@@ -139,7 +145,7 @@ Select the held-out fraction from acquired lines outside the
 eight central lines. Keep this central region in the reconstruction
 subset for every split.
 
-.. GENERATED FROM PYTHON SOURCE LINES 278-302
+.. GENERATED FROM PYTHON SOURCE LINES 284-308
 
 .. code-block:: Python
 
@@ -170,7 +176,7 @@ subset for every split.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 303-313
+.. GENERATED FROM PYTHON SOURCE LINES 309-319
 
 Training objectives
 -------------------
@@ -183,7 +189,7 @@ restricts the encoding and data to the reconstruction subset,
 using the held-out subset for the loss. Its validation loss uses
 a fixed split.
 
-.. GENERATED FROM PYTHON SOURCE LINES 313-366
+.. GENERATED FROM PYTHON SOURCE LINES 319-372
 
 .. code-block:: Python
 
@@ -255,7 +261,7 @@ a fixed split.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 367-373
+.. GENERATED FROM PYTHON SOURCE LINES 373-379
 
 Results
 -------
@@ -264,7 +270,7 @@ At inference reconstruct using all acquired lines. Score the
 magnitude images against the simulated reference of the validation
 subject with PSNR and SSIM and compare with CG-SENSE.
 
-.. GENERATED FROM PYTHON SOURCE LINES 373-397
+.. GENERATED FROM PYTHON SOURCE LINES 379-403
 
 .. code-block:: Python
 
@@ -295,14 +301,14 @@ subject with PSNR and SSIM and compare with CG-SENSE.
 
  .. code-block:: none
 
-                  supervised   PSNR 29.10 dB   SSIM 0.894
-             self-supervised   PSNR 26.38 dB   SSIM 0.580
+                  supervised   PSNR 29.01 dB   SSIM 0.885
+             self-supervised   PSNR 26.39 dB   SSIM 0.580
      CG SENSE, 20 iterations   PSNR 23.87 dB   SSIM 0.491
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 398-403
+.. GENERATED FROM PYTHON SOURCE LINES 404-409
 
 The supervised network learns from the full reference images.
 The self-supervised loss is restricted to held-out acquired
@@ -310,7 +316,7 @@ samples and supplies no direct target for samples that were
 never acquired. The comparison illustrates the effect of this
 difference for the particular simulation and amount of training.
 
-.. GENERATED FROM PYTHON SOURCE LINES 403-417
+.. GENERATED FROM PYTHON SOURCE LINES 409-423
 
 
 
@@ -335,7 +341,7 @@ difference for the particular simulation and amount of training.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
-         :alt: CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.152
+         :alt: CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.151
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_03-self-supervised-training_004.png
          :class: sphx-glr-multi-img
 
@@ -343,7 +349,7 @@ difference for the particular simulation and amount of training.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 418-428
+.. GENERATED FROM PYTHON SOURCE LINES 424-434
 
 Compare the residual noise and aliasing structures in the
 difference maps.
@@ -356,7 +362,7 @@ subset :math:`\Theta` rather than the full acquired subset
 :math:`\Omega`. This evaluates the influence of using input
 sampling similar to that seen during SSDU training.
 
-.. GENERATED FROM PYTHON SOURCE LINES 428-445
+.. GENERATED FROM PYTHON SOURCE LINES 434-451
 
 .. code-block:: Python
 
@@ -378,19 +384,19 @@ sampling similar to that seen during SSDU training.
 
  .. code-block:: none
 
-          supervised: PSNR 29.10 dB from Omega, 27.66 dB from Theta
-     self-supervised: PSNR 26.38 dB from Omega, 26.16 dB from Theta
+          supervised: PSNR 29.01 dB from Omega, 27.62 dB from Theta
+     self-supervised: PSNR 26.39 dB from Omega, 26.16 dB from Theta
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 446-449
+.. GENERATED FROM PYTHON SOURCE LINES 452-455
 
 Compare changes in PSNR on the reduced acquisition. This test
 does not measure performance if a different sampling pattern
 or acceleration is used in training.
 
-.. GENERATED FROM PYTHON SOURCE LINES 451-468
+.. GENERATED FROM PYTHON SOURCE LINES 457-474
 
 References
 ----------
@@ -413,7 +419,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (2 minutes 31.146 seconds)
+   **Total running time of the script:** (4 minutes 22.693 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_03-self-supervised-training.py:

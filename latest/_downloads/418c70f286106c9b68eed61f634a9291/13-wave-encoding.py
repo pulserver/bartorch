@@ -9,7 +9,14 @@ a position-dependent point spread function along the readout, helping
 the encoding distinguish otherwise aliased voxels. Wave-CAIPI combines
 this principle with three-dimensional controlled aliasing [#bilgic]_.
 
-Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Construct a wave-encoded forward model and simulate accelerated Cartesian
+  measurements.
+- Compare conventional and wave-encoded SENSE reconstruction under the same
+  undersampling.
+
+**Prerequisites:** lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
 """
 
@@ -97,12 +104,13 @@ for name, A in {"Cartesian": cartesian, "wave": wave}.items():
 # sphinx_gallery_start_ignore
 figure, axes = panels(3)
 peak = float(image.abs().max())
-axes[0, 0].imshow(image.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(image.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("phantom")
 for axis, (name, shown) in zip(axes[0, 1:], results.items()):
     shown = shown.abs()
     shown = shown * float((shown * image.abs()).sum() / (shown * shown).sum())
-    axis.imshow(shown, cmap="gray", vmin=0, vmax=peak)
+    axis.imshow(shown.T, origin="upper", cmap="gray", vmin=0, vmax=peak)
     axis.set_title(f"R = {ACCELERATION}, {name}")
 plt.show()
 # sphinx_gallery_end_ignore

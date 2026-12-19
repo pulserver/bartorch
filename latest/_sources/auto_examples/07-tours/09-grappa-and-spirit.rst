@@ -29,11 +29,17 @@ than explicit sensitivity maps. POCSENSE and SENSE use maps estimated
 by ESPIRiT. In addition, compare the noniterative SENSE solution on a
 strictly periodic sampling lattice.
 
-Prerequisites: lessons 2 and 3,
+**Learning objectives**
+
+- Calibrate GRAPPA and SPIRiT kernels from the autocalibration region.
+- Compare kernel-based, sensitivity-based and direct periodic-lattice
+  reconstructions.
+
+**Prerequisites:** lessons 2 and 3,
 :doc:`../01-basics/02-from-kspace-to-image` and
 :doc:`../02-parallel-imaging/01-coil-calibration`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 19-39
+.. GENERATED FROM PYTHON SOURCE LINES 25-45
 
 
 
@@ -42,7 +48,7 @@ Prerequisites: lessons 2 and 3,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 40-48
+.. GENERATED FROM PYTHON SOURCE LINES 46-54
 
 Acquisition
 -----------
@@ -53,7 +59,7 @@ lines and add complex Gaussian noise. Use a matrix size divisible by
 three so the periodic lattice is compatible with the discrete Fourier
 grid used by the direct unfolding comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-72
+.. GENERATED FROM PYTHON SOURCE LINES 54-78
 
 .. code-block:: Python
 
@@ -94,7 +100,7 @@ grid used by the direct unfolding comparison.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 73-78
+.. GENERATED FROM PYTHON SOURCE LINES 79-84
 
 GRAPPA
 ------
@@ -102,7 +108,7 @@ GRAPPA
 :class:`bartorch.linop.Grappa` fits and applies kernels for the sampling
 lattice. Replace the interpolated central lines with their measured values.
 
-.. GENERATED FROM PYTHON SOURCE LINES 78-84
+.. GENERATED FROM PYTHON SOURCE LINES 84-90
 
 .. code-block:: Python
 
@@ -119,7 +125,7 @@ lattice. Replace the interpolated central lines with their measured values.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-101
+.. GENERATED FROM PYTHON SOURCE LINES 91-107
 
 SPIRiT
 ------
@@ -138,7 +144,7 @@ solve with :func:`bartorch.optim.cg` and a
 :class:`bartorch.optim.Tikhonov` penalty using the consistency operator
 :func:`bartorch.linop.SPIRiT`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 101-106
+.. GENERATED FROM PYTHON SOURCE LINES 107-112
 
 .. code-block:: Python
 
@@ -154,7 +160,7 @@ solve with :func:`bartorch.optim.cg` and a
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 107-115
+.. GENERATED FROM PYTHON SOURCE LINES 113-121
 
 POCSENSE and SENSE
 ------------------
@@ -165,7 +171,7 @@ measured data and sensitivity-compatible coil images, returning coil
 k-space. :func:`bartorch.apps.pics` solves the reconstruction in
 image space.
 
-.. GENERATED FROM PYTHON SOURCE LINES 115-120
+.. GENERATED FROM PYTHON SOURCE LINES 121-126
 
 .. code-block:: Python
 
@@ -181,7 +187,7 @@ image space.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 121-130
+.. GENERATED FROM PYTHON SOURCE LINES 127-136
 
 Direct SENSE unfolding
 ----------------------
@@ -193,7 +199,7 @@ aliasing sets of three voxels spaced one third of the FOV apart.
 small-system inverses. This gives the converged least-squares solution
 on that lattice without iterations.
 
-.. GENERATED FROM PYTHON SOURCE LINES 130-157
+.. GENERATED FROM PYTHON SOURCE LINES 136-164
 
 .. code-block:: Python
 
@@ -234,7 +240,7 @@ on that lattice without iterations.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 158-176
+.. GENERATED FROM PYTHON SOURCE LINES 165-183
 
 Compare the five images with a fully sampled RSS reconstruction after
 least-squares amplitude scaling. GRAPPA and SPIRiT use no explicit
@@ -258,7 +264,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.726 seconds)
+   **Total running time of the script:** (0 minutes 2.699 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_09-grappa-and-spirit.py:

@@ -1,6 +1,6 @@
 # Backends and timings
 
-This page describes backend selection and recorded measurements supplementing {doc}`../../explanations/performance`. The relevant implementations are `src/bartorch/_backend.py`, `src/csrc/substitute/fft.cpp`, `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`; see `tests/test_core.py`, `tests/test_fft.py` and `tests/test_finufft.py`. Additional FINUFFT measurements are recorded in `docs/developer-guide/internals/design/finufft-embedding.md`.
+This page describes backend selection and recorded measurements supplementing {doc}`../explanations/performance`. The relevant implementations are `src/bartorch/_backend.py`, `src/csrc/substitute/fft.cpp`, `src/csrc/substitute/finufft.c` and `src/bartorch/_finufft.py`; see `tests/test_core.py`, `tests/test_fft.py` and `tests/test_finufft.py`. Additional FINUFFT measurements are recorded in `docs/developer-guide/internals/design/finufft-embedding.md`.
 
 ## BLAS and LAPACK backend selection
 

@@ -27,11 +27,17 @@ reconstruction for correcting off-resonance blurring in a simulated
 interleaved spiral acquisition. A known 3 T field map permits direct
 comparison with corresponding on-resonance reconstructions.
 
-Prerequisites: lessons 7 and 8,
+**Learning objectives**
+
+- Simulate spiral data in a spatially varying off-resonance field.
+- Compare multifrequency interpolation with time-segmented model-based
+  reconstruction.
+
+**Prerequisites:** lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-119
+.. GENERATED FROM PYTHON SOURCE LINES 23-125
 
 
 
@@ -40,7 +46,7 @@ Prerequisites: lessons 7 and 8,
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 120-130
+.. GENERATED FROM PYTHON SOURCE LINES 126-136
 
 Object and field map
 --------------------
@@ -53,7 +59,7 @@ after subtracting a second-order shim fit within the brain. Offsets are
 rounded to integer Hz, clipped to 150 Hz in magnitude and set to zero
 outside the head mask.
 
-.. GENERATED FROM PYTHON SOURCE LINES 130-168
+.. GENERATED FROM PYTHON SOURCE LINES 136-174
 
 .. code-block:: Python
 
@@ -88,7 +94,7 @@ outside the head mask.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 169-189
+.. GENERATED FROM PYTHON SOURCE LINES 175-195
 
 The field map highlights the susceptibility variations near air-tissue
 interfaces. An offset of about 42 Hz leads to one cycle of phase during
@@ -111,7 +117,7 @@ between zero and 24 ms (approximately 4 µs apart). It represents
 nonuniform traversal speed, not a gradient waveform certified to satisfy
 scanner amplitude, slew-rate or raster constraints.
 
-.. GENERATED FROM PYTHON SOURCE LINES 189-207
+.. GENERATED FROM PYTHON SOURCE LINES 195-213
 
 .. code-block:: Python
 
@@ -140,7 +146,7 @@ scanner amplitude, slew-rate or raster constraints.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 208-219
+.. GENERATED FROM PYTHON SOURCE LINES 214-225
 
 Off-resonance acquisition model
 -------------------------------
@@ -154,7 +160,7 @@ components with their corresponding phase factors evaluates this model
 without a time-segmentation approximation. For the reference, use the
 same trajectory with the field term omitted.
 
-.. GENERATED FROM PYTHON SOURCE LINES 219-234
+.. GENERATED FROM PYTHON SOURCE LINES 225-240
 
 .. code-block:: Python
 
@@ -180,7 +186,7 @@ same trajectory with the field term omitted.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 235-243
+.. GENERATED FROM PYTHON SOURCE LINES 241-249
 
 Density-compensated adjoint reconstruction
 ------------------------------------------
@@ -191,7 +197,7 @@ NUFFT. Ignoring the field map spreads off-resonant point signal over
 a spatially varying PSF. Its structure and extent depend on the
 trajectory and accumulated phase.
 
-.. GENERATED FROM PYTHON SOURCE LINES 243-269
+.. GENERATED FROM PYTHON SOURCE LINES 249-275
 
 .. code-block:: Python
 
@@ -224,7 +230,7 @@ trajectory and accumulated phase.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 270-298
+.. GENERATED FROM PYTHON SOURCE LINES 276-304
 
 The images show the off-resonance blurring of the scalp and nearby
 brain regions; the marked regions are enlarged in the comparison below.
@@ -255,7 +261,7 @@ the radial time map from the first interleaf. The interpolation transfer
 is fitted with :class:`~bartorch.tools.SpiralTransfer`; its automatic
 frequency selection targets the specified RMS transfer error.
 
-.. GENERATED FROM PYTHON SOURCE LINES 298-313
+.. GENERATED FROM PYTHON SOURCE LINES 304-319
 
 .. code-block:: Python
 
@@ -281,7 +287,7 @@ frequency selection targets the specified RMS transfer error.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-332
+.. GENERATED FROM PYTHON SOURCE LINES 320-338
 
 Time-segmented reconstruction
 -----------------------------
@@ -302,7 +308,7 @@ This model does not require the field to be locally constant within
 the PSF extent. Additional CG reconstructions omit the field term,
 for data simulated both with and without off resonance.
 
-.. GENERATED FROM PYTHON SOURCE LINES 332-345
+.. GENERATED FROM PYTHON SOURCE LINES 338-351
 
 .. code-block:: Python
 
@@ -326,7 +332,7 @@ for data simulated both with and without off resonance.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 346-354
+.. GENERATED FROM PYTHON SOURCE LINES 352-360
 
 Comparison
 ----------
@@ -337,7 +343,7 @@ to the phantom because of finite k-space coverage and the reconstruction
 method. Its residual error relative to the phantom is measured separately
 after least-squares amplitude scaling.
 
-.. GENERATED FROM PYTHON SOURCE LINES 354-402
+.. GENERATED FROM PYTHON SOURCE LINES 360-408
 
 
 
@@ -388,7 +394,7 @@ after least-squares amplitude scaling.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 403-416
+.. GENERATED FROM PYTHON SOURCE LINES 409-422
 
 The comparison illustrates the spatially varying intensity residual
 of MFI near steep field gradients, where a local demodulation cannot
@@ -404,7 +410,7 @@ the maximum :math:`\sum_m |a_m(f)|` (an upper bound on the amplification
 of equal bounded errors in the component images), and the residual
 brain NRMSE.
 
-.. GENERATED FROM PYTHON SOURCE LINES 416-431
+.. GENERATED FROM PYTHON SOURCE LINES 422-437
 
 .. code-block:: Python
 
@@ -433,7 +439,7 @@ brain NRMSE.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 432-438
+.. GENERATED FROM PYTHON SOURCE LINES 438-444
 
 Increasing the number of frequencies reduces transfer approximation
 error until numerical conditioning becomes important; the amplification
@@ -442,7 +448,7 @@ the field map is known exactly. In measured acquisitions errors in the
 field map, temporal evolution, and its spatial resolution also limit
 the correction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 440-461
+.. GENERATED FROM PYTHON SOURCE LINES 446-467
 
 References
 ----------
@@ -469,7 +475,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.305 seconds)
+   **Total running time of the script:** (0 minutes 4.556 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_05-spiral-deblurring.py:

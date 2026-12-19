@@ -62,7 +62,7 @@ def panels(columns, rows=1, width=WIDTH, bars=0):
 def show(axis, values, title=None, vmax=None, cmap="gray", vmin=0.0):
     """One panel, of a magnitude by default."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

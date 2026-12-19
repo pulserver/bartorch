@@ -23,7 +23,12 @@ fine-tuning using gradient checkpointing. Greedy training and
 checkpointing reduce activation memory relative to an ordinary
 end-to-end backward pass.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+**Learning objectives**
+
+- Construct an unrolled SENSE network with iteration-specific denoisers.
+- Train successive reconstruction stages and evaluate the final network.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 """
 
 # %%
@@ -58,7 +63,7 @@ def panels(rows, columns, width=PAGE_WIDTH, bar=False):
 def show(axis, values, title=None, vmax=None, cmap="gray"):
     """One panel, of a magnitude."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

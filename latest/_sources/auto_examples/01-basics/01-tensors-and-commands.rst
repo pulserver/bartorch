@@ -72,7 +72,7 @@ of the course.
 gives you the Shepp-Logan image; with ``coils`` it gives you that image as
 seen by each channel of BART's analytical eight-channel head coil.
 
-.. GENERATED FROM PYTHON SOURCE LINES 71-98
+.. GENERATED FROM PYTHON SOURCE LINES 71-99
 
 .. code-block:: Python
 
@@ -113,7 +113,7 @@ seen by each channel of BART's analytical eight-channel head coil.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 99-111
+.. GENERATED FROM PYTHON SOURCE LINES 100-112
 
 Each channel sees the object through its own sensitivity: bright next to its
 coil element, dark on the far side of the head. The channel axis, first in
@@ -128,7 +128,7 @@ sum of squares (RSS) over the channels, :math:`\sqrt{\sum_c |x_c|^2}`.
 :func:`bartorch.rss` takes the channel axis as a tensor axis, as every
 function in bartorch does, rather than as BART's bitmask:
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-114
+.. GENERATED FROM PYTHON SOURCE LINES 112-115
 
 .. code-block:: Python
 
@@ -148,7 +148,7 @@ function in bartorch does, rather than as BART's bitmask:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 115-123
+.. GENERATED FROM PYTHON SOURCE LINES 116-124
 
 Fourier transform
 -----------------
@@ -159,7 +159,7 @@ k-space centre (DC) and the image centre both sit at index ``n // 2``, which
 is the centred convention used in this example. It is unnormalized
 unless you ask for ``unitary=True``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 123-125
+.. GENERATED FROM PYTHON SOURCE LINES 124-126
 
 .. code-block:: Python
 
@@ -172,12 +172,12 @@ unless you ask for ``unitary=True``.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-128
+.. GENERATED FROM PYTHON SOURCE LINES 127-129
 
 You can check this against NumPy. For an even matrix size, the centred
 transform is NumPy's transform between an ``ifftshift`` and an ``fftshift``:
 
-.. GENERATED FROM PYTHON SOURCE LINES 128-150
+.. GENERATED FROM PYTHON SOURCE LINES 129-151
 
 .. code-block:: Python
 
@@ -212,7 +212,7 @@ transform is NumPy's transform between an ``ifftshift`` and an ``fftshift``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 151-174
+.. GENERATED FROM PYTHON SOURCE LINES 152-175
 
 The two transforms differ by single-precision round-off. The unitary
 transform keeps the :math:`\ell_2` norm (Parseval's theorem), which is why
@@ -238,7 +238,7 @@ evaluated analytically at the sample positions. Simulating data with the
 same discrete model you then invert is the *inverse crime* [#guerquin]_;
 analytical k-space avoids this particular model-matching shortcut.
 
-.. GENERATED FROM PYTHON SOURCE LINES 174-207
+.. GENERATED FROM PYTHON SOURCE LINES 175-210
 
 .. code-block:: Python
 
@@ -279,7 +279,7 @@ analytical k-space avoids this particular model-matching shortcut.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 208-228
+.. GENERATED FROM PYTHON SOURCE LINES 211-231
 
 The difference is largest at the edges of the ellipses and fades away from
 them. The profile through the centre shows the ringing itself: the image
@@ -302,7 +302,7 @@ for the ``bart`` executable runs against the same library.
 :func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
 the array in BART's order, which is the transpose of a C-order array:
 
-.. GENERATED FROM PYTHON SOURCE LINES 228-242
+.. GENERATED FROM PYTHON SOURCE LINES 231-245
 
 .. code-block:: Python
 
@@ -334,7 +334,7 @@ the array in BART's order, which is the transpose of a C-order array:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 243-260
+.. GENERATED FROM PYTHON SOURCE LINES 246-263
 
 ``-u`` asks for the unitary transform, and ``3`` is BART's bitmask for its
 dimensions 0 and 1 (readout and the first phase encoding), which are the last
@@ -354,7 +354,7 @@ Exercise: matrix size
 Does acquiring more of k-space get rid of the ringing? Repeat the comparison
 with analytical k-space at a few matrix sizes:
 
-.. GENERATED FROM PYTHON SOURCE LINES 260-283
+.. GENERATED FROM PYTHON SOURCE LINES 263-286
 
 .. code-block:: Python
 
@@ -391,7 +391,7 @@ with analytical k-space at a few matrix sizes:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 284-308
+.. GENERATED FROM PYTHON SOURCE LINES 287-311
 
 In this example the relative difference decreases approximately as the inverse
 square root of the matrix size: the ringing occupies a band of a few voxels along each edge,
@@ -418,7 +418,7 @@ Reproducible recipe
    phantom. Finally run "fft -u 3" through bartorch.cli.main on CFL files
    and check the result equals bartorch.fft's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 310-316
+.. GENERATED FROM PYTHON SOURCE LINES 313-319
 
 References
 ----------
@@ -430,7 +430,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.817 seconds)
+   **Total running time of the script:** (0 minutes 1.297 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_01-tensors-and-commands.py:

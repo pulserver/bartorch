@@ -30,10 +30,16 @@ interpolation coefficients from the source sample displacements and
 a Cartesian calibration region. After gridding, Cartesian operators
 can evaluate the normal operator directly on the image grid.
 
-Prerequisites: lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Calibrate iGROG interpolation from Cartesian k-space.
+- Compare gridded Cartesian SENSE with non-Cartesian SENSE using the
+  original trajectory.
+
+**Prerequisites:** lessons 2 and 8, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../04-non-cartesian/02-radial-sense`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 19-39
+.. GENERATED FROM PYTHON SOURCE LINES 25-45
 
 
 
@@ -42,7 +48,7 @@ and :doc:`../04-non-cartesian/02-radial-sense`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 40-46
+.. GENERATED FROM PYTHON SOURCE LINES 46-52
 
 Acquisition
 -----------
@@ -51,7 +57,7 @@ Simulate 96 golden-angle radial spokes of a phantom observed by eight
 coils. Generate a separate Cartesian calibration region (24 x 24) of
 the same object and coil sensitivities.
 
-.. GENERATED FROM PYTHON SOURCE LINES 46-72
+.. GENERATED FROM PYTHON SOURCE LINES 52-78
 
 .. code-block:: Python
 
@@ -88,7 +94,7 @@ the same object and coil sensitivities.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 73-84
+.. GENERATED FROM PYTHON SOURCE LINES 79-90
 
 iGROG
 -----
@@ -102,7 +108,7 @@ indices for the Cartesian encoding. The returned weights compensate
 estimated changes in noise variance between interpolated samples;
 they are not a full covariance whitening across coils and samples.
 
-.. GENERATED FROM PYTHON SOURCE LINES 84-90
+.. GENERATED FROM PYTHON SOURCE LINES 90-96
 
 .. code-block:: Python
 
@@ -125,7 +131,7 @@ they are not a full covariance whitening across coils and samples.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 91-98
+.. GENERATED FROM PYTHON SOURCE LINES 97-104
 
 Cartesian reconstruction
 ------------------------
@@ -135,7 +141,7 @@ samples shifted to the same point remain distinct observations. Encode
 the shifted data with :func:`bartorch.linop.CartesianSense` using
 ``positions=`` and apply the same weights to the measured values.
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-126
+.. GENERATED FROM PYTHON SOURCE LINES 104-133
 
 .. code-block:: Python
 
@@ -168,15 +174,15 @@ the shifted data with :func:`bartorch.linop.CartesianSense` using
 
  .. code-block:: none
 
-    iGROG + CartesianSense: 0.08 s
-    NoncartesianSense:      0.13 s
+    iGROG + CartesianSense: 0.10 s
+    NoncartesianSense:      0.24 s
     iGROG: NRMSE 0.149
-    NUFFT: NRMSE 0.125
+    NUFFT: NRMSE 0.124
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 127-143
+.. GENERATED FROM PYTHON SOURCE LINES 134-150
 
 Compare reconstruction time and scaled magnitude NRMSE for both
 methods. These timings cover the iterative solves, not iGROG calibration
@@ -198,7 +204,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.516 seconds)
+   **Total running time of the script:** (0 minutes 0.776 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_12-radial-on-the-grid.py:

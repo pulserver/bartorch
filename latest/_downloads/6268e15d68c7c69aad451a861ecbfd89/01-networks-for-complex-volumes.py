@@ -13,7 +13,12 @@ The shared spatial anatomy across contrasts can provide a useful
 denoising constraint, while normalization balances their differing
 signal scales.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+**Learning objectives**
+
+- Represent complex multi-contrast volumes as real and imaginary channels.
+- Compare whole-volume and patchwise inference on a held-out subject.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 """
 
 # %%
@@ -45,10 +50,10 @@ def panels(rows, columns, width=PAGE_WIDTH, bar=False):
     return figure, axes
 
 
-def show(axis, values, title=None, vmax=None, cmap="gray"):
+def show(axis, values, title=None, vmax=None, cmap="gray", *, origin="upper"):
     """One panel, of a magnitude."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=0.0, vmax=vmax, origin=origin)
     if title is not None:
         axis.set_title(title)
     return handle
@@ -215,8 +220,8 @@ print(f"test volume {tuple(test_volume.shape)}, {test_volume.dtype}")
 # sphinx_gallery_start_ignore
 figure, axes = panels(2, 3)
 for column, name in enumerate(CONTRASTS):
-    show(axes[0, column], test_volume[column, SIZE // 2], name)
-    show(axes[1, column], noisy[column, SIZE // 2], f"{name}, noisy")
+    show(axes[0, column], test_volume[column, SIZE // 2], name, origin="lower")
+    show(axes[1, column], noisy[column, SIZE // 2], f"{name}, noisy", origin="lower")
 plt.show()
 # sphinx_gallery_end_ignore
 

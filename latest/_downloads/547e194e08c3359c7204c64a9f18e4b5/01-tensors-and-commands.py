@@ -90,7 +90,8 @@ figure, axes = panels(2, rows=2, width=0.8 * WIDTH)
 # the brain, where the sensitivity shading is read.
 window = float(coil_images.abs().max()) / 3
 for axis, channel in zip(axes.flat, (0, 2, 4, 6)):
-    axis.imshow(coil_images[channel, 0].abs(), vmin=0, vmax=window)
+    # Transpose BART-image panels for upright anatomical display only.
+    axis.imshow(coil_images[channel, 0].abs().T, origin="upper", vmin=0, vmax=window)
     axis.set_title(f"channel {channel}")
 plt.show()
 # sphinx_gallery_end_ignore
@@ -138,7 +139,7 @@ print(f"norm ratio image / k-space: {ratio:.6f}")
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(2, bars=1)
-axes[0, 0].imshow(combined[0].abs(), vmin=0, vmax=float(combined.abs().max()))
+axes[0, 0].imshow(combined[0].abs().T, origin="upper", vmin=0, vmax=float(combined.abs().max()))
 axes[0, 0].set_title("root sum of squares")
 log_k = torch.log10(kspace[0, 0].abs() / kspace.abs().max()).clamp(min=-5)
 handle = axes[0, 1].imshow(log_k, cmap="magma", vmin=-5, vmax=0)
@@ -179,11 +180,13 @@ print(f"relative difference from the sampled phantom: {error:.3f}")
 
 # sphinx_gallery_start_ignore
 figure, axes = panels(3, bars=1)
-axes[0, 0].imshow(image.abs(), vmin=0, vmax=1)
+axes[0, 0].imshow(image.abs().T, origin="upper", vmin=0, vmax=1)
 axes[0, 0].set_title("sampled phantom")
-axes[0, 1].imshow(truncated.abs(), vmin=0, vmax=1)
+axes[0, 1].imshow(truncated.abs().T, origin="upper", vmin=0, vmax=1)
 axes[0, 1].set_title("analytical k-space")
-handle = axes[0, 2].imshow((truncated - image).abs(), cmap="magma", vmin=0, vmax=0.3)
+handle = axes[0, 2].imshow(
+    (truncated - image).abs().T, origin="upper", cmap="magma", vmin=0, vmax=0.3
+)
 axes[0, 2].set_title("|difference|")
 figure.colorbar(handle, ax=axes[0, 2], fraction=0.046, label="fraction of peak")
 plt.show()

@@ -37,10 +37,17 @@ denoiser need not be the proximal map of any regularizer; the
 resulting plug-and-play iteration does not in general minimize
 that explicit objective.
 
-Prerequisites: lesson 10, :doc:`../06-learning/01-plug-and-play`,
+**Learning objectives**
+
+- Train a noise-conditioned denoiser and integrate it into plug-and-play
+  ADMM.
+- Compare fixed and decreasing denoising strengths and evaluate a different
+  sampling pattern.
+
+**Prerequisites:** lesson 10, :doc:`../06-learning/01-plug-and-play`,
 and lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 26-203
+.. GENERATED FROM PYTHON SOURCE LINES 33-210
 
 
 
@@ -49,7 +56,7 @@ and lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 204-214
+.. GENERATED FROM PYTHON SOURCE LINES 211-221
 
 Simulated data
 --------------
@@ -62,7 +69,7 @@ Relative proton densities for BrainWeb v2 are illustrative assignments,
 since its tissue table does not supply PD. The signal is the
 membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 214-262
+.. GENERATED FROM PYTHON SOURCE LINES 221-269
 
 .. code-block:: Python
 
@@ -121,7 +128,7 @@ membership-weighted sum of the tissue-specific spin-echo signals.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-274
+.. GENERATED FROM PYTHON SOURCE LINES 270-281
 
 Noise-conditioned denoiser
 --------------------------
@@ -135,7 +142,7 @@ the input peak magnitude around the network. The conditioning
 parameter is interpreted relative to this scaling. No encoding
 operator is needed to generate the training pairs.
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-303
+.. GENERATED FROM PYTHON SOURCE LINES 281-310
 
 .. code-block:: Python
 
@@ -183,12 +190,12 @@ operator is needed to generate the training pairs.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 304-306
+.. GENERATED FROM PYTHON SOURCE LINES 311-313
 
 Evaluate standalone denoising at three noise levels using mean
 magnitude PSNR over the eight validation slices.
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-323
+.. GENERATED FROM PYTHON SOURCE LINES 313-330
 
 .. code-block:: Python
 
@@ -217,14 +224,14 @@ magnitude PSNR over the eight validation slices.
 
  .. code-block:: none
 
-    sigma 0.01: 41.31 dB noisy, 39.51 denoised
-    sigma 0.05: 27.17 dB noisy, 31.35 denoised
-    sigma 0.1: 21.11 dB noisy, 28.23 denoised
+    sigma 0.01: 41.31 dB noisy, 40.04 denoised
+    sigma 0.05: 27.17 dB noisy, 32.02 denoised
+    sigma 0.1: 21.11 dB noisy, 28.47 denoised
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 324-336
+.. GENERATED FROM PYTHON SOURCE LINES 331-343
 
 Annealing schedules
 -------------------
@@ -239,7 +246,7 @@ The ADMM block rescales the dual variable on each penalty change
 to preserve the unscaled multiplier. Compare with fixed noise
 levels of 0.03 and 0.01 at the same :math:`\lambda`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 336-352
+.. GENERATED FROM PYTHON SOURCE LINES 343-359
 
 .. code-block:: Python
 
@@ -266,12 +273,12 @@ levels of 0.03 and 0.01 at the same :math:`\lambda`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 353-355
+.. GENERATED FROM PYTHON SOURCE LINES 360-362
 
 Use :meth:`~bartorch.learning.Unrolled.steps` to calculate
 image quality for each iterate.
 
-.. GENERATED FROM PYTHON SOURCE LINES 355-379
+.. GENERATED FROM PYTHON SOURCE LINES 362-386
 
 .. code-block:: Python
 
@@ -299,15 +306,15 @@ image quality for each iterate.
 
  .. code-block:: none
 
-       annealed, 0.1 to 0.01   PSNR 30.09 dB
-                 fixed, 0.03   PSNR 30.00 dB
-                 fixed, 0.01   PSNR 29.19 dB
+       annealed, 0.1 to 0.01   PSNR 29.79 dB
+                 fixed, 0.03   PSNR 29.75 dB
+                 fixed, 0.01   PSNR 29.12 dB
      CG SENSE, 20 iterations   PSNR 23.82 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 380-386
+.. GENERATED FROM PYTHON SOURCE LINES 387-393
 
 Large denoising levels can suppress aliasing and noise at the
 expense of smoothing; smaller levels can preserve detail but
@@ -316,7 +323,7 @@ Compare the PSNR curves and error maps over the finite iteration
 budget. These curves quantify reference-image fidelity, not
 proof of convergence.
 
-.. GENERATED FROM PYTHON SOURCE LINES 386-399
+.. GENERATED FROM PYTHON SOURCE LINES 393-406
 
 
 
@@ -334,7 +341,7 @@ proof of convergence.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
-         :alt: CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.096
+         :alt: CG-SENSE NRMSE 0.204, annealed plug-and-play NRMSE 0.099
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_003.png
          :class: sphx-glr-multi-img
 
@@ -342,7 +349,7 @@ proof of convergence.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 400-408
+.. GENERATED FROM PYTHON SOURCE LINES 407-415
 
 Transfer to a different acquisition
 -----------------------------------
@@ -353,7 +360,7 @@ independence of the training loss makes this technically possible,
 but reconstruction quality depends on the new encoding and
 how its iterates relate to the training distribution.
 
-.. GENERATED FROM PYTHON SOURCE LINES 408-426
+.. GENERATED FROM PYTHON SOURCE LINES 415-433
 
 .. code-block:: Python
 
@@ -383,7 +390,7 @@ how its iterates relate to the training distribution.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
-         :alt: CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.091
+         :alt: CG-SENSE, R = 6 NRMSE 0.246, annealed, R = 6 NRMSE 0.101
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_04-annealed-plug-and-play_005.png
          :class: sphx-glr-multi-img
 
@@ -392,13 +399,13 @@ how its iterates relate to the training distribution.
 
  .. code-block:: none
 
-    R = 6: annealed plug-and-play 30.43 dB
+    R = 6: annealed plug-and-play 29.62 dB
     R = 6: CG SENSE 22.38 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 427-437
+.. GENERATED FROM PYTHON SOURCE LINES 434-444
 
 At higher acceleration the encoding is less well determined.
 Compare residual artifacts and PSNR of CG-SENSE and plug-and-play
@@ -411,7 +418,7 @@ Vary :math:`\lambda` by a factor of ten in each direction while
 holding the denoiser and noise schedule fixed; this scales the
 penalties in all data-consistency updates.
 
-.. GENERATED FROM PYTHON SOURCE LINES 437-443
+.. GENERATED FROM PYTHON SOURCE LINES 444-450
 
 .. code-block:: Python
 
@@ -429,14 +436,14 @@ penalties in all data-consistency updates.
 
  .. code-block:: none
 
-    lambda 1e-05: PSNR 29.36 dB
-    lambda 1e-04: PSNR 30.09 dB
-    lambda 1e-03: PSNR 28.60 dB
+    lambda 1e-05: PSNR 29.06 dB
+    lambda 1e-04: PSNR 29.79 dB
+    lambda 1e-03: PSNR 27.86 dB
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 444-450
+.. GENERATED FROM PYTHON SOURCE LINES 451-457
 
 Smaller :math:`\lambda` lowers every :math:`\rho_k` and hence
 the influence of the auxiliary-variable estimate on the
@@ -445,7 +452,7 @@ The measured PSNR depends on the resulting trajectory of the
 plug-and-play iteration and cannot be inferred solely from
 the denoising strengths.
 
-.. GENERATED FROM PYTHON SOURCE LINES 452-468
+.. GENERATED FROM PYTHON SOURCE LINES 459-475
 
 References
 ----------
@@ -467,7 +474,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 34.011 seconds)
+   **Total running time of the script:** (0 minutes 57.072 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_04-annealed-plug-and-play.py:

@@ -64,7 +64,7 @@ and `apps.moba(smooth=...)` applies it to a parameter map such as B1 or B0.
 A bounded parameter is solved for through a transformed variable: a scaled
 sigmoid for a two-sided bound, a softplus for a one-sided one. The transformed variables keep iterates inside the bounds; sensible scaling can also improve conditioning when parameters have different units. The data term remains
 nonconvex in $\theta$, so the solution can depend on initialization.[^sumpf] Supported command-line options and conditions for direct BART execution are documented in
-{doc}`../developer-guide/internals/model-based`.
+{doc}`../technical-reference/model-based`.
 
 :::{note}
 - {doc}`../api/nlop` and {doc}`../api/apps`: the operators, the signal models, IRGNM and the apps.

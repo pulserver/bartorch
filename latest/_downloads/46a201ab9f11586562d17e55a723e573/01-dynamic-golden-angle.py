@@ -15,7 +15,13 @@ sampling over contiguous groups of spokes [#winkelmann]_. The angular
 coverage depends on the number of spokes, but the absence of a fixed
 frame boundary allows retrospective selection of frame length.
 
-Prerequisites: lessons 7 and 8,
+**Learning objectives**
+
+- Group a continuous golden-angle radial acquisition into temporal frames.
+- Compare independent adjoint reconstructions with temporal-TV
+  reconstruction.
+
+**Prerequisites:** lessons 7 and 8,
 :doc:`../04-non-cartesian/01-trajectories-and-transforms` and
 :doc:`../04-non-cartesian/02-radial-sense`.
 """
@@ -40,7 +46,7 @@ def panels(columns, rows=1, width=WIDTH):
 def show(axis, values, title=None, vmax=None, cmap="gray", vmin=0.0):
     """One panel, of a magnitude by default."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

@@ -1,6 +1,6 @@
 # Capabilities
 
-Implementation inventory and associated regression tests. Each row describes a supported configuration or an explicit restriction, not a general guarantee of numerical equivalence. Test files are in `tests/`. For conceptual background, see {doc}`../../explanations/index`.
+Implementation inventory and associated regression tests. Each row describes a supported configuration or an explicit restriction, not a general guarantee of numerical equivalence. Test files are in `tests/`. For conceptual background, see {doc}`../explanations/index`.
 
 ## Execution model
 
@@ -21,7 +21,7 @@ Implementation inventory and associated regression tests. Each row describes a s
 - **BART**: the commands, operators and iterations, compiled from the pinned
   revision of `pulserver/bart`.
 - **bartorch**: the tensor boundary, error handling, device placement, and the Fourier-transform and linear-algebra substitutions: FINUFFT
-  for non-uniform transforms ({doc}`../../explanations/non-cartesian`), and the FFT, BLAS and
+  for non-uniform transforms ({doc}`../explanations/non-cartesian`), and the FFT, BLAS and
   LAPACK from MKL, PyTorch's library or SciPy.
 
 ## Data layout
@@ -63,7 +63,7 @@ Implementation inventory and associated regression tests. Each row describes a s
 
 - **BART**: primitive operators, operator composition, CUDA FFTs (cuFFT), and iterative solvers.
 - **bartorch**: the encoding executor, composition planner, and Python callback interface.
-- **Other libraries**: FINUFFT for the NUFFT ({doc}`../../explanations/non-cartesian`), and
+- **Other libraries**: FINUFFT for the NUFFT ({doc}`../explanations/non-cartesian`), and
   mri-nufft for time-segmentation coefficients fitted from a field map by
   {func}`~bartorch.linop.FieldCorrected`.
 
@@ -133,7 +133,7 @@ Implementation inventory and associated regression tests. Each row describes a s
   `pics` configures them.
 - **bartorch**: solver objects, iteration blocks, algorithm selection in `apps.pics`,
   and explicit errors for unsupported configurations.
-- **BlochSim**: the signal models IRGNM fits ({doc}`../../explanations/nonlinear`).
+- **BlochSim**: the signal models IRGNM fits ({doc}`../explanations/nonlinear`).
 
 ## Model-based reconstruction
 

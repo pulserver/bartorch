@@ -29,9 +29,16 @@ phase estimate from the symmetric central lines provides an additional
 constraint. This example compares both methods with zero filling and
 with POCS using the known simulated phase.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-37
+- Estimate the low-resolution phase from the acquired symmetric k-space
+  region.
+- Compare homodyne and POCS reconstruction with zero filling and a known
+  phase reference.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 24-44
 
 
 
@@ -40,7 +47,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-44
+.. GENERATED FROM PYTHON SOURCE LINES 45-51
 
 Acquisition
 -----------
@@ -49,7 +56,7 @@ Use an analytical phantom with a known smooth quadratic phase.
 Retain 5/8 of the phase-encoding lines (axis ``-2``), including
 a symmetric region about the zero frequency; discard the remainder.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-68
+.. GENERATED FROM PYTHON SOURCE LINES 51-75
 
 .. code-block:: Python
 
@@ -91,7 +98,7 @@ a symmetric region about the zero frequency; discard the remainder.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 69-77
+.. GENERATED FROM PYTHON SOURCE LINES 76-84
 
 Homodyne
 --------
@@ -102,7 +109,7 @@ of each axis and returns its inclusive acquired range.
 ``method="homodyne"``, weights the acquired k-space and removes
 the low-resolution phase before taking the real component.
 
-.. GENERATED FROM PYTHON SOURCE LINES 77-79
+.. GENERATED FROM PYTHON SOURCE LINES 84-86
 
 .. code-block:: Python
 
@@ -115,7 +122,7 @@ the low-resolution phase before taking the real component.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 80-90
+.. GENERATED FROM PYTHON SOURCE LINES 87-97
 
 POCS
 ----
@@ -128,7 +135,7 @@ phase in this simulation helps isolate error due to phase estimation
 from noise and finite iteration count; it is not generally available
 from a low-resolution reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-120
+.. GENERATED FROM PYTHON SOURCE LINES 97-130
 
 .. code-block:: Python
 
@@ -169,7 +176,7 @@ from a low-resolution reference.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 121-135
+.. GENERATED FROM PYTHON SOURCE LINES 131-145
 
 Compare blurring along the phase-encoding axis and residual errors
 at edges. The estimated phase can be inaccurate where it varies on
@@ -189,7 +196,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.226 seconds)
+   **Total running time of the script:** (0 minutes 0.360 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_10-partial-fourier.py:

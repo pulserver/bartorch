@@ -29,9 +29,15 @@ bandwidth per pixel. Compare the corrected images with each other, and
 the estimated displacement field with an independently acquired gradient-echo
 field map.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-103
+- Determine the phase-encoding direction and bandwidth from image metadata.
+- Estimate distortion from reversed phase-encoding acquisitions and assess
+  the corrected alignment.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 23-109
 
 
 
@@ -40,7 +46,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 104-113
+.. GENERATED FROM PYTHON SOURCE LINES 110-119
 
 Data and geometry
 -----------------
@@ -52,7 +58,7 @@ noise. :func:`~bartorch.io.read_nifti` returns the volumes in
 ``(volumes, z, y, x)`` order and the affine mapping voxel indices
 ``(x, y, z)`` to RAS world coordinates in mm.
 
-.. GENERATED FROM PYTHON SOURCE LINES 113-143
+.. GENERATED FROM PYTHON SOURCE LINES 119-149
 
 .. code-block:: Python
 
@@ -96,7 +102,7 @@ noise. :func:`~bartorch.io.read_nifti` returns the volumes in
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 144-169
+.. GENERATED FROM PYTHON SOURCE LINES 150-175
 
 The NIfTI voxel axes and BIDS phase-encoding directions identify
 ``j`` with the posterior-to-anterior direction and ``j-`` with
@@ -124,7 +130,7 @@ reverses the displacement. Readout distortion is neglected in this example
 because its bandwidth per pixel is substantially larger. The acquisition
 and reconstructed phase-encoding matrix sizes coincide for these data.
 
-.. GENERATED FROM PYTHON SOURCE LINES 169-187
+.. GENERATED FROM PYTHON SOURCE LINES 175-193
 
 .. code-block:: Python
 
@@ -149,7 +155,7 @@ and reconstructed phase-encoding matrix sizes coincide for these data.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-199
+.. GENERATED FROM PYTHON SOURCE LINES 194-205
 
 The reference field map
 -----------------------
@@ -163,7 +169,7 @@ prediction is in mm, along the positive phase-encoding voxel axis for
 the blip-up image. This conversion assumes an unwrapped phase difference
 within the field map's unambiguous frequency range.
 
-.. GENERATED FROM PYTHON SOURCE LINES 199-229
+.. GENERATED FROM PYTHON SOURCE LINES 205-235
 
 .. code-block:: Python
 
@@ -193,7 +199,7 @@ within the field map's unambiguous frequency range.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 230-252
+.. GENERATED FROM PYTHON SOURCE LINES 236-258
 
 Reversed-gradient correction
 -----------------------------
@@ -218,7 +224,7 @@ depends on the validity of that approximation; the correction below uses
 the default unweighted Jacobian. Applying a field to another acquisition
 requires a Jacobian model appropriate to that acquisition.
 
-.. GENERATED FROM PYTHON SOURCE LINES 252-275
+.. GENERATED FROM PYTHON SOURCE LINES 258-281
 
 .. code-block:: Python
 
@@ -241,7 +247,7 @@ requires a Jacobian model appropriate to that acquisition.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 276-284
+.. GENERATED FROM PYTHON SOURCE LINES 282-290
 
 Corrected image comparison
 --------------------------
@@ -252,7 +258,7 @@ correlation coefficient and the RMS difference normalized to the
 mean image. Agreement is a consistency check, not an independent
 geometric ground truth.
 
-.. GENERATED FROM PYTHON SOURCE LINES 284-299
+.. GENERATED FROM PYTHON SOURCE LINES 290-305
 
 
 
@@ -285,14 +291,14 @@ geometric ground truth.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 300-304
+.. GENERATED FROM PYTHON SOURCE LINES 306-310
 
 The orbitofrontal and temporal slices show the opposing spatial
 distortions: regions compressed in one polarity are expanded in the
 other. The enlarged views highlight these differences and the
 geometry of the averaged corrected pair.
 
-.. GENERATED FROM PYTHON SOURCE LINES 304-317
+.. GENERATED FROM PYTHON SOURCE LINES 310-323
 
 
 
@@ -306,7 +312,7 @@ geometry of the averaged corrected pair.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 318-331
+.. GENERATED FROM PYTHON SOURCE LINES 324-337
 
 Magenta and green represent the two polarities in the overlays;
 grey indicates agreement. Signal loss in one polarity, for example
@@ -322,7 +328,7 @@ displacement exceeding one voxel. The field map's phase wrapping,
 spatial resolution, signal loss and shim differences can affect the
 comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 331-392
+.. GENERATED FROM PYTHON SOURCE LINES 337-398
 
 .. code-block:: Python
 
@@ -364,7 +370,7 @@ comparison.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 393-403
+.. GENERATED FROM PYTHON SOURCE LINES 399-409
 
 The displacement maps and joint histograms show the sign and amplitude
 of the estimated distortion relative to the field-map prediction.
@@ -377,7 +383,7 @@ conditions, estimate the displacement from a short reversed-polarity
 pair and apply it to subsequent volumes with the appropriate polarity.
 Changes in head pose or field may invalidate a static correction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 405-419
+.. GENERATED FROM PYTHON SOURCE LINES 411-425
 
 References
 ----------
@@ -397,7 +403,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 2.298 seconds)
+   **Total running time of the script:** (0 minutes 6.747 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_07-epi-susceptibility-distortion.py:

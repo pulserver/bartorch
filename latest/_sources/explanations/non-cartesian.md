@@ -70,7 +70,7 @@ $\lvert w_j \rvert^2$, and BART stores and multiplies its transfer function in
 whichever form `--nufft-conf` selects. `toeplitz=False`, or
 `pics --no-toeplitz`, applies the forward and adjoint transforms instead. The
 storage forms and the compressed function's mask are in
-{doc}`../developer-guide/internals/nufft`.
+{doc}`../technical-reference/nufft`.
 
 ## Samples on the grid
 

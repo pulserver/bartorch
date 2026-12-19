@@ -41,10 +41,16 @@ spoke acquired at time index :math:`t`.
 Estimate voxel-wise T1 by dictionary matching in the
 reconstructed subspace and compare with frame-by-frame matching.
 
-Prerequisites: lessons 8 and 9, :doc:`../04-non-cartesian/02-radial-sense`
+**Learning objectives**
+
+- Construct a low-rank basis for inversion-recovery signal evolution.
+- Reconstruct coefficient images and estimate T1 from the recovered signal
+  model.
+
+**Prerequisites:** lessons 8 and 9, :doc:`../04-non-cartesian/02-radial-sense`
 and :doc:`../05-model-based/01-quantitative-models`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 30-108
+.. GENERATED FROM PYTHON SOURCE LINES 36-114
 
 
 
@@ -53,7 +59,7 @@ and :doc:`../05-model-based/01-quantitative-models`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 109-120
+.. GENERATED FROM PYTHON SOURCE LINES 115-126
 
 Dictionary and temporal basis
 -----------------------------
@@ -67,7 +73,7 @@ and compute its singular value decomposition. Store the leading four
 left singular vectors, transposed into the convention
 ``(coefficients, frames)`` required by the encoding.
 
-.. GENERATED FROM PYTHON SOURCE LINES 120-173
+.. GENERATED FROM PYTHON SOURCE LINES 126-179
 
 .. code-block:: Python
 
@@ -116,7 +122,7 @@ left singular vectors, transposed into the convention
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 174-188
+.. GENERATED FROM PYTHON SOURCE LINES 180-194
 
 The recovery curves differ primarily in null time, recovery rate and
 steady-state amplitude. The singular spectrum quantifies how much of
@@ -133,7 +139,7 @@ has a sum of recovery curves, which is not generally represented by one
 dictionary entry. This produces model mismatch even for a perfect
 reconstructed time series.
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-262
+.. GENERATED FROM PYTHON SOURCE LINES 194-268
 
 
 
@@ -142,7 +148,7 @@ reconstructed time series.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-275
+.. GENERATED FROM PYTHON SOURCE LINES 269-281
 
 Acquisition
 -----------
@@ -157,7 +163,7 @@ The fully sampled steady-state SNR printed below is an illustrative
 reference for this noise scale, not a measured SNR of the accelerated
 frames.
 
-.. GENERATED FROM PYTHON SOURCE LINES 275-301
+.. GENERATED FROM PYTHON SOURCE LINES 281-307
 
 .. code-block:: Python
 
@@ -193,14 +199,14 @@ frames.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 302-306
+.. GENERATED FROM PYTHON SOURCE LINES 308-312
 
 For data simulation, ``frames`` encodes the complete signal series.
 For reconstruction, ``basis`` reduces the image shape to the four
 coefficient maps; the basis combines their encoded contributions for
 each acquired spoke.
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-315
+.. GENERATED FROM PYTHON SOURCE LINES 312-321
 
 .. code-block:: Python
 
@@ -227,7 +233,7 @@ each acquired spoke.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 316-333
+.. GENERATED FROM PYTHON SOURCE LINES 322-339
 
 Spatial regularization
 ----------------------
@@ -247,7 +253,7 @@ affects convergence speed; it is not the regularization functional's
 weight. The lower penalty in this experiment improves convergence
 of the weaker subspace components within the chosen iteration budget.
 
-.. GENERATED FROM PYTHON SOURCE LINES 333-340
+.. GENERATED FROM PYTHON SOURCE LINES 339-346
 
 .. code-block:: Python
 
@@ -265,12 +271,12 @@ of the weaker subspace components within the chosen iteration budget.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 341-343
+.. GENERATED FROM PYTHON SOURCE LINES 347-349
 
 For comparison, reconstruct each frame independently by a radial
 density-compensated adjoint NUFFT, with just one spoke per frame.
 
-.. GENERATED FROM PYTHON SOURCE LINES 343-350
+.. GENERATED FROM PYTHON SOURCE LINES 349-356
 
 .. code-block:: Python
 
@@ -295,7 +301,7 @@ density-compensated adjoint NUFFT, with just one spoke per frame.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-359
+.. GENERATED FROM PYTHON SOURCE LINES 357-365
 
 Dictionary matching
 -------------------
@@ -306,7 +312,7 @@ dictionary vectors. The largest magnitude inner product determines
 the estimated T1, independent of global complex amplitude. Match the
 frame-by-frame series in the original dictionary dimension.
 
-.. GENERATED FROM PYTHON SOURCE LINES 359-408
+.. GENERATED FROM PYTHON SOURCE LINES 365-414
 
 .. code-block:: Python
 
@@ -344,7 +350,7 @@ frame-by-frame series in the original dictionary dimension.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 409-414
+.. GENERATED FROM PYTHON SOURCE LINES 415-420
 
 Report median T1 within eroded masks of the dominant tissue
 classes, and relative error in the class interiors and the whole
@@ -352,7 +358,7 @@ head. This separates predominant-tissue estimates from a region
 containing more partial-volume voxels, though it does not eliminate
 all partial-volume mixing.
 
-.. GENERATED FROM PYTHON SOURCE LINES 414-424
+.. GENERATED FROM PYTHON SOURCE LINES 420-430
 
 
 
@@ -366,7 +372,7 @@ all partial-volume mixing.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 425-440
+.. GENERATED FROM PYTHON SOURCE LINES 431-446
 
 The coefficient maps represent the contributions of successive
 singular vectors. The leading mode contains most signal energy;
@@ -384,7 +390,7 @@ all 400 modeled time points. Tissues null at different inversion
 times and approach their respective spoiled gradient-echo steady
 states.
 
-.. GENERATED FROM PYTHON SOURCE LINES 440-470
+.. GENERATED FROM PYTHON SOURCE LINES 446-476
 
 
 
@@ -410,7 +416,7 @@ states.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 471-476
+.. GENERATED FROM PYTHON SOURCE LINES 477-482
 
 Compare magnitude images at selected inversion times, including
 the white-matter null. The sign of the voxel signal is shown in
@@ -418,7 +424,7 @@ the curves after rotating its late-train signal to a positive real
 value. Since the reconstruction uses normalized data, scale the
 results to the reference for comparison.
 
-.. GENERATED FROM PYTHON SOURCE LINES 476-501
+.. GENERATED FROM PYTHON SOURCE LINES 482-507
 
 
 
@@ -432,7 +438,7 @@ results to the reference for comparison.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 502-508
+.. GENERATED FROM PYTHON SOURCE LINES 508-514
 
 T1 map
 ------
@@ -441,7 +447,7 @@ Display the fitted maps using a T1-specific colormap [#fuderer]_.
 The display range emphasizes grey and white matter; values above it,
 such as cerebrospinal fluid, saturate.
 
-.. GENERATED FROM PYTHON SOURCE LINES 508-528
+.. GENERATED FROM PYTHON SOURCE LINES 514-534
 
 
 
@@ -467,7 +473,7 @@ such as cerebrospinal fluid, saturate.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 529-554
+.. GENERATED FROM PYTHON SOURCE LINES 535-560
 
 The frame-by-frame estimates still benefit from temporal
 incoherence of the radial aliasing, a property also exploited in
@@ -495,7 +501,7 @@ values; it is not the exact single-exponential fit to a mixed-voxel
 signal. Differences at tissue boundaries thus include model mismatch.
 Both reconstruction methods are subject to this limitation.
 
-.. GENERATED FROM PYTHON SOURCE LINES 556-587
+.. GENERATED FROM PYTHON SOURCE LINES 562-593
 
 References
 ----------
@@ -532,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 11.749 seconds)
+   **Total running time of the script:** (0 minutes 15.830 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_02-subspace-t1-mapping.py:

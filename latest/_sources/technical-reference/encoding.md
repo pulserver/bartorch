@@ -1,6 +1,6 @@
 # Encoding form and lowering
 
-Implementation of the MRI encoding model described in {doc}`../../explanations/encoding`.
+Implementation of the MRI encoding model described in {doc}`../explanations/encoding`.
 
 | Component | Source |
 | --- | --- |
@@ -102,7 +102,7 @@ The NUFFT substitution used by native BART commands raises an error if the image
 
 ## Shot-resolved rigid motion
 
-Consider segmented 3D Cartesian data in which each shot $s$ acquires a disjoint set of phase-encoding lines. Let $M_s$ be the corresponding sampling mask, $R_s$ the rotation about the image-grid centre and $d_s$ the translation. Two models are implemented in {doc}`../../api/motion`.
+Consider segmented 3D Cartesian data in which each shot $s$ acquires a disjoint set of phase-encoding lines. Let $M_s$ be the corresponding sampling mask, $R_s$ the rotation about the image-grid centre and $d_s$ the translation. Two models are implemented in {doc}`../api/motion`.
 
 ### Object-fixed sensitivity maps
 

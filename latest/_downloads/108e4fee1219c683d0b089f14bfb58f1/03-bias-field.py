@@ -10,7 +10,13 @@ receive array provide a reference image and known bias field for
 measuring the effects of the mask, downsampling and field strength on
 the correction.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Estimate the multiplicative receive bias field with N4.
+- Measure intensity uniformity and compare the estimated field with the
+  simulated reference.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -42,7 +48,7 @@ def brainweb_slice(size, fov_mm, slice_mm):
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle

@@ -32,9 +32,14 @@ The shared spatial anatomy across contrasts can provide a useful
 denoising constraint, while normalization balances their differing
 signal scales.
 
-Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 20-184
+- Represent complex multi-contrast volumes as real and imaginary channels.
+- Compare whole-volume and patchwise inference on a held-out subject.
+
+**Prerequisites:** lesson 11, :doc:`../06-learning/02-modl-with-admm`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 25-189
 
 
 
@@ -43,7 +48,7 @@ Prerequisites: lesson 11, :doc:`../06-learning/02-modl-with-admm`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 185-198
+.. GENERATED FROM PYTHON SOURCE LINES 190-203
 
 Multi-contrast volume
 ---------------------
@@ -59,7 +64,7 @@ Relative proton densities for BrainWeb v2 are illustrative assignments,
 since its tissue table does not supply PD. The signal is the
 membership-weighted sum of the tissue-specific spin-echo signals.
 
-.. GENERATED FROM PYTHON SOURCE LINES 198-223
+.. GENERATED FROM PYTHON SOURCE LINES 203-228
 
 .. code-block:: Python
 
@@ -99,7 +104,7 @@ membership-weighted sum of the tissue-specific spin-echo signals.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 224-236
+.. GENERATED FROM PYTHON SOURCE LINES 229-241
 
 Complex-valued network
 ----------------------
@@ -114,7 +119,7 @@ are used for decorrelation and variance normalization, with
 eigenvalue regularization for nearly singular covariance matrices.
 The inverse transformation is applied to the network's output.
 
-.. GENERATED FROM PYTHON SOURCE LINES 236-245
+.. GENERATED FROM PYTHON SOURCE LINES 241-250
 
 .. code-block:: Python
 
@@ -141,7 +146,7 @@ The inverse transformation is applied to the network's output.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-257
+.. GENERATED FROM PYTHON SOURCE LINES 251-262
 
 Patch sampling and augmentation
 -------------------------------
@@ -155,7 +160,7 @@ which change the phase and magnitude inconsistently. This training
 uses a restricted phase range; equivariance to arbitrary complex
 phase rotations is not built into the U-Net.
 
-.. GENERATED FROM PYTHON SOURCE LINES 257-273
+.. GENERATED FROM PYTHON SOURCE LINES 262-278
 
 .. code-block:: Python
 
@@ -182,14 +187,14 @@ phase rotations is not built into the U-Net.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-278
+.. GENERATED FROM PYTHON SOURCE LINES 279-283
 
 Generate training pairs by adding random complex Gaussian noise to
 the patches. Subject 4 supplies validation data; its evaluation
 illustrates out-of-training-subject performance for this example,
 not performance on an independent clinical cohort.
 
-.. GENERATED FROM PYTHON SOURCE LINES 278-305
+.. GENERATED FROM PYTHON SOURCE LINES 283-310
 
 .. code-block:: Python
 
@@ -235,7 +240,7 @@ not performance on an independent clinical cohort.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 306-321
+.. GENERATED FROM PYTHON SOURCE LINES 311-326
 
 Patchwise inference
 -------------------
@@ -253,7 +258,7 @@ relative to whole-volume inference. Random grid shifts
 locations between calls. Use :func:`~bartorch.learning.moments`
 to average the shifted predictions and quantify their variability.
 
-.. GENERATED FROM PYTHON SOURCE LINES 321-377
+.. GENERATED FROM PYTHON SOURCE LINES 326-382
 
 .. code-block:: Python
 
@@ -297,7 +302,7 @@ to average the shifted predictions and quantify their variability.
     *
 
       .. image-sg:: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
-         :alt: noisy NRMSE 0.169, denoised, whole NRMSE 0.107
+         :alt: noisy NRMSE 0.169, denoised, whole NRMSE 0.108
          :srcset: /auto_examples/09-learning-workflows/images/sphx_glr_01-networks-for-complex-volumes_003.png
          :class: sphx-glr-multi-img
 
@@ -314,14 +319,14 @@ to average the shifted predictions and quantify their variability.
  .. code-block:: none
 
     noisy                  relative error 0.2005
-    whole volume           relative error 0.1138, departure from the whole volume 0.0000
-    fixed grid             relative error 0.1172, departure from the whole volume 0.0323
-    8 random grids         relative error 0.1250, departure from the whole volume 0.0590
+    whole volume           relative error 0.1134, departure from the whole volume 0.0000
+    fixed grid             relative error 0.1165, departure from the whole volume 0.0307
+    8 random grids         relative error 0.1231, departure from the whole volume 0.0526
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 378-395
+.. GENERATED FROM PYTHON SOURCE LINES 383-400
 
 The figures compare denoising on subject 4 and its spatial
 difference from the whole-volume prediction. A fixed grid produces
@@ -341,7 +346,7 @@ avoid downsampling the temporal axis. ``periodic=True`` uses
 circular temporal padding, appropriate only when the data are
 periodic (for example one complete cardiac cycle).
 
-.. GENERATED FROM PYTHON SOURCE LINES 395-412
+.. GENERATED FROM PYTHON SOURCE LINES 400-417
 
 .. code-block:: Python
 
@@ -372,12 +377,12 @@ periodic (for example one complete cardiac cycle).
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 413-415
+.. GENERATED FROM PYTHON SOURCE LINES 418-420
 
 Frame-resolved input has shape
 ``(batch, channels, frames, z, y, x)``.
 
-.. GENERATED FROM PYTHON SOURCE LINES 415-419
+.. GENERATED FROM PYTHON SOURCE LINES 420-424
 
 .. code-block:: Python
 
@@ -398,7 +403,7 @@ Frame-resolved input has shape
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 420-426
+.. GENERATED FROM PYTHON SOURCE LINES 425-431
 
 Sensitivity to patch grids
 --------------------------
@@ -407,7 +412,7 @@ Evaluate the departure from the whole-volume prediction when
 averaging 2, 4, 8 and 16 calls with shifted grids. This tests
 inference variability without retraining.
 
-.. GENERATED FROM PYTHON SOURCE LINES 426-450
+.. GENERATED FROM PYTHON SOURCE LINES 431-455
 
 .. code-block:: Python
 
@@ -434,14 +439,14 @@ inference variability without retraining.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 451-455
+.. GENERATED FROM PYTHON SOURCE LINES 456-460
 
 More shifted calls reduce the Monte Carlo variability of their
 average, but cannot eliminate its systematic difference from the
 whole-volume result. Inspect the distribution of seam artifacts
 and the overall error separately.
 
-.. GENERATED FROM PYTHON SOURCE LINES 457-464
+.. GENERATED FROM PYTHON SOURCE LINES 462-469
 
 References
 ----------
@@ -454,7 +459,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (4 minutes 36.774 seconds)
+   **Total running time of the script:** (14 minutes 48.281 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_01-networks-for-complex-volumes.py:

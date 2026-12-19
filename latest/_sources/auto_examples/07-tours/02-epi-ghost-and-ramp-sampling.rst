@@ -29,9 +29,16 @@ the gradient ramps. The first example estimates a phase correction from
 a simulated three-line navigator; the second constructs a resampling
 operator for a known readout trajectory.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-42
+- Estimate and correct the phase mismatch between odd and even EPI readouts
+  from a navigator.
+- Resample ramp-sampled data to a uniform Cartesian grid and assess residual
+  ghosting.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+
+.. GENERATED FROM PYTHON SOURCE LINES 24-50
 
 .. code-block:: Python
 
@@ -51,7 +58,7 @@ Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 43-58
+.. GENERATED FROM PYTHON SOURCE LINES 51-66
 
 The Nyquist ghost
 ------------------
@@ -69,7 +76,7 @@ the finite-grid slope defined below. Alternation between even and odd
 phase-encoding lines adds a ghost displaced by half the phase-encoding FOV.
 The delay is 0.2 dwell intervals and the constant phase is 0.25 rad.
 
-.. GENERATED FROM PYTHON SOURCE LINES 58-80
+.. GENERATED FROM PYTHON SOURCE LINES 66-88
 
 .. code-block:: Python
 
@@ -88,14 +95,14 @@ The delay is 0.2 dwell intervals and the constant phase is 0.25 rad.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 81-85
+.. GENERATED FROM PYTHON SOURCE LINES 89-93
 
 Store each line in ADC acquisition order, with a Boolean indicating
 negative readout polarity. :class:`~bartorch.tools.EpiPhaseCorrection` uses
 this representation when reversing the samples and applying the phase
 correction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-91
+.. GENERATED FROM PYTHON SOURCE LINES 93-99
 
 .. code-block:: Python
 
@@ -112,7 +119,7 @@ correction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 92-102
+.. GENERATED FROM PYTHON SOURCE LINES 100-110
 
 The navigator
 -------------
@@ -125,7 +132,7 @@ the forward lines relative to the reversed line, combined across coils.
 This assumes a common navigator signal and no intervening changes in the
 object.
 
-.. GENERATED FROM PYTHON SOURCE LINES 102-115
+.. GENERATED FROM PYTHON SOURCE LINES 110-123
 
 .. code-block:: Python
 
@@ -156,7 +163,7 @@ object.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 116-126
+.. GENERATED FROM PYTHON SOURCE LINES 124-134
 
 The fitted phase difference is twice the simulated phase of a forward
 line, since each polarity carries an opposite phase.
@@ -169,7 +176,7 @@ lines and applies the estimated phase difference to them. The phase
 common to all corrected lines does not affect the magnitude image.
 Omitting the fit provides a comparison with sample reordering alone.
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-141
+.. GENERATED FROM PYTHON SOURCE LINES 134-149
 
 .. code-block:: Python
 
@@ -195,12 +202,12 @@ Omitting the fit provides a comparison with sample reordering alone.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-144
+.. GENERATED FROM PYTHON SOURCE LINES 150-152
 
 Measure residual ghosting as the ratio of mean signal outside the object
 to mean signal inside it, using masks from the unaffected reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 144-194
+.. GENERATED FROM PYTHON SOURCE LINES 152-202
 
 
 
@@ -229,12 +236,12 @@ to mean signal inside it, using masks from the unaffected reference.
 
       delay-free: ghost-to-signal  1.38 %, NRMSE 0.0e+00
     flipped only: ghost-to-signal 25.55 %, NRMSE 4.9e-01
-       corrected: ghost-to-signal  1.38 %, NRMSE 1.3e-07
+       corrected: ghost-to-signal  1.38 %, NRMSE 1.1e-07
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 195-220
+.. GENERATED FROM PYTHON SOURCE LINES 203-228
 
 The magnitude images emphasize the ghost half a FOV away in the
 phase-encoding direction. The navigator determines the simulated
@@ -262,7 +269,7 @@ the image extent in pixels along the readout. The trajectory below uses
 cycles per pixel, with 160 samples and a 64-pixel support. The ramp
 duration is 30 % of the ADC window on each side.
 
-.. GENERATED FROM PYTHON SOURCE LINES 220-252
+.. GENERATED FROM PYTHON SOURCE LINES 228-260
 
 .. code-block:: Python
 
@@ -289,7 +296,7 @@ duration is 30 % of the ADC window on each side.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 253-258
+.. GENERATED FROM PYTHON SOURCE LINES 261-266
 
 The sampled trajectory is nonlinear on the ramps and linear on the
 plateau. The simulated measurements and reference are the discrete Fourier
@@ -297,7 +304,7 @@ transform of the same 64-pixel profile evaluated at the sampled and
 uniform coordinates. The resampling matrix is independent of the line
 data and can therefore be reused across a train with the same trajectory.
 
-.. GENERATED FROM PYTHON SOURCE LINES 258-263
+.. GENERATED FROM PYTHON SOURCE LINES 266-271
 
 .. code-block:: Python
 
@@ -313,14 +320,14 @@ data and can therefore be reused across a train with the same trajectory.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 264-268
+.. GENERATED FROM PYTHON SOURCE LINES 272-276
 
 Compare with linear interpolation in k-space. In cycles per pixel,
 the maximum adjacent sample spacing multiplied by the object support is
 a useful check against the nominal Nyquist interval; also check that the
 sampled Fourier system has adequate rank and conditioning.
 
-.. GENERATED FROM PYTHON SOURCE LINES 268-314
+.. GENERATED FROM PYTHON SOURCE LINES 276-322
 
 .. code-block:: Python
 
@@ -348,7 +355,7 @@ sampled Fourier system has adequate rank and conditioning.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 315-326
+.. GENERATED FROM PYTHON SOURCE LINES 323-334
 
 In this noise-free, oversampled simulation, the Fourier-model resampling
 has substantially smaller error than linear interpolation. This accuracy
@@ -362,7 +369,7 @@ Readout delay
 
 Vary the simulated delay and repeat the navigator-based correction.
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-346
+.. GENERATED FROM PYTHON SOURCE LINES 334-354
 
 .. code-block:: Python
 
@@ -401,13 +408,13 @@ Vary the simulated delay and repeat the navigator-based correction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 347-350
+.. GENERATED FROM PYTHON SOURCE LINES 355-358
 
 For this simulation the first-order model remains appropriate as the
 delay changes. Add a quadratic phase term to the simulated readouts
 to evaluate the residual when the phase model has insufficient order.
 
-.. GENERATED FROM PYTHON SOURCE LINES 352-359
+.. GENERATED FROM PYTHON SOURCE LINES 360-367
 
 References
 ----------
@@ -420,7 +427,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.563 seconds)
+   **Total running time of the script:** (0 minutes 2.559 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_02-epi-ghost-and-ramp-sampling.py:

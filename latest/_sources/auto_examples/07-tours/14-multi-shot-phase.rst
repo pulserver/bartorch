@@ -28,10 +28,16 @@ Shot-dependent phase variations, such as those caused by motion during
 diffusion encoding, produce inconsistent k-space and ghosting even when
 the combined pattern samples the entire grid.
 
-Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Simulate Cartesian shots with different image phases.
+- Estimate shot phases and reconstruct the common image with a joint
+  encoding.
+
+**Prerequisites:** lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-37
+.. GENERATED FROM PYTHON SOURCE LINES 23-43
 
 
 
@@ -40,7 +46,7 @@ and :doc:`../03-regularization/01-operators-and-solvers`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-44
+.. GENERATED FROM PYTHON SOURCE LINES 44-50
 
 Two-shot acquisition
 --------------------
@@ -49,7 +55,7 @@ Simulate eight-coil Cartesian data with two interleaved phase-encoding
 patterns. Each shot has a different second-order polynomial phase over
 the FOV.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-74
+.. GENERATED FROM PYTHON SOURCE LINES 50-80
 
 .. code-block:: Python
 
@@ -90,7 +96,7 @@ the FOV.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 75-83
+.. GENERATED FROM PYTHON SOURCE LINES 81-89
 
 Ignoring relative phase
 -----------------------
@@ -101,7 +107,7 @@ the combined data from the image multiplied by each shot's phase and
 sampled by the corresponding mask. First reconstruct with a single
 SENSE operator that omits these phases.
 
-.. GENERATED FROM PYTHON SOURCE LINES 83-85
+.. GENERATED FROM PYTHON SOURCE LINES 89-91
 
 .. code-block:: Python
 
@@ -114,7 +120,7 @@ SENSE operator that omits these phases.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 86-94
+.. GENERATED FROM PYTHON SOURCE LINES 92-100
 
 Alternating phase and image estimation
 --------------------------------------
@@ -125,7 +131,7 @@ Estimate the shot phases over the polynomial basis with
 common image using the phase-modulated encoding of every shot. Repeat
 three times, using the first shot as the phase reference.
 
-.. GENERATED FROM PYTHON SOURCE LINES 94-121
+.. GENERATED FROM PYTHON SOURCE LINES 100-128
 
 .. code-block:: Python
 
@@ -161,7 +167,7 @@ three times, using the first shot as the phase reference.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 122-135
+.. GENERATED FROM PYTHON SOURCE LINES 129-142
 
 Inspect the half-FOV ghosting in the images and compare the magnitude
 NRMSE. The corrected image retains a common phase that cannot be
@@ -180,7 +186,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.692 seconds)
+   **Total running time of the script:** (0 minutes 1.107 seconds)
 
 
 .. _sphx_glr_download_auto_examples_07-tours_14-multi-shot-phase.py:

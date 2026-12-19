@@ -1,5 +1,8 @@
 # Developer guide
 
+This guide describes development and contribution procedures. Internal algorithms
+and data representations are specified in the {doc}`../technical-reference/index`.
+
 ## Development install
 
 ```bash
@@ -10,12 +13,12 @@ python -m pip install pre-commit 'codespell[toml]' -r docs/requirements.txt
 pre-commit install
 ```
 
-Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.25 or later ({doc}`internals/source-builds`). `./scripts/run_tests.sh` builds into `build/local` and runs the suite against `src/` without installing.
+Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.25 or later ({doc}`source-builds`). `./scripts/run_tests.sh` builds into `build/local` and runs the suite against `src/` without installing.
 
 ## Repo structure
 
 **external**
-: BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Do not edit these dependency checkouts; BART changes belong in the downstream fork ({doc}`internals/bart-fork`).
+: BART and FINUFFT as Git submodules, and the vendored FFT and Blocks runtime. Do not edit these dependency checkouts; BART changes belong in the downstream fork ({doc}`bart-fork`).
 
 **src/csrc**
 : The C library: the ABI in `include/bartorch.h`, command execution, operators and the components compiled in place of BART's. No Python or PyTorch API is used.
@@ -33,9 +36,9 @@ Install PyTorch first. The build requires clang or GCC 14 or later, and CMake 3.
 : Developer commands for testing, lint, documentation, code generation, device checks, benchmarks and artwork.
 
 **docs**
-: Sphinx sources. `explanations/` holds concepts, `developer-guide/internals/` the implementation detail behind them, `gallery/` the example scripts, `api/` the reference tables.
+: Sphinx sources. `explanations/` holds concepts, `technical-reference/` the implementation detail behind them, `gallery/` the example scripts, `api/` the reference tables.
 
-The module map of `src/bartorch` is in {doc}`internals/layout`.
+The module map of `src/bartorch` is in {doc}`layout`.
 
 ## Linting
 
@@ -55,11 +58,11 @@ Run the hooks over the repository before requesting a review. A hook that rewrit
 - Public arguments take axis indices into the C-order shape; BART's dimension numbers stay inside the native boundary.
 - A wrapper around a BART command calls BART; PyTorch is used for reshaping around the call.
 - C code in `src/csrc` is plain C at the ABI: no complex types, no variable-length arrays.
-- Terms follow {doc}`internals/terminology`.
+- Terms follow {doc}`terminology`.
 
 ## Docstrings
 
-Docstrings are NumPy style with Parameters, Returns and Examples; every parameter with a default states it in its type line, as `maxiter : int, default=30`. `tests/test_docstrings.py` checks every public object. The rules are in {doc}`internals/documentation`.
+Docstrings are NumPy style with Parameters, Returns and Examples; every parameter with a default states it in its type line, as `maxiter : int, default=30`. `tests/test_docstrings.py` checks every public object. The rules are in {doc}`documentation`.
 
 ## Testing
 
@@ -96,7 +99,7 @@ A change to the public API is described in an issue first. CI runs the suite on 
 
 ## Release strategy
 
-Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Actions page; the tag triggers the PyPI wheels and the versioned documentation. Generated files and submodule updates are listed in {doc}`internals/maintenance`.
+Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Actions page; the tag triggers the PyPI wheels and the versioned documentation. Generated files and submodule updates are listed in {doc}`maintenance`.
 
 ## Compatibility
 
@@ -106,5 +109,11 @@ Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Action
 ```{toctree}
 :hidden:
 
-internals/index
+bart-fork
+capabilities
+documentation
+layout
+maintenance
+source-builds
+terminology
 ```

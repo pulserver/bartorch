@@ -1,6 +1,6 @@
 # Array layouts and file conventions
 
-This page specifies the array conventions used by command wrappers, compact operators and file interfaces; {doc}`../../explanations/data-layout` introduces their interpretation. Implementations are in `_dispatch.py`, `_layout.py`, `axes_flags` in `_operator.py`, and `io/` under `src/bartorch/`; tests are in `tests/test_core.py`, `tests/test_flags.py`, `tests/test_io.py` and `tests/test_cfl.py`.
+This page specifies the array conventions used by command wrappers, compact operators and file interfaces; {doc}`../explanations/data-layout` introduces their interpretation. Implementations are in `_dispatch.py`, `_layout.py`, `axes_flags` in `_operator.py`, and `io/` under `src/bartorch/`; tests are in `tests/test_core.py`, `tests/test_flags.py`, `tests/test_io.py` and `tests/test_cfl.py`.
 
 ## Commands
 
