@@ -266,7 +266,7 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
     kspace_shape : tuple of int, default=None
         Sample shape, which must be ``(*batches, [batch,] coils, *encoding,
         shots, samples)``, or ``(*batches, [batch,] coils, *encoding, [z,] y,
-        x)`` on a grid; ``None`` takes it.
+        x)`` on a grid; inferred if None.
     kernels : bool, default=False
         Read ``sensitivities`` as k-space kernels; the maps applied are then
         band-limited to the kernel support.  See :func:`bartorch.maps_to_kernels`
@@ -290,8 +290,9 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
         Coils per slab; 0 applies all at once. Changes memory and speed, not the
         result.
     fold_maps : bool, default=True
-        Apply the sensitivities inside the normal's transform where it works
-        one coefficient at a time, saving two coil images per slab.
+        Fuse sensitivity weighting into the normal operator when the
+        implementation processes one coefficient at a time, reducing
+        temporary coil-image storage.
     ndim : int, default=None
         Number of spatial axes (2 or 3) where the trajectory, the
         sensitivities and the image do not determine it.
@@ -304,24 +305,26 @@ class NoncartesianSense(_SensitivityBatch, LinearOperator):
 
     Notes
     -----
-    A stack of shots on the image's z grid -- blocks at whole
-    ``kz = j - z // 2`` with the same in-plane trajectory and weights -- is
-    applied as an FFT along z over two-dimensional transforms when
-    ``coil_batch=1`` and there is one set; ``plan.cartesian`` reports it.
-    Encoding axes the image also carries (no basis contracting them) become
-    items, each with its own transform and normal kernel under one coil loop;
-    ``plan.items`` reports them.
+    For stack-of-shots sampling at integer ``kz = j - z // 2``, with identical
+    in-plane trajectories and weights, the operator uses 2D transforms and
+    an FFT along z when ``coil_batch=1`` and there is one sensitivity set.
+    This optimization is reported by ``plan.cartesian``.
+    Encoding axes not contracted by a basis use separate transforms and
+    normal kernels within a shared coil loop; see ``plan.items``.
 
     When the operator runs on a CUDA device, the image, samples and
     sensitivities may reside in host memory. The image is transferred per
     application; samples and sensitivities are transferred one coil slab at a
     time.
 
-    ``sensitivities``: The image carries ``sets``, summed as ``y[c] = sum_m S[m, c]
-    x[m]``; both image and samples carry ``batch``, which is written with its sets
-    axis even for one set.
+    ``sensitivities``: Sensitivity sets are contracted over the image’s set axis:
+    ``y[c] = sum_m S[m, c] x[m]``. Both image and samples have a sensitivity-batch
+    axis when applicable; batched sensitivity maps include a set axis even
+    when there is only one set.
 
     ``traj``: Required unless built through :func:`~bartorch.linop.CartesianSense`.
+    An explicit ``kspace_shape`` must match the dimensions inferred from the
+    image, coil maps and sampling geometry.
 
     ``coil_batch``: A value that does not divide the coil count is reduced to the
     largest divisor of the coil count below it. Changes memory and speed, not the

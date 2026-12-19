@@ -410,8 +410,8 @@ def register_nonrigid(
 
     Notes
     -----
-    The returned field is what :func:`bartorch.tools.warp` takes: ``warp(moved, field,
-    axes)`` resamples ``moved`` onto ``reference``.
+    The displacement convention is that of :func:`bartorch.tools.warp`:
+    ``warp(moved, field, axes)`` resamples ``moved`` onto the reference grid.
 
     Examples
     --------

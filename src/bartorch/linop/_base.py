@@ -88,8 +88,7 @@ class LinearOperator(Operator):
     oshape : tuple of int
         The codomain's shape, C order.
     device : torch.device or None
-        Where the operator does its arithmetic, when that is not where its
-        operands are.
+        Explicit computation device, or None to use the operand’s device.
 
     Examples
     --------
@@ -474,12 +473,12 @@ class LinearOperator(Operator):
 
     @property
     def dim_shape(self) -> tuple[int, ...]:
-        """The domain, under pyxu's name for it; the same as :attr:`ishape`."""
+        """Domain shape (Pyxu convention); alias of :attr:`ishape`."""
         return self.ishape
 
     @property
     def codim_shape(self) -> tuple[int, ...]:
-        """The codomain, under pyxu's name for it; the same as :attr:`oshape`."""
+        """Codomain shape (Pyxu convention); alias of :attr:`oshape`."""
         return self.oshape
 
     @property
@@ -503,7 +502,7 @@ class LinearOperator(Operator):
         return len(self.oshape)
 
     def to_nonlinear(self):
-        """The same operator as a :class:`~bartorch.nlop.NonlinearOperator`.
+        """Represent this linear operator as a :class:`~bartorch.nlop.NonlinearOperator`.
 
         Returns
         -------

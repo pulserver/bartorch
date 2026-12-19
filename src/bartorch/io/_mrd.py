@@ -32,7 +32,7 @@ _TRAJECTORY_UNITS = (None, "grid", "1/m", "fraction")
 
 
 class MrdRaw(NamedTuple):
-    """The imaging readouts of one encoding space, placed by their counters.
+    """MRD imaging readouts indexed by the encoding counters of one encoding space.
 
     What :func:`read_mrd` and :func:`read_mrd_stream` return.
 

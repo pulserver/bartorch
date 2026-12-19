@@ -116,7 +116,7 @@ class POCSBlock(nn.Module):
         return dataclasses.replace(state, x=x, k=state.k + 1)
 
     def output(self, state: State, A=None) -> torch.Tensor:
-        """The iterate as the last projection left it.
+        """Current iterate after the last projection.
 
         Parameters
         ----------
@@ -128,7 +128,7 @@ class POCSBlock(nn.Module):
         Returns
         -------
         torch.Tensor
-            The iterate as the last projection left it.
+            Current iterate after the last projection.
         """
         return state.x
 

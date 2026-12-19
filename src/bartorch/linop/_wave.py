@@ -264,20 +264,24 @@ class WaveCalibration:
     reference, wave : array_like
         Wave-free and wave-encoded calibration k-space (coils, [z,] y, readout).
     trajectory : array_like
-        Phase-encode trajectory (readout, ndim), in cycles/m.
+        Nominal wave trajectory ``(readout, encodes)`` in cycles/m, sampled
+        at the ADC dwell times. Columns follow the phase-encoding axis order
+        (y in 2D; z, y in 3D).
     image_shape : tuple
-        Spatial image shape ([z,] y, x).
+        Spatial image shape ``([z,] y, x)`` before readout oversampling.
     fov : float or tuple
-        Phase-encode fields of view in metres.
+        Phase-encoding fields of view in metres, a scalar or (z, y) in 3D.
     centred : bool, default=True
-        Centred readout frequency convention.
+        True uses acquisition-order samples for a centred WaveSense transform.
+        False applies an inverse FFT shift along the readout.
 
     Attributes
     ----------
     scale, delay : tuple
         Fitted gradient amplitude factors and delays in samples.
     psf : torch.Tensor
-        Complex PSF ([z,] y, readout).
+        Complex128 wave PSF of shape ``([z,] y, readout)``; readout is
+        the oversampled ADC length.
 
     Examples
     --------
@@ -309,17 +313,20 @@ class WaveCalibration:
         Parameters
         ----------
         trajectory : array_like
-            Phase-encode trajectory in cycles/m.
+            Wave trajectory ``(readout, encodes)`` in cycles/m, with columns
+            in phase-encoding axis order (y in 2D; z, y in 3D).
         image_shape : tuple
-            Spatial image shape.
+            Spatial image shape ``([z,] y, x)`` before readout oversampling.
         fov : float or tuple
-            Phase-encode fields of view in metres.
+            Phase-encoding fields of view in metres, a scalar or (z, y) in 3D.
         scale : float or tuple, default=1.0
             Gradient amplitude factors.
         delay : float or tuple, default=0.0
-            Gradient delays in samples.
+            Gradient delays in ADC samples, applied as a periodic shift of
+            the trajectory along the readout.
         centred : bool, default=True
-            Centred readout frequency convention.
+            True uses acquisition order; False applies an inverse FFT shift
+            along the readout.
 
         Returns
         -------

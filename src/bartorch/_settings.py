@@ -94,7 +94,7 @@ def show_config(mode: str = "stdout") -> dict[str, dict[str, str]] | None:
 
 
 def cuda_available() -> bool:
-    """Whether BART can run on a CUDA device: built with CUDA, and a device present.
+    """Return True if BART has CUDA support and a CUDA device is available.
 
     Returns
     -------
@@ -161,7 +161,7 @@ def empty_cuda_memcache() -> None:
 
 
 def use_cuda_memcache(enable: bool) -> None:
-    """Set whether BART keeps freed device memory for its own reuse.
+    """Enable or disable BART’s CUDA device-memory cache.
 
     Disabling the cache returns freed device allocations to the CUDA driver,
     making memory available to PyTorch at the cost of allocation overhead. BART
