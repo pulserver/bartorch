@@ -26,8 +26,8 @@ model.
 - Build the SENSE operator with :class:`bartorch.linop.CartesianSense`, solve
   it with :func:`bartorch.optim.cg`, and recognise the same reconstruction in
   :func:`bartorch.apps.pics`.
-- Add a wavelet penalty (compressed sensing) and compare the two to the truth.
-- See how far each one goes as you skip more lines.
+- Add wavelet regularization and compare both reconstructions with the reference image.
+- Compare reconstruction accuracy at increasing acceleration factors.
 
 Previous: :doc:`01-tensors-and-commands`. Next:
 :doc:`../02-parallel-imaging/01-coil-calibration`, where you look more closely
@@ -288,8 +288,8 @@ plt.show()
 #
 # With the sensitivities you can solve the model at the top of the page.
 # :class:`bartorch.linop.CartesianSense` is the operator :math:`A = PFS`: it
-# takes an image of ``(y, x)`` to the k-space of every channel, zero on the
-# lines you skipped.
+# maps an image of shape ``(y, x)`` to multichannel k-space with zeros at
+# unacquired phase-encoding locations.
 A = linop.CartesianSense(maps.squeeze(1), (SIZE, SIZE), bt.pattern(compressed).squeeze())
 print(f"{A.ishape} -> {A.oshape}")
 # %%
@@ -329,10 +329,10 @@ plt.show()
 # Compressed sensing
 # ------------------
 #
-# Random sampling makes the leftover aliasing look like noise, and a brain
-# image is sparse in a wavelet basis while noise is not. So you can ask
-# ``pics`` for the image that fits the data *and* has few wavelet
-# coefficients [#lustig]_: give it a :class:`bartorch.priors.Wavelet` term
+# Random undersampling produces incoherent aliasing. Anatomical images are
+# approximately sparse in a wavelet basis, so an L1 penalty on wavelet
+# coefficients can suppress these artifacts while maintaining data
+# consistency [#lustig]_. Add a :class:`bartorch.priors.Wavelet` term
 # over the two image axes, and let FISTA [#beck]_ solve it.
 wavelet = apps.pics(
     compressed,
@@ -371,8 +371,8 @@ for name, estimate in results.items():
 # %%
 # ``scaled=True`` fits one global factor before comparing, so that only the
 # shape of the error counts and not the overall scale of the image. You
-# compare magnitudes because ESPIRiT's maps can carry a different phase from
-# the true ones, and the image then carries it too.
+# compare magnitudes because ESPIRiT sensitivity maps are defined up to a
+# phase factor compensated by the reconstructed complex image.
 #
 # The wavelet weight, 0.004, is a choice: a larger one removes more noise and
 # more fine detail with it. Lesson 6 shows how to choose it.

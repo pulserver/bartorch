@@ -45,7 +45,7 @@ def _evaluate(model: Any, x: torch.Tensor, data: torch.Tensor, magnitude: bool):
     """The residual and the Jacobian at ``x``, as real rows per voxel.
 
     ``x`` is ``(*voxels, channels)``, the shape a model's per-voxel maps are
-    bound in; the residual comes back ``(voxels, rows)`` and the Jacobian
+    bound; the residual has shape ``(voxels, rows)`` and the Jacobian
     ``(voxels, channels, rows)``.  The Jacobian is the model's own
     ``jacobian`` when it has one, otherwise one product per channel.
     """

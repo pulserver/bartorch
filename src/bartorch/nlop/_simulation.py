@@ -11,7 +11,7 @@ Notes
 -----
 BlochSim's parameter maps are real and stacked on the **last** axis.  BART
 works in ``complex float`` on a C-order shape with the channels in front, so
-the bridge moves the axis and carries the maps in the real part of a complex
+the adapter moves the channel axis and represents the parameter maps in the real part of a complex
 buffer.  The imaginary half is an exact null direction of the derivative --
 nothing reads it and the adjoint returns zero there -- so an iterate that
 starts real stays real to the bit.

@@ -207,7 +207,7 @@ plt.show()
 #
 # The data are ``(coils, spokes, samples)`` along a trajectory
 # ``(spokes, samples, 3)`` whose ``kz`` component is zero, which makes the
-# transform two-dimensional. :func:`bartorch.apps.pics` takes that layout.
+# transform two-dimensional. :func:`bartorch.apps.pics` accepts this layout.
 # BART's commands, :func:`bartorch.tools.ncalib` and
 # :func:`bartorch.nufft_adjoint` among them, carry non-Cartesian k-space as
 # ``(coils, spokes, samples, 1)``, so you hand them ``measured[..., None]``.
@@ -385,9 +385,9 @@ for name, estimate in results.items():
 # The same reconstruction can be assembled from its parts, as in lesson 5:
 # the encoding operator over the estimated maps, and the ADMM solver with the
 # same term. ``pics`` also divides the data by a scale before solving and
-# multiplies the image back by it; off the grid it estimates the scale from
-# the adjoint reconstruction, so :func:`bartorch.optim.data_scaling` takes the
-# operator.
+# rescales the reconstructed image. For non-Cartesian data, estimate the
+# scale from the adjoint reconstruction by supplying the encoding operator to
+# :func:`bartorch.optim.data_scaling`.
 A = linop.NoncartesianSense(maps[:, 0], (SIZE, SIZE), traj=trajectory)
 scale = optim.data_scaling(measured, A=A)
 data = measured / scale

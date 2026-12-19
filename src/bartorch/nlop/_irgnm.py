@@ -1,6 +1,6 @@
 """Nonlinear inverse problems by iteratively regularized Gauss-Newton.
 
-The method comes in two forms, and :class:`IRGNMBlock` takes one step of
+The solver provides two variants, and :class:`IRGNMBlock` implements one step of
 either.  ``irgnm`` solves each linearized problem by conjugate gradients inside
 the library, as ``noir``'s step does, which is the block without an inner
 solver.  ``irgnm2`` hands the problem to a generic regularized least-squares
@@ -57,7 +57,7 @@ def _inner_name(inner) -> str:
 def _at(solver, alpha: float):
     """``solver`` as this Newton step needs it.
 
-    Two things change per step.  The Tikhonov weight goes on the normal
+    Each step updates two quantities. The Tikhonov weight is applied to the normal
     operator, which is where ``lsqr2_create(..., lambda = alpha, ...)`` puts
     it and where ``cclambda`` puts it.
 

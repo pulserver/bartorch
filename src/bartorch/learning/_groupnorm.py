@@ -17,7 +17,7 @@ def _library():
 
 
 def kernels_available() -> bool:
-    """Whether this library carries the CUDA pass and a card is present."""
+    """Whether the library includes the CUDA implementation and a compatible device is available."""
     try:
         return bool(_library().bartorch_gn_built()) and torch.cuda.is_available()
     except (ImportError, OSError, AttributeError):

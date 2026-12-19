@@ -15,11 +15,10 @@ for the image :math:`x` with the sensitivities :math:`S_c` taken as known.
 Errors in the estimated sensitivity maps can cause intensity shading and residual aliasing,
 even when the numerical solve converges.
 
-On a scanner the sensitivities come either from a separate low-resolution
-prescan or, as here, from the scan itself: a fully sampled block of lines at
-the centre of k-space, the autocalibration (ACS) region. In this lesson you
-estimate them in three ways, reconstruct with each, and then shrink the ACS
-region to see which of the three still works.
+Coil sensitivities can be estimated from a separate low-resolution prescan or
+from a fully sampled autocalibration (ACS) region in the acquisition. This lesson
+compares three calibration methods and evaluates their reconstructions as the ACS
+region decreases in size.
 
 **Learning objectives**
 
@@ -29,7 +28,7 @@ region to see which of the three still works.
 - Fit the maps to the central lines alone, by hand and with
   :func:`bartorch.apps.nlinv_maps`, and reconstruct with them in one call
   with :func:`bartorch.apps.nlinv_pics`.
-- Recognise what a poor set of maps does to a SENSE reconstruction.
+- Identify residual aliasing and intensity errors caused by inaccurate sensitivity maps.
 - Explain why ESPIRiT needs an ACS region larger than its kernel, and why
   nonlinear inversion does not.
 
@@ -184,9 +183,9 @@ plt.show()
 direct = bt.caldir(measured, 24)
 
 # %%
-# **ESPIRiT** [#espirit]_ slides a small kernel over the ACS region, builds a
-# calibration matrix from every position of it, and takes the sensitivities as
-# the eigenvectors of an operator derived from that matrix. ``crop`` sets the
+# **ESPIRiT** [#espirit]_ uses overlapping patches of the ACS region to
+# form a calibration matrix. Sensitivity maps are obtained from eigenvectors
+# of an image-domain operator derived from its signal subspace. ``crop`` sets the
 # maps to zero where the eigenvalue falls below it, which keeps the background
 # out of the reconstruction:
 espirit = bt.ecalib(measured, maps=1, calib_size=24, crop=0.8)
@@ -311,11 +310,11 @@ fitted_sense = apps.pics(measured, fitted, l2=0.001, maxiter=40)
 print(f"{'nlinv_maps':>12}  NRMSE {error(fitted_sense):.3f}")
 
 # %%
-# Its error sits beside those of the three full-resolution estimates above;
-# the fit runs on a 24-line grid instead of the full one.
+# Compare its reconstruction error with those of the full-resolution
+# calibration methods above. This fit operates on a 24-line grid.
 #
-# :func:`bartorch.apps.nlinv_pics` is the reconstruction the shipped
-# Cartesian recons run: ``nlinv_maps``, then ``pics`` with the wavelet term
+# :func:`bartorch.apps.nlinv_pics` combines calibration and reconstruction:
+# ``nlinv_maps``, then ``pics`` with the wavelet term
 # of lesson 2, then :func:`bartorch.apps.partial_fourier` on an axis acquired
 # on one side only (none here):
 shipped = apps.nlinv_pics(measured, size=CENTRAL, wavelet=0.005, iterations=30)

@@ -197,14 +197,15 @@ maps = bt.ecalib(measured, maps=1, calib_size=CALIBRATION, crop=0.8)
 # Tikhonov, wavelet and TV penalties
 # ----------------------------------
 #
-# Each penalty admits particular solvers; ``pics`` takes the term and the
-# solver:
+# The choice of solver depends on the regularization term. Specify both
+# when calling ``pics``:
 #
 # - Tikhonov, :math:`g(x) = \tfrac12\|x\|_2^2`, is the ``l2`` argument. It
 #   keeps the problem quadratic, so conjugate gradients solve it.
 # - The wavelet term :math:`\|\Psi x\|_1` [#lustig]_ is
-#   :class:`bartorch.priors.Wavelet`. Its transform is orthogonal and sits
-#   inside its proximal operator, so FISTA [#beck]_ solves it.
+#   :class:`bartorch.priors.Wavelet`. For an orthogonal wavelet transform,
+#   its proximal operator is evaluated in the wavelet domain, allowing the use
+#   of FISTA [#beck]_.
 # - Total variation, :math:`\sum_r \|(\nabla x)_r\|_2` [#block]_, is
 #   :class:`bartorch.priors.TotalVariation`. The finite differences
 #   :math:`\nabla` have no such closed-form proximal operator, so TV needs a
@@ -283,8 +284,9 @@ plt.show()
 # The regularization weight
 # -------------------------
 #
-# Too small a weight leaves the noise in; too large a weight takes image
-# detail out with it. The error against the truth has a minimum in between,
+# Insufficient regularization leaves noise and residual aliasing, whereas
+# excessive regularization suppresses anatomical detail. The error against
+# the reference has a minimum between these extremes,
 # and the sweep above spans a factor of ten or more for each penalty to find
 # it. You can do that here because you know the truth; for measured data you
 # choose the weight by a criterion that needs no reference, or fix it once
@@ -323,10 +325,10 @@ plt.show()
 # Combined penalties
 # ------------------
 #
-# ``regularizers`` also takes a list, and the terms are added. ADMM splits
-# the variable once per term with a transform of its own, so it takes any
-# combination; FISTA takes only terms whose transform is the identity. Here
-# is wavelet plus TV, each at half its best weight:
+# Pass a list of regularization terms to minimize their sum. ADMM introduces
+# a separate auxiliary variable for each transform, whereas FISTA requires
+# proximal operators in the image domain. Combine wavelet and TV terms here
+# using half of each individually selected weight:
 combined = apps.pics(
     measured,
     maps,

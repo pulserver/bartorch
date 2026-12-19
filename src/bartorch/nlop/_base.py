@@ -100,7 +100,7 @@ def _agree(a: NonlinearOperator, output: int, b: NonlinearOperator, input: int):
 
 
 def arity(ptr: int) -> tuple[tuple[Shape, ...], tuple[Shape, ...]]:
-    """What BART says an operator built by the library takes and returns.
+    """Input and output shapes reported by BART for a compiled operator.
 
     Read rather than worked out: an operator BART assembled for itself puts its
     arguments at whatever rank it needs, and the shapes are not ours to predict.
@@ -544,7 +544,7 @@ class NonlinearOperator(Operator):
         return _Reshape(self, output, shape, output=True)
 
     def _dup(self, a: int = 0, b: int = 1) -> NonlinearOperator:
-        """Make two inputs of the same shape one input, kept at ``a``.
+        """Merge two equal-shaped inputs into a single input at index ``a``.
 
         ``nlop_dup``.  The derivative by the surviving input is the sum of the
         two, which makes this the way to tie a parameter to itself.

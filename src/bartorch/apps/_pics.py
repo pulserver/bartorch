@@ -138,9 +138,8 @@ def pics(
         k-space, C order: ``(coils, z, y, x)`` on a grid,
         ``(coils, *encoding, shots, samples)`` along a trajectory.
     sensitivities : torch.Tensor
-        Coil sensitivities ``(coils, [1,] z, y, x)``, or ``(sets, coils, z,
-        y, x)`` for more than one set, as :func:`~bartorch.tools.ecalib`
-        returns them.  With sets the image carries a leading sets axis.
+        Coil maps from :func:`~bartorch.tools.ecalib`: ``(coils, [1,] z, y, x)``
+        or ``(sets, coils, z, y, x)``. Multiple sets add a leading set axis to the image.
     regularizers : Regularizer or iterable of Regularizer, default=None
         Terms from :mod:`bartorch.priors`; their axes index the image.
     l2 : float, default=None
@@ -158,7 +157,7 @@ def pics(
         Conjugate-gradient iterations inside each ADMM step.
     traj : torch.Tensor, default=None
         Trajectory ``(*encoding, shots, samples, 3)`` in grid units; selects
-        the non-Cartesian encoding.  The image carries the encoding axes.
+        the non-Cartesian encoding.  The image includes the encoding axes.
     pattern : torch.Tensor, default=None
         Sampling pattern. On a grid, ``None`` takes the support of ``kspace``.
     basis : torch.Tensor, default=None
