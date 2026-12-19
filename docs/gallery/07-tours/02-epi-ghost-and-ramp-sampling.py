@@ -10,7 +10,14 @@ the gradient ramps. The first example estimates a phase correction from
 a simulated three-line navigator; the second constructs a resampling
 operator for a known readout trajectory.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Estimate and correct the phase mismatch between odd and even EPI readouts
+  from a navigator.
+- Resample ramp-sampled data to a uniform Cartesian grid and assess residual
+  ghosting.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -20,7 +27,8 @@ import matplotlib.pyplot as plt
 
 
 def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    # Transpose BART-image panels for upright anatomical display only.
+    handle = axis.imshow(values.T, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     axis.set_title(title)
     axis.set_axis_off()
     return handle

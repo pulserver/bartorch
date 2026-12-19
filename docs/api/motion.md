@@ -19,7 +19,7 @@ Navigator images provide independent pose estimates; shot-resolved reconstructio
 
 ## Shot-specific encoding
 
-{obj}`~bartorch.linop.ShotSense` represents segmented 3D Cartesian SENSE with one rigid pose per shot. The default `coil_frame="scanner"` assumes stationary receive maps and applies Fourier shears to the object. The object-fixed approximation, `coil_frame="object"`, uses a NUFFT evaluated at rotated sampling coordinates. The `posed` method constructs a linear encoding for a set of poses. See {doc}`../developer-guide/internals/encoding` for the mathematical models and normal operators.
+{obj}`~bartorch.linop.ShotSense` represents segmented 3D Cartesian SENSE with one rigid pose per shot. The default `coil_frame="scanner"` assumes stationary receive maps and applies Fourier shears to the object. The object-fixed approximation, `coil_frame="object"`, uses a NUFFT evaluated at rotated sampling coordinates. The `posed` method constructs a linear encoding for a set of poses. See {doc}`../technical-reference/encoding` for the mathematical models and normal operators.
 
 ## Shot pose estimation
 

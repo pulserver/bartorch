@@ -9,7 +9,13 @@ Shot-dependent phase variations, such as those caused by motion during
 diffusion encoding, produce inconsistent k-space and ghosting even when
 the combined pattern samples the entire grid.
 
-Prerequisites: lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
+**Learning objectives**
+
+- Simulate Cartesian shots with different image phases.
+- Estimate shot phases and reconstruct the common image with a joint
+  encoding.
+
+**Prerequisites:** lessons 2 and 5, :doc:`../01-basics/02-from-kspace-to-image`
 and :doc:`../03-regularization/01-operators-and-solvers`.
 """
 
@@ -106,14 +112,15 @@ for name, result in {"phases ignored": ignored, "phases fitted": corrected}.item
 # sphinx_gallery_start_ignore
 figure, axes = panels(3)
 peak = float(image.abs().max())
-axes[0, 0].imshow(image.abs(), cmap="gray", vmin=0, vmax=peak)
+# Transpose BART-image panels for upright anatomical display only.
+axes[0, 0].imshow(image.abs().T, origin="upper", cmap="gray", vmin=0, vmax=peak)
 axes[0, 0].set_title("phantom")
 for axis, (name, shown) in zip(
     axes[0, 1:], {"phases ignored": ignored, "phases fitted": corrected}.items()
 ):
     shown = shown.abs()
     shown = shown * float((shown * image.abs()).sum() / (shown * shown).sum())
-    axis.imshow(shown, cmap="gray", vmin=0, vmax=0.5 * peak)
+    axis.imshow(shown.T, origin="upper", cmap="gray", vmin=0, vmax=0.5 * peak)
     axis.set_title(name)
 plt.show()
 # sphinx_gallery_end_ignore

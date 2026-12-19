@@ -16,7 +16,7 @@ when the `mkl` extra is installed, then PyTorch's `libtorch_cpu` (with
 Accelerate on macOS), then SciPy's `cython_blas` and `cython_lapack`.
 `BARTORCH_BLAS_LIBRARY` set to `mkl`, `torch`, `scipy` or a library path prioritizes the selected library; unresolved symbols are obtained from the remaining libraries. On a GPU, BART calls
 cuBLAS; eigendecompositions and SVDs use the CPU LAPACK backend because BART does not provide GPU LAPACK. Timings of each source are in
-{doc}`../developer-guide/internals/performance`.
+{doc}`../technical-reference/performance`.
 
 ## Precision
 

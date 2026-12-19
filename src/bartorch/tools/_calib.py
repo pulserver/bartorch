@@ -485,15 +485,13 @@ def ccapply_readout(readout: torch.Tensor, matrix: torch.Tensor, channels: int) 
 def ccregrid(matrix: torch.Tensor, fov: float, columns: int, to_fov: float) -> torch.Tensor:
     """Interpolate geometric coil-compression matrices onto a new readout grid.
 
-    A geometric (GCC) compression holds one projection per readout position
-    in image space. The projection at each position of a grid of ``columns``
-    samples over ``to_fov`` is interpolated linearly between those of the
-    ``matrix`` grid over ``fov`` at the same physical position, the outermost
-    held beyond its edge, and made orthonormal again by its polar factor.
-    Both grids are centred as :func:`bartorch.fft` centres them, position
-    ``n // 2`` at the centre. A readout sampled on another matrix or field of
-    view is so compressed onto the virtual channels of the one the matrix was
-    estimated on.
+    Geometric coil compression (GCC) uses one projection matrix per image-domain
+    readout position. Interpolate the projections linearly at the physical
+    coordinates of the target grid, extrapolating with the nearest endpoint
+    and restoring row orthonormality using the polar factor. Both grids have
+    their origin at index ``n // 2``, consistent with :func:`bartorch.fft`.
+    The interpolated matrices preserve the calibration's virtual-channel basis
+    for data acquired with a different matrix size or field of view.
 
     Parameters
     ----------

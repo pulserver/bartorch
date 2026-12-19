@@ -30,7 +30,7 @@ For real-linear operators on complex arrays (for example, complex conjugation), 
 A product of diagonals around one encoding, or a sum of such products sharing
 the encoding, is lowered into the form on first application, solver construction or access to `.plan`. Other compositions are evaluated as an operator chain, which may require more intermediate storage or work; `plan.contraction` is then
 `"chained"` or `plan.executor` is `"chain"`. The planner's rules and every
-field of the plan are in {doc}`../developer-guide/internals/encoding`.
+field of the plan are in {doc}`../technical-reference/encoding`.
 
 :::{note}
 - {doc}`../api/linop`: {func}`~bartorch.linop.concatenate`, {func}`~bartorch.linop.hstack`, {func}`~bartorch.linop.block_diag` and the operator classes.

@@ -16,7 +16,12 @@ the positive magnitude-noise floor: data formed from complex Gaussian
 noise can have biased magnitude at low SNR. The simulated echoes
 here have relatively high SNR.
 
-Prerequisites: lesson 9, :doc:`../05-model-based/01-quantitative-models`.
+**Learning objectives**
+
+- Read multi-echo DICOM images and fit voxel-wise T2.
+- Export parameter maps as derived DICOM and NIfTI images.
+
+**Prerequisites:** lesson 9, :doc:`../05-model-based/01-quantitative-models`.
 """
 
 # %%

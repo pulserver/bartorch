@@ -22,7 +22,13 @@ spoke acquired at time index :math:`t`.
 Estimate voxel-wise T1 by dictionary matching in the
 reconstructed subspace and compare with frame-by-frame matching.
 
-Prerequisites: lessons 8 and 9, :doc:`../04-non-cartesian/02-radial-sense`
+**Learning objectives**
+
+- Construct a low-rank basis for inversion-recovery signal evolution.
+- Reconstruct coefficient images and estimate T1 from the recovered signal
+  model.
+
+**Prerequisites:** lessons 8 and 9, :doc:`../04-non-cartesian/02-radial-sense`
 and :doc:`../05-model-based/01-quantitative-models`.
 """
 
@@ -60,7 +66,7 @@ def panels(columns, rows=1, width=WIDTH):
 def show(axis, values, title=None, vmax=None, cmap="gray", vmin=0.0):
     """One panel, of a magnitude by default."""
     values = values.detach().abs().cpu().numpy() if hasattr(values, "detach") else values
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper")
     if title is not None:
         axis.set_title(title)
     return handle

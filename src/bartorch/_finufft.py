@@ -504,18 +504,18 @@ def use_simd(level: str | None = None) -> None:
 
 
 def fft_built() -> tuple[str, ...]:
-    """The FFTs FINUFFT's CPU transform is built on, the compiled-in one first."""
+    """Return available CPU FFT backends, with the compiled-in default first."""
     from bartorch._lib import library
 
     return tuple(library().bartorch_finufft_fft_built().decode().split(","))
 
 
 def fft() -> str:
-    """The FFT host plans are made on.
+    """Return the active FINUFFT CPU FFT backend.
 
-    ``"mkl"`` where the library carries a FINUFFT built on oneMKL at the level in
-    force and the process has oneMKL (the ``mkl`` extra), unless :func:`use_fft`
-    names another; the compiled-in one otherwise.
+    Select ``"mkl"`` when the active FINUFFT build supports oneMKL and the
+    oneMKL runtime is available (the ``mkl`` extra). Otherwise use the
+    compiled-in default. Override this selection with :func:`use_fft`.
     """
     from bartorch._dispatch import _ensure_ready
     from bartorch._lib import library

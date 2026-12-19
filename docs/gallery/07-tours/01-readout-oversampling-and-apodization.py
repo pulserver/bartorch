@@ -11,7 +11,14 @@ The Shepp-Logan phantom is evaluated analytically in k-space. This avoids
 the finite pixel grid of an image-based simulation when comparing sampling
 patterns.
 
-Prerequisites: lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
+**Learning objectives**
+
+- Remove readout oversampling in the image domain and compare it with
+  k-space truncation.
+- Compare the effects of Fermi and Hann apodization on Gibbs ringing and
+  resolution.
+
+**Prerequisites:** lesson 1, :doc:`../01-basics/01-tensors-and-commands`.
 """
 
 # %%
@@ -23,8 +30,11 @@ from matplotlib.patches import Rectangle
 LINE = {"no window": "C0", "Fermi": "C1", "Hann": "C2"}
 
 
-def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray"):
-    handle = axis.imshow(values, cmap=cmap, vmin=vmin, vmax=vmax)
+def show(axis, values, title, vmin=0.0, vmax=1.0, cmap="gray", *, image=True):
+    # Transpose BART-image panels for upright anatomical display only.
+    handle = axis.imshow(
+        values.T if image else values, cmap=cmap, vmin=vmin, vmax=vmax, origin="upper"
+    )
     axis.set_title(title)
     axis.set_axis_off()
     return handle
@@ -71,7 +81,7 @@ def image_of(kspace):
 # sphinx_gallery_start_ignore
 figure, axis = plt.subplots(figsize=(7.8, 4.1))
 show(axis, image_of(oversampled), "256 readout samples", 0, 1.2)
-axis.add_patch(Rectangle((63.5, -0.5), 128, 128, fill=False, edgecolor="C0", linewidth=1.5))
+axis.add_patch(Rectangle((-0.5, 63.5), 128, 128, fill=False, edgecolor="C0", linewidth=1.5))
 plt.show()
 # sphinx_gallery_end_ignore
 
@@ -264,8 +274,8 @@ for dimensions in (2, 3):
 radial = bartorch.fermi_window((128, 128), width=TRANSITION, geometry="radial")
 product = bartorch.fermi_window((128, 128), width=TRANSITION, geometry="separable")
 figure, axes = plt.subplots(1, 2, figsize=(7.2, 3.4))
-show(axes[0], radial, "radial", cmap="viridis")
-handle = show(axes[1], product, "separable", cmap="viridis")
+show(axes[0], radial, "radial", cmap="viridis", image=False)
+handle = show(axes[1], product, "separable", cmap="viridis", image=False)
 figure.colorbar(handle, ax=axes, shrink=0.9)
 plt.show()
 

@@ -10,7 +10,7 @@
 | Plots in `docs/_static/figures/` | `python scripts/make_figures.py [module]`, from `scripts/figures/` | None |
 
 `run_tests.sh` regenerates both Python files before the suite.  The logo's
-sources and their terms are listed in {doc}`../../misc/license`.  The
+sources and their terms are listed in {doc}`../misc/license`.  The
 documentation's build products, `docs/generated/`, `docs/api_objects.rst`,
 `docs/auto_examples/` and the PDF manual, are not tracked;
 `./scripts/build_docs.sh --clean` removes them.

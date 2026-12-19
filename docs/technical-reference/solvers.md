@@ -1,6 +1,6 @@
 # Regularized least squares
 
-This page supplements {doc}`../../explanations/solvers` and {doc}`../../explanations/regularizers` with regularization functionals and convergence conditions. Implementations are in `src/bartorch/optim/_linear.py`, `_blocks.py`, `src/bartorch/priors/` and `src/bartorch/apps/_pics.py`. See `tests/test_optim_iterators.py`, `tests/test_solve.py`, `tests/test_priors.py` and `tests/test_apps.py`.
+This page supplements {doc}`../explanations/solvers` and {doc}`../explanations/regularizers` with regularization functionals and convergence conditions. Implementations are in `src/bartorch/optim/_linear.py`, `_blocks.py`, `src/bartorch/priors/` and `src/bartorch/apps/_pics.py`. See `tests/test_optim_iterators.py`, `tests/test_solve.py`, `tests/test_priors.py` and `tests/test_apps.py`.
 
 ## Regularization functionals
 
