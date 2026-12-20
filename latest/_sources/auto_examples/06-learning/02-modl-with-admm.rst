@@ -417,10 +417,10 @@ denoiser, the conjugate-gradient solves and :math:`\rho`.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/utilities/_pytree.py:21: `isinstance(treespec, LeafSpec)` is deprecated, use `isinstance(treespec, TreeSpec) and treespec.is_leaf()` instead.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'val_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
     /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/lightning/pytorch/trainer/connectors/data_connector.py:434: The 'train_dataloader' does not have many workers which may be a bottleneck. Consider increasing the value of the `num_workers` argument` to `num_workers=3` in the `DataLoader` to improve performance.
-    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:07 • 0:00:00 1.61it/s loss: 0.000 psnr:
-                                                                   32.811 ssim:     
-                                                                   0.893            
-    rho ended at 0.028
+    Epoch 14/14 ━━━━━━━━━━━━━━━━━ 12/12 0:00:14 • 0:00:00 0.80it/s loss: 0.000 psnr:
+                                                                   32.873 ssim:     
+                                                                   0.892            
+    rho ended at 0.027
 
 
 
@@ -497,7 +497,7 @@ penalty in place of the network, run for fifty iterations rather than five.
              adjoint   PSNR 23.69 dB   SSIM 0.680
             CG SENSE   PSNR 29.79 dB   SSIM 0.684
        ADMM, wavelet   PSNR 31.77 dB   SSIM 0.900
-           MoDL, K=5   PSNR 32.81 dB   SSIM 0.892
+           MoDL, K=5   PSNR 32.88 dB   SSIM 0.891
 
 
 
@@ -582,7 +582,7 @@ is propagated through all of them:
 
  .. code-block:: none
 
-    rho's gradient: 0.000758772 recorded, 0.000758772 recomputed
+    rho's gradient: 0.000851251 recorded, 0.000851251 recomputed
 
 
 
@@ -692,7 +692,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (2 minutes 18.994 seconds)
+   **Total running time of the script:** (4 minutes 36.786 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_02-modl-with-admm.py:

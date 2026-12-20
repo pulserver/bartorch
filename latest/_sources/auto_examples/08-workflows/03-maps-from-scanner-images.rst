@@ -201,7 +201,7 @@ units required by the intended consuming system.
  .. code-block:: none
 
 
-    PosixPath('/tmp/tmpuki5sl2n/t2-map.nii.gz')
+    PosixPath('/tmp/tmpvpuv69s1/t2-map.nii.gz')
 
 
 
@@ -265,7 +265,7 @@ echo at 80 ms is still early in their decay.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.571 seconds)
+   **Total running time of the script:** (0 minutes 1.038 seconds)
 
 
 .. _sphx_glr_download_auto_examples_08-workflows_03-maps-from-scanner-images.py:

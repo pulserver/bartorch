@@ -229,7 +229,7 @@ memberships = torch.nn.functional.interpolate(
     align_corners=False,
 )[0]
 
-# Where each class sits in ``memberships``, by the name the table gives it.
+# Map tissue class names to their indices in ``memberships``.
 CLASS = {entries[label]["Tissue"]: index for index, label in enumerate(TISSUES)}
 
 weights = memberships * torch.as_tensor(tissue_pd)[:, None, None]

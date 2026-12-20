@@ -26,8 +26,6 @@ Instead of specifying an explicit penalty such as total variation, plug-and-play
 uses a trained image denoiser within an iterative algorithm. In this lesson you compare a
 pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.
 
-ADMM and FISTA iterations.
-
 ADMM and FISTA use the penalty :math:`g` only through its proximal operator,
 
 .. math::
@@ -67,7 +65,7 @@ The pretrained weights, about 125 MB, are downloaded the first time you run
 this. The network runs once per iteration, and on a CPU that is most of the
 run time.
 
-.. GENERATED FROM PYTHON SOURCE LINES 53-190
+.. GENERATED FROM PYTHON SOURCE LINES 51-188
 
 
 
@@ -76,7 +74,7 @@ run time.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 191-206
+.. GENERATED FROM PYTHON SOURCE LINES 189-204
 
 Simulated acquisition
 ---------------------
@@ -94,7 +92,7 @@ The SENSE operator uses the sensitivities the data were simulated with, so
 that the reconstructions below differ only in the prior. Lesson 3 is about
 estimating them.
 
-.. GENERATED FROM PYTHON SOURCE LINES 206-234
+.. GENERATED FROM PYTHON SOURCE LINES 204-232
 
 .. code-block:: Python
 
@@ -130,11 +128,11 @@ estimating them.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 235-246
+.. GENERATED FROM PYTHON SOURCE LINES 233-244
 
-The zero-filled image, :math:`A^H y`, carries the incoherent aliasing of
-the random sampling, spread over the whole field of view, on top of the
-thermal noise. The orange box marks the region enlarged below.
+The adjoint reconstruction, :math:`A^H y`, contains incoherent aliasing
+from random undersampling as well as thermal noise. The orange box marks the
+region enlarged below.
 
 Explicit penalty
 ----------------
@@ -144,7 +142,7 @@ weights 0.002, 0.005, 0.01 and 0.02, 0.005 gives the lowest NRMSE against
 the phantom and 0.02 the highest SSIM; 0.01 is within 0.001 of that NRMSE
 with an SSIM close to the highest, and is used here.
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-262
+.. GENERATED FROM PYTHON SOURCE LINES 244-260
 
 .. code-block:: Python
 
@@ -169,7 +167,7 @@ with an SSIM close to the highest, and is used here.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-280
+.. GENERATED FROM PYTHON SOURCE LINES 261-278
 
 Total variation removes most of the aliasing and the noise. At this weight
 it still leaves a blotchy texture across the brain and flattens gradual
@@ -179,8 +177,8 @@ variation favours.
 Denoiser as prior
 -----------------
 
-The network takes real planes of shape ``(n, channels, y, x)``; your image
-is complex. :class:`~bartorch.priors.ImplicitPrior` bridges the two:
+The network accepts real-valued tensors of shape ``(n, channels, y, x)``.
+Use :class:`~bartorch.priors.ImplicitPrior` to adapt complex MR images to this interface:
 ``spatial=2`` says the network works on 2D planes, and around each call the
 prior scales the image to unit peak modulus, denoises its real and imaginary
 parts as two grayscale planes, and scales the result back. So ``sigma`` is
@@ -189,7 +187,7 @@ in units of the image's peak.
 Nothing is trained here, so you evaluate the network without gradients.
 The same denoiser is compared in ADMM and FISTA.
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-313
+.. GENERATED FROM PYTHON SOURCE LINES 278-311
 
 .. code-block:: Python
 
@@ -232,12 +230,12 @@ The same denoiser is compared in ADMM and FISTA.
  .. code-block:: none
 
     Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
-      0%|          | 0.00/125M [00:00<?, ?B/s]      0%|          | 256k/125M [00:00<01:05, 2.00MB/s]      2%|▏         | 2.00M/125M [00:00<00:12, 10.3MB/s]      6%|▌         | 7.75M/125M [00:00<00:03, 31.4MB/s]     15%|█▌        | 18.9M/125M [00:00<00:01, 63.3MB/s]     33%|███▎      | 41.2M/125M [00:00<00:00, 123MB/s]      51%|█████▏    | 64.0M/125M [00:00<00:00, 161MB/s]     64%|██████▍   | 79.8M/125M [00:00<00:00, 145MB/s]     76%|███████▌  | 94.1M/125M [00:00<00:00, 144MB/s]     87%|████████▋ | 108M/125M [00:00<00:00, 145MB/s]     100%|█████████▉| 124M/125M [00:01<00:00, 152MB/s]    100%|██████████| 125M/125M [00:01<00:00, 121MB/s]
+      0%|          | 0.00/125M [00:00<?, ?B/s]      0%|          | 256k/125M [00:00<01:01, 2.10MB/s]      2%|▏         | 2.12M/125M [00:00<00:11, 11.4MB/s]     14%|█▍        | 17.5M/125M [00:00<00:01, 76.0MB/s]     58%|█████▊    | 72.4M/125M [00:00<00:00, 266MB/s]      97%|█████████▋| 120M/125M [00:00<00:00, 350MB/s]     100%|██████████| 125M/125M [00:00<00:00, 235MB/s]
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-332
+.. GENERATED FROM PYTHON SOURCE LINES 312-330
 
 The error maps are on one scale. Under ADMM the denoiser removes the noise
 and the aliasing and keeps the tissue boundaries, and its error map is
@@ -258,7 +256,7 @@ them as you would choose the weight of a penalty.
 
 The numbers:
 
-.. GENERATED FROM PYTHON SOURCE LINES 332-334
+.. GENERATED FROM PYTHON SOURCE LINES 330-332
 
 .. code-block:: Python
 
@@ -280,7 +278,7 @@ The numbers:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 335-345
+.. GENERATED FROM PYTHON SOURCE LINES 333-343
 
 Compare SSIM and NRMSE alongside the images: a metric alone does not
 distinguish noise reduction from loss of structural detail.
@@ -293,7 +291,7 @@ noise level of the iterate leaves noise and aliasing in place; one above it
 removes image detail as well. Run ADMM at a smaller and a larger
 :math:`\sigma` and compare with 0.05:
 
-.. GENERATED FROM PYTHON SOURCE LINES 345-367
+.. GENERATED FROM PYTHON SOURCE LINES 343-365
 
 .. code-block:: Python
 
@@ -332,7 +330,7 @@ removes image detail as well. Run ADMM at a smaller and a larger
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 368-393
+.. GENERATED FROM PYTHON SOURCE LINES 366-391
 
 At the smallest :math:`\sigma` the noise and the aliasing remain as a
 mottled texture; at the largest the cortex is smoothed into uniform white
@@ -360,7 +358,7 @@ Reproducible recipe
    iterations, rho=0.1). Report NRMSE and SSIM of the magnitudes after a
    global least-squares scale, and repeat ADMM at sigma 0.02 and 0.12.
 
-.. GENERATED FROM PYTHON SOURCE LINES 395-416
+.. GENERATED FROM PYTHON SOURCE LINES 393-414
 
 References
 ----------
@@ -387,7 +385,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 22.252 seconds)
+   **Total running time of the script:** (0 minutes 51.828 seconds)
 
 
 .. _sphx_glr_download_auto_examples_06-learning_01-plug-and-play.py:

@@ -561,9 +561,8 @@ bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 <a class="footnote-reference brackets" href="#nlinv" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) <a class="footnote-reference brackets" href="#bakushinsky" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>3<span class="fn-bracket">]</span></a>. The factorization into image and sensitivities is
 not unique. NLINV regularizes this ambiguity by imposing smoothness on the
-sensitivities. You first run it as BART’s <code class="docutils literal notranslate"><span class="pre">nlinv</span></code>,
-then write the same reconstruction out as an operator and a solver you can
-change.</p>
+sensitivities. First use BART’s <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> command, then reproduce the method
+using a nonlinear encoding operator and an explicit solver.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
 <li><p>Reconstruct an image and its sensitivities jointly with
@@ -572,8 +571,7 @@ change.</p>
 of the sensitivities regularizes it.</p></li>
 <li><p>Write the same reconstruction as <a class="reference internal" href="../../generated/bartorch.nlop.NonlinearSense.html#bartorch.nlop.NonlinearSense" title="bartorch.nlop.NonlinearSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.nlop.NonlinearSense</span></code></a>
 under <a class="reference internal" href="../../generated/bartorch.nlop.irgnm.html#bartorch.nlop.irgnm" title="bartorch.nlop.irgnm"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.irgnm()</span></code></a>.</p></li>
-<li><p>See how the number of Gauss-Newton steps acts as a regularization
-parameter.</p></li>
+<li><p>Assess the effect of Gauss–Newton iteration count on reconstruction quality.</p></li>
 </ul>
 <p>Previous: <a class="reference internal" href="01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a>. Next:
 <a class="reference internal" href="../03-regularization/01-operators-and-solvers.html"><span class="doc">5. Custom encoding and solver</span></a>, where you build the
@@ -620,8 +618,8 @@ the phase-encoding axis: far too few rows for the calibration matrix of
 </section>
 <section id="joint-reconstruction">
 <h2>Joint reconstruction<a class="headerlink" href="#joint-reconstruction" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.nlinv()</span></code></a> takes the k-space and returns the image and,
-if you ask, the sensitivities it estimated on the way. <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> counts
+<p><a class="reference internal" href="../../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.nlinv()</span></code></a> reconstructs the image and can optionally
+return the jointly estimated coil sensitivity maps. <code class="docutils literal notranslate"><span class="pre">maxiter</span></code> counts
 Gauss-Newton steps, not linear iterations. The regularization weight is
 halved after every step, so the count is a regularization parameter rather
 than a convergence threshold: fewer steps give a smoother image, more steps
@@ -647,9 +645,10 @@ NRMSE,       nlinv: 0.073
 </pre></div>
 </div>
 <p>From a third of the phase encodes and six central lines, nonlinear
-inversion removes the aliasing of the zero-filled image. Its error sits at
-tissue boundaries, around the skull, and in the noise-like residue that
-random sampling leaves. As in lesson 2, <code class="docutils literal notranslate"><span class="pre">scaled=True</span></code> fits one global
+inversion substantially reduces the aliasing of the zero-filled image.
+Residual error is concentrated at tissue boundaries and around the skull,
+with noise-like artifacts from random undersampling. As in lesson 2,
+<code class="docutils literal notranslate"><span class="pre">scaled=True</span></code> fits one global
 factor before comparing, so the NRMSE compares shapes, not the overall
 scale.</p>
 </section>
@@ -678,7 +677,7 @@ both magnitude and phase. Outside it neither factor is determined at all,
 since their product is zero there for any pair, so the maps follow from the
 initialization and the weighting; the figure masks them. <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> reports
 its image multiplied by the root sum of squares of its maps, so the image
-it returns is the one that goes with maps normalized this way.</p>
+is consistent with the corresponding RSS-normalized sensitivity maps.</p>
 </section>
 <section id="the-model-and-the-solver">
 <h2>The model and the solver<a class="headerlink" href="#the-model-and-the-solver" title="Link to this heading">#</a></h2>
@@ -704,7 +703,8 @@ later ones are not.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>inputs ((1, 1, 128, 128), (8, 1, 128, 128)) -&gt; output ((8, 1, 128, 128),)
 </pre></div>
 </div>
-<p>To get what <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> gets, you need three of its settings. It scales the
+<p>To reproduce <code class="docutils literal notranslate"><span class="pre">nlinv</span></code> with an explicit operator and solver, use the same
+numerical settings. It scales the
 data by <span class="math notranslate nohighlight">\(100 / \|y\|\)</span> before it starts, which fixes what
 <span class="math notranslate nohighlight">\(\alpha\)</span> means, and it runs the conjugate gradients of each step to a
 hundred iterations or a relative tolerance of a tenth:</p>
@@ -799,7 +799,7 @@ Inverse Problems.</em> Springer (2004).
 <a class="reference external" href="https://doi.org/10.1007/978-1-4020-3122-9">https://doi.org/10.1007/978-1-4020-3122-9</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.564 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.939 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-02-parallel-imaging-02-nonlinear-inversion-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/2a7ee1ff47c6d5e99d66921f3d0a10a5/02-nonlinear-inversion.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-nonlinear-inversion.ipynb</span></code></a></p>

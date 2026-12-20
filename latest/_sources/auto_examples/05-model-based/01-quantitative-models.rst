@@ -50,8 +50,8 @@ different model.
 
 **Learning objectives**
 
-- Write a :math:`T_2` decay as a signal model: BlochSim's multi-echo
-  simulator wrapped by :func:`bartorch.nlop.BlochSignalModel` as a BART nonlinear
+- Write a :math:`T_2` decay as a signal model: BlochSim's multi-echo signal
+  model wrapped by :func:`bartorch.nlop.BlochSignalModel` as a BART nonlinear
   operator.
 - Fit it to reconstructed echo images with :func:`bartorch.apps.mobafit`,
   and directly to k-space by composing it with the encoding and solving with
@@ -266,16 +266,16 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.4 s
+    reconstruct, then fit:   0.7 s
 
 
 
 
 .. GENERATED FROM PYTHON SOURCE LINES 311-335
 
-These images are the input of the voxelwise fit. Each reconstructed echo
-carries residual aliasing and noise, different in every echo because every
-echo has its own pattern. At the later echoes the signal has decayed and
+These images are the input to the voxelwise fit. Residual aliasing and
+noise vary across echoes because the sampling pattern differs for each echo.
+At the later echoes the signal has decayed and
 the relative error grows, so the late echoes, which determine :math:`T_2`
 most, are also the least accurate.
 
@@ -291,9 +291,9 @@ Gauss-Newton step requires.
 Three choices make the fit well posed, and they are the ones
 :func:`bartorch.apps.moba` makes:
 
-- the data are divided by the scale :func:`bartorch.optim.data_scaling`
-  reads off ten CG iterations of the echo images, so that the amplitude
-  starts at the order of the data;
+- normalize the data by the scale estimated with
+  :func:`bartorch.optim.data_scaling` after ten CG iterations of the echo
+  images, so the initial amplitude has a suitable numerical scale;
 - each Gauss-Newton step is regularized towards the starting maps
   (``xref``) with a weight that starts at one and halves every step;
 - each linearized problem gets 50 CG iterations.
@@ -331,7 +331,7 @@ Three choices make the fit well posed, and they are the ones
 
  .. code-block:: none
 
-    model inside the operator:   8.2 s
+    model inside the operator:  15.4 s
 
 
 
@@ -538,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 17.495 seconds)
+   **Total running time of the script:** (0 minutes 32.853 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

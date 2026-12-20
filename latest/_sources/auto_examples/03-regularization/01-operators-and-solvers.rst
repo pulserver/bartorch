@@ -64,7 +64,7 @@ gives you the maps, as before.
 :class:`bartorch.linop.CartesianSense` is :math:`A = PFS` as one operator.
 You give it the sensitivities, the shape of the image, and the sampling
 pattern; the shape of the k-space it maps to follows from those.
-:func:`bartorch.tools.pattern` reads the pattern off the data, as you would
+:func:`bartorch.tools.pattern` infers the sampling mask from nonzero data, as
 for a prospectively undersampled scan.
 
 ``modulated=True`` selects the uncentred sample convention that BART's
@@ -149,7 +149,7 @@ any pair of vectors, random ones included:
 
  .. code-block:: none
 
-    relative difference 1.82e-07
+    relative difference 2.50e-07
 
 
 
@@ -161,7 +161,7 @@ The two inner products agree to single-precision round-off.
 Solving
 -------
 
-A solver is called as ``solver(y, A)``. To get the answer ``pics`` gets,
+Call the solver as ``solver(y, A)``. To reproduce the ``pics`` reconstruction,
 you give it the data ``pics`` iterates on rather than the array the scanner
 wrote: the sampling pattern applied, the modulation into the uncentred
 convention, and the data divided by the scale
@@ -234,9 +234,9 @@ compare:
 The two are the same iteration over the same operator, so they return the
 same bits, not merely close ones. In the figure, the adjoint :math:`A^H y`
 is not the inverse: it is the sensitivity-weighted coil combination of the
-zero-filled k-space, and it carries the aliasing of the undersampling and
-the shading of :math:`\sum_c |S_c|^2`. The solve removes both, as the NRMSE
-printed above shows, and its remaining error sits at the tissue boundaries.
+zero-filled k-space. It therefore includes undersampling artifacts and
+intensity modulation by :math:`\sum_c |S_c|^2`. The iterative reconstruction
+reduces both effects; residual error is concentrated at tissue boundaries.
 
 Operator algebra
 ----------------
@@ -303,7 +303,7 @@ would be, placed between the image and the encoding:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 301-313
+.. GENERATED FROM PYTHON SOURCE LINES 301-314
 
 ``composed`` has the same interface as ``A`` (forward, adjoint, normal
 operator) and is passed to a solver in the same way.
@@ -315,10 +315,11 @@ Apply an operator to a tensor that requires a gradient, and autograd
 records it. For :math:`y = Ax` the gradient torch propagates back is
 :math:`A^H g`, not :math:`A^T g`, which is torch's conjugate Wirtinger
 convention for complex tensors. A real :math:`A` has :math:`A^H = A^T`, so
-only a complex check tells the two apart. Here the gradient of
+use a complex-valued operator to distinguish the transpose from the Hermitian
+adjoint. Here the gradient of
 :math:`\|Ax - y\|^2` at :math:`x = 0` should be :math:`-2A^H y`:
 
-.. GENERATED FROM PYTHON SOURCE LINES 313-321
+.. GENERATED FROM PYTHON SOURCE LINES 314-322
 
 .. code-block:: Python
 
@@ -338,12 +339,12 @@ only a complex check tells the two apart. Here the gradient of
 
  .. code-block:: none
 
-    relative difference from 2 A^H (Ax - y): 2.05e-07
+    relative difference from 2 A^H (Ax - y): 2.06e-07
 
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 322-332
+.. GENERATED FROM PYTHON SOURCE LINES 323-333
 
 :doc:`/explanations/learned-reconstruction` describes the backward
 passes of the solvers, and :doc:`/explanations/solvers` which algorithm
@@ -356,7 +357,7 @@ Exercise: FISTA convergence
 iteration per call. Run the loop yourself for 200 iterations and record the
 error of the image after each one:
 
-.. GENERATED FROM PYTHON SOURCE LINES 332-350
+.. GENERATED FROM PYTHON SOURCE LINES 333-351
 
 .. code-block:: Python
 
@@ -380,7 +381,7 @@ error of the image after each one:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 351-372
+.. GENERATED FROM PYTHON SOURCE LINES 352-373
 
 The error falls steeply over the first few tens of iterations, reaches its
 minimum before iteration 50, and then stays close to that level with small
@@ -404,7 +405,7 @@ Reproducible recipe
    operator with a Python phase operator from from_callbacks, and check
    that autograd's gradient of ||Ax - y||^2 at zero is -2 A^H y.
 
-.. GENERATED FROM PYTHON SOURCE LINES 374-381
+.. GENERATED FROM PYTHON SOURCE LINES 375-382
 
 References
 ----------
@@ -417,7 +418,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 3.884 seconds)
+   **Total running time of the script:** (0 minutes 6.302 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_01-operators-and-solvers.py:

@@ -37,9 +37,8 @@ bilinear: the data are a product of the two. Nonlinear inversion (NLINV)
 [#nlinv]_ solves it with the iteratively regularized Gauss-Newton method
 (IRGNM) [#bakushinsky]_. The factorization into image and sensitivities is
 not unique. NLINV regularizes this ambiguity by imposing smoothness on the
-sensitivities. You first run it as BART's ``nlinv``,
-then write the same reconstruction out as an operator and a solver you can
-change.
+sensitivities. First use BART's ``nlinv`` command, then reproduce the method
+using a nonlinear encoding operator and an explicit solver.
 
 **Learning objectives**
 
@@ -49,14 +48,13 @@ change.
   of the sensitivities regularizes it.
 - Write the same reconstruction as :class:`bartorch.nlop.NonlinearSense`
   under :func:`bartorch.nlop.irgnm`.
-- See how the number of Gauss-Newton steps acts as a regularization
-  parameter.
+- Assess the effect of Gauss–Newton iteration count on reconstruction quality.
 
 Previous: :doc:`01-coil-calibration`. Next:
 :doc:`../03-regularization/01-operators-and-solvers`, where you build the
 encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 
-.. GENERATED FROM PYTHON SOURCE LINES 42-162
+.. GENERATED FROM PYTHON SOURCE LINES 40-160
 
 
 
@@ -65,7 +63,7 @@ encoding, a penalty and a solver yourself and obtain what ``pics`` returns.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 163-172
+.. GENERATED FROM PYTHON SOURCE LINES 161-170
 
 Simulated acquisition
 ---------------------
@@ -77,7 +75,7 @@ the centre, but only six fully sampled lines at the centre itself. How the
 phantom and the pattern are made is hidden; ``lines`` is a vector of ones on
 the acquired phase encodes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 172-195
+.. GENERATED FROM PYTHON SOURCE LINES 170-193
 
 .. code-block:: Python
 
@@ -117,7 +115,7 @@ the acquired phase encodes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 196-212
+.. GENERATED FROM PYTHON SOURCE LINES 194-210
 
 Six central lines tell you where the centre of k-space is, but they do not
 calibrate anything on their own. ESPIRiT's kernel is six points wide by
@@ -128,15 +126,15 @@ the phase-encoding axis: far too few rows for the calibration matrix of
 Joint reconstruction
 --------------------
 
-:func:`bartorch.tools.nlinv` takes the k-space and returns the image and,
-if you ask, the sensitivities it estimated on the way. ``maxiter`` counts
+:func:`bartorch.tools.nlinv` reconstructs the image and can optionally
+return the jointly estimated coil sensitivity maps. ``maxiter`` counts
 Gauss-Newton steps, not linear iterations. The regularization weight is
 halved after every step, so the count is a regularization parameter rather
 than a convergence threshold: fewer steps give a smoother image, more steps
 admit more noise. BART's default is eight steps; you use
 twelve.
 
-.. GENERATED FROM PYTHON SOURCE LINES 212-245
+.. GENERATED FROM PYTHON SOURCE LINES 210-243
 
 .. code-block:: Python
 
@@ -175,12 +173,13 @@ twelve.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-274
+.. GENERATED FROM PYTHON SOURCE LINES 244-273
 
 From a third of the phase encodes and six central lines, nonlinear
-inversion removes the aliasing of the zero-filled image. Its error sits at
-tissue boundaries, around the skull, and in the noise-like residue that
-random sampling leaves. As in lesson 2, ``scaled=True`` fits one global
+inversion substantially reduces the aliasing of the zero-filled image.
+Residual error is concentrated at tissue boundaries and around the skull,
+with noise-like artifacts from random undersampling. As in lesson 2,
+``scaled=True`` fits one global
 factor before comparing, so the NRMSE compares shapes, not the overall
 scale.
 
@@ -206,7 +205,7 @@ differ from the true maps by a smooth common magnitude and phase. To compare
 the two, you remove that factor: divide the maps by their root sum of
 squares and subtract the phase of channel 0.
 
-.. GENERATED FROM PYTHON SOURCE LINES 274-292
+.. GENERATED FROM PYTHON SOURCE LINES 273-291
 
 .. code-block:: Python
 
@@ -227,14 +226,14 @@ squares and subtract the phase of channel 0.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 293-319
+.. GENERATED FROM PYTHON SOURCE LINES 292-318
 
 Inside the head, the normalized estimates reproduce the simulated maps in
 both magnitude and phase. Outside it neither factor is determined at all,
 since their product is zero there for any pair, so the maps follow from the
 initialization and the weighting; the figure masks them. ``nlinv`` reports
 its image multiplied by the root sum of squares of its maps, so the image
-it returns is the one that goes with maps normalized this way.
+is consistent with the corresponding RSS-normalized sensitivity maps.
 
 The model and the solver
 ------------------------
@@ -256,7 +255,7 @@ where :math:`DF_{x_k}` is the derivative of the forward model,
 is halved after every step: the first steps are heavily regularized and the
 later ones are not.
 
-.. GENERATED FROM PYTHON SOURCE LINES 319-325
+.. GENERATED FROM PYTHON SOURCE LINES 318-324
 
 .. code-block:: Python
 
@@ -279,9 +278,10 @@ later ones are not.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 326-330
+.. GENERATED FROM PYTHON SOURCE LINES 325-330
 
-To get what ``nlinv`` gets, you need three of its settings. It scales the
+To reproduce ``nlinv`` with an explicit operator and solver, use the same
+numerical settings. It scales the
 data by :math:`100 / \|y\|` before it starts, which fixes what
 :math:`\alpha` means, and it runs the conjugate gradients of each step to a
 hundred iterations or a relative tolerance of a tenth:
@@ -418,7 +418,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 4.564 seconds)
+   **Total running time of the script:** (0 minutes 6.939 seconds)
 
 
 .. _sphx_glr_download_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py:

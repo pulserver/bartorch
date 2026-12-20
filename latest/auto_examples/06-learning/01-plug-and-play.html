@@ -552,7 +552,6 @@ to download the full example code.</p>
 <p>Instead of specifying an explicit penalty such as total variation, plug-and-play reconstruction
 uses a trained image denoiser within an iterative algorithm. In this lesson you compare a
 pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.</p>
-<p>ADMM and FISTA iterations.</p>
 <p>ADMM and FISTA use the penalty <span class="math notranslate nohighlight">\(g\)</span> only through its proximal operator,</p>
 <div class="math notranslate nohighlight">
 \[\operatorname{prox}_{\gamma g}(v) = \arg\min_x \; \tfrac12 \|x - v\|_2^2
@@ -617,9 +616,9 @@ estimating them.</p>
 </span><span class="n">data</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.noise.html#bartorch.tools.noise" title="bartorch.tools.noise"><span class="n">bt</span><span class="o">.</span><span class="n">noise</span></a><span class="p">(</span><span class="n">A</span><span class="p">(</span><span class="n">image</span><span class="p">)</span><span class="p">,</span> <span class="n">variance</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span> <span class="o">*</span> <span class="n">pattern</span><span class="w">
 </span><span class="n">zero_filled</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.H" title="bartorch.linop.LinearOperator.H"><span class="n">A</span><span class="o">.</span><span class="n">H</span></a><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_01-plug-and-play_001.png" srcset="../../_images/sphx_glr_01-plug-and-play_001.png" alt="the object, sampling pattern, zero-filled" class = "sphx-glr-single-img"/><p>The zero-filled image, <span class="math notranslate nohighlight">\(A^H y\)</span>, carries the incoherent aliasing of
-the random sampling, spread over the whole field of view, on top of the
-thermal noise. The orange box marks the region enlarged below.</p>
+<img src="../../_images/sphx_glr_01-plug-and-play_001.png" srcset="../../_images/sphx_glr_01-plug-and-play_001.png" alt="the object, sampling pattern, zero-filled" class = "sphx-glr-single-img"/><p>The adjoint reconstruction, <span class="math notranslate nohighlight">\(A^H y\)</span>, contains incoherent aliasing
+from random undersampling as well as thermal noise. The orange box marks the
+region enlarged below.</p>
 </section>
 <section id="explicit-penalty">
 <h2>Explicit penalty<a class="headerlink" href="#explicit-penalty" title="Link to this heading">#</a></h2>
@@ -642,8 +641,8 @@ variation favours.</p>
 </section>
 <section id="denoiser-as-prior">
 <h2>Denoiser as prior<a class="headerlink" href="#denoiser-as-prior" title="Link to this heading">#</a></h2>
-<p>The network takes real planes of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">channels,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>; your image
-is complex. <a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> bridges the two:
+<p>The network accepts real-valued tensors of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">channels,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>.
+Use <a class="reference internal" href="../../generated/bartorch.priors.ImplicitPrior.html#bartorch.priors.ImplicitPrior" title="bartorch.priors.ImplicitPrior"><code class="xref py py-class docutils literal notranslate"><span class="pre">ImplicitPrior</span></code></a> to adapt complex MR images to this interface:
 <code class="docutils literal notranslate"><span class="pre">spatial=2</span></code> says the network works on 2D planes, and around each call the
 prior scales the image to unit peak modulus, denoises its real and imaginary
 parts as two grayscale planes, and scales the result back. So <code class="docutils literal notranslate"><span class="pre">sigma</span></code> is
@@ -669,17 +668,12 @@ The same denoiser is compared in ADMM and FISTA.</p>
 <div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Downloading: "https://huggingface.co/deepinv/drunet/resolve/main/drunet_deepinv_gray_finetune_26k.pth?download=true" to /home/runner/.cache/torch/hub/checkpoints/drunet_deepinv_gray_finetune_26k.pth
 
   0%|          | 0.00/125M [00:00&lt;?, ?B/s]
-  0%|          | 256k/125M [00:00&lt;01:05, 2.00MB/s]
-  2%|▏         | 2.00M/125M [00:00&lt;00:12, 10.3MB/s]
-  6%|▌         | 7.75M/125M [00:00&lt;00:03, 31.4MB/s]
- 15%|█▌        | 18.9M/125M [00:00&lt;00:01, 63.3MB/s]
- 33%|███▎      | 41.2M/125M [00:00&lt;00:00, 123MB/s]
- 51%|█████▏    | 64.0M/125M [00:00&lt;00:00, 161MB/s]
- 64%|██████▍   | 79.8M/125M [00:00&lt;00:00, 145MB/s]
- 76%|███████▌  | 94.1M/125M [00:00&lt;00:00, 144MB/s]
- 87%|████████▋ | 108M/125M [00:00&lt;00:00, 145MB/s]
-100%|█████████▉| 124M/125M [00:01&lt;00:00, 152MB/s]
-100%|██████████| 125M/125M [00:01&lt;00:00, 121MB/s]
+  0%|          | 256k/125M [00:00&lt;01:01, 2.10MB/s]
+  2%|▏         | 2.12M/125M [00:00&lt;00:11, 11.4MB/s]
+ 14%|█▍        | 17.5M/125M [00:00&lt;00:01, 76.0MB/s]
+ 58%|█████▊    | 72.4M/125M [00:00&lt;00:00, 266MB/s]
+ 97%|█████████▋| 120M/125M [00:00&lt;00:00, 350MB/s]
+100%|██████████| 125M/125M [00:00&lt;00:00, 235MB/s]
 </pre></div>
 </div>
 <p>The error maps are on one scale. Under ADMM the denoiser removes the noise
@@ -789,7 +783,7 @@ image restoration with deep denoiser prior. <em>IEEE Trans Pattern Anal Mach
 Intell</em> 44(10):6360-6376 (2022). <a class="reference external" href="https://doi.org/10.1109/TPAMI.2021.3088914">https://doi.org/10.1109/TPAMI.2021.3088914</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 22.252 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 51.828 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-06-learning-01-plug-and-play-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/51d621c9981b908bc0655f32fc40806e/01-plug-and-play.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-plug-and-play.ipynb</span></code></a></p>

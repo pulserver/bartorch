@@ -135,10 +135,10 @@ to fill the disc. The golden-angle ones already spread over every direction.
 The transform
 -------------
 
-:func:`bartorch.nufft` samples an image along a trajectory, and
-:func:`bartorch.nufft_adjoint` takes samples back onto the grid. Since
-FINUFFT computes the transform only to a tolerance, check it once against
-the sum that defines it, evaluated by hand in double precision over the
+:func:`bartorch.nufft` evaluates the Fourier transform at trajectory
+coordinates; :func:`bartorch.nufft_adjoint` applies the adjoint to the
+samples. Compare FINUFFT's approximation with the direct sum in double
+precision over the
 first spoke. That sum is computed without BART or FINUFFT, so it is an
 independent reference.
 
@@ -241,8 +241,8 @@ Estimated density
 The ramp is the density of an ideal radial trajectory. For any other
 trajectory, :func:`bartorch.estimate_density` estimates the weights with
 the fixed-point iteration of Pipe and Menon [#pipe]_, which runs on the
-same NUFFTs. It takes the coordinates as ``(..., samples, 2)``, so you
-flatten the spokes into one list of samples and reshape the weights back.
+same NUFFTs. Supply the coordinates as ``(..., samples, 2)`` by flattening
+the spokes, then reshape the weights to the original sampling layout.
 
 .. GENERATED FROM PYTHON SOURCE LINES 269-279
 
@@ -408,8 +408,8 @@ timing below compares both forms:
 
  .. code-block:: none
 
-    A^H A as a convolution      0.6 ms
-    A^H A as two transforms     0.4 ms
+    A^H A as a convolution      1.0 ms
+    A^H A as two transforms     0.8 ms
     relative difference      2.7e-03
 
 
@@ -561,7 +561,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.976 seconds)
+   **Total running time of the script:** (0 minutes 1.691 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_01-trajectories-and-transforms.py:

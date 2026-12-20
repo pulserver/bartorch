@@ -575,8 +575,8 @@ iteratively regularized Gauss-Newton method (IRGNM) of lesson 4, over a
 different model.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
-<li><p>Write a <span class="math notranslate nohighlight">\(T_2\)</span> decay as a signal model: BlochSim’s multi-echo
-simulator wrapped by <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a> as a BART nonlinear
+<li><p>Write a <span class="math notranslate nohighlight">\(T_2\)</span> decay as a signal model: BlochSim’s multi-echo signal
+model wrapped by <a class="reference internal" href="../../generated/bartorch.nlop.BlochSignalModel.html#bartorch.nlop.BlochSignalModel" title="bartorch.nlop.BlochSignalModel"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nlop.BlochSignalModel()</span></code></a> as a BART nonlinear
 operator.</p></li>
 <li><p>Fit it to reconstructed echo images with <a class="reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.mobafit()</span></code></a>,
 and directly to k-space by composing it with the encoding and solving with
@@ -694,12 +694,12 @@ over the model alone.</p>
 </span><span class="n">two_step</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.mobafit.html#bartorch.apps.mobafit" title="bartorch.apps.mobafit"><span class="n">apps</span><span class="o">.</span><span class="n">mobafit</span></a><span class="p">(</span><span class="n">images</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-nlop sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.nlop.SignalModel.html#bartorch.nlop.SignalModel" title="bartorch.nlop.SignalModel"><span class="n">M</span></a><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">STEPS</span><span class="p">,</span> <span class="n">T2</span><span class="o">=</span><span class="mf">80.0</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">reconstruct, then fit: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start_time</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_01-quantitative-models_003.png" srcset="../../_images/sphx_glr_01-quantitative-models_003.png" alt="TE = 12.5 ms, TE = 50.0 ms, TE = 100.0 ms" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>reconstruct, then fit:   0.4 s
+<img src="../../_images/sphx_glr_01-quantitative-models_003.png" srcset="../../_images/sphx_glr_01-quantitative-models_003.png" alt="TE = 12.5 ms, TE = 50.0 ms, TE = 100.0 ms" class = "sphx-glr-single-img"/><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>reconstruct, then fit:   0.7 s
 </pre></div>
 </div>
-<p>These images are the input of the voxelwise fit. Each reconstructed echo
-carries residual aliasing and noise, different in every echo because every
-echo has its own pattern. At the later echoes the signal has decayed and
+<p>These images are the input to the voxelwise fit. Residual aliasing and
+noise vary across echoes because the sampling pattern differs for each echo.
+At the later echoes the signal has decayed and
 the relative error grows, so the late echoes, which determine <span class="math notranslate nohighlight">\(T_2\)</span>
 most, are also the least accurate.</p>
 </section>
@@ -713,9 +713,9 @@ Gauss-Newton step requires.</p>
 <p>Three choices make the fit well posed, and they are the ones
 <a class="reference internal" href="../../generated/bartorch.apps.moba.html#bartorch.apps.moba" title="bartorch.apps.moba"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.moba()</span></code></a> makes:</p>
 <ul class="simple">
-<li><p>the data are divided by the scale <a class="reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.data_scaling()</span></code></a>
-reads off ten CG iterations of the echo images, so that the amplitude
-starts at the order of the data;</p></li>
+<li><p>normalize the data by the scale estimated with
+<a class="reference internal" href="../../generated/bartorch.optim.data_scaling.html#bartorch.optim.data_scaling" title="bartorch.optim.data_scaling"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.data_scaling()</span></code></a> after ten CG iterations of the echo
+images, so the initial amplitude has a suitable numerical scale;</p></li>
 <li><p>each Gauss-Newton step is regularized towards the starting maps
 (<code class="docutils literal notranslate"><span class="pre">xref</span></code>) with a weight that starts at one and halves every step;</p></li>
 <li><p>each linearized problem gets 50 CG iterations.</p></li>
@@ -741,7 +741,7 @@ starts at the order of the data;</p></li>
 </span><span class="n">model_based</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">amplitude</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">model_based</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">amplitude</span><span class="s2">&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">model inside the operator: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">(</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start_time</span><span class="si">:</span><span class="s2">5.1f</span><span class="si">}</span><span class="s2"> s</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>model inside the operator:   8.2 s
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>model inside the operator:  15.4 s
 </pre></div>
 </div>
 <p>Both routes are Gauss-Newton loops of the same number of steps. They differ
@@ -876,7 +876,7 @@ et al. Color-map recommendation for MR relaxometry maps. <em>Magn Reson Med</em>
 93(2):490-506 (2025). <a class="reference external" href="https://doi.org/10.1002/mrm.30290">https://doi.org/10.1002/mrm.30290</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 17.495 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 32.853 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-05-model-based-01-quantitative-models-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/b84129fa1c00bec547a5ffe5b2fceae8/01-quantitative-models.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-quantitative-models.ipynb</span></code></a></p>
