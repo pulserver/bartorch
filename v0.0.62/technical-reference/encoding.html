@@ -1,0 +1,872 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Encoding form and lowering &#8212; bartorch</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=ec4641c4" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=619e1085"></script>
+    <script src="../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="../_static/copybutton.js?v=a5fa425f"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script src="../_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'technical-reference/encoding';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://pulserver.github.io/bartorch/stable/technical-reference/encoding.html" />
+    <link rel="icon" href="../_static/bartorch-mark.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="NUFFT substitution" href="nufft.html" />
+    <link rel="prev" title="Array layouts and file conventions" href="data-layout.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="v0.0.62" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search..."
+         aria-label="Search..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/bartorch-mark.svg" class="logo__image only-light" alt="bartorch"/>
+    <img src="../_static/bartorch-mark-dark.svg" class="logo__image only-dark pst-js-only" alt="bartorch"/>
+  
+  
+</a></div>
+        <div class="sidebar-primary-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="../index.html">
+                    Homepage
+                </a>
+            </li>
+        </ul>
+        <ul class="current nav bd-sidenav">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../user-guide/index.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../user-guide/command-line.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../examples/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/course.html">Course</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/01-tensors-and-commands.html">1. Your data as tensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/01-basics/02-from-kspace-to-image.html">2. From k-space to an image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/01-coil-calibration.html">3. Coil sensitivities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/02-parallel-imaging/02-nonlinear-inversion.html">4. Joint reconstruction of image and sensitivity maps</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/01-operators-and-solvers.html">5. Custom encoding and solver</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/03-regularization/02-regularized-reconstruction.html">6. Choosing a regularizer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/01-trajectories-and-transforms.html">7. Basics of non-Cartesian imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/04-non-cartesian/02-radial-sense.html">8. Radial SENSE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/05-model-based/01-quantitative-models.html">9. Nonlinear inversion for T2 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/01-plug-and-play.html">10. Plug-and-play reconstruction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/06-learning/02-modl-with-admm.html">11. Training an unrolled network</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../examples/tours.html">Tours</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/01-readout-oversampling-and-apodization.html">Readout oversampling and apodization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/02-epi-ghost-and-ramp-sampling.html">EPI Nyquist ghost and ramp sampling</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/03-bias-field.html">Receive bias field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/04-gradient-nonlinearity.html">Gradient nonlinearity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/05-spiral-deblurring.html">Off-resonance correction of spiral imaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/06-navigator-motion.html">Rigid head motion from navigators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/07-epi-susceptibility-distortion.html">Susceptibility distortion in EPI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/08-noise-prewhitening.html">Noise prewhitening</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/09-grappa-and-spirit.html">GRAPPA, SPIRiT, POCSENSE and SENSE unfolding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/10-partial-fourier.html">Partial Fourier: homodyne and POCS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/11-phase-unwrapping.html">Phase unwrapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/12-radial-on-the-grid.html">Radial samples on the Cartesian grid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/13-wave-encoding.html">Wave encoding</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/07-tours/14-multi-shot-phase.html">Multi-shot phase correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/01-dynamic-golden-angle.html">Dynamic golden-angle radial MRI</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/02-subspace-t1-mapping.html">Subspace-constrained T1 mapping</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/08-workflows/03-maps-from-scanner-images.html">Parameter maps from scanner images</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/01-networks-for-complex-volumes.html">Networks for complex volumes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/02-staged-training.html">Staged training of an unrolled network</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/03-self-supervised-training.html">Training without a reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/04-annealed-plug-and-play.html">Annealed plug-and-play</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../auto_examples/09-learning-workflows/05-uncertainty.html">Uncertainty estimation</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../explanations/index.html">Explanations</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/data-layout.html">Data layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/encoding.html">Encoding operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/non-cartesian.html">Non-Cartesian transform</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/regularizers.html">Regularizers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/operator-algebra.html">Operator algebra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/solvers.html">Solvers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/step-size.html">Step size and regularization weight</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/execution-model.html">Execution model</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/performance.html">Performance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/nonlinear.html">Model-based reconstruction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../explanations/learned-reconstruction.html">Learned reconstruction</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../api/index.html">API reference</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/functions.html">Array functions and settings</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../api/tools.html">Reconstruction tools</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-coils.html">Coil calibration and noise processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-parallel-imaging.html">Parallel imaging and k-space completion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-sampling.html">Sampling and trajectory processing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/correct.html">Artifact and field corrections</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/motion.html">Motion estimation and correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-image.html">Image resampling and evaluation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-test-data.html">Test data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/tools-compatibility.html">Additional BART wrappers</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/linop.html">Linear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/nlop.html">Nonlinear operators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/optim.html">Optimization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/priors.html">Regularization and denoising</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/apps.html">Reconstruction pipelines</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/learning.html">Learning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/interop.html">Interoperability</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io.html">File I/O</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/cli.html">Command line</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Technical reference</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="data-layout.html">Array layouts and file conventions</a></li>
+<li class="toctree-l2 current active"><a class="current reference internal" href="#">Encoding form and lowering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="nufft.html">NUFFT substitution</a></li>
+<li class="toctree-l2"><a class="reference internal" href="solvers.html">Regularized least squares</a></li>
+<li class="toctree-l2"><a class="reference internal" href="model-based.html">Model-based command routing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html">Backends and timings</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../developer-guide/index.html">Developer guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/bart-fork.html">BART fork</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/capabilities.html">Capabilities</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/documentation.html">Documentation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/layout.html">Repository layout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/maintenance.html">Maintenance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/source-builds.html">Source builds</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../developer-guide/terminology.html">Terminology and conventions</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../misc/index.html">Miscellaneous</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../misc/license.html">License and third-party notices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/related_projects.html">Related projects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../misc/contributors.html">Contributors and citation</a></li>
+</ul>
+</details></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+
+
+
+<div class="dropdown dropdown-source-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Source repositories">
+    <i class="fab fa-github"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch" target="_blank"
+   class="btn btn-sm btn-source-repository-button dropdown-item"
+   title="Source repository"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+<span class="btn__text-container">Repository</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/edit/main/docs/technical-reference/encoding.md" target="_blank"
+   class="btn btn-sm btn-source-edit-button dropdown-item"
+   title="Suggest edit"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-pencil-alt"></i>
+  </span>
+<span class="btn__text-container">Suggest edit</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li><a href="https://github.com/pulserver/bartorch/issues/new?title=Issue%20on%20page%20%2Ftechnical-reference/encoding.html&body=Your%20issue%20content%20here." target="_blank"
+   class="btn btn-sm btn-source-issues-button dropdown-item"
+   title="Open an issue"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-lightbulb"></i>
+  </span>
+<span class="btn__text-container">Open issue</span>
+</a>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="../_sources/technical-reference/encoding.md" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.md</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Encoding form and lowering</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivity-encoding">Sensitivity encoding</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#factors-of-the-form">Factors of the form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lowering">Lowering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plan-fields">Plan fields</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normal-operator">Normal operator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#centring">Centring</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-and-batch-axes">Encoding and batch axes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shot-resolved-rigid-motion">Shot-resolved rigid motion</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-fixed-sensitivity-maps">Object-fixed sensitivity maps</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-fixed-sensitivity-maps">Scanner-fixed sensitivity maps</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pose-estimation">Pose estimation</a></li>
+</ul>
+</li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section class="tex2jax_ignore mathjax_ignore" id="encoding-form-and-lowering">
+<h1>Encoding form and lowering<a class="headerlink" href="#encoding-form-and-lowering" title="Link to this heading">#</a></h1>
+<p>Implementation of the MRI encoding model described in <a class="reference internal" href="../explanations/encoding.html"><span class="doc">Encoding operators</span></a>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Component</p></th>
+<th class="head"><p>Source</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Encoding form and execution plan</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_form.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Composition analysis and lowering</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/bartorch/linop/_plan.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Native execution</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/csrc/ops/sense.c</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Numerical and planner tests</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_plan.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_sense.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_linop_mri.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="sensitivity-encoding">
+<h2>Sensitivity encoding<a class="headerlink" href="#sensitivity-encoding" title="Link to this heading">#</a></h2>
+<p>For image <span class="math notranslate nohighlight">\(x(r)\)</span>, coil sensitivity <span class="math notranslate nohighlight">\(S_c(r)\)</span> and sample coordinate <span class="math notranslate nohighlight">\(k_j\)</span>, the measured signal (excluding noise) is</p>
+<div class="math notranslate nohighlight">
+\[
+y_{c,j} = \int S_c(r)\, x(r)\, e^{-2\pi i\, k_j \cdot r}\, \mathrm{d}r ,
+\]</div>
+<p>The discrete encoding is <span class="math notranslate nohighlight">\(A=PFS\)</span>, with sensitivity weighting <span class="math notranslate nohighlight">\(S\)</span>, Fourier transform <span class="math notranslate nohighlight">\(F\)</span> and sampling operator <span class="math notranslate nohighlight">\(P\)</span>. For uniform acceleration <span class="math notranslate nohighlight">\(R\)</span>, local SENSE inversion requires linearly independent sensitivities across the <span class="math notranslate nohighlight">\(R\)</span> aliased voxels. Its SNR penalty is <span class="math notranslate nohighlight">\(g\sqrt{R}\)</span> relative to full sampling, where the geometry factor <span class="math notranslate nohighlight">\(g\)</span> varies spatially.</p>
+<p>Sensitivity estimation is provided by <a class="reference internal" href="../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a> (ESPIRiT), <a class="reference internal" href="../generated/bartorch.tools.nlinv.html#bartorch.tools.nlinv" title="bartorch.tools.nlinv"><code class="xref py py-func docutils literal notranslate"><span class="pre">nlinv()</span></code></a> (joint image and coil estimation) and <a class="reference internal" href="../generated/bartorch.tools.ncalib.html#bartorch.tools.ncalib" title="bartorch.tools.ncalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ncalib()</span></code></a> (non-Cartesian calibration).</p>
+</section>
+<section id="factors-of-the-form">
+<h2>Factors of the form<a class="headerlink" href="#factors-of-the-form" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Symbol</p></th>
+<th class="head"><p>Name</p></th>
+<th class="head"><p>Instances</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(I\)</span></p></td>
+<td><p>Image-side factor</p></td>
+<td><p>Coil sensitivities; spatial weights of the terms of a contraction, such as the field-map phase of a time segment</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(T\)</span></p></td>
+<td><p>Transform</p></td>
+<td><p>FFT on the image grid; NUFFT along a trajectory; wave encoding, an FFT with a point spread function between the readout and phase-encode transforms</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(O\)</span></p></td>
+<td><p>K-space-side factor</p></td>
+<td><p>Sampling pattern or table of sampled phase encodes; density weights; subspace basis; sample weights of the terms of a contraction; a slice phase</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\sum_a\)</span></p></td>
+<td><p>Contraction</p></td>
+<td><p>Subspace coefficients; time segments; shots; slices of a simultaneous multislice acquisition</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="lowering">
+<h2>Lowering<a class="headerlink" href="#lowering" title="Link to this heading">#</a></h2>
+<p>Composition with <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> and <code class="docutils literal notranslate"><span class="pre">+</span></code> constructs a deferred <code class="docutils literal notranslate"><span class="pre">_Composition</span></code> description and infers shapes from its operands. On first use of the native handle (application, adjoint, solve or plan inspection), <code class="docutils literal notranslate"><span class="pre">_plan.describe</span></code> and <code class="docutils literal notranslate"><span class="pre">_plan.lower</span></code> analyse the complete description.</p>
+<ul class="simple">
+<li><p>A product of <a class="reference internal" href="../generated/bartorch.linop.Diagonal.html#bartorch.linop.Diagonal" title="bartorch.linop.Diagonal"><code class="xref py py-class docutils literal notranslate"><span class="pre">Diagonal</span></code></a> operators around one encoding
+is a <code class="docutils literal notranslate"><span class="pre">Chain</span></code>; a sum of chains is a <code class="docutils literal notranslate"><span class="pre">Sum</span></code>.</p></li>
+<li><p>A sum of chains with a common encoding is lowered to a contraction (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;segments&quot;</span></code>). Terms with distinct encodings remain separate operators.</p></li>
+<li><p>For non-Cartesian trajectories, contractions with sample-dependent k-space weights use subspace encoding (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;subspace&quot;</span></code>). The normal operator has one kernel per pair of coefficients.</p></li>
+<li><p>Selecting individual sensitivity-map sets and assigning each a k-space phase produces a slice contraction (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;slices&quot;</span></code>). The executor transforms the coil images for each slice separately and sums the slices after application of their k-space factors.</p></li>
+<li><p>Image weights that differ across sensitivity-map sets are applied before summing the sets in the coil loop.</p></li>
+<li><p>Coil-dependent factors prevent coil batching of a sum of chains. The planner uses BART’s operator composition instead (<code class="docutils literal notranslate"><span class="pre">contraction=&quot;chained&quot;</span></code>).</p></li>
+<li><p>Non-diagonal operations outside a supported transform remain separate operators. When such an operation surrounds a lowered MRI encoding, the reported plan describes the encoding.</p></li>
+</ul>
+</section>
+<section id="plan-fields">
+<h2>Plan fields<a class="headerlink" href="#plan-fields" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">A.plan</span></code> reports the execution plan returned by the library after operator construction.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Reports</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transform</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;fft&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;nufft&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;wave&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">image</span></code>, <code class="docutils literal notranslate"><span class="pre">kspace</span></code></p></td>
+<td><p>The element-wise factors on each side of the transform</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">contraction</span></code>, <code class="docutils literal notranslate"><span class="pre">terms</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;subspace&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;segments&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;slices&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;chained&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">None</span></code>, and the number of terms</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">normal</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">coil_batch</span></code>, <code class="docutils literal notranslate"><span class="pre">streamed</span></code></p></td>
+<td><p>Coils per processing batch (0 for an unfused BART operator chain); streamed dimension</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">executor</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;slab&quot;</span></code> for the native coil-batched executor, <code class="docutils literal notranslate"><span class="pre">&quot;chain&quot;</span></code> for BART operator composition</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">fused</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">executor</span> <span class="pre">==</span> <span class="pre">&quot;slab&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">contraction</span> <span class="pre">!=</span> <span class="pre">&quot;chained&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cartesian</span></code></p></td>
+<td><p>Cartesian trajectory axes evaluated by FFT; remaining axes use NUFFT. Example: <code class="docutils literal notranslate"><span class="pre">(&quot;z&quot;,)</span></code> for stack-of-stars.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">items</span></code></p></td>
+<td><p>Number of independent transforms and normal kernels for encoding axes along which both the trajectory and image vary.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">centring</span></code></p></td>
+<td><p>For an FFT, <code class="docutils literal notranslate"><span class="pre">&quot;folded&quot;</span></code> where the coil loop applies the centring outside the transform (see below), <code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code> where the centred transform applies it, <code class="docutils literal notranslate"><span class="pre">&quot;maps&quot;</span></code> for BART’s modulated convention; <code class="docutils literal notranslate"><span class="pre">None</span></code> for the other transforms</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="normal-operator">
+<h2>Normal operator<a class="headerlink" href="#normal-operator" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">plan.normal</span></code> is one of three.</p>
+<ul class="simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, on a grid.</strong>  With a pattern <span class="math notranslate nohighlight">\(P\)</span>,
+<span class="math notranslate nohighlight">\(A^H A = \sum_c \overline{S_c} F^H P F S_c\)</span>.  With a subspace basis <span class="math notranslate nohighlight">\(\Phi\)</span>
+the pattern becomes a kernel over pairs of coefficients,
+<span class="math notranslate nohighlight">\(K_{aa'}(k) = \sum_t \overline{\Phi_{at}}\, \Phi_{a't}\, P_t(k)\)</span>, computed
+once at build time, so the cost does not grow with the frames.  A wave
+pattern that varies along the readout has no such kernel, because the wave
+point spread function sits between the readout and phase-encode transforms.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;kernel&quot;</span></code>, along a trajectory.</strong>  The transform’s normal
+<span class="math notranslate nohighlight">\(Q = \mathrm{NUFFT}^H W^H W\, \mathrm{NUFFT}\)</span> is a convolution with a point
+spread function (<a class="reference internal" href="nufft.html"><span class="doc">NUFFT substitution</span></a>).  The full normal
+<span class="math notranslate nohighlight">\(\sum_c \overline{S_c}\, Q\, S_c\)</span> is not translation invariant and is applied
+coil by coil.  With a subspace basis the kernel of <span class="math notranslate nohighlight">\(Q\)</span> is taken over pairs of
+coefficients.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;transform&quot;</span></code></strong>: use the transform’s normal directly when no k-space factor is present.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">&quot;applications&quot;</span></code></strong>: sequential forward and adjoint for Cartesian or wave segment/slice contractions, readout-dependent wave masks, or <code class="docutils literal notranslate"><span class="pre">toeplitz=False</span></code>.</p></li>
+</ul>
+</section>
+<section id="centring">
+<h2>Centring<a class="headerlink" href="#centring" title="Link to this heading">#</a></h2>
+<p>Let <span class="math notranslate nohighlight">\(F\)</span> denote the uncentred FFT, <span class="math notranslate nohighlight">\(M\)</span> the diagonal modulation applied by <a class="reference internal" href="../generated/bartorch.fftmod.html#bartorch.fftmod" title="bartorch.fftmod"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fftmod()</span></code></a>, and <span class="math notranslate nohighlight">\(s = 1/\sqrt{N}\)</span> the unitary normalization for <span class="math notranslate nohighlight">\(N\)</span> transformed voxels. BART’s centred unitary transform is <span class="math notranslate nohighlight">\(sMFM\)</span>. The modulation commutes with the image-domain coil sensitivities and the k-space-domain basis and sampling pattern.</p>
+<p>For even-length transformed dimensions with only a sampling pattern and basis surrounding the transform, the executor applies <span class="math notranslate nohighlight">\(M\)</span> to the input image once before processing coil batches. The adjoint applies <span class="math notranslate nohighlight">\(\overline M\)</span> after accumulating the coil contributions. The k-space factor incorporates <span class="math notranslate nohighlight">\(sMP\)</span>. Each coil batch therefore requires an out-of-place uncentred FFT and a multiplication, avoiding two separate modulation passes and a copy per batch. This path is implemented by <code class="docutils literal notranslate"><span class="pre">bartorch_grid_fold</span></code> in <code class="docutils literal notranslate"><span class="pre">grid.c</span></code> and reported as <code class="docutils literal notranslate"><span class="pre">plan.centring</span> <span class="pre">==</span> <span class="pre">&quot;folded&quot;</span></code>.</p>
+<p>For odd-length axes, the executor uses the centred FFT directly. This optimization does not apply to the normal operator; CUDA normal callbacks incorporate the centring modulation into their memory reads and writes.</p>
+</section>
+<section id="encoding-and-batch-axes">
+<h2>Encoding and batch axes<a class="headerlink" href="#encoding-and-batch-axes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Axis</p></th>
+<th class="head"><p>Definition</p></th>
+<th class="head"><p>Examples</p></th>
+<th class="head"><p>Cost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Encoding axis</p></td>
+<td><p>Indexed by the trajectory or the sampling pattern</p></td>
+<td><p>Frames, echoes, cardiac phases</p></td>
+<td><p>One transform over all samples if the image is invariant along this axis; otherwise one transform per item, within the coil-batching loop (<code class="docutils literal notranslate"><span class="pre">plan.items</span></code>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>Batch axis</p></td>
+<td><p>Not indexed by the trajectory; items share it and are encoded independently</p></td>
+<td><p>Slices with their own sensitivities, averages, repetitions</p></td>
+<td><p>One transform plan for all items</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Subspace encoding contracts the encoding axis into coefficient images and combines the corresponding trajectory samples into one point set. Batch-dependent sensitivities have shape <code class="docutils literal notranslate"><span class="pre">(batch,</span> <span class="pre">1,</span> <span class="pre">coils,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>; the batch and sensitivity-set axes are included in the operator dimensions rather than processed as separate blocks.</p>
+<p>The NUFFT substitution used by native BART commands raises an error if the image varies along a trajectory axis.</p>
+</section>
+<section id="shot-resolved-rigid-motion">
+<h2>Shot-resolved rigid motion<a class="headerlink" href="#shot-resolved-rigid-motion" title="Link to this heading">#</a></h2>
+<p>Consider segmented 3D Cartesian data in which each shot <span class="math notranslate nohighlight">\(s\)</span> acquires a disjoint set of phase-encoding lines. Let <span class="math notranslate nohighlight">\(M_s\)</span> be the corresponding sampling mask, <span class="math notranslate nohighlight">\(R_s\)</span> the rotation about the image-grid centre and <span class="math notranslate nohighlight">\(d_s\)</span> the translation. Two models are implemented in <a class="reference internal" href="../api/motion.html"><span class="doc">Motion estimation and correction</span></a>.</p>
+<section id="object-fixed-sensitivity-maps">
+<h3>Object-fixed sensitivity maps<a class="headerlink" href="#object-fixed-sensitivity-maps" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> with <code class="docutils literal notranslate"><span class="pre">coil_frame=&quot;object&quot;</span></code> assumes that the coil sensitivity map <span class="math notranslate nohighlight">\(S_c\)</span> and object <span class="math notranslate nohighlight">\(x\)</span> undergo the same rigid transformation. If <span class="math notranslate nohighlight">\(k\)</span> denotes the k-space coordinate in scanner coordinates, the predicted sample in coil <span class="math notranslate nohighlight">\(c\)</span> is</p>
+<div class="math notranslate nohighlight">
+\[
+y_{c,s}(k) = e^{-2\pi i k \cdot d_s}\,\mathcal F[S_c x](R_s^T k).
+\]</div>
+<p>This model evaluates a NUFFT at the rotated sampling coordinates. It approximates a scanner-fixed receive array when the sensitivity changes induced by motion are negligible. Because the translation factor has unit modulus, it cancels in <span class="math notranslate nohighlight">\(A^H A\)</span>. The normal operator can therefore be expressed using a single NUFFT normal over the combined rotated sampling coordinates, with sensitivity weighting before and after the transform normal.</p>
+<p>By default, the normal is evaluated by consecutive forward and adjoint transforms. With <code class="docutils literal notranslate"><span class="pre">toeplitz=True</span></code>, it uses a convolution with the sampling point spread function (PSF). <code class="docutils literal notranslate"><span class="pre">toeplitz=None</span></code> selects this implementation only when the CUDA octet backend is available. PSF construction adds an initialization cost, so the Toeplitz approach is useful primarily for repeated normal-operator evaluations at fixed poses. The octet implementation uses a more stringent forward/adjoint tolerance to reduce inconsistency between <span class="math notranslate nohighlight">\(A^H y\)</span> and the PSF-based normal in iterative solvers (see <a class="reference internal" href="nufft.html"><span class="doc">NUFFT substitution</span></a>). Pose estimation uses forward and adjoint transform applications rather than the Toeplitz normal.</p>
+</section>
+<section id="scanner-fixed-sensitivity-maps">
+<h3>Scanner-fixed sensitivity maps<a class="headerlink" href="#scanner-fixed-sensitivity-maps" title="Link to this heading">#</a></h3>
+<p><a class="reference internal" href="../generated/bartorch.linop.ShotSense.html#bartorch.linop.ShotSense" title="bartorch.linop.ShotSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">ShotSense</span></code></a> with <code class="docutils literal notranslate"><span class="pre">coil_frame=&quot;scanner&quot;</span></code> applies rigid motion to the object before sensitivity weighting:</p>
+<div class="math notranslate nohighlight">
+\[
+A_s x = M_s F S T_s x,\qquad
+(T_s x)(r)=x(R_s^T(r-d_s)).
+\]</div>
+<p>Here <span class="math notranslate nohighlight">\(S\)</span> denotes the stationary receive maps, <span class="math notranslate nohighlight">\(F\)</span> the Cartesian Fourier transform and <span class="math notranslate nohighlight">\(T_s\)</span> the rigid transformation implemented using Fourier shears. The model also supports an object-fixed phase factor extracted from the sensitivity maps. At zero motion it reduces to ordinary SENSE; with spatially constant sensitivities the two motion models yield the same measurements, within numerical transform accuracy.</p>
+<p>The scanner-fixed implementation precomputes sampled partitions and partial Fourier transforms at the first pose binding and reuses them across volumes. <code class="docutils literal notranslate"><span class="pre">ShotSense.posed</span></code> constructs the encoding for a new set of poses. Each shot computes the y-direction Fourier transform only for its acquired rows, while the z direction is transformed in full. The readout Fourier transform cancels in the normal operator. Supported CUDA backends fuse coil weighting, transforms and summation to avoid materializing the full coil-image array.</p>
+</section>
+<section id="pose-estimation">
+<h3>Pose estimation<a class="headerlink" href="#pose-estimation" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">estimate_rigid_motion</span></code> estimates the reference image and relative shot poses jointly by Gauss–Newton iterations, using conjugate gradients to solve each linearized system. The first shot defines the reference frame. Joint estimation can be poorly conditioned for strongly undersampled shots. <code class="docutils literal notranslate"><span class="pre">estimate_shot_poses</span></code> instead fits individual shot poses and complex gains against a fixed reference image; each shot has six pose parameters and two real gain parameters. Both routines use the coil frame of the supplied <code class="docutils literal notranslate"><span class="pre">ShotSense</span></code> model.</p>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="data-layout.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Array layouts and file conventions</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="nufft.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">NUFFT substitution</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivity-encoding">Sensitivity encoding</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#factors-of-the-form">Factors of the form</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#lowering">Lowering</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#plan-fields">Plan fields</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normal-operator">Normal operator</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#centring">Centring</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#encoding-and-batch-axes">Encoding and batch axes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#shot-resolved-rigid-motion">Shot-resolved rigid motion</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#object-fixed-sensitivity-maps">Object-fixed sensitivity maps</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#scanner-fixed-sensitivity-maps">Scanner-fixed sensitivity maps</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pose-estimation">Pose estimation</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By bartorch contributors
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2024–2026, bartorch contributors.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>

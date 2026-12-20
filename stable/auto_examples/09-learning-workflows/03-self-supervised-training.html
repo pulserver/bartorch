@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="Staged training of an unrolled network" href="02-staged-training.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -547,7 +547,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="training-without-a-reference">
 <span id="sphx-glr-auto-examples-09-learning-workflows-03-self-supervised-training-py"></span><h1>Training without a reference<a class="headerlink" href="#training-without-a-reference" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/09-learning-workflows/03-self-supervised-training.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/09-learning-workflows/03-self-supervised-training.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>Train an unrolled SENSE network from undersampled k-space without
 using fully sampled targets. Self-supervised learning via data
@@ -741,7 +741,7 @@ subject with PSNR and SSIM and compare with CG-SENSE.</p>
 </span>    <span class="p">[</span><a class="sphx-glr-backref-module-bartorch-optim sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><span class="n">optim</span><span class="o">.</span><span class="n">cg</span></a><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">maxiter</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">kspace</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">valid</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">]</span><span class="w">
 </span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>             supervised   PSNR 29.02 dB   SSIM 0.891
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>             supervised   PSNR 29.07 dB   SSIM 0.891
         self-supervised   PSNR 26.39 dB   SSIM 0.580
 CG SENSE, 20 iterations   PSNR 23.87 dB   SSIM 0.491
 </pre></div>
@@ -754,7 +754,7 @@ difference for the particular simulation and amount of training.</p>
 <ul class="sphx-glr-horizontal">
 <li><img src="../../_images/sphx_glr_03-self-supervised-training_002.png" srcset="../../_images/sphx_glr_03-self-supervised-training_002.png" alt="reference, CG-SENSE, supervised, self-supervised" class = "sphx-glr-multi-img"/></li>
 <li><img src="../../_images/sphx_glr_03-self-supervised-training_003.png" srcset="../../_images/sphx_glr_03-self-supervised-training_003.png" alt="reference, enlarged, CG-SENSE, enlarged, supervised, enlarged, self-supervised, enlarged" class = "sphx-glr-multi-img"/></li>
-<li><img src="../../_images/sphx_glr_03-self-supervised-training_004.png" srcset="../../_images/sphx_glr_03-self-supervised-training_004.png" alt="CG-SENSE NRMSE 0.203, supervised NRMSE 0.109, self-supervised NRMSE 0.151" class = "sphx-glr-multi-img"/></li>
+<li><img src="../../_images/sphx_glr_03-self-supervised-training_004.png" srcset="../../_images/sphx_glr_03-self-supervised-training_004.png" alt="CG-SENSE NRMSE 0.203, supervised NRMSE 0.108, self-supervised NRMSE 0.151" class = "sphx-glr-multi-img"/></li>
 </ul>
 <p>Compare the residual noise and aliasing structures in the
 difference maps.</p>
@@ -774,8 +774,8 @@ sampling similar to that seen during SSDU training.</p>
 </span>        <span class="n">made</span> <span class="o">=</span> <span class="p">[</span><a class="sphx-glr-backref-module-bartorch-learning sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../generated/bartorch.learning.Unrolled.html#bartorch.learning.Unrolled" title="bartorch.learning.Unrolled"><span class="n">model</span></a><span class="p">(</span><span class="n">y</span> <span class="o">*</span> <span class="n">keep</span><span class="p">,</span> <span class="n">subset</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">kspace</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">valid</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">]</span><span class="w">
 </span>        <span class="n">from_theta</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">made</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>     supervised: PSNR 29.02 dB from Omega, 27.62 dB from Theta
-self-supervised: PSNR 26.39 dB from Omega, 26.16 dB from Theta
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>     supervised: PSNR 29.07 dB from Omega, 27.61 dB from Theta
+self-supervised: PSNR 26.39 dB from Omega, 26.17 dB from Theta
 </pre></div>
 </div>
 <p>Compare changes in PSNR on the reduced acquisition. This test
@@ -807,7 +807,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (4 minutes 14.303 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (1 minutes 58.516 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-09-learning-workflows-03-self-supervised-training-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/91a70562054f531a3c9151a7bc6be4b0/03-self-supervised-training.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">03-self-supervised-training.ipynb</span></code></a></p>

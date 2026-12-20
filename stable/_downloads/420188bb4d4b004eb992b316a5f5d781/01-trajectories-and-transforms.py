@@ -188,10 +188,10 @@ plt.show()
 # The transform
 # -------------
 #
-# :func:`bartorch.nufft` samples an image along a trajectory, and
-# :func:`bartorch.nufft_adjoint` takes samples back onto the grid. Since
-# FINUFFT computes the transform only to a tolerance, check it once against
-# the sum that defines it, evaluated by hand in double precision over the
+# :func:`bartorch.nufft` evaluates the Fourier transform at trajectory
+# coordinates; :func:`bartorch.nufft_adjoint` applies the adjoint to the
+# samples. Compare FINUFFT's approximation with the direct sum in double
+# precision over the
 # first spoke. That sum is computed without BART or FINUFFT, so it is an
 # independent reference.
 samples = bartorch.nufft(image, golden)
@@ -264,8 +264,8 @@ plt.show()
 # The ramp is the density of an ideal radial trajectory. For any other
 # trajectory, :func:`bartorch.estimate_density` estimates the weights with
 # the fixed-point iteration of Pipe and Menon [#pipe]_, which runs on the
-# same NUFFTs. It takes the coordinates as ``(..., samples, 2)``, so you
-# flatten the spokes into one list of samples and reshape the weights back.
+# same NUFFTs. Supply the coordinates as ``(..., samples, 2)`` by flattening
+# the spokes, then reshape the weights to the original sampling layout.
 flat = golden.real[..., :2].reshape(-1, 2)
 estimated = bartorch.estimate_density(flat, shape)
 estimated = estimated.reshape(SPOKES, SIZE, 1).to(torch.complex64)

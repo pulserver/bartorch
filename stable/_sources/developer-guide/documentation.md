@@ -142,7 +142,7 @@ and not as separate magnitude and phase figures. Code that is not about this
 library goes between `# sphinx_gallery_start_ignore` and
 `# sphinx_gallery_end_ignore`; anything a reader would type stays visible.
 
-Every example carries an **Open in Colab** badge, inserted by `docs/colab.py`.
+Every example has an **Open in Colab** link, inserted by `docs/colab.py`.
 The notebook it opens starts with a note and a `%pip install` of bartorch and
 the packages the example imports; a section whose examples import more than the
 common set lists them in `SECTION_PACKAGES` there.

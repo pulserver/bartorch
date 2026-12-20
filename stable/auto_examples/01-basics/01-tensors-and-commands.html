@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="Course" href="../../examples/course.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -549,7 +549,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="your-data-as-tensors">
 <span id="sphx-glr-auto-examples-01-basics-01-tensors-and-commands-py"></span><h1>1. Your data as tensors<a class="headerlink" href="#your-data-as-tensors" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/01-basics/01-tensors-and-commands.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/01-basics/01-tensors-and-commands.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>bartorch embeds BART in the Python process. Its command wrappers accept PyTorch tensors instead
 of passing arrays through CFL files and invoking a separate executable. This lesson introduces
@@ -559,11 +559,11 @@ correspondence between a Python call and a BART command line.</p>
 libraries.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
-<li><p>Read a tensor shape as BART’s dimension vector, and find the receive-channel
-axis in it.</p></li>
-<li><p>Make a phantom as an image, as coil images and as analytical k-space.</p></li>
-<li><p>Know where <a class="reference internal" href="../../generated/bartorch.fft.html#bartorch.fft" title="bartorch.fft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fft()</span></code></a> puts the k-space centre and how it
-normalizes, and check both against <code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.fft.fftn()</span></code>.</p></li>
+<li><p>Identify the receive-channel and spatial axes in a PyTorch tensor and their
+corresponding BART dimensions.</p></li>
+<li><p>Generate phantom images, coil images and analytical k-space data.</p></li>
+<li><p>Verify the centering and normalization of <a class="reference internal" href="../../generated/bartorch.fft.html#bartorch.fft" title="bartorch.fft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.fft()</span></code></a> against
+<code class="xref py py-func docutils literal notranslate"><span class="pre">numpy.fft.fftn()</span></code>.</p></li>
 <li><p>See why analytical k-space, cut to the acquired matrix, reconstructs with
 Gibbs ringing.</p></li>
 <li><p>Call a BART command from Python, and the same command from its command line.</p></li>
@@ -614,8 +614,8 @@ shape.</p>
 <h2>Combining the channels<a class="headerlink" href="#combining-the-channels" title="Link to this heading">#</a></h2>
 <p>The usual way to make one magnitude image from a receive array is the root
 sum of squares (RSS) over the channels, <span class="math notranslate nohighlight">\(\sqrt{\sum_c |x_c|^2}\)</span>.
-<a class="reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> takes the channel axis as a tensor axis, as every
-function in bartorch does, rather than as BART’s bitmask:</p>
+Supply the receive-channel axis to <a class="reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.rss()</span></code></a> as a Python
+tensor axis rather than a BART dimension bitmask:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">combined</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.rss.html#bartorch.rss" title="bartorch.rss"><span class="n">bartorch</span><span class="o">.</span><span class="n">rss</span></a><span class="p">(</span><span class="n">coil_images</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">combined </span><span class="si">{</span><span class="nb">tuple</span><span class="p">(</span><span class="n">combined</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -655,10 +655,9 @@ the norm ratio is one: white noise has the same standard deviation in
 k-space as in the image.</p>
 <p>On the left is the RSS image, with the shading the summed coil
 sensitivities leave on it. On the right is the k-space of one channel, on a
-logarithmic scale. It spans five orders of magnitude: most of the energy is
-at the centre, which sets the contrast, while the periphery carries the
-edges and the fine detail. This is what variable-density undersampling
-exploits in lesson 2.</p>
+logarithmic scale. Most signal energy is concentrated at low spatial
+frequencies, while high spatial frequencies resolve edges and fine detail.
+Variable-density undersampling exploits this distribution (Lesson 2).</p>
 </section>
 <section id="analytical-k-space">
 <h2>Analytical k-space<a class="headerlink" href="#analytical-k-space" title="Link to this heading">#</a></h2>
@@ -693,14 +692,13 @@ k-space so that the unnormalized inverse returns the image’s intensities.</p>
 </section>
 <section id="the-command-line">
 <h2>The command line<a class="headerlink" href="#the-command-line" title="Link to this heading">#</a></h2>
-<p>A function of <a class="reference internal" href="../../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a> takes BART’s options as keyword
-arguments named in words after their long options, and reverses
-the shape of every tensor it hands to BART. The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> console command
-takes BART’s own command lines and works on CFL files, so a script written
-for the <code class="docutils literal notranslate"><span class="pre">bart</span></code> executable runs against the same library.
+<p>Functions in <a class="reference internal" href="../../api/tools.html#module-bartorch.tools" title="bartorch.tools"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.tools</span></code></a> expose BART command-line options as
+Python keyword arguments and convert PyTorch tensor dimensions to BART’s
+order. The <code class="docutils literal notranslate"><span class="pre">bartorch</span></code> console command accepts BART command syntax and
+operates on CFL files.
 <a class="reference internal" href="../../generated/bartorch.cli.main.html#bartorch.cli.main" title="bartorch.cli.main"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.cli.main()</span></code></a> runs one such command line in your process.
-<a class="reference internal" href="../../generated/bartorch.io.writecfl.html#bartorch.io.writecfl" title="bartorch.io.writecfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.writecfl()</span></code></a> takes and <a class="reference internal" href="../../generated/bartorch.io.readcfl.html#bartorch.io.readcfl" title="bartorch.io.readcfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.readcfl()</span></code></a> returns
-the array in BART’s order, which is the transpose of a C-order array:</p>
+<a class="reference internal" href="../../generated/bartorch.io.writecfl.html#bartorch.io.writecfl" title="bartorch.io.writecfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.writecfl()</span></code></a> and <a class="reference internal" href="../../generated/bartorch.io.readcfl.html#bartorch.io.readcfl" title="bartorch.io.readcfl"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.io.readcfl()</span></code></a> use BART
+dimension order, with the axes reversed relative to the tensor wrappers:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span><span class="w">
 </span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span><span class="w">
@@ -785,7 +783,7 @@ phantoms for parallel magnetic resonance imaging. <em>IEEE Trans Med Imaging</em
 31(3):626-636 (2012). <a class="reference external" href="https://doi.org/10.1109/TMI.2011.2174158">https://doi.org/10.1109/TMI.2011.2174158</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.238 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.788 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-01-basics-01-tensors-and-commands-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/9f170d08384fadc199cdf02d4a9c369a/01-tensors-and-commands.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-tensors-and-commands.ipynb</span></code></a></p>

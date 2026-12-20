@@ -7,8 +7,6 @@ Instead of specifying an explicit penalty such as total variation, plug-and-play
 uses a trained image denoiser within an iterative algorithm. In this lesson you compare a
 pretrained denoiser in ADMM and FISTA with conventional total-variation regularization.
 
-ADMM and FISTA iterations.
-
 ADMM and FISTA use the penalty :math:`g` only through its proximal operator,
 
 .. math::
@@ -232,9 +230,9 @@ plt.show()
 # sphinx_gallery_end_ignore
 
 # %%
-# The zero-filled image, :math:`A^H y`, carries the incoherent aliasing of
-# the random sampling, spread over the whole field of view, on top of the
-# thermal noise. The orange box marks the region enlarged below.
+# The adjoint reconstruction, :math:`A^H y`, contains incoherent aliasing
+# from random undersampling as well as thermal noise. The orange box marks the
+# region enlarged below.
 #
 # Explicit penalty
 # ----------------
@@ -268,8 +266,8 @@ plt.show()
 # Denoiser as prior
 # -----------------
 #
-# The network takes real planes of shape ``(n, channels, y, x)``; your image
-# is complex. :class:`~bartorch.priors.ImplicitPrior` bridges the two:
+# The network accepts real-valued tensors of shape ``(n, channels, y, x)``.
+# Use :class:`~bartorch.priors.ImplicitPrior` to adapt complex MR images to this interface:
 # ``spatial=2`` says the network works on 2D planes, and around each call the
 # prior scales the image to unit peak modulus, denoises its real and imaginary
 # parts as two grayscale planes, and scales the result back. So ``sigma`` is

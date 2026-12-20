@@ -40,7 +40,7 @@ from bartorch import io
 
 WIDTH = 7.8  # inches, the width of the documentation column
 # One perceptually uniform colormap per relaxation parameter (Fuderer et al.,
-# Magn Reson Med 2025), the one the quantitative-models lesson reads T2 in.
+# Magn Reson Med 2025), also used for T2 maps in the quantitative-models lesson.
 NAVIA = Colormap("crameri:navia").to_matplotlib()
 
 # A transverse slice of concentric tissue compartments -- scalp fat, grey and

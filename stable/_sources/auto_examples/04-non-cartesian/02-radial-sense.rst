@@ -150,7 +150,7 @@ high spatial frequencies produces the streaks.
 
 The data are ``(coils, spokes, samples)`` along a trajectory
 ``(spokes, samples, 3)`` whose ``kz`` component is zero, which makes the
-transform two-dimensional. :func:`bartorch.apps.pics` takes that layout.
+transform two-dimensional. :func:`bartorch.apps.pics` accepts this layout.
 BART's commands, :func:`bartorch.tools.ncalib` and
 :func:`bartorch.nufft_adjoint` among them, carry non-Cartesian k-space as
 ``(coils, spokes, samples, 1)``, so you hand them ``measured[..., None]``.
@@ -343,7 +343,7 @@ ADMM.
 
  .. code-block:: none
 
-    pics: 1.02 s
+    pics: 0.61 s
 
 
 
@@ -376,7 +376,7 @@ of k-space the spokes cover. The NRMSE and SSIM against the reference:
 
         gridding: NRMSE 0.324, SSIM 0.418
         CG-SENSE: NRMSE 0.087, SSIM 0.566
-      SENSE + TV: NRMSE 0.083, SSIM 0.864
+      SENSE + TV: NRMSE 0.083, SSIM 0.868
 
 
 
@@ -396,9 +396,9 @@ TV-regularized SENSE from operators and a solver
 The same reconstruction can be assembled from its parts, as in lesson 5:
 the encoding operator over the estimated maps, and the ADMM solver with the
 same term. ``pics`` also divides the data by a scale before solving and
-multiplies the image back by it; off the grid it estimates the scale from
-the adjoint reconstruction, so :func:`bartorch.optim.data_scaling` takes the
-operator.
+rescales the reconstructed image. For non-Cartesian data, estimate the
+scale from the adjoint reconstruction by supplying the encoding operator to
+:func:`bartorch.optim.data_scaling`.
 
 .. GENERATED FROM PYTHON SOURCE LINES 391-403
 
@@ -424,7 +424,7 @@ operator.
 
  .. code-block:: none
 
-    operator and solver: 0.99 s
+    operator and solver: 0.59 s
     relative difference from pics: 0.0e+00
 
 
@@ -474,7 +474,7 @@ printed above), and ``toeplitz=False`` asks for the transform pair.
 
  .. code-block:: none
 
-    without the Toeplitz normal: 0.43 s
+    without the Toeplitz normal: 0.24 s
     relative difference 3.0e-02
 
 
@@ -594,7 +594,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 8.744 seconds)
+   **Total running time of the script:** (0 minutes 5.409 seconds)
 
 
 .. _sphx_glr_download_auto_examples_04-non-cartesian_02-radial-sense.py:

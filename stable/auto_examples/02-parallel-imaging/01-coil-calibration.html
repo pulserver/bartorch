@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="2. From k-space to an image" href="../01-basics/02-from-kspace-to-image.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -549,7 +549,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="coil-sensitivities">
 <span id="sphx-glr-auto-examples-02-parallel-imaging-01-coil-calibration-py"></span><h1>3. Coil sensitivities<a class="headerlink" href="#coil-sensitivities" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/02-parallel-imaging/01-coil-calibration.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/02-parallel-imaging/01-coil-calibration.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>Lesson 2 estimated coil sensitivity maps from the autocalibration region. This lesson compares
 multiple calibration methods and shows how sensitivity-map accuracy affects the reconstruction.
@@ -559,11 +559,10 @@ The SENSE <a class="footnote-reference brackets" href="#sense" id="id1" role="do
 <p>for the image <span class="math notranslate nohighlight">\(x\)</span> with the sensitivities <span class="math notranslate nohighlight">\(S_c\)</span> taken as known.
 Errors in the estimated sensitivity maps can cause intensity shading and residual aliasing,
 even when the numerical solve converges.</p>
-<p>On a scanner the sensitivities come either from a separate low-resolution
-prescan or, as here, from the scan itself: a fully sampled block of lines at
-the centre of k-space, the autocalibration (ACS) region. In this lesson you
-estimate them in three ways, reconstruct with each, and then shrink the ACS
-region to see which of the three still works.</p>
+<p>Coil sensitivities can be estimated from a separate low-resolution prescan or
+from a fully sampled autocalibration (ACS) region in the acquisition. This lesson
+compares three calibration methods and evaluates their reconstructions as the ACS
+region decreases in size.</p>
 <p><strong>Learning objectives</strong></p>
 <ul class="simple">
 <li><p>Estimate coil sensitivities with <a class="reference internal" href="../../generated/bartorch.tools.caldir.html#bartorch.tools.caldir" title="bartorch.tools.caldir"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.caldir()</span></code></a>,
@@ -572,7 +571,7 @@ and use each in <a class="reference internal" href="../../generated/bartorch.app
 <li><p>Fit the maps to the central lines alone, by hand and with
 <a class="reference internal" href="../../generated/bartorch.apps.nlinv_maps.html#bartorch.apps.nlinv_maps" title="bartorch.apps.nlinv_maps"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_maps()</span></code></a>, and reconstruct with them in one call
 with <a class="reference internal" href="../../generated/bartorch.apps.nlinv_pics.html#bartorch.apps.nlinv_pics" title="bartorch.apps.nlinv_pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_pics()</span></code></a>.</p></li>
-<li><p>Recognise what a poor set of maps does to a SENSE reconstruction.</p></li>
+<li><p>Identify residual aliasing and intensity errors caused by inaccurate sensitivity maps.</p></li>
 <li><p>Explain why ESPIRiT needs an ACS region larger than its kernel, and why
 nonlinear inversion does not.</p></li>
 </ul>
@@ -642,9 +641,9 @@ each by their root sum of squares. It is the simplest estimate, and its
 resolution is the resolution of the ACS block:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">direct</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.caldir.html#bartorch.tools.caldir" title="bartorch.tools.caldir"><span class="n">bt</span><span class="o">.</span><span class="n">caldir</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="mi">24</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<p><strong>ESPIRiT</strong> <a class="footnote-reference brackets" href="#espirit" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> slides a small kernel over the ACS region, builds a
-calibration matrix from every position of it, and takes the sensitivities as
-the eigenvectors of an operator derived from that matrix. <code class="docutils literal notranslate"><span class="pre">crop</span></code> sets the
+<p><strong>ESPIRiT</strong> <a class="footnote-reference brackets" href="#espirit" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a> uses overlapping patches of the ACS region to
+form a calibration matrix. Sensitivity maps are obtained from eigenvectors
+of an image-domain operator derived from its signal subspace. <code class="docutils literal notranslate"><span class="pre">crop</span></code> sets the
 maps to zero where the eigenvalue falls below it, which keeps the background
 out of the reconstruction:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">espirit</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><span class="n">bt</span><span class="o">.</span><span class="n">ecalib</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">maps</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">calib_size</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">crop</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span><span class="w">
@@ -750,10 +749,10 @@ same as by hand: True
   nlinv_maps  NRMSE 0.026
 </pre></div>
 </div>
-<p>Its error sits beside those of the three full-resolution estimates above;
-the fit runs on a 24-line grid instead of the full one.</p>
-<p><a class="reference internal" href="../../generated/bartorch.apps.nlinv_pics.html#bartorch.apps.nlinv_pics" title="bartorch.apps.nlinv_pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_pics()</span></code></a> is the reconstruction the shipped
-Cartesian recons run: <code class="docutils literal notranslate"><span class="pre">nlinv_maps</span></code>, then <code class="docutils literal notranslate"><span class="pre">pics</span></code> with the wavelet term
+<p>Compare its reconstruction error with those of the full-resolution
+calibration methods above. This fit operates on a 24-line grid.</p>
+<p><a class="reference internal" href="../../generated/bartorch.apps.nlinv_pics.html#bartorch.apps.nlinv_pics" title="bartorch.apps.nlinv_pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.nlinv_pics()</span></code></a> combines calibration and reconstruction:
+<code class="docutils literal notranslate"><span class="pre">nlinv_maps</span></code>, then <code class="docutils literal notranslate"><span class="pre">pics</span></code> with the wavelet term
 of lesson 2, then <a class="reference internal" href="../../generated/bartorch.apps.partial_fourier.html#bartorch.apps.partial_fourier" title="bartorch.apps.partial_fourier"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.partial_fourier()</span></code></a> on an axis acquired
 on one side only (none here):</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">shipped</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.nlinv_pics.html#bartorch.apps.nlinv_pics" title="bartorch.apps.nlinv_pics"><span class="n">apps</span><span class="o">.</span><span class="n">nlinv_pics</span></a><span class="p">(</span><span class="n">measured</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">CENTRAL</span><span class="p">,</span> <span class="n">wavelet</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span><span class="w">
@@ -887,7 +886,7 @@ content. <em>Magn Reson Med</em> 60(3):674-682 (2008).
 <a class="reference external" href="https://doi.org/10.1002/mrm.21691">https://doi.org/10.1002/mrm.21691</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 7.551 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 5.007 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-02-parallel-imaging-01-coil-calibration-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ec35ef476ab4a01c96f0aec0593e477e/01-coil-calibration.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-coil-calibration.ipynb</span></code></a></p>

@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="1. Your data as tensors" href="01-tensors-and-commands.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -550,7 +550,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="from-k-space-to-an-image">
 <span id="sphx-glr-auto-examples-01-basics-02-from-kspace-to-image-py"></span><h1>2. From k-space to an image<a class="headerlink" href="#from-k-space-to-an-image" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/01-basics/02-from-kspace-to-image.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/01-basics/02-from-kspace-to-image.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>This lesson extends the tensor and Fourier conventions of lesson 1 to an undersampled Cartesian
 acquisition. You will compress the receive channels, estimate coil sensitivity maps, and
@@ -570,8 +570,8 @@ sensitivities with <a class="reference internal" href="../../generated/bartorch.
 <li><p>Build the SENSE operator with <a class="reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense</span></code></a>, solve
 it with <a class="reference internal" href="../../generated/bartorch.optim.cg.html#bartorch.optim.cg" title="bartorch.optim.cg"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.optim.cg()</span></code></a>, and recognise the same reconstruction in
 <a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a>.</p></li>
-<li><p>Add a wavelet penalty (compressed sensing) and compare the two to the truth.</p></li>
-<li><p>See how far each one goes as you skip more lines.</p></li>
+<li><p>Add wavelet regularization and compare both reconstructions with the reference image.</p></li>
+<li><p>Compare reconstruction accuracy at increasing acceleration factors.</p></li>
 </ul>
 <p>Previous: <a class="reference internal" href="01-tensors-and-commands.html"><span class="doc">1. Your data as tensors</span></a>. Next:
 <a class="reference internal" href="../02-parallel-imaging/01-coil-calibration.html"><span class="doc">3. Coil sensitivities</span></a>, where you look more closely
@@ -676,8 +676,8 @@ threshold. Lesson 3 looks inside this step.</p>
 <h2>SENSE<a class="headerlink" href="#sense" title="Link to this heading">#</a></h2>
 <p>With the sensitivities you can solve the model at the top of the page.
 <a class="reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense</span></code></a> is the operator <span class="math notranslate nohighlight">\(A = PFS\)</span>: it
-takes an image of <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x)</span></code> to the k-space of every channel, zero on the
-lines you skipped.</p>
+maps an image of shape <code class="docutils literal notranslate"><span class="pre">(y,</span> <span class="pre">x)</span></code> to multichannel k-space with zeros at
+unacquired phase-encoding locations.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">A</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><span class="n">linop</span><span class="o">.</span><span class="n">CartesianSense</span></a><span class="p">(</span><span class="n">maps</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="p">,</span> <span class="p">(</span><span class="n">SIZE</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">)</span><span class="p">,</span> <a class="sphx-glr-backref-module-bartorch-tools sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.tools.pattern.html#bartorch.tools.pattern" title="bartorch.tools.pattern"><span class="n">bt</span><span class="o">.</span><span class="n">pattern</span></a><span class="p">(</span><span class="n">compressed</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">A</span><span class="o">.</span><span class="n">ishape</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">A</span><span class="o">.</span><span class="n">oshape</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
@@ -709,10 +709,10 @@ aliasing may remain.</p>
 </section>
 <section id="compressed-sensing">
 <h2>Compressed sensing<a class="headerlink" href="#compressed-sensing" title="Link to this heading">#</a></h2>
-<p>Random sampling makes the leftover aliasing look like noise, and a brain
-image is sparse in a wavelet basis while noise is not. So you can ask
-<code class="docutils literal notranslate"><span class="pre">pics</span></code> for the image that fits the data <em>and</em> has few wavelet
-coefficients <a class="footnote-reference brackets" href="#lustig" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>: give it a <a class="reference internal" href="../../generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Wavelet</span></code></a> term
+<p>Random undersampling produces incoherent aliasing. Anatomical images are
+approximately sparse in a wavelet basis, so an L1 penalty on wavelet
+coefficients can suppress these artifacts while maintaining data
+consistency <a class="footnote-reference brackets" href="#lustig" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>5<span class="fn-bracket">]</span></a>. Add a <a class="reference internal" href="../../generated/bartorch.priors.Wavelet.html#bartorch.priors.Wavelet" title="bartorch.priors.Wavelet"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Wavelet</span></code></a> term
 over the two image axes, and let FISTA <a class="footnote-reference brackets" href="#beck" id="id6" role="doc-noteref"><span class="fn-bracket">[</span>6<span class="fn-bracket">]</span></a> solve it.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">wavelet</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch-apps sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><span class="n">apps</span><span class="o">.</span><span class="n">pics</span></a><span class="p">(</span><span class="w">
 </span>    <span class="n">compressed</span><span class="p">,</span><span class="w">
@@ -742,8 +742,8 @@ same:</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">scaled=True</span></code> fits one global factor before comparing, so that only the
 shape of the error counts and not the overall scale of the image. You
-compare magnitudes because ESPIRiT’s maps can carry a different phase from
-the true ones, and the image then carries it too.</p>
+compare magnitudes because ESPIRiT sensitivity maps are defined up to a
+phase factor compensated by the reconstructed complex image.</p>
 <p>The wavelet weight, 0.004, is a choice: a larger one removes more noise and
 more fine detail with it. Lesson 6 shows how to choose it.</p>
 </section>
@@ -828,7 +828,7 @@ linear inverse problems. <em>SIAM J Imaging Sci</em> 2(1):183-202 (2009).
 <a class="reference external" href="https://doi.org/10.1137/080716542">https://doi.org/10.1137/080716542</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.672 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.624 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-01-basics-02-from-kspace-to-image-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/dc66295dee30ddba7503ef64f9d262a0/02-from-kspace-to-image.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">02-from-kspace-to-image.ipynb</span></code></a></p>

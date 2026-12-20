@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../_static/documentation_options.js?v=619e1085"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -56,7 +56,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
     <link rel="search" title="Search" href="../search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -550,9 +550,8 @@ configurations.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>kspace</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – k-space, C order: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code> on a grid,
 <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples)</span></code> along a trajectory.</p></li>
-<li><p><strong>sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Coil sensitivities <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[1,]</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>, or <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">z,</span>
-<span class="pre">y,</span> <span class="pre">x)</span></code> for more than one set, as <a class="reference internal" href="bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a>
-returns them.  With sets the image carries a leading sets axis.</p></li>
+<li><p><strong>sensitivities</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>) – Coil maps from <a class="reference internal" href="bartorch.tools.ecalib.html#bartorch.tools.ecalib" title="bartorch.tools.ecalib"><code class="xref py py-func docutils literal notranslate"><span class="pre">ecalib()</span></code></a>: <code class="docutils literal notranslate"><span class="pre">(coils,</span> <span class="pre">[1,]</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>
+or <code class="docutils literal notranslate"><span class="pre">(sets,</span> <span class="pre">coils,</span> <span class="pre">z,</span> <span class="pre">y,</span> <span class="pre">x)</span></code>. Multiple sets add a leading set axis to the image.</p></li>
 <li><p><strong>regularizers</strong> (<a class="reference internal" href="bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Regularizer</span></code></a> or <code class="xref py py-class docutils literal notranslate"><span class="pre">iterable</span></code> of <a class="reference internal" href="bartorch.priors.Regularizer.html#bartorch.priors.Regularizer" title="bartorch.priors.Regularizer"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.priors.Regularizer</span></code></a>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Terms from <a class="reference internal" href="../api/priors.html#module-bartorch.priors" title="bartorch.priors"><code class="xref py py-mod docutils literal notranslate"><span class="pre">bartorch.priors</span></code></a>; their axes index the image.</p></li>
 <li><p><strong>l2</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Tikhonov weight.</p></li>
 <li><p><strong>solver</strong> (<code class="docutils literal notranslate"><span class="pre">{'cg',</span> <span class="pre">'ist',</span> <span class="pre">'fista',</span> <span class="pre">'admm',</span> <span class="pre">'pridu'}</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Solver selection. <code class="docutils literal notranslate"><span class="pre">None</span></code> follows BART’s default (ADMM if
@@ -562,7 +561,7 @@ returns them.  With sets the image carries a leading sets axis.</p></li>
 <li><p><strong>admm_rho</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – ADMM penalty.</p></li>
 <li><p><strong>cg_maxiter</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Conjugate-gradient iterations inside each ADMM step.</p></li>
 <li><p><strong>traj</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Trajectory <code class="docutils literal notranslate"><span class="pre">(*encoding,</span> <span class="pre">shots,</span> <span class="pre">samples,</span> <span class="pre">3)</span></code> in grid units; selects
-the non-Cartesian encoding.  The image carries the encoding axes.</p></li>
+the non-Cartesian encoding.  The image includes the encoding axes.</p></li>
 <li><p><strong>pattern</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Sampling pattern. On a grid, <code class="docutils literal notranslate"><span class="pre">None</span></code> takes the support of <code class="docutils literal notranslate"><span class="pre">kspace</span></code>.</p></li>
 <li><p><strong>basis</strong> (<code class="xref py py-class docutils literal notranslate"><span class="pre">torch.Tensor</span></code>, <em>default</em> <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code>) – Subspace basis <code class="docutils literal notranslate"><span class="pre">(coeffs,</span> <span class="pre">frames)</span></code> for non-Cartesian data. The last
 trajectory encoding axis indexes frames; in the image this axis

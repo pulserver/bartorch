@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:24.443** total execution time for 2 files **from auto_examples/03-regularization**:
+**00:15.246** total execution time for 2 files **from auto_examples/03-regularization**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_03-regularization_02-regularized-reconstruction.py` (``02-regularized-reconstruction.py``)
-     - 00:18.004
+     - 00:11.097
      - 0.0
    * - :ref:`sphx_glr_auto_examples_03-regularization_01-operators-and-solvers.py` (``01-operators-and-solvers.py``)
-     - 00:06.440
+     - 00:04.150
      - 0.0

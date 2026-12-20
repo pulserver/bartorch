@@ -105,19 +105,20 @@ not only the aliasing, sets the error of an unregularized reconstruction.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 197-215
+.. GENERATED FROM PYTHON SOURCE LINES 197-216
 
 Tikhonov, wavelet and TV penalties
 ----------------------------------
 
-Each penalty admits particular solvers; ``pics`` takes the term and the
-solver:
+The choice of solver depends on the regularization term. Specify both
+when calling ``pics``:
 
 - Tikhonov, :math:`g(x) = \tfrac12\|x\|_2^2`, is the ``l2`` argument. It
   keeps the problem quadratic, so conjugate gradients solve it.
 - The wavelet term :math:`\|\Psi x\|_1` [#lustig]_ is
-  :class:`bartorch.priors.Wavelet`. Its transform is orthogonal and sits
-  inside its proximal operator, so FISTA [#beck]_ solves it.
+  :class:`bartorch.priors.Wavelet`. For an orthogonal wavelet transform,
+  its proximal operator is evaluated in the wavelet domain, allowing the use
+  of FISTA [#beck]_.
 - Total variation, :math:`\sum_r \|(\nabla x)_r\|_2` [#block]_, is
   :class:`bartorch.priors.TotalVariation`. The finite differences
   :math:`\nabla` have no such closed-form proximal operator, so TV needs a
@@ -126,7 +127,7 @@ solver:
 The first argument of a term is the tensor axes it acts along, here the two
 image axes. You run each penalty over four weights:
 
-.. GENERATED FROM PYTHON SOURCE LINES 215-271
+.. GENERATED FROM PYTHON SOURCE LINES 216-272
 
 .. code-block:: Python
 
@@ -202,7 +203,7 @@ image axes. You run each penalty over four weights:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 272-292
+.. GENERATED FROM PYTHON SOURCE LINES 273-294
 
 You see each penalty at its best weight, then the error maps on one scale,
 then the occipital cortex enlarged. Tikhonov leaves the amplified noise and
@@ -218,14 +219,15 @@ intensity (staircasing).
 The regularization weight
 -------------------------
 
-Too small a weight leaves the noise in; too large a weight takes image
-detail out with it. The error against the truth has a minimum in between,
+Insufficient regularization leaves noise and residual aliasing, whereas
+excessive regularization suppresses anatomical detail. The error against
+the reference has a minimum between these extremes,
 and the sweep above spans a factor of ten or more for each penalty to find
 it. You can do that here because you know the truth; for measured data you
 choose the weight by a criterion that needs no reference, or fix it once
 for a protocol.
 
-.. GENERATED FROM PYTHON SOURCE LINES 292-313
+.. GENERATED FROM PYTHON SOURCE LINES 294-315
 
 
 
@@ -251,7 +253,7 @@ for a protocol.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 314-330
+.. GENERATED FROM PYTHON SOURCE LINES 316-332
 
 Each curve has its minimum inside the sweep. You cannot compare weights
 across penalties, because the functions differ; only where each minimum
@@ -265,12 +267,12 @@ into patches of constant intensity and thin gyri merge.
 Combined penalties
 ------------------
 
-``regularizers`` also takes a list, and the terms are added. ADMM splits
-the variable once per term with a transform of its own, so it takes any
-combination; FISTA takes only terms whose transform is the identity. Here
-is wavelet plus TV, each at half its best weight:
+Pass a list of regularization terms to minimize their sum. ADMM introduces
+a separate auxiliary variable for each transform, whereas FISTA requires
+proximal operators in the image domain. Combine wavelet and TV terms here
+using half of each individually selected weight:
 
-.. GENERATED FROM PYTHON SOURCE LINES 330-342
+.. GENERATED FROM PYTHON SOURCE LINES 332-344
 
 .. code-block:: Python
 
@@ -299,7 +301,7 @@ is wavelet plus TV, each at half its best weight:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 343-355
+.. GENERATED FROM PYTHON SOURCE LINES 345-357
 
 The sum reaches an error comparable to either penalty alone. Whether a
 combination beats its parts depends on the image and the weights, and you
@@ -314,7 +316,7 @@ Exercise: noise level and weight
 Does the best weight depend on the noise? Sweep the wavelet weights again on
 the same scan with a third of the noise and with three times as much:
 
-.. GENERATED FROM PYTHON SOURCE LINES 355-379
+.. GENERATED FROM PYTHON SOURCE LINES 357-381
 
 .. code-block:: Python
 
@@ -348,7 +350,7 @@ the same scan with a third of the noise and with three times as much:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 380-400
+.. GENERATED FROM PYTHON SOURCE LINES 382-402
 
 The best weight moves with the noise: in this sweep it is 0.003 at a third
 of the noise, 0.006 at the level used above, and 0.012 at three times the
@@ -371,7 +373,7 @@ Reproducible recipe
    images and error maps at the best weights, and run wavelet + TV at half
    of each best weight with ADMM.
 
-.. GENERATED FROM PYTHON SOURCE LINES 402-425
+.. GENERATED FROM PYTHON SOURCE LINES 404-427
 
 References
 ----------
@@ -400,7 +402,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 18.004 seconds)
+   **Total running time of the script:** (0 minutes 11.097 seconds)
 
 
 .. _sphx_glr_download_auto_examples_03-regularization_02-regularized-reconstruction.py:

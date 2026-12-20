@@ -32,11 +32,11 @@ libraries.
 
 **Learning objectives**
 
-- Read a tensor shape as BART's dimension vector, and find the receive-channel
-  axis in it.
-- Make a phantom as an image, as coil images and as analytical k-space.
-- Know where :func:`bartorch.fft` puts the k-space centre and how it
-  normalizes, and check both against :func:`numpy.fft.fftn`.
+- Identify the receive-channel and spatial axes in a PyTorch tensor and their
+  corresponding BART dimensions.
+- Generate phantom images, coil images and analytical k-space data.
+- Verify the centering and normalization of :func:`bartorch.fft` against
+  :func:`numpy.fft.fftn`.
 - See why analytical k-space, cut to the acquired matrix, reconstructs with
   Gibbs ringing.
 - Call a BART command from Python, and the same command from its command line.
@@ -125,8 +125,8 @@ Combining the channels
 
 The usual way to make one magnitude image from a receive array is the root
 sum of squares (RSS) over the channels, :math:`\sqrt{\sum_c |x_c|^2}`.
-:func:`bartorch.rss` takes the channel axis as a tensor axis, as every
-function in bartorch does, rather than as BART's bitmask:
+Supply the receive-channel axis to :func:`bartorch.rss` as a Python
+tensor axis rather than a BART dimension bitmask:
 
 .. GENERATED FROM PYTHON SOURCE LINES 112-115
 
@@ -212,7 +212,7 @@ transform is NumPy's transform between an ``ifftshift`` and an ``fftshift``:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 152-175
+.. GENERATED FROM PYTHON SOURCE LINES 152-174
 
 The two transforms differ by single-precision round-off. The unitary
 transform keeps the :math:`\ell_2` norm (Parseval's theorem), which is why
@@ -221,10 +221,9 @@ k-space as in the image.
 
 On the left is the RSS image, with the shading the summed coil
 sensitivities leave on it. On the right is the k-space of one channel, on a
-logarithmic scale. It spans five orders of magnitude: most of the energy is
-at the centre, which sets the contrast, while the periphery carries the
-edges and the fine detail. This is what variable-density undersampling
-exploits in lesson 2.
+logarithmic scale. Most signal energy is concentrated at low spatial
+frequencies, while high spatial frequencies resolve edges and fine detail.
+Variable-density undersampling exploits this distribution (Lesson 2).
 
 Analytical k-space
 ------------------
@@ -238,7 +237,7 @@ evaluated analytically at the sample positions. Simulating data with the
 same discrete model you then invert is the *inverse crime* [#guerquin]_;
 analytical k-space avoids this particular model-matching shortcut.
 
-.. GENERATED FROM PYTHON SOURCE LINES 175-210
+.. GENERATED FROM PYTHON SOURCE LINES 174-209
 
 .. code-block:: Python
 
@@ -279,7 +278,7 @@ analytical k-space avoids this particular model-matching shortcut.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 211-231
+.. GENERATED FROM PYTHON SOURCE LINES 210-229
 
 The difference is largest at the edges of the ellipses and fades away from
 them. The profile through the centre shows the ringing itself: the image
@@ -293,16 +292,15 @@ k-space so that the unnormalized inverse returns the image's intensities.
 The command line
 ----------------
 
-A function of :mod:`bartorch.tools` takes BART's options as keyword
-arguments named in words after their long options, and reverses
-the shape of every tensor it hands to BART. The ``bartorch`` console command
-takes BART's own command lines and works on CFL files, so a script written
-for the ``bart`` executable runs against the same library.
+Functions in :mod:`bartorch.tools` expose BART command-line options as
+Python keyword arguments and convert PyTorch tensor dimensions to BART's
+order. The ``bartorch`` console command accepts BART command syntax and
+operates on CFL files.
 :func:`bartorch.cli.main` runs one such command line in your process.
-:func:`bartorch.io.writecfl` takes and :func:`bartorch.io.readcfl` returns
-the array in BART's order, which is the transpose of a C-order array:
+:func:`bartorch.io.writecfl` and :func:`bartorch.io.readcfl` use BART
+dimension order, with the axes reversed relative to the tensor wrappers:
 
-.. GENERATED FROM PYTHON SOURCE LINES 231-245
+.. GENERATED FROM PYTHON SOURCE LINES 229-243
 
 .. code-block:: Python
 
@@ -334,7 +332,7 @@ the array in BART's order, which is the transpose of a C-order array:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 246-263
+.. GENERATED FROM PYTHON SOURCE LINES 244-261
 
 ``-u`` asks for the unitary transform, and ``3`` is BART's bitmask for its
 dimensions 0 and 1 (readout and the first phase encoding), which are the last
@@ -354,7 +352,7 @@ Exercise: matrix size
 Does acquiring more of k-space get rid of the ringing? Repeat the comparison
 with analytical k-space at a few matrix sizes:
 
-.. GENERATED FROM PYTHON SOURCE LINES 263-286
+.. GENERATED FROM PYTHON SOURCE LINES 261-284
 
 .. code-block:: Python
 
@@ -391,7 +389,7 @@ with analytical k-space at a few matrix sizes:
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 287-311
+.. GENERATED FROM PYTHON SOURCE LINES 285-309
 
 In this example the relative difference decreases approximately as the inverse
 square root of the matrix size: the ringing occupies a band of a few voxels along each edge,
@@ -418,7 +416,7 @@ Reproducible recipe
    phantom. Finally run "fft -u 3" through bartorch.cli.main on CFL files
    and check the result equals bartorch.fft's.
 
-.. GENERATED FROM PYTHON SOURCE LINES 313-319
+.. GENERATED FROM PYTHON SOURCE LINES 311-317
 
 References
 ----------
@@ -430,7 +428,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.238 seconds)
+   **Total running time of the script:** (0 minutes 0.788 seconds)
 
 
 .. _sphx_glr_download_auto_examples_01-basics_01-tensors-and-commands.py:

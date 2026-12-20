@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="6. Choosing a regularizer" href="../03-regularization/02-regularized-reconstruction.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -551,7 +551,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="basics-of-non-cartesian-imaging">
 <span id="sphx-glr-auto-examples-04-non-cartesian-01-trajectories-and-transforms-py"></span><h1>7. Basics of non-Cartesian imaging<a class="headerlink" href="#basics-of-non-cartesian-imaging" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/04-non-cartesian/01-trajectories-and-transforms.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/04-non-cartesian/01-trajectories-and-transforms.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>Cartesian reconstruction uses the FFT to evaluate the Fourier transform on a regular k-space
 grid. Radial and spiral trajectories sample other locations, requiring a non-uniform Fourier
@@ -622,10 +622,10 @@ to fill the disc. The golden-angle ones already spread over every direction.</p>
 </section>
 <section id="the-transform">
 <h2>The transform<a class="headerlink" href="#the-transform" title="Link to this heading">#</a></h2>
-<p><a class="reference internal" href="../../generated/bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nufft()</span></code></a> samples an image along a trajectory, and
-<a class="reference internal" href="../../generated/bartorch.nufft_adjoint.html#bartorch.nufft_adjoint" title="bartorch.nufft_adjoint"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nufft_adjoint()</span></code></a> takes samples back onto the grid. Since
-FINUFFT computes the transform only to a tolerance, check it once against
-the sum that defines it, evaluated by hand in double precision over the
+<p><a class="reference internal" href="../../generated/bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nufft()</span></code></a> evaluates the Fourier transform at trajectory
+coordinates; <a class="reference internal" href="../../generated/bartorch.nufft_adjoint.html#bartorch.nufft_adjoint" title="bartorch.nufft_adjoint"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.nufft_adjoint()</span></code></a> applies the adjoint to the
+samples. Compare FINUFFT’s approximation with the direct sum in double
+precision over the
 first spoke. That sum is computed without BART or FINUFFT, so it is an
 independent reference.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">samples</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.nufft.html#bartorch.nufft" title="bartorch.nufft"><span class="n">bartorch</span><span class="o">.</span><span class="n">nufft</span></a><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">golden</span><span class="p">)</span><span class="w">
@@ -687,8 +687,8 @@ the weights are.</p>
 <p>The ramp is the density of an ideal radial trajectory. For any other
 trajectory, <a class="reference internal" href="../../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.estimate_density()</span></code></a> estimates the weights with
 the fixed-point iteration of Pipe and Menon <a class="footnote-reference brackets" href="#pipe" id="id5" role="doc-noteref"><span class="fn-bracket">[</span>4<span class="fn-bracket">]</span></a>, which runs on the
-same NUFFTs. It takes the coordinates as <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">samples,</span> <span class="pre">2)</span></code>, so you
-flatten the spokes into one list of samples and reshape the weights back.</p>
+same NUFFTs. Supply the coordinates as <code class="docutils literal notranslate"><span class="pre">(...,</span> <span class="pre">samples,</span> <span class="pre">2)</span></code> by flattening
+the spokes, then reshape the weights to the original sampling layout.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">flat</span> <span class="o">=</span> <span class="n">golden</span><span class="o">.</span><span class="n">real</span><span class="p">[</span><span class="o">.</span><span class="o">.</span><span class="o">.</span><span class="p">,</span> <span class="p">:</span><span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span><span class="w">
 </span><span class="n">estimated</span> <span class="o">=</span> <a class="sphx-glr-backref-module-bartorch sphx-glr-backref-type-py-function reference internal" href="../../generated/bartorch.estimate_density.html#bartorch.estimate_density" title="bartorch.estimate_density"><span class="n">bartorch</span><span class="o">.</span><span class="n">estimate_density</span></a><span class="p">(</span><span class="n">flat</span><span class="p">,</span> <span class="n">shape</span><span class="p">)</span><span class="w">
 </span><span class="n">estimated</span> <span class="o">=</span> <span class="n">estimated</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">SPOKES</span><span class="p">,</span> <span class="n">SIZE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">complex64</span><span class="p">)</span><span class="w">
@@ -791,8 +791,8 @@ timing below compares both forms:</p>
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">A^H A as two transforms  </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">transforms</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2"> ms</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference      </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>A^H A as a convolution      1.0 ms
-A^H A as two transforms     0.9 ms
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>A^H A as a convolution      0.6 ms
+A^H A as two transforms     0.5 ms
 relative difference      2.7e-03
 </pre></div>
 </div>
@@ -896,7 +896,7 @@ inhomogeneity. <em>IEEE Trans Signal Process</em> 53(9):3393-3402 (2005).
 <a class="reference external" href="https://doi.org/10.1109/TSP.2005.853152">https://doi.org/10.1109/TSP.2005.853152</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.683 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 1.070 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-04-non-cartesian-01-trajectories-and-transforms-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/00a0b780dce827c2458ef95c55e684ae/01-trajectories-and-transforms.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-trajectories-and-transforms.ipynb</span></code></a></p>

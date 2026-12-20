@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../../_static/documentation_options.js?v=76ea90e3"></script>
+    <script src="../../_static/documentation_options.js?v=619e1085"></script>
     <script src="../../_static/doctools.js?v=9bcbadda"></script>
     <script src="../../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.20.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://pulserver.github.io/bartorch/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.61';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.0.62';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -71,7 +71,7 @@
     <link rel="prev" title="4. Joint reconstruction of image and sensitivity maps" href="../02-parallel-imaging/02-nonlinear-inversion.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="v0.0.61" />
+  <meta name="docsearch:version" content="v0.0.62" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -549,7 +549,7 @@ to download the full example code.</p>
 </div>
 <section class="sphx-glr-example-title" id="custom-encoding-and-solver">
 <span id="sphx-glr-auto-examples-03-regularization-01-operators-and-solvers-py"></span><h1>5. Custom encoding and solver<a class="headerlink" href="#custom-encoding-and-solver" title="Link to this heading">#</a></h1>
-<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.61/_colab/03-regularization/01-operators-and-solvers.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
+<a class="reference external image-reference" href="https://colab.research.google.com/github/pulserver/bartorch/blob/gh-pages/v0.0.62/_colab/03-regularization/01-operators-and-solvers.ipynb"><img alt="Open in Colab" class="colab-badge" src="https://colab.research.google.com/assets/colab-badge.svg" />
 </a>
 <p>A reconstruction consists of an encoding operator, regularization terms and a numerical solver.
 <a class="reference internal" href="../../generated/bartorch.apps.pics.html#bartorch.apps.pics" title="bartorch.apps.pics"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.apps.pics()</span></code></a> assembles these components; this lesson reconstructs the same data
@@ -578,7 +578,7 @@ gives you the maps, as before.</p>
 <p><a class="reference internal" href="../../generated/bartorch.linop.CartesianSense.html#bartorch.linop.CartesianSense" title="bartorch.linop.CartesianSense"><code class="xref py py-class docutils literal notranslate"><span class="pre">bartorch.linop.CartesianSense</span></code></a> is <span class="math notranslate nohighlight">\(A = PFS\)</span> as one operator.
 You give it the sensitivities, the shape of the image, and the sampling
 pattern; the shape of the k-space it maps to follows from those.
-<a class="reference internal" href="../../generated/bartorch.tools.pattern.html#bartorch.tools.pattern" title="bartorch.tools.pattern"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.pattern()</span></code></a> reads the pattern off the data, as you would
+<a class="reference internal" href="../../generated/bartorch.tools.pattern.html#bartorch.tools.pattern" title="bartorch.tools.pattern"><code class="xref py py-func docutils literal notranslate"><span class="pre">bartorch.tools.pattern()</span></code></a> infers the sampling mask from nonzero data, as
 for a prospectively undersampled scan.</p>
 <p><code class="docutils literal notranslate"><span class="pre">modulated=True</span></code> selects the uncentred sample convention that BART’s
 applications iterate in; the default is the centred convention of
@@ -631,14 +631,14 @@ any pair of vectors, random ones included:</p>
 </span><span class="n">adjoint</span> <span class="o">=</span> <span class="p">(</span><span class="n">probe</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="p">)</span> <span class="o">*</span> <a class="sphx-glr-backref-module-bartorch-linop sphx-glr-backref-type-py-property reference internal" href="../../generated/bartorch.linop.LinearOperator.html#bartorch.linop.LinearOperator.H" title="bartorch.linop.LinearOperator.H"><span class="n">A</span><span class="o">.</span><span class="n">H</span></a><span class="p">(</span><span class="n">samples</span><span class="p">)</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">forward</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">adjoint</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">abs</span><span class="p">(</span><span class="n">forward</span><span class="p">)</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference 2.50e-07
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference 1.82e-07
 </pre></div>
 </div>
 <p>The two inner products agree to single-precision round-off.</p>
 </section>
 <section id="solving">
 <h2>Solving<a class="headerlink" href="#solving" title="Link to this heading">#</a></h2>
-<p>A solver is called as <code class="docutils literal notranslate"><span class="pre">solver(y,</span> <span class="pre">A)</span></code>. To get the answer <code class="docutils literal notranslate"><span class="pre">pics</span></code> gets,
+<p>Call the solver as <code class="docutils literal notranslate"><span class="pre">solver(y,</span> <span class="pre">A)</span></code>. To reproduce the <code class="docutils literal notranslate"><span class="pre">pics</span></code> reconstruction,
 you give it the data <code class="docutils literal notranslate"><span class="pre">pics</span></code> iterates on rather than the array the scanner
 wrote: the sampling pattern applied, the modulation into the uncentred
 convention, and the data divided by the scale
@@ -674,9 +674,9 @@ NRMSE, FISTA   0.030
 <p>The two are the same iteration over the same operator, so they return the
 same bits, not merely close ones. In the figure, the adjoint <span class="math notranslate nohighlight">\(A^H y\)</span>
 is not the inverse: it is the sensitivity-weighted coil combination of the
-zero-filled k-space, and it carries the aliasing of the undersampling and
-the shading of <span class="math notranslate nohighlight">\(\sum_c |S_c|^2\)</span>. The solve removes both, as the NRMSE
-printed above shows, and its remaining error sits at the tissue boundaries.</p>
+zero-filled k-space. It therefore includes undersampling artifacts and
+intensity modulation by <span class="math notranslate nohighlight">\(\sum_c |S_c|^2\)</span>. The iterative reconstruction
+reduces both effects; residual error is concentrated at tissue boundaries.</p>
 </section>
 <section id="operator-algebra">
 <h2>Operator algebra<a class="headerlink" href="#operator-algebra" title="Link to this heading">#</a></h2>
@@ -719,7 +719,8 @@ operator) and is passed to a solver in the same way.</p>
 records it. For <span class="math notranslate nohighlight">\(y = Ax\)</span> the gradient torch propagates back is
 <span class="math notranslate nohighlight">\(A^H g\)</span>, not <span class="math notranslate nohighlight">\(A^T g\)</span>, which is torch’s conjugate Wirtinger
 convention for complex tensors. A real <span class="math notranslate nohighlight">\(A\)</span> has <span class="math notranslate nohighlight">\(A^H = A^T\)</span>, so
-only a complex check tells the two apart. Here the gradient of
+use a complex-valued operator to distinguish the transpose from the Hermitian
+adjoint. Here the gradient of
 <span class="math notranslate nohighlight">\(\|Ax - y\|^2\)</span> at <span class="math notranslate nohighlight">\(x = 0\)</span> should be <span class="math notranslate nohighlight">\(-2A^H y\)</span>:</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">variable</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">(</span><span class="n">A</span><span class="o">.</span><span class="n">ishape</span><span class="p">)</span><span class="o">.</span><span class="n">requires_grad_</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span><span class="w">
 </span><span class="n">residual</span> <span class="o">=</span> <span class="n">A</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span> <span class="o">-</span> <span class="n">data</span><span class="w">
@@ -729,7 +730,7 @@ only a complex check tells the two apart. Here the gradient of
 </span><span class="n">difference</span> <span class="o">=</span> <span class="p">(</span><span class="n">variable</span><span class="o">.</span><span class="n">grad</span> <span class="o">-</span> <span class="n">expected</span><span class="p">)</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span> <span class="o">/</span> <span class="n">expected</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="s2">relative difference from 2 A^H (Ax - y): </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">difference</span><span class="p">)</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference from 2 A^H (Ax - y): 2.06e-07
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>relative difference from 2 A^H (Ax - y): 2.05e-07
 </pre></div>
 </div>
 <p><a class="reference internal" href="../../explanations/learned-reconstruction.html"><span class="doc">Learned reconstruction</span></a> describes the backward
@@ -780,7 +781,7 @@ Evans AC. Design and construction of a realistic digital brain phantom.
 <a class="reference external" href="https://doi.org/10.1109/42.712135">https://doi.org/10.1109/42.712135</a></p>
 </aside>
 </aside>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 6.440 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 4.150 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-03-regularization-01-operators-and-solvers-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/af20793cc95b755c09f9b7ce85e1fe8e/01-operators-and-solvers.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">01-operators-and-solvers.ipynb</span></code></a></p>
