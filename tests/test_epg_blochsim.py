@@ -140,5 +140,5 @@ def test_blochsim_plays_the_signal_bart_s_epg_plays(name):
 def test_blochsim_differentiates_the_signal_as_bart_s_epg_does(name):
     sequence, options, simulator, factor = DIFFERENTIATED[name]
     expected, derivatives = _epg(sequence, outputs=3, **options)
-    _, jacobian = simulator().jacobian(["T1", "T2", "B1", "B0"], **TISSUE)
+    jacobian = simulator().jacobian("T1", "T2", "B1", "B0", **TISSUE)
     _close(factor * jacobian * DERIVATIVE_SCALE, derivatives, expected.abs().max())

@@ -813,7 +813,7 @@ def _bloch_model(sequence, contrasts, grid, scales, initial, field):
     else:
         held["B1"] = (1.0 + initial[3]) * (1.0 if field is None else _b1_map(field, grid))
     model = nlop.BlochSignalModel(
-        train.bind(**held),
+        type(train)(**{**train.protocol, **train.tissue, **held}),
         *unknown,
         shape=grid,
         bounds={name: _BLOCH_BOUNDS[name] for name in unknown},
