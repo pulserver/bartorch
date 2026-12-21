@@ -257,7 +257,7 @@ def wave_calibrate(
 
 
 class WaveCalibration:
-    """Measured Wave-CAIPI PSF fitted from matched wave-free and wave references.
+    """Wave-CAIPI PSF from paired references, a trajectory or a Shuffling coefficient.
 
     Parameters
     ----------
@@ -277,10 +277,10 @@ class WaveCalibration:
 
     Attributes
     ----------
-    scale, delay : tuple
+    scale, delay : tuple or torch.Tensor
         Fitted gradient amplitude factors and delays in samples.
     psf : torch.Tensor
-        Complex128 wave PSF of shape ``([z,] y, readout)``; readout is
+        Complex wave PSF of shape ``([z,] y, readout)``; readout is
         the oversampled ADC length.
 
     Examples
@@ -307,7 +307,17 @@ class WaveCalibration:
         )
 
     @classmethod
-    def from_trajectory(cls, trajectory, image_shape, fov, *, scale=1.0, delay=0.0, centred=True):
+    def from_trajectory(
+        cls,
+        trajectory,
+        image_shape,
+        fov,
+        *,
+        scale=1.0,
+        delay=0.0,
+        centred=True,
+        dtype=None,
+    ):
         """Construct from an externally calibrated or prescribed trajectory.
 
         Parameters
@@ -327,6 +337,10 @@ class WaveCalibration:
         centred : bool, default=True
             True uses acquisition order; False applies an inverse FFT shift
             along the readout.
+        dtype : torch.dtype, default=None
+            Complex output precision. None selects ``torch.complex128``. Tensor
+            trajectories retain their device. Use ``torch.complex64`` for a
+            single-precision reconstruction.
 
         Returns
         -------
@@ -339,9 +353,135 @@ class WaveCalibration:
         axes = len(obj.image_shape) - 1
         obj.scale = _per_axis(scale, axes, "scale")
         obj.delay = _per_axis(delay, axes, "delay")
-        obj.psf = wave_psf(
-            trajectory, obj.image_shape, fov, scale=scale, delay=delay, centred=centred
+        if dtype is None:
+            dtype = torch.complex128
+        if dtype not in (torch.complex64, torch.complex128):
+            raise ValueError("Expected a complex PSF dtype")
+        if isinstance(trajectory, torch.Tensor) or dtype == torch.complex64:
+            from . import _shflpsf
+
+            k = torch.as_tensor(trajectory).detach()
+            if k.ndim == 1:
+                k = k[:, None]
+            if k.ndim != 2 or axes not in (1, 2) or k.shape[1] != axes or k.is_complex():
+                raise ValueError("Expected real trajectory samples of shape (readout, encodes)")
+            if len(k) < obj.image_shape[-1]:
+                raise ValueError("Readout is shorter than the image")
+            k = k.T.to(torch.float64).contiguous()
+            if any(obj.delay):
+                n = k.shape[-1]
+                freq = torch.fft.rfftfreq(n, device=k.device, dtype=k.dtype)
+                phase = torch.exp(-2j * math.pi * k.new_tensor(obj.delay)[:, None] * freq)
+                k = torch.fft.irfft(torch.fft.rfft(k) * phase, n=n)
+            k = k * k.new_tensor(obj.scale)[:, None]
+            obj.psf = _shflpsf.psf(k, obj.image_shape, _per_axis(fov, axes, "fov"), centred, dtype)
+        else:
+            obj.psf = wave_psf(
+                trajectory, obj.image_shape, fov, scale=scale, delay=delay, centred=centred
+            )
+        return obj
+
+    @classmethod
+    @torch.no_grad()
+    def from_shuffling(
+        cls, coefficient, trajectory, fov, *, support=None, readout_offset=0.0, centred=True
+    ):
+        """Estimate the Wave PSF from the first complex Shuffling coefficient.
+
+        Parameters
+        ----------
+        coefficient : torch.Tensor
+            First coefficient image, ([z,] y, x), on CPU or CUDA. The spatial
+            origin is at index n // 2 on each axis.
+        trajectory : torch.Tensor or WaveCalibration
+            Nominal ADC trajectory in cycles/m, (readout, encodes) with
+            columns y or (z, y). For a residual fit, pass the calibration used
+            to reconstruct this coefficient from a prior Shuffling fit.
+        fov : float or tuple of float
+            Spatial fields of view in metres, including x. A scalar applies to all axes.
+        support : torch.Tensor, default=None
+            Boolean image mask. By default the fit uses nonzero pixels.
+        readout_offset : float, default=0.0
+            Constant readout k-space offset in cycles/m included in the encoding.
+        centred : bool, default=True
+            Return the PSF in acquisition order. False shifts the readout for
+            an uncentred transform.
+
+        Returns
+        -------
+        WaveCalibration
+            PSF on the coefficient device with matching precision. Scale and
+            delay are per-axis tensors. Delay is in ADC samples, positive for
+            a delayed waveform.
+
+        Notes
+        -----
+        The two columns of the cost tensor give the initial and final edge costs per axis.
+
+        This variant of ShflPSF (Iyer et al., arXiv:2103.15881, equations 11–14)
+        fits gain and delay on central planes using the supported derivative
+        samples. It linearly interpolates the nominal curve with tangent extension.
+        Each fit searches within ±8 percent and ±6 samples of the current response.
+        Residual fits compose gains and add delays before resampling the original
+        trajectory. A constant trajectory offset is unobservable. The fit is
+        non-differentiable and requires spatial structure on the central planes.
+
+        Raises
+        ------
+        ValueError
+            For inconsistent geometry or insufficient calibration data.
+        RuntimeError
+            If the search fails to converge or reaches a search bound.
+
+        Examples
+        --------
+        >>> import torch
+        >>> from bartorch.linop import WaveCalibration
+        >>> image = torch.zeros(32, 32, dtype=torch.complex64)
+        >>> image[4:26, 8:24] = 1
+        >>> k = 20 * torch.sin(torch.arange(64)[:, None] * (torch.pi / 16))
+        >>> WaveCalibration.from_shuffling(image, k, 0.16).psf.shape
+        torch.Size([32, 64])
+        """
+        from . import _shflpsf
+
+        if coefficient.ndim not in (2, 3) or coefficient.dtype not in (
+            torch.complex64,
+            torch.complex128,
+        ):
+            raise ValueError("Expected one complex 2D or 3D coefficient image")
+        if support is not None and (
+            support.shape != coefficient.shape
+            or support.device != coefficient.device
+            or support.dtype != torch.bool
+        ):
+            raise ValueError("support must be a boolean mask on the coefficient grid and device")
+        sizes = _per_axis(fov, coefficient.ndim, "fov")
+        if not all(math.isfinite(x) and x > 0 for x in sizes) or not math.isfinite(readout_offset):
+            raise ValueError("Require positive finite fields of view and a finite readout offset")
+        shape = tuple(coefficient.shape)
+        prev = None
+        if isinstance(trajectory, cls):
+            if (
+                getattr(trajectory, "_geometry", None) != (shape, sizes, readout_offset, centred)
+                or trajectory.psf.device != coefficient.device
+            ):
+                raise ValueError("Refinement requires a Shuffling fit with matching geometry")
+            k = trajectory._nominal
+            prev = (trajectory.scale, trajectory.delay)
+        else:
+            k = torch.as_tensor(trajectory, device=coefficient.device)
+            if k.is_complex() or k.ndim != 2:
+                raise ValueError("Expected real trajectory samples of shape (readout, encodes)")
+            k = k.T.to(torch.float64, copy=True).contiguous()
+        obj = cls.__new__(cls)
+        obj.image_shape, obj.centred = shape, bool(centred)
+        obj._nominal = k
+        obj._geometry = (shape, sizes, readout_offset, centred)
+        obj.scale, obj.delay, played, obj.cost = _shflpsf.estimate(
+            coefficient, k, sizes, support, readout_offset, prev
         )
+        obj.psf = _shflpsf.psf(played, shape, sizes, centred, coefficient.dtype)
         return obj
 
     def _bind(self, image_shape, readout, centred):

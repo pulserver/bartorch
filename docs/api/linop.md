@@ -54,7 +54,7 @@ See {doc}`motion` for shot-specific encodings and pose estimation.
 
 | Object | Description |
 | --- | --- |
-| {obj}`~bartorch.linop.WaveCalibration` | Fit a reusable measured-wave point-spread function |
+| {obj}`~bartorch.linop.WaveCalibration` | Build a Wave PSF from a trajectory, paired calibration data or the first Shuffling coefficient |
 
 ## Operator class
 
