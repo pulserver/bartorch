@@ -218,7 +218,7 @@ class SignalModel(_Callback):
         return self.model.split(maps)
 
     def __repr__(self) -> str:
-        acquisition = getattr(self.model, "acquisition", self.model)
+        acquisition = getattr(self.model, "model", self.model)
         return (
             f"SignalModel({type(acquisition).__name__}, {self.voxels}, "
             f"unknown={list(getattr(self.model, 'unknown', self.names))})"
@@ -250,7 +250,7 @@ def BlochSignalModel(  # noqa: N802  (it is a constructor)
 
     Parameters
     ----------
-    acquisition : blochsim.Simulator
+    acquisition : blochsim.SignalModel
         The sequence, with every property not solved for fixed on it; a
         property given as a map (a measured B1, a known T1) has one value per
         voxel.
