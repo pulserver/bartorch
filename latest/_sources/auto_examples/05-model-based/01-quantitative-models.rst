@@ -266,7 +266,7 @@ over the model alone.
 
  .. code-block:: none
 
-    reconstruct, then fit:   0.5 s
+    reconstruct, then fit:   0.4 s
 
 
 
@@ -331,7 +331,7 @@ Three choices make the fit well posed, and they are the ones
 
  .. code-block:: none
 
-    model inside the operator:  11.1 s
+    model inside the operator:   9.6 s
 
 
 
@@ -538,7 +538,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 23.672 seconds)
+   **Total running time of the script:** (0 minutes 20.834 seconds)
 
 
 .. _sphx_glr_download_auto_examples_05-model-based_01-quantitative-models.py:

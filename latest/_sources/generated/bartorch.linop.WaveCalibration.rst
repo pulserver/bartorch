@@ -9,6 +9,8 @@
 
    .. automethod:: from_trajectory
 
+   .. automethod:: from_shuffling
+
 
 
 .. minigallery:: bartorch.linop.WaveCalibration

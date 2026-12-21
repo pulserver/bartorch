@@ -310,7 +310,7 @@ that requirement.
 
  .. code-block:: none
 
-             dropout: factor   9.95, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
+             dropout: factor   9.96, coverage 0.899 (asked 0.9), correlation of error and spread 0.37
      k-space subsets: factor   4.24, coverage 0.883 (asked 0.9), correlation of error and spread 0.07
 
 
@@ -371,8 +371,8 @@ is required.
  .. code-block:: none
 
     asked 0.50: factor  1.27, reached 0.473
-    asked 0.80: factor  2.79, reached 0.777
-    asked 0.95: factor  6.11, reached 0.938
+    asked 0.80: factor  2.80, reached 0.776
+    asked 0.95: factor  6.12, reached 0.938
 
 
 
@@ -407,7 +407,7 @@ References
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (1 minutes 8.513 seconds)
+   **Total running time of the script:** (0 minutes 53.151 seconds)
 
 
 .. _sphx_glr_download_auto_examples_09-learning-workflows_05-uncertainty.py:
