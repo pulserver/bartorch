@@ -337,9 +337,10 @@ class WaveCalibration:
         centred : bool, default=True
             True uses acquisition order; False applies an inverse FFT shift
             along the readout.
-        dtype : torch.dtype, default=torch.complex128
-            Complex output precision. Tensor trajectories retain their device.
-            Use torch.complex64 for a single-precision reconstruction.
+        dtype : torch.dtype
+            Complex output precision, default ``torch.complex128``. Tensor
+            trajectories retain their device. Use ``torch.complex64`` for a
+            single-precision reconstruction.
 
         Returns
         -------
