@@ -316,7 +316,7 @@ class WaveCalibration:
         scale=1.0,
         delay=0.0,
         centred=True,
-        dtype=torch.complex128,
+        dtype=None,
     ):
         """Construct from an externally calibrated or prescribed trajectory.
 
@@ -337,8 +337,8 @@ class WaveCalibration:
         centred : bool, default=True
             True uses acquisition order; False applies an inverse FFT shift
             along the readout.
-        dtype : torch.dtype
-            Complex output precision, default ``torch.complex128``. Tensor
+        dtype : torch.dtype, default=None
+            Complex output precision. None selects ``torch.complex128``. Tensor
             trajectories retain their device. Use ``torch.complex64`` for a
             single-precision reconstruction.
 
@@ -353,6 +353,8 @@ class WaveCalibration:
         axes = len(obj.image_shape) - 1
         obj.scale = _per_axis(scale, axes, "scale")
         obj.delay = _per_axis(delay, axes, "delay")
+        if dtype is None:
+            dtype = torch.complex128
         if dtype not in (torch.complex64, torch.complex128):
             raise ValueError("Expected a complex PSF dtype")
         if isinstance(trajectory, torch.Tensor) or dtype == torch.complex64:
@@ -397,7 +399,7 @@ class WaveCalibration:
             to reconstruct this coefficient from a prior Shuffling fit.
         fov : float or tuple of float
             Spatial fields of view in metres, including x. A scalar applies to all axes.
-        support : torch.Tensor, optional
+        support : torch.Tensor, default=None
             Boolean image mask. By default the fit uses nonzero pixels.
         readout_offset : float, default=0.0
             Constant readout k-space offset in cycles/m included in the encoding.
@@ -408,13 +410,14 @@ class WaveCalibration:
         Returns
         -------
         WaveCalibration
-            PSF on the coefficient device with the same complex dtype. Scale and
-            delay are per-axis tensors. Delay is in ADC samples, positive for a
-            delayed waveform. The two columns of the cost tensor give the initial
-            and final edge costs per axis.
+            PSF on the coefficient device with matching precision. Scale and
+            delay are per-axis tensors. Delay is in ADC samples, positive for
+            a delayed waveform.
 
         Notes
         -----
+        The two columns of the cost tensor give the initial and final edge costs per axis.
+
         This variant of ShflPSF (Iyer et al., arXiv:2103.15881, equations 11–14)
         fits gain and delay on central planes using the supported derivative
         samples. It linearly interpolates the nominal curve with tangent extension.

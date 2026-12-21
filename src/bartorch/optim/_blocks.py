@@ -605,9 +605,9 @@ class ADMMBlock(nn.Module):
     cg_maxiter_first : int, default=None
         Conjugate-gradient iterations of the first x-update; ``cg_maxiter``
         when omitted.
-    cg_tol : float, default=1e-3
-        Inner CG residual tolerance relative to the right-hand side.
-        Zero disables tolerance-based early stopping for fixed iteration budgets.
+    cg_tol : float, default=None
+        Inner CG tolerance relative to the right-hand side. None uses
+        BART's default of 1e-3. Zero disables tolerance-based early stopping.
     cclambda : float, default=0.0
         :math:`\lambda`, the weight of an identity added to the normal operator.
     biases : sequence of tensor, default=None
@@ -684,6 +684,9 @@ class ADMMBlock(nn.Module):
         done: bool = False
         space: _Space | None = None
 
+    #: `cg_xupdate`'s tolerance, relative to the right-hand side.
+    _cg_eps = 1e-3
+
     def __init__(
         self,
         priors,
@@ -692,7 +695,7 @@ class ADMMBlock(nn.Module):
         alpha: float = 1.6,
         cg_maxiter: int = 10,
         cg_maxiter_first: int | None = None,
-        cg_tol: float = 1e-3,
+        cg_tol: float | None = None,
         cclambda: float = 0.0,
         biases=None,
         dynamic_rho: bool = False,
@@ -727,7 +730,7 @@ class ADMMBlock(nn.Module):
                 raise ValueError("rho follows its schedule or moves with the residuals, not both")
             self.rho = nn.Parameter(schedule.clone(), requires_grad=False)
         self.alpha = _setting(alpha)
-        self.cg_tol = float(cg_tol)
+        self.cg_tol = self._cg_eps if cg_tol is None else float(cg_tol)
         if not math.isfinite(self.cg_tol) or self.cg_tol < 0:
             raise ValueError("cg_tol must be finite and nonnegative")
         self.cg_maxiter = int(cg_maxiter)
