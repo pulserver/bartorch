@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:09.844** total execution time for 2 files **from auto_examples/02-parallel-imaging**:
+**00:09.425** total execution time for 2 files **from auto_examples/02-parallel-imaging**:
 
 .. container::
 
@@ -33,8 +33,8 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_02-parallel-imaging_01-coil-calibration.py` (``01-coil-calibration.py``)
-     - 00:05.007
+     - 00:04.742
      - 0.0
    * - :ref:`sphx_glr_auto_examples_02-parallel-imaging_02-nonlinear-inversion.py` (``02-nonlinear-inversion.py``)
-     - 00:04.837
+     - 00:04.684
      - 0.0
