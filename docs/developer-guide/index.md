@@ -104,7 +104,7 @@ Versions are `vX.Y.Z` tags. A maintainer starts the tag workflow from the Action
 ## Compatibility
 
 - Python 3.10 or later.
-- PyTorch 2.2 or later on Windows and 2.7.1 on Linux; the CI matrix specifies the tested versions. macOS validation is temporarily suspended.
+- PyTorch 2.2 or later on Windows and 2.7.1 on Linux; the CI matrix specifies the tested versions. On macOS, the wheel build runs the test suite with the latest PyTorch.
 
 ```{toctree}
 :hidden:
