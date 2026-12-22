@@ -73,10 +73,12 @@ Install the extra whose CUDA major version matches `torch.version.cuda`; if a CU
 | --- | --- | --- |
 | Linux x86-64, glibc 2.28 or later | Yes | CUDA 11, 12, 13 |
 | Windows 10 or later, x86-64 | Yes | None |
+| macOS arm64 | Yes | None |
 | Linux aarch64 | Source distribution | None |
 
-The source distribution compiles on installation ({ref}`source-builds`). macOS
-support and CI are temporarily suspended; a source build on macOS is unvalidated.
+The source distribution compiles on installation ({ref}`source-builds`). The
+macOS wheel may be added to a release after the others have been published;
+until then, `pip` builds the source distribution on macOS.
 
 ## Limits
 

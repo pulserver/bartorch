@@ -38,7 +38,7 @@ pip install bartorch
 pip install "bartorch[cu12]"  # CUDA 12; cu13 for CUDA 13, cu11 for CUDA 11.8
 ```
 
-Python 3.10 or later. The minimum PyTorch version is 2.7.1 on Linux and 2.2 on Windows. Wheels are available for Linux and Windows x86-64; Linux aarch64 builds from the source distribution. macOS support and CI are temporarily suspended; source compatibility is retained but unvalidated. CUDA wheels are available for Linux x86-64.
+Python 3.10 or later. The minimum PyTorch version is 2.7.1 on Linux and 2.2 on Windows. Wheels are available for Linux and Windows x86-64 and macOS arm64; Linux aarch64 builds from the source distribution. The macOS wheel can follow a release by some hours. CUDA wheels are available for Linux x86-64.
 
 ## Usage
 
